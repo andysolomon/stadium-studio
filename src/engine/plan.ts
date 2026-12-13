@@ -1,10 +1,13 @@
 import {clamp,corners,isCorner,segments,sides,type BowlFloor,type Project,type Segment} from '../model/project'
+import {around,survey,type SurveyId} from '../survey/rings'
 
 export type Point = {x:number;z:number;nx:number;nz:number}
 export type Sample = Point & {y:number}
 export type Edge = {d0:number;d1:number;y0:number;y1:number}
 export type Arc = {length:number;table?:Float64Array}
 export type Plan=ReturnType<typeof makePlan>
+/** Nominal depth of the last row and of the facade behind it on each stand, in side order. */
+export type SurveyFit={id:SurveyId;rows:number[];wall:number[]}
 export function floorForSport(sport:Project['sport']):BowlFloor{
  const oval=sport.kind==='Athletics'
  return {length:(oval?192:sport.length)+sport.runoff*2,width:(oval?84:sport.width)+sport.runoff*2,runoff:sport.runoff,oval}
@@ -17,7 +20,8 @@ export function makePlan(p:Project){
  const kind=p.layout.shape, floor=bowlFloor(p), oval=floor.oval
  let a=floor.length/2
  let b=floor.width/2
- const ellipse=kind==='Ellipse'
+ const measured=kind==='Surveyed'&&p.layout.survey?survey(p.layout.survey):undefined
+ const ellipse=kind==='Ellipse'||kind==='Surveyed'
  const straight=kind==='Four stands'||kind==='U-shaped'
  let radius=straight?0:Math.min(p.layout.radius,Math.min(a,b)*.84,floor.runoff*1.84)
  if(oval||kind==='Oval'){
@@ -26,9 +30,12 @@ export function makePlan(p:Project){
  else radius=Math.min(a-20,b*.96)
  }
  if(kind==='Octagonal')radius=Math.min(radius,floor.runoff*1.6)
- if(ellipse){
+ if(measured){a=measured.a;b=measured.b}
+ else if(ellipse){
  a*=oval?1.12:Math.SQRT2;b*=oval?1.16:Math.SQRT2
  }
+ /** Angles where corner j starts and ends. */
+ const joint=(j:number)=>{const at=measured?.joints?.[corners[j]];return at?at.map(d=>d*Math.PI/180):[j*Math.PI/2+Math.PI/6,j*Math.PI/2+Math.PI/3]}
  const parts=segments.map((key,i)=>{
  const j=Math.floor(i/2),corner=isCorner(key),left=sides[j],right=sides[(j+1)%4]
  const stand=p.stands[left],next=p.stands[right]
@@ -39,11 +46,11 @@ export function makePlan(p:Project){
  const trimScale=Math.min(1,Math.max(.2,2*half-1)/Math.max(1,stand.start+stand.end))
  const start=-half+stand.start*trimScale, end=half-stand.end*trimScale
  return {key,j,corner,type,enabled,left,right,start,end,width,depth,
- from:i*Math.PI/4-(corner?Math.PI/12:Math.PI/6),to:i*Math.PI/4+(corner?Math.PI/12:Math.PI/6),
+ from:corner?joint(j)[0]:i?joint(j-1)[1]:joint(3)[1]-Math.PI*2,to:joint(j)[corner?1:0],
  // Keep an edited stand's endpoints joined to its adjacent corner.
  trimA:stand.end*trimScale,trimB:next.start*Math.min(1,Math.max(.2,2*(depth-radius)-1)/Math.max(1,next.start+next.end))}
  })
- return {a,b,radius,ellipse,parts}
+ return {a,b,radius,ellipse,parts,survey:undefined as SurveyFit|undefined}
 }
 export const flat=(d:number,y:number):Edge=>({d0:d,d1:d,y0:y,y1:y})
 export const lerp=(a:number,b:number,t:number)=>a+(b-a)*t
@@ -56,6 +63,7 @@ export function point(plan:Plan,part:Segment,t:number,d:number):Point{
  const theta=lerp(h.from,h.to,t)
  const s=Math.sin(theta), c=Math.cos(theta),nx0=-c/plan.b,nz0=-s/plan.a
  const inv=1/Math.hypot(nx0,nz0),nx=nx0*inv,nz=nz0*inv
+ if(plan.survey)d=surveyed(plan.survey,h,t,theta,d)
  return {x:-c*plan.b+nx*d,z:-s*plan.a+nz*d,nx,nz}
  }
  const R=plan.radius
@@ -81,8 +89,29 @@ export function point(plan:Plan,part:Segment,t:number,d:number):Point{
  default:return{x:-u,z:-v,nx:-nu,nz:-nv}
  }
 }
+const across=(values:number[],h:Plan['parts'][number],t:number)=>h.corner?lerp(values[h.j],values[(h.j+1)%4],t):values[h.j]
+/** Rows keep their true depth behind the measured front row. Whatever stands behind them stretches to the measured wall. */
+function surveyed(fit:SurveyFit,h:Plan['parts'][number],t:number,theta:number,d:number){
+ const s=survey(fit.id),front=around(s.front,theta),outer=around(s.outer,theta)
+ const rows=across(fit.rows,h,t),wall=across(fit.wall,h,t),inside=outer-.7
+ if(d<=rows)return Math.min(front+d,inside)
+ if(d>=wall)return outer+d-wall
+ return lerp(Math.min(front+rows,inside),outer,(d-rows)/(wall-rows))
+}
+export const angleAt=(plan:Plan,part:Segment,t:number)=>{const h=plan.parts[segments.indexOf(part)];return lerp(h.from,h.to,t)}
+/** Depth available for rows at this point, where the top of the stand has been measured. */
+export function rowLimit(plan:Plan,part:Segment,t:number){
+ const s=plan.survey&&survey(plan.survey.id)
+ if(!s?.rim)return Infinity
+ const theta=angleAt(plan,part,t)
+ return around(s.rim,theta)-around(s.front,theta)
+}
+export const wallTop=(plan:Plan,part:Segment,t:number)=>plan.survey?around(survey(plan.survey.id).wall,angleAt(plan,part,t)):Infinity
+export const gradeOf=(plan:Plan)=>plan.survey?survey(plan.survey.id).grade:0
 export function sample(plan:Plan,part:Segment,t:number,e:Edge):Sample {
- return {...point(plan,part,t,lerp(e.d0,e.d1,t)),y:lerp(e.y0,e.y1,t)}
+ const d=lerp(e.d0,e.d1,t),y=lerp(e.y0,e.y1,t)
+ // Nothing behind a stand may rise past the measured rim beside it.
+ return {...point(plan,part,t,d),y:plan.survey&&d>rowLimit(plan,part,t)+1?Math.min(y,wallTop(plan,part,t)):y}
 }
 export function arc(plan:Plan,part:Segment,e:Edge):Arc{
  const info=plan.parts[segments.indexOf(part)]
@@ -105,6 +134,12 @@ export function atDistance(a:Arc,s:number){
  let l=0,h=a.table.length-1
  while(l+1<h){const m=(l+h)>>1;if(a.table[m]<x)l=m;else h=m}
  return (l+(x-a.table[l])/Math.max(1e-8,a.table[h]-a.table[l]))/(a.table.length-1)
+}
+/** Distance along an arc at fraction t. Inverse of atDistance. */
+export function distanceAt(a:Arc,t:number){
+ if(!a.table)return clamp(t,0,1)*a.length
+ const n=a.table.length-1,x=clamp(t,0,1)*n,i=Math.min(n-1,Math.floor(x))
+ return lerp(a.table[i],a.table[i+1],x-i)
 }
 export function subdivisions(plan:Plan,key:Segment){
  const info=plan.parts[segments.indexOf(key)]

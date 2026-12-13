@@ -84,7 +84,7 @@ export function Guide(){
  <p>Site preview lets you change the surroundings without rebuilding the venue. Use a school campus, a city sample, or import a local WGS84 GeoJSON FeatureCollection up to 4 MB. Building polygons can include height in meters or floor counts. Line features represent roads.</p>
  <h3>Keep your work</h3>
  <p>Local projects belong to this browser profile. Export a JSON file for a portable, editable project. Model exports contain the assembled geometry. An image captures the current view.</p>
- <a href={import.meta.env.BASE_URL+'context/NOTICE.txt'} rel="noreferrer" target="_blank">City data credits and licenses</a>
+ <a href={import.meta.env.BASE_URL+'context/NOTICE.txt'} rel="noreferrer" target="_blank">City and venue data credits and licenses</a>
  </div>
  </Modal>
 }

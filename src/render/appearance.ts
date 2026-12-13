@@ -97,7 +97,7 @@ export class Materials{
  for(const mat of this.pool.values()){
  if(!(mat instanceof MeshStandardMaterial))continue
  if(mat.name==='facade'){mat.roughness=p.facade.roughness;mat.metalness=p.facade.metalness}
- if(mat.name==='roof'&&mat.opacity!==.19){mat.opacity=p.roof.opacity;mat.transparent=mat.opacity<1;mat.depthWrite=!mat.transparent}
+ if(mat.name==='roof'&&mat.opacity!==.19){const next=p.roof.opacity<1;mat.opacity=p.roof.opacity;if(mat.transparent!==next){mat.transparent=next;mat.needsUpdate=true}mat.depthWrite=!next}
  }
  }
  release(tex?:Texture){

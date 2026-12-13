@@ -2,6 +2,7 @@ import {Paintbrush} from 'lucide-react'
 import {type Target,roofTypes,facadeStyles,frameTypes,lights,seatStyles,patternTypes,sides} from '../model/project'
 import {edit,goView,select,set,useEditor} from '../app/store'
 import {enclosed} from '../engine/layout'
+import {survey} from '../survey/rings'
 import {PanelGroup,Select,Numeric,Toggle,ColorField,TextField} from './controls'
 import {ArtUpload} from './TierEditor'
 
@@ -23,23 +24,26 @@ function useFields<K extends System>(group:K){
 export function RoofEditor(){
  const {a,choice,number,length,pct,color}=useFields('roof')
  const l=useEditor(e=>e.layout)
+ /** A surveyed roof keeps its built form, so only its finishes and any moving panels can change. */
+ const built=a.kind==='Surveyed',slides=built&&!!l.plan.survey&&survey(l.plan.survey.id).slides
  return <>
  <PanelGroup title="Canopy">
- {choice('kind','Roof type',roofTypes)}
+ {choice('kind','Roof type',roofTypes.filter(k=>k!=='Surveyed'||l.plan.survey))}
  {a.kind!=='None'&&<>
- {length('depth','Cover depth',0,80,.5,true)}
+ {!built&&length('depth','Cover depth',0,80,.5,true)}
  <p className="help">{Math.round(100*l.roofCoverage)}% of all seats beneath the roof plan.</p>
- {a.kind==='Retractable'&&pct('opening','Panel opening')}
+ {(a.kind==='Retractable'||slides)&&pct('opening','Panel opening')}
  {a.kind==='Dome'&&length('dome','Dome rise',5,100,.5,true)}
- {length('clearance','Clearance',2,40)}
+ {!built&&<>{length('clearance','Clearance',2,40)}
  {length('thickness','Thickness',.1,5,.05)}
- {number('pitch','Pitch',-15,35,.5,'°')}
+ {number('pitch','Pitch',-15,35,.5,'°')}</>}
+ {built&&<p className="help">This roof keeps its surveyed shape. Choose another type to change its depth and pitch.</p>}
  </>}
  </PanelGroup>
  {a.kind!=='None'&&<>
- <PanelGroup title="Roof structure">{length('trussDepth','Truss depth',.5,15)}{length('bay','Bay spacing',2,20)}</PanelGroup>
+ {!built&&<PanelGroup title="Roof structure">{length('trussDepth','Truss depth',.5,15)}{length('bay','Bay spacing',2,20)}</PanelGroup>}
  <PanelGroup title="Materials">{color('color','Panels')}{color('steel','Framing')}{pct('opacity','Opacity',.02)}</PanelGroup>
- <ByStand field="roof" title="Coverage"/>
+ {!built&&<ByStand field="roof" title="Coverage"/>}
  </>}
  </>
 }

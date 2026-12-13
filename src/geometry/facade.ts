@@ -1,4 +1,4 @@
-import {arc,level,shifted,sample,type Sample} from '../engine/plan'
+import {arc,gradeOf,level,point,shifted,sample,wallTop,type Sample} from '../engine/plan'
 import {hasRoof,type Zone} from '../engine/layout'
 import {isCorner,randomAt,segments} from '../model/project'
 import {Parts,type Context} from './types'
@@ -12,7 +12,13 @@ export function facadeSample(ctx:Context,z:Zone,t:number,y:number){
  const angle=(segments.indexOf(z.part)+t)*Math.PI/4
  const wave=style==='Wave'?Math.sin(angle*a.frequency+(y/height)*1.6)*a.wave:0
  const d=a.offset+Math.max(-a.offset*.77,a.taper*y+wave)
- return sample(l.plan,z.part,t,level(shifted(z.back,d),y))
+ const edge=shifted(z.back,d)
+ if(l.plan.survey){
+ // Stand the measured wall on the street rather than on the sunken field.
+ const base=gradeOf(l.plan)
+ return {...point(l.plan,z.part,t,edge.d0+(edge.d1-edge.d0)*t),y:base+y/height*(Math.min(height,wallTop(l.plan,z.part,t))-base)}
+ }
+ return sample(l.plan,z.part,t,level(edge,y))
 }
 export function doorPositions(z:Zone){
  const n=isCorner(z.part)?0:Math.max(1,Math.round(z.length/36))

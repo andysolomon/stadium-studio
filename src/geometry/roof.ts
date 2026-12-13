@@ -89,7 +89,7 @@ function slidingRoof(ctx:Context,z:Zone,inner:Edge,top:Surface,steel:Surface,sha
 }
 export function roof(ctx:Context,z:Zone){
  const {p,l,q}=ctx,r=p.roof,part=z.part
- if(!hasRoof(p,z.side)||!z.decks.length||!roofDepth(p,z))return[]
+ if(r.kind==='Surveyed'||!hasRoof(p,z.side)||!z.decks.length||!roofDepth(p,z))return[]
  if(isCorner(part)&&r.kind==='Stand canopy')return[]
  const pieces=new Parts({target:'roof',layer:'roof',part,lift:roofLift(l)})
  const shell=new Sweep(l.plan,part),steel=new Sweep(l.plan,part),glow=new Sweep(l.plan,part)

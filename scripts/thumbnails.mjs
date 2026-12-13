@@ -7,10 +7,11 @@ try{
  page.on('pageerror',e=>console.error(e))
  await page.goto((process.env.STUDIO_ORIGIN||'http://127.0.0.1:5189')+'/scripts/scene-test.html')
  await page.waitForFunction(()=>!!window.test)
- const list=process.argv.length>2?process.argv.slice(2).map(Number):Array.from({length:18},(_,i)=>i)
+ const count=await page.evaluate(()=>window.presetCount??18)
+ const list=process.argv.length>2?process.argv.slice(2).map(Number):Array.from({length:count},(_,i)=>i)
  for(const i of list){
  const {data,model}=await page.evaluate(async k=>{
- const model=await window.test(k,'Realistic','Studio','Aerial',false,0,1,undefined,p=>{if(k===11||k===12)p.hidden=['roof']})
+ const model=await window.test(k,'Realistic','Studio','Aerial',false,0,1,undefined,p=>{if(window.hideRoofThumb?.(k))p.hidden=['roof']})
  return {model,data:document.querySelector('canvas').toDataURL('image/webp',.92).split(',')[1]}
  },i)
  console.log(i,model.seatCount,model.calls,model.warning.length)

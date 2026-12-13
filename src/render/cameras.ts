@@ -1,6 +1,7 @@
 import {Vector3} from 'three'
 import {getSeat,middleSeat,hasRoof,type SeatAddress,type Layout} from '../engine/layout'
 import {flat,level,sample,shifted,edgeLerp,arc} from '../engine/plan'
+import {survey} from '../survey/rings'
 import {clamp,type Project,type CameraName,isCorner,isSide,type SavedCamera,newId} from '../model/project'
 import {doorPositions,exteriorHeight,facadeSample} from '../geometry/facade'
 import {radial} from '../geometry/surface'
@@ -32,9 +33,9 @@ export function framed(l:Layout,p:Project,aspect:number,options:{lift?:number;si
  const dir=(axis?axis.clone():lift?new Vector3(1,.445,.052):site?new Vector3(1,1.17,.82):new Vector3(1,.973,.765)).normalize()
  const right=new Vector3().crossVectors(new Vector3(0,1,0),dir).normalize()
  const up=new Vector3().crossVectors(dir,right)
- const points:Vector3[]=[]
+ const points:Vector3[]=[],apron=l.plan.survey?survey(l.plan.survey.id).apron:5.65
  for(const [index,z] of l.zones.entries()){
- const extent=(i:number)=>{const a=l.zones[(i+8)%8];return a.decks.length?a.back.d0+p.facade.offset+5.65:3.1}
+ const extent=(i:number)=>{const a=l.zones[(i+8)%8];return a.decks.length?a.back.d0+p.facade.offset+apron:3.1}
  const edge=isCorner(z.part)?{d0:extent(index-1),d1:extent(index+1),y0:0,y1:0}:flat(extent(index),0)
  for(let j=0;j<=12;j++){
  const a=sample(l.plan,z.part,j/12,edge)
@@ -42,6 +43,7 @@ export function framed(l:Layout,p:Project,aspect:number,options:{lift?:number;si
  }
  }
  for(const x of [-l.plan.b,l.plan.b])for(const z of [-l.plan.a,l.plan.a])points.push(new Vector3(x,0,z))
+ for(const [x,z] of l.plan.survey&&survey(l.plan.survey.id).ground||[])points.push(new Vector3(x,0,z),new Vector3(x,top*.6,z))
  const tangent=Math.tan(fov*Math.PI/360)
  const margin=fill*(site?.56:1)
  const labels=lift&&options.labels
