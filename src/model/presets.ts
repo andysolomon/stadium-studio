@@ -1,6 +1,9 @@
 import { type Project,type Stand,type Tier,type Sport,type Pattern,type EventConfig,type BowlFloor,readProject,sports,sides,corners,labels,newId,randomAt,facadeStyles,neighborhoods,clamp,isFieldSport } from './project'
 import {bowlFloor,floorForSport} from '../engine/plan'
 import type {SurveyId} from '../survey/rings'
+import {briefFor} from '../interiors/brief'
+import type {Interiors} from '../interiors/modules'
+import {venues} from '../interiors/survey'
 export function makeTier(rows=32,level=0,sections=8):Tier {
  return {rows,depth:level?.88:.9,rise:level===0?.37:level===1?.55:.615,elevation:level?.85:1.25,front:level?0:2,rear:4,concourse:8,thickness:.48,overhang:level===0?0:level===1?4:1,fascia:1.15,sections,aisle:1.45,crossAisle:0,landing:Math.floor(rows*.55),portalWidth:3.2,portalHeight:2.6,portals:rows<10?0:Math.max(1,Math.floor(sections/2)),portalRow:Math.max(2,Math.round(rows*.54)),rake:'Manual',cValue:90,maxRake:35,eye:1.15,spacing:.5,locked:false,disabledSections:[],accessible:0,rail:true}
 }
@@ -93,6 +96,20 @@ export function setTierCount(s:Stand,n:number){
  while(s.tiers.length<length)s.tiers.push(makeTier(23,s.tiers.length,s.tiers[0].sections))
  if(s.tiers.length>length)s.tiers.length=length
 }
+/**
+ * The brief of a venue that was built: what the survey records of it stands in for what the rules and its peers would
+ * give. The drawn building holds one suite level, so a venue with several shows as short of its own brief.
+ */
+function builtBrief(p:Project,name:string):Interiors{
+ const b=briefFor(p),v=venues.find(v=>v.name===name)
+ if(!v)return b
+ const counts:Interiors['counts']={...b.counts}
+ if(v.suites)counts.suite=v.suites
+ if(v.lifts)counts.lift=v.lifts
+ if(v.escalators)counts.escalator=v.escalators
+ if(v.outlets)counts.stand=v.outlets
+ return{...b,premium:v.premium?clamp(v.premium/v.capacity,0,.4):b.premium,counts}
+}
 type Recipe={name:string,subtitle:string,rows:number[],sport?:Sport,shape?:Project['layout']['shape'],roof?:Project['roof']['kind'],facade?:Project['facade']['style'],palette?:[string,string],target:number,famous?:boolean,survey?:SurveyId,hideRoofThumb?:boolean,customize?:(p:Project)=>void}
 export const templates:Recipe[]=[
  {name:'Harbor Park',subtitle:'Modern soccer ground',target:65000,rows:[34,32]},
@@ -132,7 +149,7 @@ export const templates:Recipe[]=[
    p.seating.pattern.kind='Solid'
    p.structure.style='Reinforced concrete';p.structure.concrete='#cdc8bd';p.structure.steel='#6e7377'
    Object.assign(p.facade,{color:'#d3cec2',accent:'#8b8f90',offset:3,taper:0,height:4.2,spacing:2.6})
-   Object.assign(p.suites,{count:36,width:6,depth:4.5,height:3.6,balcony:1,location:1})
+   Object.assign(p.suites,{count:36,width:4,depth:4.5,height:3.6,balcony:1,location:1})
    Object.assign(p.equipment,{board:'None',ribbon:true,lights:false,flags:false,brand:'#b3202c'})
   }
  },
@@ -153,7 +170,7 @@ export const templates:Recipe[]=[
    Object.assign(p.facade,{color:'#e9ebe8',accent:'#1a8f96',offset:3,taper:0,height:4.6,spacing:3})
    p.structure.style='Reinforced concrete';p.structure.concrete='#d9d8d2';p.structure.steel='#dfe3e5'
    p.seating.style='Padded';p.seating.pattern.kind='Solid'
-   Object.assign(p.suites,{count:32,width:6,depth:4.5,height:3.4,location:1})
+   Object.assign(p.suites,{count:32,width:5,depth:4.5,height:3.4,location:1})
    Object.assign(p.equipment,{board:'None',ribbon:true,lights:false,signs:false,flags:false,brand:'#1a8f96'})
   }
  },
@@ -202,7 +219,7 @@ export const templates:Recipe[]=[
    Object.assign(p.facade,{color:'#eceef0',accent:'#5d6a78',offset:4,taper:0,metalness:.4,roughness:.35})
    p.structure.concrete='#d3d6d9';p.structure.steel='#a2aeb9'
    p.seating.style='Padded';p.seating.pattern.kind='Solid'
-   Object.assign(p.suites,{count:34,width:6,depth:4.5,height:3.2,location:1})
+   Object.assign(p.suites,{count:34,width:4.2,depth:4.5,height:3.2,location:1})
    Object.assign(p.equipment,{board:'Halo',ribbon:true,lights:false,signs:false,brand:'#1f4f9e'})
   }
  },
@@ -237,7 +254,7 @@ export const templates:Recipe[]=[
    Object.assign(p.facade,{color:'#cfd4d9',accent:'#a3192e',offset:4,taper:0,metalness:.5,roughness:.3})
    p.structure.style='Exposed steel';p.structure.concrete='#c2c6cb';p.structure.steel='#59626c';p.structure.columns=false
    p.seating.style='Padded';p.seating.pattern.kind='Solid'
-   Object.assign(p.suites,{count:32,width:6,depth:4.5,height:3.8,location:0})
+   Object.assign(p.suites,{count:32,width:4.2,depth:4.5,height:3.8,location:0})
    Object.assign(p.equipment,{board:'Halo',ribbon:true,lights:false,signs:false,brand:'#a3192e'})
   }
  },
@@ -297,7 +314,7 @@ export function makePreset(i=0):Project{
  p.stands.south.enabled=i===16
  p.stands.south.tiers[0].rows=5
  p.site.kind='School grounds';p.seating.style='Bench';p.seating.pattern.kind='Rows';p.equipment.board='Freestanding';p.equipment.ribbon=false
- p.structure.style='Lightweight';p.concourse.food=1;p.concourse.shops=0;p.concourse.restrooms=1;p.concourse.width=4
+ p.structure.style='Lightweight';p.concourse.food=1;p.concourse.shops=0;p.concourse.restrooms=1;p.concourse.width=5
  for(const side of sides){
  const st=p.stands[side],t=st.tiers[0]
  st.facade=false;st.start=st.end=i===17?0:12
@@ -305,6 +322,8 @@ export function makePreset(i=0):Project{
  }
  }
  recipe.customize?.(p)
+ // A built venue carries its own brief. The others read theirs from the building, so it follows every later change.
+ if(recipe.famous)p.interiors=builtBrief(p,recipe.name)
  return readProject(p)
 }
 export const variationScopes=['All','Architecture','Seating','Facade','Roof','Layout','Environment'] as const

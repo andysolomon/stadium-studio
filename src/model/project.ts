@@ -1,5 +1,6 @@
 import {z} from 'zod'
 import {surveyIds} from '../survey/rings'
+import {interiorsSchema} from '../interiors/modules'
 
 // Compiled validators need eval, which the content security policy in public/_headers forbids.
 z.config({jitless:true})
@@ -61,7 +62,7 @@ export const qualityLevels=['Auto','Draft','Standard','Fine'] as const
 export const visualModes=['Realistic','White model','Clay','Wireframe','Structure','Capacity','Sightlines','Material ID','Transparent','Cutaway'] as const
 export type VisualMode=typeof visualModes[number]
 export const projections=['Perspective','Orthographic'] as const
-export const viewNames=['Aerial','Top','Touchline','End line','Field','Lower deck','Upper deck','Entrance','Concourse','Suite','Roof','Elevation','Section'] as const
+export const viewNames=['Aerial','Top','Touchline','End line','Field','Lower deck','Upper deck','Entrance','Concourse','Suite','Broadcast','Roof','Elevation','Section'] as const
 export type CameraName=typeof viewNames[number]
 export const numberRange=(min:number,max:number)=>z.number().min(min).max(max)
 const n=numberRange, integer=(a:number,b:number)=>z.int().min(a).max(b), flag=z.boolean(),color=z.string().regex(/^#[a-f0-9]{6}$/i)
@@ -123,6 +124,8 @@ export const scheme=z.object({
  site:z.object({kind:z.enum(locations),details:flag.default(true),density:n(0,1),scale:n(.4,2),rotation:n(0,360),custom:z.string().max(4000000).optional(),east:n(-720,720).default(0),south:n(-720,720).default(0),seed:integer(1,2147483646)}),
  lighting:z.object({preset:z.enum(lights),exposure:n(.25,2.5),sun:n(0,360),shadows:flag}),
  cameras:z.array(cameraSchema).max(60),hidden:z.array(z.string().max(40)).max(100),
+ /** The interior brief. Absent in projects saved before interiors had one; src/interiors/modules.ts supplies the default. */
+ interiors:interiorsSchema.optional(),
 })
 export type Project=z.infer<typeof scheme>
 export type Stand=z.infer<typeof standSchema>

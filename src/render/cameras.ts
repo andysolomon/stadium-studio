@@ -1,6 +1,7 @@
 import {Vector3} from 'three'
 import {getSeat,middleSeat,hasRoof,type SeatAddress,type Layout,type Zone} from '../engine/layout'
 import {flat,level,sample,shifted,edgeLerp,arc} from '../engine/plan'
+import type {Walkway} from '../engine/circulation'
 import {clamp,type Project,type CameraName,isCorner,isSide,type SavedCamera,newId} from '../model/project'
 import {doorPositions,exteriorHeight,facadeSample} from '../geometry/facade'
 import {radial} from '../geometry/surface'
@@ -67,6 +68,11 @@ export function framed(l:Layout,p:Project,aspect:number,options:{lift?:number;si
  if(labels)target.addScaledVector(right,distance*tangent*aspect*.113)
  return{position:target.clone().addScaledVector(dir,distance),target,fov,zoom:1,orthographic}
 }
+/** The middle of a concourse's walking route, between the rooms either side. It runs under the seats where a measured wall leaves no room behind them. */
+export function route(walk:Walkway){
+ const mid=walk.apron+walk.aisle/2
+ return mid<0?shifted(walk.inner,mid):edgeLerp(walk.inner,walk.outer,Math.min(.95,mid/walk.width))
+}
 /** The middle gate of a stand, and how far back and to the side to stand to see it. */
 export function gateView(p:Project,l:Layout,zone:Zone){
  const gates=doorPositions(zone),context={p,l,q:1 as const,image:()=>undefined}
@@ -96,8 +102,7 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  return withPose(vec(a),new Vector3(a.x*.12,l.roofY*.42+raise,a.z*-.12))
  }
  if(name==='Concourse'){
- const walk=l.walks[d.key]
- const point=edgeLerp(walk.inner,walk.outer,.62)
+ const point=route(l.walks[d.key])
  const a=sample(plan,z.part,.22,shifted(point,0,1.66)),b=sample(plan,z.part,.38,shifted(point,0,1.65))
  return withPose(vec(a),vec(b),74)
  }
@@ -112,6 +117,14 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  const pos=sample(plan,club.part,t,shifted(edge,Math.min(p.suites.depth*.62,2.4),1.71))
  const focus=new Vector3(-pos.x*.38,Math.max(2,l.maxSeatY*.34),-pos.z*.38)
  return withPose(vec(pos),focus,75)
+ }
+ }
+ if(name==='Broadcast'){
+ // What the main camera sees: from its platform on the halfway line, down to the centre spot.
+ const plot=l.interiors,lens=plot?.camera
+ if(plot?.main&&lens){
+ const out=plot.gantry?.8:-Math.max(2,p.suites.balcony)*.55-.9
+ return withPose(vec(sample(plan,plot.main,lens.at,shifted(lens.edge,out,1.75))),new Vector3(0,0,0),48)
  }
  }
  const deck=name==='Lower deck'?d:z.decks.at(-1)!

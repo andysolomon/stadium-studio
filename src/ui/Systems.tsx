@@ -1,5 +1,8 @@
 import {Paintbrush,PenTool} from 'lucide-react'
-import {type Target,roofTypes,facadeStyles,frameTypes,lights,seatStyles,patternTypes,sides} from '../model/project'
+import {type Target,roofTypes,facadeStyles,frameTypes,isSide,lights,seatStyles,patternTypes,sides} from '../model/project'
+import {type Interiors,type Kind,archetypes,modules,usualCodes} from '../interiors/modules'
+import {briefFor} from '../interiors/brief'
+import {accessCodes,egressCodes,saleCodes,sanitaryCodes} from '../interiors/standards'
 import {edit,goView,select,set,useEditor} from '../app/store'
 import {builtRoof,enclosed} from '../engine/layout'
 import {PanelGroup,Select,Numeric,Toggle,ColorField,TextField} from './controls'
@@ -87,15 +90,37 @@ export function StructureEditor(){
  <p className="panel-note">These supports illustrate the design. A structural engineer must verify loads and connections.</p>
  </>
 }
+/** Units a module is counted in, where the catalogue's own wording does not read well after a number. */
+const counted:Partial<Record<Kind,string>>={bar:'m of counter',shop:'m²',kitchen:'m²',cellar:'m²',ramp:'lanes',menWC:'urinals and closets',womenWC:'closets',stair:'channels of 1.8 m'}
 export function ConcourseEditor(){
- const {choice,length,toggle,number}=useFields('concourse')
+ const {choice,length,toggle}=useFields('concourse')
+ const p=useEditor(e=>e.project),l=useEditor(e=>e.layout)
+ // A project saved before interiors had a brief shows the one read from its building, and keeps it once edited.
+ const b=p.interiors??briefFor(p),plan=l.interiors
+ const brief=(label:string,change:(b:Interiors)=>void)=>edit(label,p=>{const next=p.interiors??briefFor(p);change(next);p.interiors=next})
+ const short=plan?.fit.filter(f=>f.wanted>0&&f.placed<f.wanted*.95).sort((x,y)=>x.placed/x.wanted-y.placed/y.wanted)??[]
+ const met=plan?plan.fit.filter(f=>f.wanted>0).length-short.length:0,placed=Object.values(l.walks).reduce((n,w)=>n+w.bays.length,0)
+ const camera=plan?.camera,american=b.codes.egress==='IBC 2021'
  return <>
  <PanelGroup title="Circulation">{length('width','Public width',3,30)}{length('height','Floor height',2.4,12)}{choice('circulation','Connections',['Stairs','Escalators','Ramps','Lifts'])}</PanelGroup>
- <PanelGroup title="Amenities per level">
- {number('food','Concessions',0,80)}{number('shops','Shops',0,60)}{number('restrooms','Restrooms',0,30)}
+ <PanelGroup title="Interior brief">
+ <Select label="Tradition" value={b.archetype} items={archetypes} onChange={v=>brief('Tradition',n=>{n.archetype=v;n.codes={...usualCodes[v]}})}/>
+ <Select label="Toilets" value={b.codes.sanitary} items={sanitaryCodes} onChange={v=>brief('Toilet code',n=>{n.codes.sanitary=v})}/>
+ <Select label="Wheelchair spaces" value={b.codes.access} items={accessCodes} onChange={v=>brief('Access code',n=>{n.codes.access=v})}/>
+ <Select label="Exits and stairs" value={b.codes.egress} items={egressCodes} onChange={v=>brief('Exit code',n=>{n.codes.egress=v})}/>
+ <Select label="Points of sale" value={b.codes.sales} items={saleCodes} onChange={v=>brief('Sales standard',n=>{n.codes.sales=v})}/>
+ {!american&&<Numeric label="UEFA category" min={1} max={4} buttons value={b.uefa} onChange={v=>brief('UEFA category',n=>{n.uefa=v})}/>}
+ <Numeric label="Premium seats" min={0} max={.4} step={.01} unit="%" slider value={b.premium} onChange={v=>brief('Premium seats',n=>{n.premium=v})}/>
  {toggle('furniture','Furniture')}{toggle('signs','Wayfinding')}
- <p className="help">Modules use clear bays after portal and circulation space has been reserved.</p>
+ <p className="help">Rooms, stairs and lifts are sized from these rules and from comparable venues, then placed on the outer wall and under the seats of each concourse.</p>
  </PanelGroup>
+ {plan&&<PanelGroup title="What fits">
+ <p className="help">{placed} rooms and shafts stand on the concourses. {met} of {met+short.length} parts of the brief fit in full{short.length?'; these fall short:':'.'}</p>
+ {!!short.length&&<dl className="fit">{short.map(f=><div key={f.kind}><dt>{modules[f.kind].name}</dt><dd>{Math.round(f.placed).toLocaleString('en-US')} of {Math.round(f.wanted).toLocaleString('en-US')} {counted[f.kind]??modules[f.kind].unit}</dd></div>)}</dl>}
+ {!!short.length&&<p className="help">A wider concourse, another tier or fewer seats makes room for more.</p>}
+ {camera&&<p className="help">The main camera looks down {camera.angle.toFixed(1)}° at the {camera.to} from {Math.round(camera.height)} m up on the {plan.main&&isSide(plan.main)?p.stands[plan.main].name:'main stand'}. {american?'The NFL asks':'UEFA asks'} for {camera.range[0]} to {camera.range[1]}°. The Broadcast viewpoint shows what it sees.</p>}
+ {plan.gantry&&<p className="help">This ground has no suite level on a touchline, so its press and broadcast rooms are in a cabin behind the last row.</p>}
+ </PanelGroup>}
  </>
 }
 export function SuitesEditor(){
