@@ -10,7 +10,8 @@ import {LeftTrigger} from './Header'
 import {Dropdown,Menu,type Action} from './menu'
 import {Stage,runtime,activeSite} from '../render/stage'
 import {attribution} from '../site/data'
-import {visitTools} from './Visit'
+import {visitTools,worldSummary} from './Visit'
+import {worldOf} from '../site/recipes'
 import {TourPlayer,TourRoute} from './Tour'
 import {startTour} from '../app/tour'
 import {edit} from '../app/store'
@@ -157,7 +158,7 @@ export function Viewport({dark,reduce,drawings}:{dark:boolean;reduce:boolean;dra
  {overview&&<CompassDial/>}
  {visit&&<ExplorePrompts/>}
  {visit&&e.tool==='Tour'&&<TourRoute/>}
- {site&&<button className="float location-chip" type="button" onClick={()=>openPanel('properties',true)}><MapPinned size={16}/>{e.site.kind}</button>}
+ {site&&<button className="float location-chip" type="button" title={e.site.kind==='Generated'?worldSummary(worldOf(e.site)):e.site.kind} onClick={()=>openPanel('properties',true)}><MapPinned size={16}/>{e.site.kind}</button>}
  <div className="view-bottom">
  <div className="view-camera">
  {overview&&<><Scale/><div className="float"><CameraMenu/></div></>}

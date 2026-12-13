@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest'
 import {makePreset,templates,makeTier,vary,setShape} from '../model/presets'
 import {newId,readProject,randomAt,shapes,sides,segments,patternFor,type Project} from '../model/project'
+import {defaultWorld} from '../model/world'
 import {solve,getSeat,seatAt,seatByInstance,middleSeat,navigateSeat} from '../engine/layout'
 import {fitCapacity,linkGroup,relatedSides} from '../engine/capacity'
 import {atDistance,arc,flat,makePlan,sample} from '../engine/plan'
@@ -19,9 +20,24 @@ describe('project integrity',()=>{
  tier.rows=21
  raw.equipment.screen='https://example.org';expect(()=>readProject(raw)).toThrow('screen')
  delete raw.equipment.screen
- for(const side of sides)raw.stands[side].enabled=false
- expect(()=>readProject(raw)).toThrow('at least one')
- })
+  for(const side of sides)raw.stands[side].enabled=false
+  expect(()=>readProject(raw)).toThrow('at least one')
+  })
+  it('validates procedural site worlds and stays compatible with projects missing site.world',()=>{
+   const p=makePreset(),raw=copy(p)
+   delete raw.site.world
+   const parsed=readProject(raw)
+   expect(parsed.site.world).toBeUndefined()
+   raw.site.kind='Generated'
+   raw.site.world={...defaultWorld,streets:'Organic',water:'River',terrain:'Mountains',climate:'Winter'}
+   delete raw.site.world.plazas;delete raw.site.world.open
+   const withWorld=readProject(raw)
+   expect(withWorld.site.world?.plazas).toBe(.08)
+   expect(withWorld.site.world?.open).toBe(false)
+   raw.site.world.block=10;expect(()=>readProject(raw)).toThrow('world')
+   raw.site.world.block=80;raw.site.world.height=200;expect(()=>readProject(raw)).toThrow('world')
+   raw.site.world.height=20;raw.site.world.streets='Diagonal';expect(()=>readProject(raw)).toThrow('world')
+  })
  it.each(templates.map((recipe,k)=>[recipe.name,k] as const))('%s opens with a usable bowl and matching counts',(_,k)=>{
  const p=makePreset(k),l=solve(p)
  expect(l.warnings).toEqual([])

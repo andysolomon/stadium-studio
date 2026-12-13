@@ -87,7 +87,7 @@ export function Guide(){
  <h3>Take the tour</h3>
  <p>In Explore, choose Tour to visit the stadium stop by stop, from the gates to the farthest seat. Drag to look around, then resume. Edit opens the part you are looking at in Design. The tour’s lighting and crowd are for show and never change your project.</p>
  <h3>Try a location</h3>
- <p>Site preview lets you change the surroundings without rebuilding the venue. Use a school campus, a city sample, or import a local WGS84 GeoJSON FeatureCollection up to 4 MB. Building polygons can include height in meters or floor counts. Line features represent roads.</p>
+ <p>Site preview lets you change the surroundings without rebuilding the venue. Choose from curated urban, neighborhood, waterfront and landscape settings, customize or randomize a procedural environment with custom streets, water, terrain, climate and architecture, try a real city sample, or import a local WGS84 GeoJSON FeatureCollection up to 4 MB. Building polygons can include height in meters or floor counts. Line features represent roads.</p>
  <h3>Keep your work</h3>
  <p>Local projects belong to this browser profile. Export a JSON file for a portable, editable project. Model exports contain the assembled geometry. An image captures the current view.</p>
  <a href={import.meta.env.BASE_URL+'context/NOTICE.txt'} rel="noreferrer" target="_blank">City and venue data credits and licenses</a>

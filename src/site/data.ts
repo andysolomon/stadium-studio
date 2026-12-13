@@ -1,9 +1,15 @@
 import {cityLocation,type Project,type Location,clamp} from '../model/project'
+import {worldOf} from './recipes'
 
 export type SiteConfig=Project['site']
 export type MapData={release:string;center:[number,number];radius:number;buildings:[number,number[]][];roads:[number,number[]][];water:number[][][];green:number[][][]}
+export function worldKey(s:SiteConfig){
+ if(s.kind!=='Generated')return ''
+ const w=worldOf(s)
+ return [w.streets,w.block,w.height,w.towers,w.green,w.parking,w.water,w.terrain,w.climate,w.architecture,w.sports,w.rail,w.plazas,w.open].join(',')
+}
 export function siteKey(s:SiteConfig){
- return [s.kind,s.east,s.south,s.rotation,s.density,s.details,s.scale,s.seed,s.kind==='Custom map'?s.custom:''].join('|')
+ return [s.kind,s.east,s.south,s.rotation,s.density,s.details,s.scale,s.seed,s.kind==='Custom map'?s.custom:'',worldKey(s)].join('|')
 }
 export const mapName=(location:Location)=>location.toLowerCase().replaceAll(' ','-')
 export const attribution='© OpenStreetMap contributors, Overture Maps Foundation'
@@ -77,7 +83,10 @@ export function importMap(raw:string):MapData{
  return result
 }
 export function siteWith(location:Location,current:SiteConfig):SiteConfig{
- return{...current,kind:location,east:0,south:0,scale:1,rotation:0,density:cityLocation(location)||location==='Custom map'?1:current.density}
+ const next:SiteConfig={...current,kind:location,east:0,south:0,scale:1,rotation:0,density:cityLocation(location)||location==='Custom map'?1:current.density}
+ if(location!=='Custom map')delete next.custom
+ if(location!=='Generated')delete next.world
+ return next
 }
 export const centerText=(m:MapData,s:SiteConfig)=>{
  const [lng,lat]=m.center
