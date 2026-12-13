@@ -9,8 +9,7 @@ import {Dropdown} from './menu'
 import {Capacity,CornersEditor} from './Capacity'
 import {PitchEditor,StandEditor,TierEditor} from './TierEditor'
 import {ConcourseEditor,CrowdEditor,EquipmentEditor,FacadeEditor,LightingEditor,RoofEditor,SeatingEditor,StructureEditor,SuitesEditor} from './Systems'
-import {SiteEditor,VisitEditor,worldSummary} from './Visit'
-import {worldOf} from '../site/recipes'
+import {SiteEditor,VisitEditor} from './Visit'
 import {layerName,shapeSummary} from './Shape'
 import {TourSummary} from './Tour'
 
@@ -68,7 +67,7 @@ export function Inspector({mosaic,shape}:{mosaic?:ReactNode;shape?:ReactNode}){
  {design&&d&&!art&&!form&&<p>{d.bySection.length} sections · {d.rows.length} rows · {fmt(d.count)} seats</p>}
  {form&&<p>{shapeSummary(e)}</p>}
  {art&&<p>{scopedName(p,part??side)} · {scopedName(p,k)}</p>}
- {site&&<p>{e.site.kind==='Generated'?worldSummary(worldOf(e.site)):'Previewing '+p.name}</p>}
+ {site&&<p>Previewing {p.name}</p>}
  {visit&&(e.tool==='Tour'?<TourSummary/>:<p>{p.name} · {fmt(l.total)} seats</p>)}
  </div>
  {e.selected.length>1&&design&&!form&&<TargetSummary/>}

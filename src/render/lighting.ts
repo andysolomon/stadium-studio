@@ -62,7 +62,7 @@ export class Lighting{
  this.scene.environment=this.env.texture
  g.dispose();r.dispose()
  }
- update(p:Project,l:Layout,dark:boolean,grid:boolean,q:Detail,isSite:boolean,lift=0,table=false,siteGround?:string){
+ update(p:Project,l:Layout,dark:boolean,grid:boolean,q:Detail,isSite:boolean,lift=0,table=false){
  const r=this.renderer,lighting=p.lighting
  const m=moods[lighting.preset]
  const studio=(lighting.preset==='Studio'||lighting.preset==='Gallery')&&!isSite
@@ -87,7 +87,7 @@ export class Lighting{
  this.sky.visible=!studio
  const u=this.sky.material.uniforms
  u.upColor.value.set(m.sky);u.haze.value.set(m.haze);u.sun.value.set(m.sun);u.direction.value.copy(v);u.strength.value=night?.12:1
- const ground=studio?(dark?'#2d3036':table?'#ebe2d6':'#dfd8cc'):isSite?(siteGround??'#aba99e'):'#81877e'
+ const ground=studio?(dark?'#2d3036':table?'#ebe2d6':'#dfd8cc'):isSite?'#aba99e':'#81877e'
  this.ground.material.color.set(ground)
  // Floating decks would throw overlapping rings across the table and its labels.
  this.ground.receiveShadow=(!studio||!dark)&&!(table&&lift>0)
