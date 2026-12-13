@@ -6,9 +6,9 @@ export type Theme='System'|'Light'|'Dark'
 export type Size='Standard'|'Large'
 export type Preferences={
  theme:Theme;typeSize:Size;contrast:boolean;reduceMotion:boolean;
- targets:boolean;quality:Quality;autoSave:boolean;units:'m'|'ft';grid:boolean
+ targets:boolean;quality:Quality;autoSave:boolean;units:'m'|'ft';grid:boolean;tourLight:boolean;tourCrowd:boolean
 }
-const defaults:Preferences={theme:'System',typeSize:'Standard',contrast:false,reduceMotion:false,targets:false,quality:'Auto',autoSave:true,units:'m',grid:false}
+const defaults:Preferences={theme:'System',typeSize:'Standard',contrast:false,reduceMotion:false,targets:false,quality:'Auto',autoSave:true,units:'m',grid:false,tourLight:true,tourCrowd:true}
 export const prefsKey='stadium-studio:preferences:1'
 function initial():Preferences{
  try{

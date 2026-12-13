@@ -1,0 +1,194 @@
+import {CatmullRomCurve3,Vector3} from 'three'
+import {enclosed,findDeck,getSeat,middleSeat,zoneFor,type Deck,type Layout,type SeatAddress,type Zone} from '../engine/layout'
+import {edgeLerp,flat,sample,shifted} from '../engine/plan'
+import {clamp,isCorner,labels,scopedName,segments,sides,tierKey,type Project,type Segment,type Side,type Target} from '../model/project'
+import {radial} from '../geometry/surface'
+import {framed,gateView,seatPose,vec} from './cameras'
+
+export type StopId='gate'|'concourse'|'tunnel'|'end'|'suite'|'farthest'|'field'|'house'
+export type Shot={position:Vector3;target:Vector3}
+/** A number is a length in meters, shown in the reader's units. */
+export type Fact=[label:string,value:string|number]
+export type Stop={
+ id:StopId;title:string;place:string;line:string;facts:Fact[]
+ /** The part that "Edit" opens in Design. */
+ target:Target;edit:string
+ /** The camera moves through these while the stop plays. `hold` is the share of the move that makes the best still. */
+ shots:Shot[];fov:number;hold:number
+ light:Project['lighting']['preset']
+ /** A spectator would block this view. */
+ seated?:boolean
+ /** Shown with the stands full, unless the visitor turns that off. */
+ full?:boolean;fullTitle?:string
+ /** Starts where the previous stop ended, so the camera can walk on without a cut. */
+ joins?:boolean
+}
+export const stopSeconds=10
+const ring:Side[]=['south','east','north','west']
+const opposite:Record<Side,Side>={north:'south',south:'north',east:'west',west:'east'}
+const count=(n:number,one:string,many=one+'s')=>n+' '+(n===1?one:many)
+const partName=(p:Project,part:Segment)=>isCorner(part)?labels[part]+' corner':scopedName(p,part)
+const deckName=(p:Project,d:Deck)=>partName(p,d.part)+', '+scopedName(p,d.key).toLowerCase()
+
+/** The seat with the longest view to the center of the field. Equal corners go to the first in `order`. */
+export function farthestSeat(p:Project,l:Layout,order:readonly Segment[]=segments){
+ let best:{key:SeatAddress;distance:number}|undefined
+ for(const part of order)for(const d of zoneFor(l,part).decks){
+ // Distance grows with every row, so only the last seats of each section can win.
+ // Keep two rows because an opening can interrupt the last one.
+ const left=d.bySection.map(()=>2)
+ for(const r of [...d.rows].reverse()){
+ const open=new Set(r.spans.filter(s=>s.count&&left[s.section]>0).map(s=>s.section))
+ for(const s of r.spans){
+ if(!open.has(s.section))continue
+ for(let i=s.first;i<s.first+s.count;i++){
+ const key={part,level:d.level,row:r.index,index:i},seat=getSeat(p,l,key)!
+ const distance=Math.hypot(seat.pos.x,seat.pos.y+d.config.eye,seat.pos.z)
+ if(distance>(best?.distance??0)+.02)best={key,distance}
+ }
+ }
+ for(const k of open)left[k]--
+ if(left.every((n,k)=>n<=0||!d.bySection[k]))break
+ }
+ }
+ return best
+}
+/** Look a little to each side of the seat's own view. */
+function seatStop(p:Project,l:Layout,key:SeatAddress):Pick<Stop,'shots'|'fov'|'hold'|'facts'|'seated'|'target'|'place'>&{address:string;d:Deck}{
+ const d=findDeck(l,tierKey(key.part,key.level))!,seat=getSeat(p,l,key)!,{position,target,fov}=seatPose(p,l,key)!
+ const gaze=target.clone().sub(position),aside=new Vector3(-gaze.z,0,gaze.x).normalize().multiplyScalar(gaze.length()*.13)
+ const clearance=d.rows[key.row].clearance
+ return{
+ d,target:d.key,place:deckName(p,d),fov,hold:.5,seated:true,
+ address:`Section ${seat.section+1}, row ${key.row+1}, seat ${key.index+1}.`,
+ shots:[-1,0,1].map(k=>({position:position.clone(),target:target.clone().addScaledVector(aside,k)})),
+ facts:[['To field center',position.length()],['Sightline clearance',isFinite(clearance)?Math.round(clearance)+' mm':'First row']],
+ }
+}
+/** Plan a visit from the current design. Stops the design cannot offer are left out. */
+export function planTour(p:Project,l:Layout):Stop[]{
+ const stops:Stop[]=[]
+ const has=(s:Side)=>zoneFor(l,s).decks.some(d=>d.count)
+ const shown=(t:Target)=>!p.hidden.includes(t)
+ const open=ring.filter(has)
+ if(!open.length)return stops
+ const soccer=p.sport.kind==='Soccer',outdoor=['Soccer','American football','Athletics','Custom'].includes(p.sport.kind)
+ const start=open.find(s=>p.stands[s].facade)??open[0],zone=zoneFor(l,start)
+
+ const gate=gateView(p,l,zone),look=vec(radial(gate.at,1.5,0,clamp(gate.height*.24,2.45,13)))
+ // A surveyed or drawn venue has its own outer wall, with or without a facade, and may stand on a street above the field.
+ const built=p.stands[start].facade,walled=built||!!l.plan.venue
+ const outside={id:'gate' as const,place:scopedName(p,start)+', outside',facts:[['Height',l.height],['Seats',l.total.toLocaleString('en-US')]] as Fact[],light:'Daylight' as const}
+ if(walled)stops.push({
+ ...outside,title:'Gates',line:'You arrive on foot, with the whole stand above you.',target:built?'facade':start,edit:built?'Edit facade':'Edit stand',
+ shots:[{position:vec(radial(gate.at,-gate.side,gate.setback*1.2,1.71)),target:look},{position:vec(radial(gate.at,-gate.side*.6,gate.setback*.74,1.71)),target:look}],
+ fov:68,hold:.4,
+ })
+ else{
+ // Nothing to walk through here, so rise over the back of the stand instead.
+ const top=zone.decks.reduce((y,d)=>Math.max(y,d.back.y0),gate.height)
+ const from=vec(radial(gate.at,-gate.side,gate.setback*1.1,0)).setY(Math.max(3,top*.8)),to=vec(radial(gate.at,-gate.side*.5,gate.setback*.8,0)).setY(top+9)
+ stops.push({
+ ...outside,title:'Arrival',line:'The back of the stand, then the field behind it.',target:start,edit:'Edit stand',
+ shots:[{position:from,target:look},{position:to,target:new Vector3(to.x*.1,0,to.z*.1)}],fov:62,hold:.85,
+ })
+ }
+ // The surveyed open bowls are dug into the ground, and their walkways run too tight under the seating to see along.
+ const approach=l.plan.survey&&p.roof.kind==='None'?undefined:inside(p,l,zone)
+ if(approach&&shown('concourse'))stops.push(approach.concourse)
+ if(approach?.tunnel)stops.push({...approach.tunnel,joins:shown('concourse')})
+
+ // An end board hangs over the east stand, so sit opposite it when there is a choice.
+ const end=(['west','east',opposite[start],start] as Side[]).find(s=>s!==start&&has(s))??start
+ const endDeck=zoneFor(l,end).decks.find(d=>d.count)!
+ const endSeat=middleSeat(endDeck,Math.floor(endDeck.rows.length*.6))!
+ const {address,d,...seated}=seatStop(p,l,endSeat)
+ const across=end==='north'||end==='south'
+ stops.push({...seated,id:'end',title:across?'Center seat':soccer?'Behind the goal':p.sport.kind==='American football'?'Behind the end zone':'End seat',line:address,edit:'Edit tier',light:'Daylight'})
+
+ const club=[opposite[start],...open].map(s=>zoneFor(l,s)).find(z=>z.suites>0)
+ if(club&&shown('suites')){
+ const deck=club.decks[p.suites.location]
+ const rail=shifted(deck.back,Math.max(.1,deck.config.rear-.76)-p.suites.balcony-.35,.02+1.7)
+ const at=(t:number)=>vec(sample(l.plan,club.part,t,rail))
+ const eye=at(.5),focus=new Vector3(-eye.x*.4,eye.y*.78,-eye.z*.4)
+ stops.push({
+ id:'suite',title:'Suite',place:scopedName(p,club.part)+', hospitality level',line:'The view over the front rail.',
+ facts:[['Suites',String(l.suites)],['Eye above field',eye.y]],target:'suites',edit:'Edit hospitality',
+ shots:[at(.47),eye,at(.53)].map(position=>({position,target:focus})),fov:72,hold:.5,light:'Golden hour',
+ })
+ }
+ const far=farthestSeat(p,l,['nw','west','sw','north','ne','east','se','south'])
+ if(far){
+ const {address,d,...view}=seatStop(p,l,far.key)
+ stops.push({...view,id:'farthest',title:'Farthest seat',line:address+' No seat is farther from the center of the field.',edit:isCorner(d.part)?'Edit corner':'Edit tier',light:'Sunset'})
+ }
+ stops.push(field(p,l,open,soccer,outdoor))
+
+ const closed=enclosed(p)&&!(p.roof.kind==='Retractable'&&p.roof.opening>.3)&&open.some(s=>p.stands[s].roof)
+ const orbit=[-.22,0,.22].map(a=>{
+ const pose=framed(l,p,1.6,{fov:36,fill:closed?1:1.24,axis:new Vector3(Math.cos(Math.PI/4+a)*1.41,closed?.62:.82,Math.sin(Math.PI/4+a)*1.41)})
+ return{position:pose.position,target:pose.target}
+ })
+ stops.push({
+ id:'house',title:'From above',fullTitle:closed?undefined:'Full house',place:'Above the south-west corner',line:closed?'One last look at the building.':'One last look at the whole bowl.',
+ facts:[['Seats',l.total.toLocaleString('en-US')],['Roof cover',Math.round(l.roofCoverage*100)+'%']],target:'root',edit:'Back to Design',
+ shots:orbit,fov:36,hold:.5,light:'Night',full:true,
+ })
+ return stops
+}
+/** Walk the lower concourse to a seating entrance, then through it until the field opens up. */
+function inside(p:Project,l:Layout,zone:Zone):{concourse:Stop;tunnel?:Stop}|undefined{
+ const deck=zone.decks.find(d=>d.count&&l.walks[d.key]?.accessible)
+ if(!deck)return
+ const walk=l.walks[deck.key],lane=shifted(edgeLerp(walk.inner,walk.outer,.62),0,1.66)
+ const at=(t:number)=>vec(sample(l.plan,zone.part,t,lane))
+ const stop=deck.rows.findLast(r=>r.holes.some(h=>h.kind==='portal'))
+ const middle=(a:[number,number])=>(a[0]+a[1])/2
+ const portal=stop&&[...walk.portals].sort((a,b)=>Math.abs(middle(a)-.45)-Math.abs(middle(b)-.45))[0]
+ const to=portal?middle(portal):.5,reach=Math.min(.34,26/walk.length)
+ const from=to-reach>.04?to-reach:Math.min(.96,to+reach)
+ const bays=(kind:string)=>walk.bays.filter(b=>b.kind===kind).length
+ const program=[[bays('Shop'),'shop'],[bays('Food'),'food stand'],[bays('WC'),'restroom']] as const
+ const offer=program.filter(([n])=>n).map(([n,name])=>count(n,name)).join(', ')
+ const door=at(to),mouth=sample(l.plan,zone.part,to,flat(stop?.front.d0??0,walk.floor+1.66))
+ const inward=vec(radial(mouth,0,-14,-.5))
+ const along=at(from+(to-from)*.96).add(at(to).sub(at(from)).normalize().multiplyScalar(14))
+ const halfway=at(from+(to-from)*.62)
+ const concourse:Stop={
+ id:'concourse',title:'Concourse',place:deckName(p,deck),line:offer?'Shops and food on the way round to your section.':'The walk round to your section.',
+ facts:[['Width',walk.outer.d0-walk.inner.d0],...(offer?[['On this side',offer] as Fact]:[])],target:'concourse',edit:'Edit concourses',
+ shots:portal?[{position:at(from),target:along},{position:halfway,target:along},{position:door,target:inward}]:[{position:at(from),target:along},{position:door,target:along}],
+ fov:74,hold:.12,light:'Daylight',
+ }
+ if(!portal||!stop)return{concourse}
+ const go=(d:number)=>({position:vec(radial(mouth,0,d)),target:inward})
+ return{concourse,tunnel:{
+ id:'tunnel',title:'Tunnel',place:deckName(p,deck),line:'The first sight of the field, framed by the seats on either side.',
+ facts:[['Floor above field',walk.floor],['Tunnels in this tier',String(walk.portals.length)]],target:deck.key,edit:'Edit tier',
+ shots:[{position:door,target:inward},go(3),go(.6)],fov:74,hold:.62,light:'Daylight',
+ }}
+}
+function field(p:Project,l:Layout,open:Side[],soccer:boolean,outdoor:boolean):Stop{
+ const {plan,event}=l,{length,width}=p.sport
+ // Event floors hold a court, a stage or temporary seats, so stand at the edge of them.
+ const position=event.active?new Vector3(plan.b*.5,1.7,plan.a*.76):new Vector3(-width*.06,1.7,length*.133)
+ const main=open.reduce((a,s)=>l.bySide[s]>l.bySide[a]?s:a)
+ const front=sample(plan,main,.5,flat(6,0)),height=clamp(l.maxSeatY*.24,2,9)
+ const focus=open.length===sides.length?(event.active?new Vector3(-plan.b*.3,height,-plan.a*.6):new Vector3(width*.15,height,-length*.38)):new Vector3(front.x,height,front.z)
+ if(position.distanceTo(focus)<plan.b*.5)position.multiplyScalar(-1).setY(1.7)
+ const gaze=focus.clone().sub(position),aside=new Vector3(-gaze.z,0,gaze.x).multiplyScalar(.2)
+ return{
+ id:'field',title:soccer?'On the pitch':outdoor?'On the field':'On the floor',place:labels.pitch,line:'The stands at eye level, from the middle of it all.',
+ facts:[['Length',length],['Width',width]],target:'pitch',edit:'Edit surface',
+ shots:[-1,0,1].map(k=>({position:position.clone(),target:focus.clone().addScaledVector(aside,k)})),fov:72,hold:.5,light:'Night',full:true,
+ }
+}
+/** Camera for a share of the stop's move, from 0 to 1. Narrow screens widen the view to keep the sides in. */
+export function tourPose(stop:Stop,share:number,aspect:number){
+ const t=clamp(share,0,1),eased=t*.4+t*t*(3-2*t)*.6
+ const on=(points:Vector3[])=>points.every(v=>v.distanceTo(points[0])<.001)?points[0].clone():new CatmullRomCurve3(points).getPoint(eased)
+ const half=Math.PI/360,across=Math.tan(50*half)
+ const fov=clamp(Math.atan(across/aspect)/half,stop.fov,Math.max(stop.fov,84))
+ return{position:on(stop.shots.map(s=>s.position)),target:on(stop.shots.map(s=>s.target)),fov,orthographic:false,zoom:1}
+}

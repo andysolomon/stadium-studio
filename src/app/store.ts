@@ -8,10 +8,11 @@ import {followRows} from '../engine/form'
 import type {ShapeLayer} from '../engine/reshape'
 import {siteWith,type SiteConfig} from '../site/data'
 import type {SiteStats} from '../site/map'
+import {planTour,type Stop,type StopId} from '../render/tour'
 
 export const workspaces=['Design','Explore','Site preview'] as const
 export type Workspace=typeof workspaces[number]
-export const tools=['Orbit','Walk','Fly','Seat'] as const
+export const tools=['Orbit','Walk','Fly','Seat','Tour'] as const
 export type Tool=typeof tools[number]
 export const filters=['Component','Stadium','Stand','Tier','Section','Seat'] as const
 export type Filter=typeof filters[number]
@@ -21,6 +22,8 @@ export type Panel='project'|'properties'
 export type Dialog='presets'|'library'|'export'|'settings'|'keys'|'project'|'duplicate'|'generate'|'cameras'|'stats'|'shot'|'confirm'|'search'|'art'|'map'|'help'
 export type EditorMode='desktop'|'tablet'|'phone'
 export type Pick={target:Target;seat?:SeatAddress;section?:number}
+/** `take` counts camera cuts. A joined take carries on from where the last stop ended. */
+export type Tour={stop:StopId;phase:'playing'|'paused'|'looking'|'done';take:number;joined:boolean}
 export type Command={type:'fit'|'focus'|'camera'|'restore'|'zoom'|'rotate'|'pan'|'move'|'projection'|'site'|'aim'|'look'|'fov';name?:CameraName;camera?:SavedCamera;x?:number;y?:number;z?:number}
 export type CamState={fov:number;generation:number;calls:number;triangles:number;fps:number;renders:number;scale:number;north:number;known?:CameraName;projection:boolean}
 export type Metrics={stats:CamState;webgl:'checking'|'available'|'fallback'|'lost';cityStats?:SiteStats;cityLoading:boolean;cityError:string;mapCenter:string;siteId:string}
@@ -41,6 +44,7 @@ export type Editor={
  context?:{x:number;y:number};status:Status;dirty:boolean;revision:number
  /** What the Shape view is editing. `inside` takes the roof off the model there. */
  shape:{layer:ShapeLayer;point:number;inside:boolean}
+ tour?:Tour
  exportSelection?:boolean;busy:string;seatHeight:number;siteMood:Project['lighting']['preset']
 }
 const initial=makePreset()
@@ -51,16 +55,33 @@ const chooseStart=(p:Project):Target=>{
 function previewFor(p:Project){
  return p.site.kind==='Studio'?siteWith('Seattle',p.site):{...p.site}
 }
-export const useEditor=create<Editor>(()=>({
+let planned:{project:Project;layout:Layout;stops:Stop[]}|undefined
+export function tourStops({project,layout}:{project:Project;layout:Layout}):Stop[]{
+ if(!planned||planned.project!==project||planned.layout!==layout)planned={project,layout,stops:planTour(project,layout)}
+ return planned.stops
+}
+/** A tour runs only over the visible model, in Explore, at a stop the design still has. */
+const canTour=(e:Editor)=>!e.full&&e.workspace==='Explore'&&e.tool==='Tour'&&e.view==='Model'&&tourStops(e).some(s=>s.id===e.tour?.stop)
+export const useEditor=create<Editor>((_set,_get,api)=>{
+ // Every state change passes here, so leaving Explore by any route also ends the tour.
+ const apply=api.setState
+ api.setState=(change)=>apply(prev=>{
+ const next={...prev,...(typeof change==='function'?change(prev):change)}
+ return next.tour&&!canTour(next)?{...next,tour:undefined}:next
+ },true)
+ return({
  project:initial,layout:solve(initial),selected:[chooseStart(initial)],undo:[],redo:[],isolate:[],
  section:0,scope:'Tier',editTab:'Geometry',
  workspace:'Design',view:'Model',tool:'Orbit',visual:'Realistic',filter:'Component',
  panels:{project:true,properties:true},mode:'desktop',full:false,selecting:false,
  site:previewFor(initial),fadeCity:false,exploded:false,explodeBy:50,assembly:'Model table',labels:true,cut:{type:'Vertical',angle:0,offset:0,invert:false},
  shape:{layer:'edge',point:0,inside:false},speed:8,eye:1.68,projection:false,status:'Local',dirty:false,revision:0,busy:'',seatHeight:1.15,siteMood:'Daylight'
-}))
+ })
+})
 export const current=useEditor.getState
 export const set=useEditor.setState
+/** The camera stands inside the stadium instead of orbiting it. */
+export const roaming=(e:Editor)=>e.workspace==='Explore'&&(e.tool==='Tour'?!!e.tour:e.tool!=='Orbit')
 export const active=(e:Editor)=>e.selected.at(-1)??'root'
 export const currentDeck=(e:Editor):Deck|undefined=>{
  const target=active(e),info=targetInfo(target)
@@ -281,7 +302,7 @@ export function changeTool(tool:Tool){
  if(!a){notify('Choose a tier that contains seats.');return}
  setSeat(a);return
  }
- set({tool,selecting:false,projection:false,command:tool==='Orbit'?{type:'fit'}:{type:'camera',name:tool==='Walk'?'Field':'Aerial'}})
+ set({tool,selecting:false,projection:false,tour:undefined,command:tool==='Orbit'||tool==='Tour'?{type:'fit'}:{type:'camera',name:tool==='Walk'?'Field':'Aerial'}})
 }
 export function stepSeat(axis:'section'|'row'|'index',delta:number){
  const {project,layout,seat}=current()

@@ -1,5 +1,5 @@
 import {Vector3} from 'three'
-import {getSeat,middleSeat,hasRoof,type SeatAddress,type Layout} from '../engine/layout'
+import {getSeat,middleSeat,hasRoof,type SeatAddress,type Layout,type Zone} from '../engine/layout'
 import {flat,level,sample,shifted,edgeLerp,arc} from '../engine/plan'
 import {clamp,type Project,type CameraName,isCorner,isSide,type SavedCamera,newId} from '../model/project'
 import {doorPositions,exteriorHeight,facadeSample} from '../geometry/facade'
@@ -67,6 +67,12 @@ export function framed(l:Layout,p:Project,aspect:number,options:{lift?:number;si
  if(labels)target.addScaledVector(right,distance*tangent*aspect*.113)
  return{position:target.clone().addScaledVector(dir,distance),target,fov,zoom:1,orthographic}
 }
+/** The middle gate of a stand, and how far back and to the side to stand to see it. */
+export function gateView(p:Project,l:Layout,zone:Zone){
+ const gates=doorPositions(zone),context={p,l,q:1 as const,image:()=>undefined}
+ const height=exteriorHeight(context,zone),setback=clamp(height*.64+7,14,32)
+ return{at:facadeSample(context,zone,gates[Math.floor(gates.length/2)]??.5,0),height,setback,side:Math.min(zone.length*.21,setback*.67)}
+}
 export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site=false,lift=0):Pose{
  const {plan}=l,z=l.zones.find(z=>isSide(z.part)&&z.decks.length)!,d=z.decks[0]
  const target=new Vector3(0,1.3,0)
@@ -80,15 +86,8 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  if(name==='Field')return withPose(new Vector3(plan.b*.5,1.7,plan.a*.76),new Vector3(-plan.b*.12,3,-plan.a*.24),75)
  if(name==='Entrance'){
  const entry=l.zones.find(v=>isSide(v.part)&&v.decks.length&&p.stands[v.side].facade)??z
- const gates=doorPositions(entry)
- const t=gates[Math.floor(gates.length/2)]??.5
- const context={p,l,q:1 as const,image:()=>undefined}
- const height=exteriorHeight(context,entry)
- const a=facadeSample(context,entry,t,0)
- const setback=clamp(height*.64+7,14,32)
- const side=Math.min(entry.length*.21,setback*.67)
- const position=radial(a,-side,setback,1.71)
- return withPose(vec(position),vec(radial(a,1.5,0,clamp(height*.24,2.45,13))),68)
+ const {at,side,setback,height}=gateView(p,l,entry)
+ return withPose(vec(radial(at,-side,setback,1.71)),vec(radial(at,1.5,0,clamp(height*.24,2.45,13))),68)
  }
  if(name==='Roof'){
  // High enough to read the canopy edge and the bowl below it in one view.

@@ -34,6 +34,7 @@ export function Shortcuts(){
  ['Design',['Model, plan, section, mosaic, shape','1 · 2 · 3 · 4 · 5'],['Search project','/'],['Project and properties','[ · ]'],['Frame all or selection','0 · F'],['Hide, isolate, explode','H · I · X'],['Multiple selection','Shift + click'],['Context menu','Shift F10'],['Presentation','P'],['Exit mode','Esc']],
  ['Shape points',['Move 1 m','Arrow keys'],['Move 10 m','Shift + arrows'],['Raise or lower','Page up · Page down'],['Remove','Delete']],
  ['Focused model',['Orbit or look around','Arrow keys'],['Pan','Shift + arrows'],['Zoom','+ · −'],['Walk or fly','W A S D'],['Fly down or up','Q · E'],['Move faster','Shift'],['Move between seats','Shift + arrows']],
+ ['Tour',['Previous or next stop','← · →'],['Pause or play','Space'],['Take the camera','Drag, or W A S D'],['End tour','Esc']],
  ['Preferences',['Appearance & access',','],['Keyboard shortcuts','?']],
  ] as const
  return <Modal title="Keyboard shortcuts" close={close}>
@@ -83,6 +84,8 @@ export function Guide(){
  <p>In Mosaic, choose Text, Image or Pattern. Preview its position on real seats, then apply it. Section patterns have priority over tier, stand and stadium colors.</p>
  <h3>Step inside</h3>
  <p>Choose Explore, then Seat for the view from a chair. Drag to look around. On a touch screen, use one finger to orbit and two to pan or pinch. The properties panel includes seat, row and section controls.</p>
+ <h3>Take the tour</h3>
+ <p>In Explore, choose Tour to visit the stadium stop by stop, from the gates to the farthest seat. Drag to look around, then resume. Edit opens the part you are looking at in Design. The tour’s lighting and crowd are for show and never change your project.</p>
  <h3>Try a location</h3>
  <p>Site preview lets you change the surroundings without rebuilding the venue. Use a school campus, a city sample, or import a local WGS84 GeoJSON FeatureCollection up to 4 MB. Building polygons can include height in meters or floor counts. Line features represent roads.</p>
  <h3>Keep your work</h3>
