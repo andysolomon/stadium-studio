@@ -1,5 +1,6 @@
 import {z} from 'zod'
 import {surveyIds} from '../survey/rings'
+import {worldSchema} from './world'
 
 // Compiled validators need eval, which the content security policy in public/_headers forbids.
 z.config({jitless:true})
@@ -52,8 +53,9 @@ export const frameTypes=['Reinforced concrete','Exposed steel','Hybrid','Heavy f
 export const seatStyles=['Bucket','Folding','Padded','Club','Bench','Terrace'] as const
 export const patternTypes=['Solid','Rows','Sections','Checker','Bands','Vertical','Diagonal','Scatter','Weighted','Gradient','Blocks','Radial','Lettering','Image'] as const
 export const cityNames=['Miami','New York','Atlanta','Los Angeles','Seattle'] as const
-export const neighborhoods=['Studio','School grounds','Neighborhood','Intersection','Meadow','Plaza','Suburban','Campus','Downtown','Waterfront','Parkland','Industrial'] as const
-export const locations=[...neighborhoods,...cityNames,'Custom map'] as const
+export const neighborhoods=['Studio','School grounds','Neighborhood','Intersection','Meadow','Plaza','Suburban','Campus','Downtown','Waterfront','Parkland','Industrial','Old town','Riverside','Canal city','Lakeside','Garden city','Business park','Desert city','Tropical coast','Mountain valley','Winter village','Farmland'] as const
+export type Neighborhood=typeof neighborhoods[number]
+export const locations=[...neighborhoods,'Generated',...cityNames,'Custom map'] as const
 export type Location=typeof locations[number]
 export const cityLocation=(name:Location):name is typeof cityNames[number]=>cityNames.some(n=>n===name)
 export const lights=['Studio','Daylight','Overcast','Golden hour','Sunset','Night','Arena','Gallery'] as const
@@ -120,7 +122,7 @@ export const scheme=z.object({
  suites:z.object({enabled:flag,count:integer(0,100),width:n(3,26),depth:n(3,16),height:n(3,8),glass:n(.1,1),balcony:n(0,4),seats:integer(0,24),detail:flag,location:integer(0,3)}),
  equipment:z.object({board:z.enum(['None','End board','Corner','Center hung','Cylinder','Halo','Traditional','Freestanding']),ribbon:flag,lights:flag,signs:flag,benches:flag,flags:flag,name:z.string().max(34),brand:color,screen:raster.optional(),sponsor:raster.optional(),logo:raster.optional()}),
  crowd:z.object({enabled:flag,attendance:n(0,1),home:n(0,1),away:n(0,1),intensity:n(0,1),standing:n(0,1),flags:flag,scarves:flag,variation:n(0,1),seed:integer(1,2147483646),detail:z.enum(['Low','Medium','High'])}),
- site:z.object({kind:z.enum(locations),details:flag.default(true),density:n(0,1),scale:n(.4,2),rotation:n(0,360),custom:z.string().max(4000000).optional(),east:n(-720,720).default(0),south:n(-720,720).default(0),seed:integer(1,2147483646)}),
+ site:z.object({kind:z.enum(locations),details:flag.default(true),density:n(0,1),scale:n(.4,2),rotation:n(0,360),custom:z.string().max(4000000).optional(),east:n(-720,720).default(0),south:n(-720,720).default(0),seed:integer(1,2147483646),world:worldSchema.optional()}),
  lighting:z.object({preset:z.enum(lights),exposure:n(.25,2.5),sun:n(0,360),shadows:flag}),
  cameras:z.array(cameraSchema).max(60),hidden:z.array(z.string().max(40)).max(100),
 })
