@@ -10,12 +10,10 @@ import {inputs} from './inputs'
 import {clearGroup,highlight} from './picking'
 import {loadProjectArt,lookup} from './images'
 import {type Detail,roofLift} from '../geometry/types'
-import {cityLocation,type Project,type VisualMode,targetInfo} from '../model/project'
-import {loadMap,centerText,siteKey,worldKey,type SiteConfig,type MapData} from '../site/data'
+import {type Project,type VisualMode,targetInfo} from '../model/project'
+import {loadMap,centerText,siteKey,type SiteConfig,type MapData} from '../site/data'
 import {blankStats,mappedSite} from '../site/map'
 import {generatedSite} from '../site/illustrative'
-import {isGenerated,worldOf} from '../site/recipes'
-import {siteGroundColor} from '../site/build'
 
 const modeOf=(e:Editor):VisualMode=>e.workspace==='Design'&&!['Mosaic','Shape'].includes(e.view)?e.visual:'Realistic'
 export function activeSite(e:Editor){
@@ -86,7 +84,7 @@ export class Stage{
  const site=activeSite(e)
  const mapKey=site.kind+(site.kind==='Custom map'?site.custom:'')
  const {layout:l}=e
- const id=JSON.stringify([q,site.kind,site.density,site.details,site.rotation,site.east,site.south,site.seed,site.scale,worldKey(site),l.plan,l.zones.map(z=>z.back),p.facade.offset])
+ const id=JSON.stringify([q,site.kind,site.density,site.details,site.rotation,site.east,site.south,site.seed,site.scale,l.plan,l.zones.map(z=>z.back),p.facade.offset])
  if(this.mapKey!==mapKey){
  this.mapKey=mapKey;this.site=undefined;this.siteId=''
  this.model.site('',()=>[])
@@ -105,7 +103,7 @@ export class Stage{
  if(id===this.siteId)return false
  this.siteId=id
  const stats=blankStats(),c={p,l,q,image:lookup}
- const named=cityLocation(site.kind)||site.kind==='Custom map'
+ const named=['Miami','Atlanta','Los Angeles','New York','Seattle','Custom map'].includes(site.kind)
  const data=this.site
  this.model.site(data?id+'map':id,()=>data?mappedSite(c,site,data,stats):named?[]:generatedSite(c,site,stats))
  useMetrics.setState({cityStats:named&&!data?undefined:stats,cityLoading:named&&!data&&!useMetrics.getState().cityError,mapCenter:data?centerText(data,site):'',siteId:siteKey(site)})
@@ -121,8 +119,7 @@ export class Stage{
  if(isSite&&e.fadeCity){
  for(const item of this.model.items)if(['Existing buildings','Illustrative window bands','Neighboring buildings','Glazing','Illuminated rooms'].includes(item.tag.name)&&item.tag.layer==='site')item.mesh.material=this.ghost
  }
- const siteGround=showSite&&isGenerated(site.kind)?siteGroundColor(worldOf(site)):undefined
- this.lights.update(p,l,this.theme,g,q,showSite,lift*roofLift(l),isTable(e),siteGround)
+ this.lights.update(p,l,this.theme,g,q,showSite,lift*roofLift(l),isTable(e))
  const r=this.renderer
  if(visual==='Cutaway'){
  const {angle,type,offset,invert}=e.cut
@@ -176,9 +173,8 @@ export class Stage{
  const moving=this.nav.tick(e,delta,time)||time<this.motion
  this.time=time
  if(this.scene.fog instanceof Fog){
-  const near=Math.max(this.nav.camera.position.length()+e.layout.radius*.4,220)
-  const tall=site.kind!=='Studio'&&isGenerated(site.kind)&&worldOf(site).terrain!=='Flat'
-  this.scene.fog.near=near;this.scene.fog.far=near+Math.max(tall?2100:850,e.layout.radius*(tall?14:9))
+ const near=Math.max(this.nav.camera.position.length()+e.layout.radius*.4,220)
+ this.scene.fog.near=near;this.scene.fog.far=near+Math.max(850,e.layout.radius*9)
  }
  this.model.lod(this.nav.camera,moving,automatic)
  const base=Math.min(window.devicePixelRatio||1,quality==='Fine'?2.3:q?1.8:1)

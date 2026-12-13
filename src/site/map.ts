@@ -1,4 +1,4 @@
-import {arrivals,automobile,garden} from './streets'
+import {arrivals,automobile} from './streets'
 import {clamp,randomAt} from '../model/project'
 import {Surface,V,add,mix,shade,up,type Tone} from '../geometry/surface'
 import {type Context,Parts} from '../geometry/types'
@@ -52,10 +52,6 @@ export function mappedSite(ctx:Context,site:SiteConfig,data:MapData,stats:SiteSt
  const {l,q}=ctx
  const parts=new Parts({layer:'site',target:'site'}),rect=reserve(ctx)
  const land=new Surface(),water=new Surface(),asphalt=new Surface(),volumes=new Surface(),far=new Surface(),windowBands=new Surface(),windows=new Surface(),transit=new Surface()
- const trees=new Surface(),lamps=new Surface()
- const climate=site.kind==='Miami'||site.kind==='Los Angeles'?'Tropical':'Temperate'
- let treeCount=0,lampCount=0
- const maxTrees=q===2?160:110,maxLamps=q===2?64:44
  const extent=q===0?Math.max(425,l.radius*3.67):q===1?1000:1450
  const xf=transform(site)
  land.box(V(0,-.815,0),5000,.34,5000,'#c5bfb0')
@@ -76,35 +72,19 @@ export function mappedSite(ctx:Context,site:SiteConfig,data:MapData,stats:SiteSt
  if(d<500&&q){
  strip(asphalt,up(u,-.028),up(v,-.028),w+2.6,'#d2cdbf')
  if(w>7.1)strip(asphalt,up(u,.028),up(v,.028),.14,'#d1c89c')
-    if(q&&site.details&&d<l.radius+295&&w>=5){
-     const dx=v.x-u.x,dz=v.z-u.z,dist=Math.hypot(dx,dz)
-     if(dist>17){
-      const yaw=Math.atan2(dx,dz)
-      for(let t=8;t<dist-6;t+=25){
-       const chance=randomAt(site.seed+stats.roads+j,Math.floor(t))
-       const point=mix(u,v,t/dist)
-       if(chance<=.54){
-        const offset=w*(chance<.27?.244:-.244)
-        automobile(transit,point.x+dz*offset/dist,point.z-dx*offset/dist,chance*1.67,-.483,yaw)
-       }
-       if(w>=7&&d<l.radius+240){
-        const side=chance<.5?1:-1,curb=(w/2+1.2)*side
-        const sx=point.x+dz*curb/dist,sz=point.z-dx*curb/dist
-        if(sx<rect.x0-3||sx>rect.x1+3||sz<rect.z0-3||sz>rect.z1+3){
-         if(treeCount<maxTrees&&chance>.35&&chance<.68){
-          garden(trees,V(sx,-.5,sz),.85+chance*.4,chance,q>0,climate)
-          treeCount++
-         }else if(lampCount<maxLamps&&chance>=.68&&chance<.84){
-          const lp=V(sx,-.5,sz)
-          volumes.rod(lp,up(lp,5.2),.08,'#4c5558',5,.05)
-          lamps.box(up(lp,5.15),.6,.14,.45,'#fff0c2')
-          lampCount++
-         }
-        }
-       }
-      }
-     }
-    }
+ if(q&&site.details&&d<l.radius+295&&w>=5){
+ const dx=v.x-u.x,dz=v.z-u.z,dist=Math.hypot(dx,dz)
+ if(dist>17){
+ const yaw=Math.atan2(dx,dz)
+ for(let t=8;t<dist-6;t+=25){
+ const chance=randomAt(site.seed+stats.roads+j,Math.floor(t))
+ if(chance>.54)continue
+ const point=mix(u,v,t/dist)
+ const offset=w*(chance<.27?.244:-.244)
+ automobile(transit,point.x+dz*offset/dist,point.z-dx*offset/dist,chance*1.67,-.483,yaw)
+ }
+ }
+ }
  }
  }
  }
@@ -126,18 +106,7 @@ export function mappedSite(ctx:Context,site:SiteConfig,data:MapData,stats:SiteSt
  const paint=stone[Math.floor(randomAt(22,i)*stone.length)]
  s.polygon([pts],h,shade(paint,1.1),-.68,shade(paint,.86))
  stats.buildings++;if(!sourceHeight)stats.estimated++
-  if(!q||!near)continue
-  // Parapet crown & rooftop mechanical penthouse on near buildings
-  if(h>8){
-   const parCol=shade(paint,1.06)
-   for(let j=0;j<pts.length;j+=2){
-    const ax=pts[j],az=pts[j+1],bx=pts[(j+2)%pts.length],bz=pts[(j+3)%pts.length]
-    volumes.quad(V(ax,h,az),V(ax,h+.85,az),V(bx,h+.85,bz),V(bx,h,bz),parCol)
-   }
-  }
-  if(h>22&&x1-x0>10&&z1-z0>10){
-   volumes.box(V(x,h+1.6,z),(x1-x0)*.34,3.2,(z1-z0)*.34,shade(paint,.82))
-  }
+ if(!q||!near)continue
  const levels=Math.floor(h/3.65)
  let winding=0
  for(let j=0;j<pts.length;j+=2)winding+=pts[j]*pts[(j+3)%pts.length]-pts[j+1]*pts[(j+2)%pts.length]
@@ -171,8 +140,6 @@ export function mappedSite(ctx:Context,site:SiteConfig,data:MapData,stats:SiteSt
  parts.emit(windowBands,'Illustrative window bands','context',{cast:false})
  parts.emit(windows,'Illuminated rooms','window',{cast:false})
  parts.emit(transit,'Vehicles','metal',{cast:false})
- parts.emit(trees,'Boulevard trees','plants')
- parts.emit(lamps,'Street lights','lamp',{cast:false})
  if(q&&site.details)arrivals(ctx,site,parts,true)
  return parts.list
 }

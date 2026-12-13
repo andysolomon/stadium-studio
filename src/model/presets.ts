@@ -338,6 +338,6 @@ export function vary(p:Project,scope:Variation,seed:number){
  if(applies('Architecture')||scope==='Roof'){
  p.roof.kind=choose(['Perimeter','Trussed','Curved','Stand canopy','Membrane','Oculus'] as const);p.roof.depth=choose([9,12,16,20,24]);p.roof.pitch=choose([0,3,6,9])
  }
- if(applies('Environment')){p.site.kind=choose(neighborhoods);p.site.seed=p.seed;delete p.site.world}
+ if(applies('Environment')){p.site.kind=choose(neighborhoods);p.site.seed=p.seed}
 }
 
