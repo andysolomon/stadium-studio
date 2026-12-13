@@ -15,6 +15,20 @@ bun run preview    # serve the build
 
 `dist/` can be hosted on any static host. It must be served over HTTP, not opened as a file.
 
+## Deploy
+
+Live at https://stadium-studio.andrewsolomon-edu.workers.dev, public, with no sign-in.
+
+```sh
+bun run plan       # show what would change
+bun run deploy     # build and deploy to production
+```
+
+`alchemy.run.ts` deploys `dist/` to Cloudflare as static files, with no server code. It uses the `default` Alchemy profile and the shared state store described in [platform](https://github.com/andysolomon/platform). Deploys are run by hand; nothing deploys on push.
+
+- **Address:** visitors' saved projects belong to the site's address. Renaming the Worker or moving to another domain leaves them behind, unless people export and reimport them.
+- **Headers:** `public/_headers` sets the caching and security headers. `bunx alchemy dev alchemy.run.ts` serves the build locally with them applied, and `BASE_URL=<address> bun run test:e2e` tests any running copy.
+
 ## Check it
 
 ```sh

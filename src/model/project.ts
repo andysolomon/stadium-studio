@@ -1,5 +1,8 @@
 import {z} from 'zod'
 
+// Compiled validators need eval, which the content security policy in public/_headers forbids.
+z.config({jitless:true})
+
 /** Metres in the model, degrees in user-facing controls. +Y points up. */
 export const sides=['north','east','south','west'] as const
 export const corners=['ne','se','sw','nw'] as const

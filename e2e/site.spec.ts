@@ -3,10 +3,10 @@ import {button,closeModal,editNumber,modal,start} from './helpers'
 import {cityNames} from '../src/model/project'
 import {readFile} from 'node:fs/promises'
 
-test('local maps, location controls, camera and preview lighting keep the project unchanged until applied',async({page})=>{
+test('local maps, location controls, camera and preview lighting keep the project unchanged until applied',async({page,baseURL})=>{
  test.setTimeout(148000)
  const remote=new Set<string>()
- page.on('request',r=>{if(r.url().startsWith('http')&&!r.url().startsWith('http://127.0.0.1:'))remote.add(r.url())})
+ page.on('request',r=>{if(r.url().startsWith('http')&&new URL(r.url()).origin!==new URL(baseURL!).origin)remote.add(r.url())})
  const errors=await start(page)
  await button(page,'Site preview').click()
  const panel=page.locator('.site-chooser')
