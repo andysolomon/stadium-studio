@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {beforeAll,expect,it,vi} from 'vitest'
 
 type Job={id:string;ver:number};type Read={for:'open'|'card';id:string;behind:number}
-type State={id:string;ver:number;dirty:boolean;status:string;auto:boolean;timer:boolean;disk:Record<string,number>;jobs:Job[];head:string;reads:Read[];asked:Job;switches:number;work:number[];waived:number[]}
+type State={id:string;ver:number;drag:boolean;dirty:boolean;status:string;auto:boolean;timer:boolean;disk:Record<string,number>;jobs:Job[];head:string;reads:Read[];asked:Job;switches:number;work:number[];waived:number[]}
 type Step={from:string;to:string;action:string}
 type Input={repaired:string[];graphs:{states:Record<string,State>;steps:Step[];starts:string[]}[];findings:{name:string;rule:string;steps:{action:string;state:State}[]}[]}
 
@@ -27,7 +27,7 @@ const page=Object.assign(new EventTarget(),{visibilityState:'visible'})
 vi.stubGlobal('document',page);vi.stubGlobal('window',new EventTarget())
 vi.useFakeTimers({toFake:['setTimeout','clearTimeout']})
 
-const {current,dialog,edit,replace}=await import('../../src/app/store')
+const {current,dialog,edit,endPreview,preview,replace,settled}=await import('../../src/app/store')
 const {autoSave,openProject,projectById,save,saveCopy}=await import('../../src/storage/library')
 const {usePrefs}=await import('../../src/ui/preferences')
 const {makePreset,templates}=await import('../../src/model/presets')
@@ -73,6 +73,9 @@ async function act(action:string,from:State,to:State){
  const library=async(id:string)=>{try{await openProject(await projectById(id))}catch(e){if(!clearing)throw e}}
  switch(action){
  case'Edit':edit('Rename venue',p=>{p.equipment.name='v'+to.ver},false);break
+ // As a drag in src/ui/Shape.tsx does. 9 is `Draft` in the model.
+ case'Drag':preview(p=>{p.equipment.name='v9'});break
+ case'CancelDrag':endPreview();break
  case'PressSave':void save(true);break
  case'ToggleAutosave':usePrefs.getState().update({autoSave:to.auto});break
  // The model names each new project by how many switches came before it.
@@ -96,14 +99,14 @@ function code(to:State){
  const disk:Record<string,number>={A:-1,B:-1,C:-1,D:-1,E:-1}
  for(const [k,v] of storage.data)if(k.startsWith(whole)){const real=k.slice(whole.length);disk[letter(real,to.jobs[0]?.id??to.id)]=version(v as Project)}
  return{
- id:letter(e.project.id,to.id),ver:version(e.project),dirty:e.dirty,status:e.status,auto:usePrefs.getState().autoSave,timer:vi.getTimerCount()>0,disk,
+ id:letter(e.project.id,to.id),ver:version(settled().project),shown:version(e.project),dirty:e.dirty,status:e.status,auto:usePrefs.getState().autoSave,timer:vi.getTimerCount()>0,disk,
  saving:write&&{id:letter(write.id,to.jobs[0]?.id),ver:version(write)},writes:storage.writes.length,
  reads:storage.gets.map(g=>g.key.startsWith(card)?'card '+letter(g.key.slice(card.length),to.id):'open '+g.key.slice(whole.length)),
  asked:e.dialog==='confirm',
  }
 }
 const model=(s:State)=>({
- id:s.id,ver:s.ver,dirty:s.dirty,status:s.status,auto:s.auto,timer:s.timer,disk:s.disk,
+ id:s.id,ver:s.ver,shown:s.drag?9:s.ver,dirty:s.dirty,status:s.status,auto:s.auto,timer:s.timer,disk:s.disk,
  saving:s.jobs[0]&&{id:s.jobs[0].id,ver:s.jobs[0].ver},writes:Math.min(1,s.jobs.length),
  // With `reopen` repaired, the library asks for the project only after the waiting saves.
  reads:s.reads.filter(r=>r.for==='card'||!input.repaired.includes('reopen')||!r.behind).map(r=>r.for+' '+r.id),asked:s.asked.ver>=0,

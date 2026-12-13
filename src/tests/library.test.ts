@@ -1,4 +1,4 @@
-/** Edits made while a save or a read is on its way. `bun run verify:saving` tries every order; these are the four that once lost work. */
+/** Edits made while a save or a read is on its way. `bun run verify:saving` tries every order; these are the ones that once lost work or stored the wrong design. */
 import {beforeEach,expect,it,vi} from 'vitest'
 
 /** IndexedDB, with each answer held back until the test sends it. */
@@ -9,8 +9,8 @@ vi.mock('idb-keyval',()=>({
  setMany:(entries:[string,unknown][])=>new Promise<void>(done=>{if(entries[0][0]==='recent')done();else storage.writes.push({entries,done})}),
 }))
 
-const {current,edit,replace}=await import('../app/store')
-const {openProject,projectById,saveCopy}=await import('../storage/library')
+const {current,edit,endPreview,preview,replace}=await import('../app/store')
+const {openProject,projectById,save,saveCopy}=await import('../storage/library')
 const {usePrefs}=await import('../ui/preferences')
 const {makePreset}=await import('../model/presets')
 type Project=ReturnType<typeof makePreset>
@@ -66,4 +66,21 @@ it('keeps an edit when the same project is opened a second time',async()=>{
  await read()
  while(storage.writes.length)await write()
  expect(current().project.equipment.name).toBe('changed')
+})
+it('stores the design as it was before a drag that is still going on',async()=>{
+ autosave(false);rename('second')
+ preview(p=>{p.equipment.name='dragged'})
+ void save(true);await settle();await write()
+ expect(stored('A')).toBe('second')
+ endPreview()
+ expect(current().project.equipment.name).toBe('second')
+ expect(current().status).toBe('Saved')
+})
+it('copies the design as it was before a drag that is still going on',async()=>{
+ autosave(false)
+ preview(p=>{p.equipment.name='dragged'})
+ void saveCopy('Copy');await settle();await write()
+ expect(current().project.name).toBe('Copy')
+ expect(current().project.equipment.name).toBe('first')
+ expect(stored(current().project.id)).toBe('first')
 })
