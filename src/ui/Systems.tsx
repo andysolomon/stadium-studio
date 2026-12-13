@@ -1,8 +1,7 @@
-import {Paintbrush} from 'lucide-react'
+import {Paintbrush,PenTool} from 'lucide-react'
 import {type Target,roofTypes,facadeStyles,frameTypes,lights,seatStyles,patternTypes,sides} from '../model/project'
 import {edit,goView,select,set,useEditor} from '../app/store'
-import {enclosed} from '../engine/layout'
-import {survey} from '../survey/rings'
+import {builtRoof,enclosed} from '../engine/layout'
 import {PanelGroup,Select,Numeric,Toggle,ColorField,TextField} from './controls'
 import {ArtUpload} from './TierEditor'
 
@@ -25,10 +24,10 @@ export function RoofEditor(){
  const {a,choice,number,length,pct,color}=useFields('roof')
  const l=useEditor(e=>e.layout)
  /** A surveyed roof keeps its built form, so only its finishes and any moving panels can change. */
- const built=a.kind==='Surveyed',slides=built&&!!l.plan.survey&&survey(l.plan.survey.id).slides
+ const drawn=a.kind==='Freeform',built=builtRoof(a.kind),slides=a.kind==='Surveyed'&&l.plan.venue?.slides
  return <>
  <PanelGroup title="Canopy">
- {choice('kind','Roof type',roofTypes.filter(k=>k!=='Surveyed'||l.plan.survey))}
+ {choice('kind','Roof type',roofTypes.filter(k=>k==='Surveyed'?l.plan.venue&&!l.plan.venue.drawn:k!=='Freeform'||l.plan.venue?.drawn))}
  {a.kind!=='None'&&<>
  {!built&&length('depth','Cover depth',0,80,.5,true)}
  <p className="help">{Math.round(100*l.roofCoverage)}% of all seats beneath the roof plan.</p>
@@ -37,7 +36,10 @@ export function RoofEditor(){
  {!built&&<>{length('clearance','Clearance',2,40)}
  {length('thickness','Thickness',.1,5,.05)}
  {number('pitch','Pitch',-15,35,.5,'°')}</>}
- {built&&<p className="help">This roof keeps its surveyed shape. Choose another type to change its depth and pitch.</p>}
+ {drawn&&<>{length('thickness','Thickness',.1,5,.05)}
+ <p className="help">The outline, heights and opening of this roof are drawn in the Shape view.</p>
+ <button type="button" className="button wide" onClick={()=>{set({shape:{layer:'edge',point:0,inside:false}});goView('Shape')}}><PenTool size={15}/>Edit the roof shape</button></>}
+ {built&&!drawn&&<p className="help">This roof keeps its surveyed shape. Choose another type to change its depth and pitch.</p>}
  </>}
  </PanelGroup>
  {a.kind!=='None'&&<>
@@ -114,11 +116,11 @@ export function SuitesEditor(){
 }
 export function EquipmentEditor(){
  const {a,toggle,choice,change,color}=useFields('equipment')
- const roof=useEditor(e=>e.project.roof.kind)
+ const covered=useEditor(e=>enclosed(e.project))
  return <>
  <PanelGroup title="Display">
  {choice('board','Scoreboard',['None','End board','Corner','Center hung','Cylinder','Halo','Traditional','Freestanding'])}
- {['Cylinder','Halo','Center hung'].includes(a.board)&&!enclosed(roof)&&<p className="warning help">This panel needs an overhead roof. <button type="button" onClick={()=>select('roof')}>Edit roof</button></p>}
+ {['Cylinder','Halo','Center hung'].includes(a.board)&&!covered&&<p className="warning help">This panel needs an overhead roof. <button type="button" onClick={()=>select('roof')}>Edit roof</button></p>}
  {toggle('ribbon','Ribbon boards')}{toggle('signs','Signs & advertising')}
  <ArtUpload title="screen artwork" image={a.screen} change={v=>change('screen','Screen artwork',v)}/>
  </PanelGroup>

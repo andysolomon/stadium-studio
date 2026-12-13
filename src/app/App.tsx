@@ -1,6 +1,7 @@
 import {createPortal} from 'react-dom'
 import {Dialogs} from '../ui/Dialogs'
 import {MosaicView,MosaicEditor} from '../ui/Mosaic'
+import {ShapeView,ShapeEditor} from '../ui/Shape'
 import {PlanView,SectionView} from '../ui/Drawings'
 import {useEffect,useLayoutEffect,useRef,type ReactNode} from 'react'
 import {useAccessibility,useMedia} from '../ui/preferences'
@@ -44,14 +45,14 @@ export function App(){
  },[a.mode,wide])
  const desk=a.mode==='desktop',docked=a.mode==='tablet'&&wide&&e.compactPanel==='properties'
  const tree=<aside aria-label="Project" className="panel project"><SceneTree/></aside>
- const inspector=<aside className="panel properties" aria-label="Properties"><Inspector mosaic={<MosaicEditor/>}/></aside>
+ const inspector=<aside className="panel properties" aria-label="Properties"><Inspector mosaic={<MosaicEditor/>} shape={<ShapeEditor/>}/></aside>
  return <div className={'app '+(e.full?'presenting':'')}>
  <a href="#workspace" className="skip" onClick={()=>requestAnimationFrame(()=>document.querySelector<HTMLCanvasElement>('.scene-canvas:not([hidden])')?.focus())}>Skip to workspace</a>
  <button type="button" className="skip" onClick={()=>openPanel('properties',true)}>Open properties</button>
  {!e.full&&<Header dark={a.dark}/>}
  <div className="workspace">
  {!e.full&&e.workspace==='Design'&&desk&&e.panels.project&&tree}
- <Viewport dark={a.dark} reduce={a.reduce} drawings={e.view==="Plan"?<PlanView/>:e.view==="Section"?<SectionView/>:e.view==="Mosaic"?<MosaicView/>:null}/>
+ <Viewport dark={a.dark} reduce={a.reduce} drawings={e.view==="Plan"?<PlanView/>:e.view==="Section"?<SectionView/>:e.view==="Mosaic"?<MosaicView/>:e.view==="Shape"?<ShapeView/>:null}/>
  {!e.full&&(desk&&e.panels.properties||docked)&&inspector}
  </div>
  {!e.full&&a.mode!=='phone'&&<Status/>}

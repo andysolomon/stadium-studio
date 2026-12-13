@@ -47,7 +47,7 @@ The browser tests run against the production build. `scripts/benchmark.mjs`, `sc
 | Folder | Role |
 |---|---|
 | `src/model` | Project schema, limits, presets and seeded variation |
-| `src/engine` | Plan curves, tiers, seats, capacity fitting, circulation. No React or Three.js |
+| `src/engine` | Plan curves, drawn outlines, tiers, seats, capacity fitting, circulation. No React or Three.js |
 | `src/survey` | Measured outlines of real venues. Sources and limits are in `docs/surveys.md` |
 | `src/geometry` | Builds meshes from a solved layout |
 | `src/render` | Scene, materials, lighting, cameras, picking |
@@ -70,4 +70,4 @@ Change the project through `edit()`, `editStand()` or `editTier()` in `src/app/s
 - Projects are saved in this browser profile. Export JSON to keep or share a copy.
 - City buildings come from OpenStreetMap and Overture Maps. Missing heights are estimated and counted in the site panel. Credits are in `public/context/NOTICE.txt`.
 - The famous venues come from public laser scans and published dimensions, not construction drawings. `docs/surveys.md` says what is measured and what is estimated.
-- WebGL 2 is required for the 3D views. Plan, Section and Mosaic still work without it.
+- WebGL 2 is required for the 3D views. Plan, Section and Mosaic still work without it, and Shape keeps its plan.

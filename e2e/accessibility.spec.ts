@@ -31,6 +31,9 @@ test('light and dark keyboard editing and preferences',async({page})=>{
  await scan(page,'Section drawing')
  await page.keyboard.press('4')
  await scan(page,'Mosaic')
+ await page.keyboard.press('5')
+ await expect(page.locator('.shape-plan [data-point]').first()).toBeVisible()
+ await scan(page,'Shape')
  expect(errors).toEqual([])
 })
 test('keyboard alternatives and WebGL recovery path',async({page})=>{

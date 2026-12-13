@@ -2,7 +2,7 @@ import {useLayoutEffect,useRef,useState,type ReactNode,type KeyboardEvent} from 
 import {ChevronDown,Eye,EyeOff,Minus,Plus,Ruler,SlidersHorizontal} from 'lucide-react'
 import {active,fmt,goView,openPanel,select,set,useEditor} from '../app/store'
 import {clamp,isSide,scopedName,sides,tierKey,targetInfo,type Side} from '../model/project'
-import {bowlFloor,flat,shifted,type Edge} from '../engine/plan'
+import {bowlFloor,flat,sample,shifted,type Edge} from '../engine/plan'
 import {hasRoof,roofDepth,type Deck,type Layout} from '../engine/layout'
 import type {RiserBlock} from '../engine/event'
 import {planArc,planCoord,profilePath} from './profiles'
@@ -186,12 +186,19 @@ export function SectionView(){
  const d=decks[Math.min(initial.tier??0,decks.length-1)]
  const floor=bowlFloor(p)
  const focus=-(side==='north'||side==='south'?l.plan.b-(floor.width/2-floor.runoff):l.plan.a-(floor.length/2-floor.runoff))
- const last=z.back.d0+p.facade.offset,height=l.height
- const start=Math.min(focus-6,-13),range=last-start+20
+ const own=l.plan.venue?.drawn&&l.plan.venue,at=sides.indexOf(side)*90
+ const last=own?own.outer[at]:z.back.d0+p.facade.offset,height=l.height
+ // A drawn roof is cut where it crosses the middle of the stand.
+ const sculpt=p.roof.kind==='Freeform'?l.plan.venue?.drawn?.roof:undefined,canopy:[number,number][][]=[]
+ if(sculpt)for(let d=focus,run:[number,number][]|undefined;d<last+150;d++){
+ const q=sample(l.plan,side,.5,flat(d,0),false)
+ if(sculpt.covers(q.x,q.z)){if(!run)canopy.push(run=[]);run.push([d,sculpt.height(q.x,q.z)])}else run=undefined
+ }
+ const start=Math.min(focus-6,-13),range=Math.max(last,(canopy.at(-1)?.at(-1)?.[0]??0)-6)-start+20
  const stroke=Math.max(.074,range/615)
  const vh=height+16
  const roof=hasRoof(p,z.side)
- const lip=last-roofDepth(p,z),roofY=l.roofY,outer=last+1
+ const lip=last-roofDepth(p,z),roofY=l.roofY,outer=last+1,top=own?own.wall[at]:roofY
  const deckPath=(edge:Edge)=>edge.d0+' '+(-edge.y0)
  const sampleRow=d.rows.at(-1)!
  const ev=l.event,sideSpan=side==='north'||side==='south'?l.plan.b:l.plan.a
@@ -213,11 +220,12 @@ export function SectionView(){
   {ev.stage&&<rect x={Math.max(start+1,-sideSpan)} y={-ev.stage.h} width={Math.min(sideSpan,Math.max(4,ev.stage.l/2))} height={ev.stage.h} fill="var(--ink)" fillOpacity={.22}/>}
  </g>}
  <text x={start+1} y={3.65}>Pitch level</text>
- {measure&&<g className="measure">{[0,...decks.map(k=>k.back.y0),...(roof?[roofY]:[])].map((y,i)=><g key={i}>
+ {measure&&<g className="measure">{[0,...decks.map(k=>k.back.y0),...(roof&&!sculpt?[roofY]:[])].map((y,i)=><g key={i}>
  <path d={`M${last-3} ${-y}h8`} strokeDasharray=".7 .6"/><circle cx={last+5} cy={-y} r=".24"/><text x={last+6} y={-y+.45}>{lengthText(y,unit)}</text></g>)}</g>}
  <g className="profile-structure">
- {p.stands[side].facade&&<path d={`M${last} 0 L${last+Math.max(-p.facade.offset*.77,p.facade.taper*roofY)} ${-roofY}`}/>}
- {roof&&<>
+ {p.stands[side].facade&&<path d={`M${last} 0 L${last+Math.max(-p.facade.offset*.77,p.facade.taper*top)} ${-top}`}/>}
+ {canopy.map((run,i)=><path key={i} d={'M'+run.map(([d,y])=>`${d} ${-y}`).join('L')+'L'+[...run].reverse().map(([d,y])=>`${d} ${p.roof.thickness-y}`).join('L')+'Z'}/>)}
+ {roof&&!sculpt&&<>
  <path d={`M${outer} ${-roofY} H${lip}v${p.roof.thickness} H${outer} Z M${outer} ${-roofY+p.roof.trussDepth}H${lip}V${-roofY}`}/>
  {Array.from({length:10},(_,i)=><path key={i} d={`M${lip+(outer-lip)*i/10} ${-roofY}l${(outer-lip)/20} ${p.roof.trussDepth}l${(outer-lip)/20} ${-p.roof.trussDepth}`}/>)}
  {measure&&<Dim a={lip} b={outer} y={-roofY-3.5} label={lengthText(outer-lip,unit)}/>}
@@ -225,7 +233,7 @@ export function SectionView(){
  {decks.map(k=>{
  const walk=l.walks[k.key],x=k.back.d0-k.config.depth*7
  return <g key={k.key}>
- <path d={`M${k.back.d0} ${-k.back.y0}H${last} M${x} 0V${-levelAt(k)}L${k.back.d0} ${-k.back.y0} M${last-1} 0V${-roofY+1}`}/>
+ <path d={`M${k.back.d0} ${-k.back.y0}H${last} M${x} 0V${-levelAt(k)}L${k.back.d0} ${-k.back.y0} M${last-1} 0V${-top+1}`}/>
  <path d={`M${deckPath(walk.inner)}H${walk.outer.d0}v.48H${walk.inner.d0}Z`}/>
  <path d={`M${x-1.6} 0v-.6h3.2V0 M${last-2.5} 0v-.6h3V0`}/>
  </g>

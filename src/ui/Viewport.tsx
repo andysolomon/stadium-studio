@@ -1,5 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,type ReactNode} from 'react'
-import {AlertCircle,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,Box,CircleCheck,Combine,Expand,Focus,Grid2x2,Layers,SlidersHorizontal,Camera,MapPinned,Minus,MousePointer2,PanelRightOpen,Plus,Scan,Scissors,SquareDashed,Sun,View,X} from 'lucide-react'
+import {AlertCircle,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,Box,CircleCheck,Combine,Expand,Eye,Focus,Grid2x2,Layers,SlidersHorizontal,Camera,MapPinned,Minus,MousePointer2,PanelRightOpen,PenTool,Plus,Scan,Scissors,SquareDashed,Sun,View,X} from 'lucide-react'
 import {active,camera,changeTool,command,dialog,filters,fmt,goView,openPanel,reveal,set,setExplosion,stepSeat,useEditor,useMetrics,workspace} from '../app/store'
 import {lights,scopedName,viewNames,views,visualModes,cityLocation,tierKey} from '../model/project'
 import {getSeat,seatsIn} from '../engine/layout'
@@ -29,7 +29,7 @@ export function StageCanvas({dark,reduce}:{dark:boolean;reduce:boolean}){
  return()=>{stage?.dispose();runtime.stage=undefined}
  },[])
  useEffect(()=>{runtime.stage?.appearance(dark,reduce)},[dark,reduce])
- return <canvas ref={ref} hidden={view!=='Model'&&view!=='Mosaic'} className={'scene-canvas'+(view==='Mosaic'?' art-camera':'')} role="application" aria-label="Interactive stadium model" aria-describedby="canvas-help" tabIndex={0}/>
+ return <canvas ref={ref} hidden={!['Model','Shape','Mosaic'].includes(view)} className={'scene-canvas'+(view==='Mosaic'?' art-camera':view==='Shape'?' shape-camera':'')} role="application" aria-label="Interactive stadium model" aria-describedby="canvas-help" tabIndex={0}/>
 }
 function CompactViewMenu(){
  const e=useEditor(),site=e.workspace==='Site preview',light=site?e.siteMood:e.project.lighting.preset
@@ -129,10 +129,11 @@ export function Viewport({dark,reduce,drawings}:{dark:boolean;reduce:boolean;dra
  <div className="view-top">
  <div className="float-group">
  {design&&!phone&&!openTree&&<div className="float"><LeftTrigger/></div>}
- {design?<SegmentButtons label="Design view" className="view-pills float" items={views.map((value,i)=>({value,label:value,icon:[<Box key="model" size={16}/>,<SquareDashed key="plan" size={16}/>,<Combine key="section" size={16}/>,<Grid2x2 key="art" size={15}/>][i],disabled:i===0&&!ready}))} value={e.view} onChange={goView}/>:
+ {design?<SegmentButtons label="Design view" className="view-pills float" items={views.map((value,i)=>({value,label:value,icon:[<Box key="model" size={16}/>,<PenTool key="shape" size={16}/>,<SquareDashed key="plan" size={16}/>,<Combine key="section" size={16}/>,<Grid2x2 key="art" size={15}/>][i],disabled:i===0&&!ready}))} value={e.view} onChange={goView}/>:
  <button type="button" className="float back-design" onClick={()=>workspace('Design')}><ArrowLeft size={16}/><span>Design</span></button>}
  </div>
  <div className="float-group end">
+ {e.view==='Shape'&&ready&&<button type="button" className="float see-inside" aria-pressed={e.shape.inside} title="Take the roof off the model" onClick={()=>set({shape:{...e.shape,inside:!e.shape.inside}})}><Eye size={16}/><span>See inside</span></button>}
  {model&&<CompactViewMenu/>}
  {model&&<div className="float scene-settings">
  {design&&<Dropdown label="Display style" value={e.visual} items={visualModes} align="end" className={'icon-button'+(e.visual!=='Realistic'?' is-on':'')} onChange={visual=>set({visual})}><View size={17}/></Dropdown>}

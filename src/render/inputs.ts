@@ -40,7 +40,7 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  }
  return
  }
- if(ev.pointerType!=='mouse'||ev.buttons||e.workspace!=='Design'||e.context||ev.timeStamp-lastHover<85)return
+ if(ev.pointerType!=='mouse'||ev.buttons||e.workspace!=='Design'||e.view==='Shape'||e.context||ev.timeStamp-lastHover<85)return
  lastHover=ev.timeStamp
  cancelAnimationFrame(hoverFrame)
  hoverFrame=requestAnimationFrame(()=>{
@@ -53,7 +53,7 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  canvas.addEventListener('pointerup',ev=>{
  pointers.delete(ev.pointerId)
  const e=current()
- if(!press||e.workspace==='Site preview'||e.context)return
+ if(!press||e.workspace==='Site preview'||e.view==='Shape'||e.context)return
  const {x,y,pointer,button}=press;press=undefined
  if(ev.pointerId!==pointer||Math.hypot(x-ev.clientX,y-ev.clientY)>5||button===1)return
  if(free(e)&&!e.selecting)return
@@ -67,7 +67,7 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  canvas.addEventListener('pointercancel',ev=>{press=undefined;pointers.delete(ev.pointerId)},{signal})
  canvas.addEventListener('pointerleave',()=>{cancelAnimationFrame(hoverFrame);hover();canvas.style.cursor=''},{signal})
  canvas.addEventListener('contextmenu',ev=>ev.preventDefault(),{signal})
- canvas.addEventListener('dblclick',()=>{if(current().workspace==='Design')command('focus')},{signal})
+ canvas.addEventListener('dblclick',()=>{if(current().workspace==='Design')command(current().view==='Shape'?'fit':'focus')},{signal})
  canvas.addEventListener('wheel',ev=>{if(free(current())){ev.preventDefault();nav.zoom(Math.exp(-ev.deltaY*.0013))}},{signal,passive:false})
  canvas.addEventListener('keydown',ev=>{
  const e=current(),k=ev.key.toLowerCase()
@@ -84,7 +84,7 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  }else if(ev.shiftKey)nav.pan(x,y)
  else nav.orbit(x*.126,-y*.12)
  }
- if(k==='contextmenu'||k==='f10'&&ev.shiftKey){
+ if(e.view!=='Shape'&&(k==='contextmenu'||k==='f10'&&ev.shiftKey)){
  ev.preventDefault()
  const r=canvas.getBoundingClientRect();contextMenu(r.x+r.width*.5,r.y+r.height*.45)
  }

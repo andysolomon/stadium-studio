@@ -1,14 +1,17 @@
 import {planWalks,type Walkway} from './circulation'
 import {planEvent,type EventPlan} from './event'
-import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isSide,labels,tierKey} from '../model/project'
-import {survey} from '../survey/rings'
+import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isFieldSport,isSide,labels,tierKey} from '../model/project'
+import {around} from '../survey/rings'
+import {headroom,rayPoint} from './form'
 import {arc,atDistance,bowlFloor,distanceAt,edgeLerp,flat,lerp,makePlan,rowLimit,sample,shifted,type Arc,type Plan,type Edge,type Sample} from './plan'
 export type Span={start:number;end:number;section:number;count:number;first:number;seatOffset:number}
 export type Gap={start:number;end:number;section:number;kind:'portal'|'accessible'|'closed'|'cut'}
 export type Row={index:number;front:Edge;back:Edge;mid:Edge;path:Arc;spans:Span[];holes:Gap[];count:number;first:number;clearance:number;landing:number}
 export type Deck={key:Target;part:Segment;side:Side;level:number;config:Tier;rows:Row[];front:Edge;back:Edge;count:number;bySection:number[];reserved:number;aisleWidth:number;minC:number;maxRake:number;cut:boolean}
 export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string}
-export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;event:EventPlan;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number}
+export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;event:EventPlan;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number;clash?:Clash}
+/** Where a drawn roof comes too close to the seats, and how high it would have to be there. */
+export type Clash={x:number;z:number;gap:number;need:number}
 export type Seat={id:string;index:number;part:Segment;level:number;section:number;row:number;number:number;pos:Sample;yaw:number;u:number;v:number}
 export type SeatAddress={part:Segment;level:number;row:number;index:number}
 
@@ -16,7 +19,8 @@ type Profile={config:Tier;rows:{d:number;end:number;y:number;gap:number;c:number
 function profiles(p:Project,plan:Plan,side:Side,issues:Set<string>):Profile[]{
  const s=p.stands[side];let d=s.offset,y=0,prev:Tier|undefined
  const floor=bowlFloor(p)
- const distance=(side==='north'||side==='south')?Math.max(1,plan.b-(floor.width/2-floor.runoff)):Math.max(1,plan.a-(floor.length/2-floor.runoff))
+ const ahead=plan.venue?.drawn?around(plan.venue.front,sides.indexOf(side)*Math.PI/2):0
+ const distance=(side==='north'||side==='south')?Math.max(1,plan.b+ahead-(floor.width/2-floor.runoff)):Math.max(1,plan.a+ahead-(floor.length/2-floor.runoff))
  return s.tiers.map((config,level)=>{
  const t=config
  if(prev){
@@ -116,9 +120,11 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  if(config.rake==='Manual'&&minC<0&&!corner)issues.add(labels[part]+' has a negative conceptual sightline. Check its section.')
  if(maxRake>config.maxRake+.01&&!corner)issues.add(labels[part]+' exceeds the configured rake limit.')
  if(config.portals>config.sections)issues.add(labels[part]+' is limited to one portal per section.')
- if(count===0)issues.add(labels[part]+' has an empty tier.')
+ if(count===0&&!(corner&&plan.venue?.drawn))issues.add(labels[part]+' has an empty tier.')
  return {part,level,side:zone.left,key:tierKey(part,level),config,rows,front:rows[0].front,back:rows[rows.length-1].back,count,bySection,aisleWidth,minC,maxRake,reserved,cut}
 }
+/** Roofs that follow the building's own outline rather than the canopy settings. */
+export const builtRoof=(kind:Project['roof']['kind'])=>kind==='Surveyed'||kind==='Freeform'
 export function hasRoof(p:Project,side:Side){return p.roof.kind!=='None'&&p.stands[side].roof}
 export function roofDepth(p:Project,zone:Zone){
  if(!hasRoof(p,zone.side))return 0
@@ -131,10 +137,14 @@ export const roofGap=(p:Project,halfSpan:number)=>p.roof.kind==='Retractable'?p.
 /** Share of a row under the fixed canopy or a closed part of the roof. */
 function coveredSeats(p:Project,plan:Plan,zone:Zone,row:Row,spacing:number,gap:number){
  if(!hasRoof(p,zone.side))return 0
- if(p.roof.kind!=='Surveyed'&&zone.back.d0+p.facade.offset-row.mid.d0<roofDepth(p,zone))return row.count
- const roof=p.roof.kind==='Surveyed'&&plan.survey?survey(plan.survey.id):undefined
+ if(!builtRoof(p.roof.kind)&&zone.back.d0+p.facade.offset-row.mid.d0<roofDepth(p,zone))return row.count
+ if(p.roof.kind==='Freeform'){
+ const roof=plan.venue?.drawn?.roof
+ return roof?row.spans.reduce((n,s)=>{const at=sample(plan,zone.part,atDistance(row.path,s.seatOffset+(s.count-1)*spacing/2),row.mid);return n+(roof.covers(at.x,at.z)?s.count:0)},0):0
+ }
+ const roof=p.roof.kind==='Surveyed'?plan.venue:undefined
  const share=roof?.slides?p.roof.opening:1,opening=share>0?roof?.opening?.map(v=>v*share):undefined
- if(!enclosed(p.roof.kind))return 0
+ if(!enclosed(p))return 0
  if(!gap&&!opening)return row.count
  let n=0
  for(const s of row.spans){
@@ -144,14 +154,32 @@ function coveredSeats(p:Project,plan:Plan,zone:Zone,row:Row,spacing:number,gap:n
  }
  return n
 }
-export const enclosed=(kind:Project['roof']['kind'])=>['Dome','Enclosed','Retractable','Surveyed'].includes(kind)
+export const enclosed=(p:Project)=>p.roof.kind==='Freeform'?p.layout.form?.roof.opening.cover!=='Open':['Dome','Enclosed','Retractable','Surveyed'].includes(p.roof.kind)
+/** The place where a drawn roof comes closest to the seats, if it is too close. */
+function roofClash(plan:Plan,decks:Deck[]):Clash|undefined{
+ const roof=plan.venue?.drawn?.roof
+ if(!roof)return
+ let worst:Clash|undefined
+ const check=(at:Sample)=>{
+ if(!roof.covers(at.x,at.z))return
+ const gap=roof.height(at.x,at.z)-roof.thickness-at.y
+ if(gap<headroom&&(!worst||gap<worst.gap))worst={x:at.x,z:at.z,gap,need:at.y+headroom+roof.thickness}
+ }
+ for(const d of decks)for(let i=0;i<=12;i++){
+ const t=i/12,limit=rowLimit(plan,d.part,t)
+ if(limit<d.front.d0)continue
+ check(topEdge(plan,d,t))
+ for(let j=0;j<d.rows.length;j+=8){const at=lerp(d.rows[j].back.d0,d.rows[j].back.d1,t);if(at<=limit)check(sample(plan,d.part,t,d.rows[j].front))}
+ }
+ return worst
+}
 export function solve(p:Project,details=true):Layout{
  const plan=makePlan(p),warnings=new Set<string>(),bySide={north:0,east:0,south:0,west:0}
  const profilesBySide=Object.fromEntries(sides.map(s=>[s,profiles(p,plan,s,warnings)])) as Record<Side,Profile[]>
- const measured=p.layout.shape==='Surveyed'&&p.layout.survey?survey(p.layout.survey):undefined
+ const measured=plan.venue
  if(measured){
  const rows=sides.map(s=>profilesBySide[s].at(-1)!.rows.at(-1)!.end)
- plan.survey={id:measured.id,rows,wall:sides.map((s,i)=>rows[i]+p.stands[s].tiers.at(-1)!.rear+p.facade.offset)}
+ plan.survey={rows,wall:sides.map((s,i)=>rows[i]+p.stands[s].tiers.at(-1)!.rear+p.facade.offset)}
  }
  let decks:Deck[]=[],zones:Zone[]=[],maxSeatY=0,maxDepth=0,tiers=0,total=0,sections=0,reserved=0,suites=0,covered=0
  const enabledCount=sides.filter(s=>p.stands[s].enabled&&p.stands[s].suites).length
@@ -191,23 +219,29 @@ export function solve(p:Project,details=true):Layout{
  }
  if(!total)warnings.add('No usable seating in this layout.')
  if(p.layout.radius>plan.radius&&!plan.ellipse&&['Rounded rectangle','Custom','Octagonal'].includes(p.layout.shape))warnings.add('Corner radius limited to retain field clearance.')
- if(p.roof.kind==='Surveyed'&&!measured)warnings.add('The measured roof needs its surveyed shape.')
+ if(measured?.drawn&&isFieldSport(p.sport.kind)&&measured.front.some((d,i)=>{
+ const q=rayPoint(measured.a,measured.b,i*Math.PI/180,d);return Math.abs(q.x)<p.sport.width/2&&Math.abs(q.z)<p.sport.length/2
+ }))warnings.add('The front row crosses the playing surface.')
+ if(p.roof.kind==='Surveyed'&&(p.layout.shape!=='Surveyed'||!p.layout.survey))warnings.add('The measured roof needs its surveyed shape.')
+ if(p.roof.kind==='Freeform'&&!measured?.drawn)warnings.add('The drawn roof needs its freeform shape.')
  const inner=zones.filter(z=>z.part==='north'||z.part==='south').map(z=>plan.b+z.back.d0+p.facade.offset-roofDepth(p,z))
  const gap=roofGap(p,Math.max(0,...inner))
  for(const zone of zones)for(const d of zone.decks)for(const row of d.rows)covered+=coveredSeats(p,plan,zone,row,d.config.spacing,gap)
  const roofActive=zones.some(z=>z.decks.length&&hasRoof(p,z.side))
- const fitted=measured?.eave!==undefined&&p.roof.kind==='Surveyed'
+ const fitted=measured?.eave!==undefined&&builtRoof(p.roof.kind)
  const roofY=fitted?measured.eave!:maxSeatY+(roofActive?Math.max(p.roof.clearance,p.roof.trussDepth+2.5):1.3)
  if(roofActive&&!fitted&&p.roof.clearance<p.roof.trussDepth+2.5)warnings.add('Raised the canopy to leave room for the trusses.')
- if(['Center hung','Cylinder','Halo'].includes(p.equipment.board)&&!enclosed(p.roof.kind))warnings.add('Suspended display needs an overhead roof. The display was omitted.')
- const height=measured&&(fitted||!roofActive)?measured.top:roofActive?roofY+p.roof.thickness+(p.roof.kind==='Dome'?p.roof.dome:p.roof.kind==='Cable'?10:Math.abs(Math.tan(p.roof.pitch*Math.PI/180))*p.roof.depth):maxSeatY+1.3
+ if(['Center hung','Cylinder','Halo'].includes(p.equipment.board)&&!enclosed(p))warnings.add('Suspended display needs an overhead roof. The display was omitted.')
+ const height=measured&&(fitted||!roofActive)?Math.max(measured.top,measured.drawn?maxSeatY:0):roofActive?roofY+p.roof.thickness+(p.roof.kind==='Dome'?p.roof.dome:p.roof.kind==='Cable'?10:Math.abs(Math.tan(p.roof.pitch*Math.PI/180))*p.roof.depth):maxSeatY+1.3
  const outer=maxDepth+p.facade.offset
  const footprint=plan.ellipse?Math.PI*(plan.a+outer)*(plan.b+outer):4*(plan.a+outer)*(plan.b+outer)-(4-Math.PI)*(plan.radius+outer)**2
- const radius=measured?Math.max(plan.a+Math.max(measured.outer[90],measured.outer[270]),plan.b+Math.max(measured.outer[0],measured.outer[180]))+measured.apron:Math.max(plan.a,plan.b)+outer+5
+ const radius=measured?.drawn?measured.drawn.reach:measured?Math.max(plan.a+Math.max(measured.outer[90],measured.outer[270]),plan.b+Math.max(measured.outer[0],measured.outer[180]))+measured.apron:Math.max(plan.a,plan.b)+outer+5
  const walks=details?planWalks(p,plan,zones,warnings):{}
+ const clash=roofClash(plan,decks)
+ if(clash)warnings.add(clash.gap<0?'The roof cuts into the seats.':'The roof is too close to the seats.')
  const event=planEvent(p,plan,zones,roofY)
  if(event.fitted&&event.note)warnings.add(event.note)
- return{plan,zones,decks,walks,event,total,bySide,height,footprint,radius,tiers,maxDepth,maxSeatY,roofY,reserved,suites,sections,roofCoverage:covered/Math.max(1,total),warnings:[...warnings]}
+ return{plan,zones,decks,walks,event,total,bySide,height,footprint,radius,tiers,maxDepth,maxSeatY,roofY,reserved,suites,sections,roofCoverage:covered/Math.max(1,total),clash,warnings:[...warnings]}
 }
 /** Top of the seating at a point along the deck, following the measured rim where rows run out. */
 export function topEdge(plan:Plan,d:Deck,t:number):Sample{
@@ -276,6 +310,6 @@ export function navigateSeat(p:Project,layout:Layout,current:SeatAddress,axis:'i
  return{...current,row:next.index,index:x}
 }
 export function boundsKey(p:Project){
- return JSON.stringify([p.sport.kind,p.sport.length,p.sport.width,p.sport.runoff,p.sport.event,p.layout.shape,p.layout.radius,p.layout.floor,p.layout.survey,p.stands,p.corners,p.suites,p.concourse,p.roof,p.facade.offset,p.equipment.board,p.structure.bay,p.structure.columns])
+ return JSON.stringify([p.sport.kind,p.sport.length,p.sport.width,p.sport.runoff,p.sport.event,p.layout.shape,p.layout.radius,p.layout.floor,p.layout.survey,p.layout.form,p.stands,p.corners,p.suites,p.concourse,p.roof,p.facade.offset,p.equipment.board,p.structure.bay,p.structure.columns])
 }
 

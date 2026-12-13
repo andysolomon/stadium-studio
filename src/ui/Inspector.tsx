@@ -10,6 +10,7 @@ import {Capacity,CornersEditor} from './Capacity'
 import {PitchEditor,StandEditor,TierEditor} from './TierEditor'
 import {ConcourseEditor,CrowdEditor,EquipmentEditor,FacadeEditor,LightingEditor,RoofEditor,SeatingEditor,StructureEditor,SuitesEditor} from './Systems'
 import {SiteEditor,VisitEditor} from './Visit'
+import {layerName,shapeSummary} from './Shape'
 
 function component(e:Editor){
  const k=active(e),{side,tier,corner}=targetInfo(k)
@@ -33,19 +34,19 @@ function component(e:Editor){
  default:return <Capacity/>
  }
 }
-export function Inspector({mosaic}:{mosaic?:ReactNode}){
+export function Inspector({mosaic,shape}:{mosaic?:ReactNode;shape?:ReactNode}){
  const e=useEditor(),k=active(e),{project:p,layout:l}=e
  const {part,side,tier}=targetInfo(k),d=findDeck(l,k)
- const visit=e.workspace==='Explore',site=e.workspace==='Site preview',design=!visit&&!site,art=design&&e.view==='Mosaic'
- const name=site?e.site.kind:visit?e.tool:art?'Seat mosaic':scopedName(p,k)
+ const visit=e.workspace==='Explore',site=e.workspace==='Site preview',design=!visit&&!site,art=design&&e.view==='Mosaic',form=design&&e.view==='Shape'
+ const name=site?e.site.kind:visit?e.tool:art?'Seat mosaic':form?layerName(e.shape.layer):scopedName(p,k)
  const scroll=useRef<HTMLDivElement>(null)
  const scope=[k,e.workspace,e.view,e.project.id,e.tool].join('.')
  useLayoutEffect(()=>{scroll.current?.scrollTo({top:0})},[scope])
- const total=design?seatsIn(l,k):l.total
+ const total=design&&!form?seatsIn(l,k):l.total
  const crumb=(k:Target)=><button type="button" onClick={()=>select(k)} className="truncate">{scopedName(p,k)}</button>
  const home=part?isCorner(part)?'corners':'stands':'root'
  const names=part&&tier!==null?(isSide(part)?p.stands[part].tiers:l.zones.find(z=>z.part===part)?.decks??[]).map((_,i)=>({value:tierKey(part,i),label:scopedName(p,tierKey(part,i))})):[]
- const currentLabel=!design?'Physical seats':d?'Tier seats':part?'Stand seats':'Physical seats'
+ const currentLabel=!design||form?'Physical seats':d?'Tier seats':part?'Stand seats':'Physical seats'
  return <>
  <div className="panel-top">
  <h2>{visit?'Explore':site?'Site preview':'Properties'}</h2><span className="grow"/>
@@ -54,22 +55,23 @@ export function Inspector({mosaic}:{mosaic?:ReactNode}){
  </div>
  <div className="inspector-scroll" ref={scroll}>
  <div className="inspector-head">
- {design?<div className="crumbs">
+ {form?<span className="eyebrow">Shape</span>:design?<div className="crumbs">
  {k==='root'?<span>Project</span>:<>{crumb(home)}{tier!==null&&<><ChevronRight size={12}/>{crumb(part??side)}</>}</>}
  <span className="grow"/><SelectionMenu/>
  </div>:<span className="eyebrow">{site?'Location':'Camera mode'}</span>}
  <div className="inspector-title">
  <h1>{name}</h1>
- {design&&tier!==null&&names.length>1&&<Dropdown label="Change selected tier" items={names} value={k} onChange={v=>select(v)} className="icon-button" align="end"><ChevronRight className="down" size={18}/></Dropdown>}
+ {design&&!form&&tier!==null&&names.length>1&&<Dropdown label="Change selected tier" items={names} value={k} onChange={v=>select(v)} className="icon-button" align="end"><ChevronRight className="down" size={18}/></Dropdown>}
  </div>
- {design&&d&&!art&&<p>{d.bySection.length} sections · {d.rows.length} rows · {fmt(d.count)} seats</p>}
+ {design&&d&&!art&&!form&&<p>{d.bySection.length} sections · {d.rows.length} rows · {fmt(d.count)} seats</p>}
+ {form&&<p>{shapeSummary(e)}</p>}
  {art&&<p>{scopedName(p,part??side)} · {scopedName(p,k)}</p>}
  {site&&<p>Previewing {p.name}</p>}
  {visit&&<p>{p.name} · {fmt(l.total)} seats</p>}
  </div>
- {e.selected.length>1&&design&&<TargetSummary/>}
+ {e.selected.length>1&&design&&!form&&<TargetSummary/>}
  <div className="inspector-body" key={scope}>
- {site?<SiteEditor preview/>:visit?<VisitEditor/>:art?mosaic:component(e)}
+ {site?<SiteEditor preview/>:visit?<VisitEditor/>:art?mosaic:form?shape:component(e)}
  </div>
  </div>
  <button className="inspector-footer" title="View capacity and project details" type="button" onClick={()=>dialog('stats')}>

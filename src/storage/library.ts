@@ -68,7 +68,7 @@ export function autoSave(){
  window.addEventListener('pagehide',flush);window.addEventListener('beforeunload',unload)
  return()=>{un();unpref();clearTimeout(pending);document.removeEventListener('visibilitychange',vis);window.removeEventListener('pagehide',flush);window.removeEventListener('beforeunload',unload)}
 }
-export async function openProject(p:Project,copy=false){
+export async function openProject(p:Project,copy=false,then?:()=>void){
  const show=async()=>{
  try{
  const next=copy?copyProject(p,p.name):p
@@ -76,6 +76,7 @@ export async function openProject(p:Project,copy=false){
  if(usePrefs.getState().autoSave)await save()
  else if(!copy&&await get(summary(next.id),database)){set({status:'Saved',dirty:false});await setMany([[pointer,next.id]],database)}
  notify('Opened '+next.name)
+ then?.()
  }catch(err){problem(err)}
  }
  if(!current().dirty)return show()

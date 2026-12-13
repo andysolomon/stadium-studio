@@ -31,7 +31,8 @@ export function PreferencesDialog(){
 export function Shortcuts(){
  const groups=[
  ['Project',['Save','Ctrl / ⌘ S'],['Save a copy','Ctrl / ⌘ Shift S'],['Open local projects','Ctrl / ⌘ O'],['Import a file','Ctrl / ⌘ Shift O'],['New from preset','Shift N'],['Export','Ctrl / ⌘ E'],['Undo and redo','Ctrl / ⌘ Z · Shift Z']],
- ['Design',['Model, plan, section, mosaic','1 · 2 · 3 · 4'],['Search project','/'],['Project and properties','[ · ]'],['Frame all or selection','0 · F'],['Hide, isolate, explode','H · I · X'],['Multiple selection','Shift + click'],['Context menu','Shift F10'],['Presentation','P'],['Exit mode','Esc']],
+ ['Design',['Model, plan, section, mosaic, shape','1 · 2 · 3 · 4 · 5'],['Search project','/'],['Project and properties','[ · ]'],['Frame all or selection','0 · F'],['Hide, isolate, explode','H · I · X'],['Multiple selection','Shift + click'],['Context menu','Shift F10'],['Presentation','P'],['Exit mode','Esc']],
+ ['Shape points',['Move 1 m','Arrow keys'],['Move 10 m','Shift + arrows'],['Raise or lower','Page up · Page down'],['Remove','Delete']],
  ['Focused model',['Orbit or look around','Arrow keys'],['Pan','Shift + arrows'],['Zoom','+ · −'],['Walk or fly','W A S D'],['Fly down or up','Q · E'],['Move faster','Shift'],['Move between seats','Shift + arrows']],
  ['Preferences',['Appearance & access',','],['Keyboard shortcuts','?']],
  ] as const
@@ -74,6 +75,8 @@ export function Guide(){
  <div className="guide stack">
  <h3>Shape the bowl</h3>
  <p>Pick a stand in the project tree or click a tier directly in the model. Change row count, pitch or spacing in Properties. Link opposing stands to apply future edits together.</p>
+ <h3>Draw your own outline</h3>
+ <p>Shape holds five outlines: front row, seating, outer wall, roof edge and roof surface. Drag a point on the plan to move it, or drag the same point up and down on the model to set its height. Pushing the seating out adds rows. Famous venues open as a copy, so the original stays accurate.</p>
  <h3>Check the plan</h3>
  <p>Plan shows actual seating blocks around the field. Select a block, then open Section to inspect its tier and sightlines. The capacity planner tries unlocked dimensions and reports the resulting seat count.</p>
  <h3>Paint a stand</h3>

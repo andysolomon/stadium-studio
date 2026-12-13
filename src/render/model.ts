@@ -9,6 +9,8 @@ import {field} from '../geometry/field'
 import {facade} from '../geometry/facade'
 import {landmark} from '../geometry/landmarks'
 import {roof} from '../geometry/roof'
+import {sculptedRoof} from '../geometry/sculpt'
+import {ringKey} from '../engine/form'
 import {concourse,cornerFeature,frame,suites} from '../geometry/structure'
 import {platform,equipment} from '../geometry/equipment'
 import {audience,chair,spectatorModel,releaseSpectators} from '../geometry/seats'
@@ -136,7 +138,10 @@ export class StadiumModel{
    })
   }
  }
- if(plan.survey){const {opacity:_,...form}=p.roof;this.parts('landmark',[plan.survey,q,form,a,e.brand,p.structure,l.tiers],()=>landmark(c))}
+ /** A drawn roof is one piece. Moving it leaves the stands as they are. */
+ const drawn=p.roof.kind==='Freeform'?plan.venue?.drawn?.roof:undefined,roofY=drawn?0:l.roofY
+ if(drawn)this.parts('sculpted roof',[drawn.key,plan.venue,q,p.roof.color,p.roof.steel,e.lights,l.tiers],()=>sculptedRoof(c))
+ if(plan.survey&&!plan.venue?.drawn){const {opacity:_,...form}=p.roof;this.parts('landmark',[plan.survey,q,form,a,e.brand,p.structure,l.tiers],()=>landmark(c))}
  const standFlags=Object.values(p.stands).map(s=>[s.name,s.roof,s.facade,s.facadeStyle])
  const fixtures=[a.depth,a.height,a.taper,a.style,a.wave,a.frequency]
  this.parts('equipment',[stadium,e,standFlags,fixtures,p.structure.steel,p.roof.kind,p.roof.thickness,l.roofY,q,asset],()=>equipment(c))
@@ -148,16 +153,16 @@ export class StadiumModel{
  continue
  }
  if(!z.decks.length)continue
- const local=signature([plan.ellipse,plan.a,plan.b,plan.radius,plan.parts.find(s=>s.key===part)])
+ const info=plan.parts.find(s=>s.key===part)!,local=signature([plan.ellipse,plan.a,plan.b,plan.radius,info,plan.venue&&ringKey(plan.venue,info.from,info.to)])
  const decks=z.decks.map(geometryKey)
  const zone=[local,z.back,q]
  const stand=p.stands[z.side]
- this.parts(key+'support',[zone,decks,p.structure,l.roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth],()=>frame(c,z))
+ this.parts(key+'support',[zone,decks,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth],()=>frame(c,z))
  this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,z.suites,e.brand,decks],()=>suites(c,z))
  const {opacity:ignored,...roofForm}=p.roof
- this.parts(key+'roof',[zone,roofForm,stand.roof,stand.roofDepth,l.roofY,a.offset,a.taper,e.lights,l.tiers,isCorner(part)&&stadium],()=>roof(c,z))
+ this.parts(key+'roof',[zone,roofForm,stand.roof,stand.roofDepth,roofY,a.offset,a.taper,e.lights,l.tiers,isCorner(part)&&stadium],()=>roof(c,z))
  const {metalness:metal,roughness:rough,...skin}=a
- this.parts(key+'facade',[zone,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,l.roofY,p.seed,e.lights],()=>facade(c,z))
+ this.parts(key+'facade',[zone,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,roofY,p.seed,e.lights],()=>facade(c,z))
  for(const d of z.decks){
  const shape=signature([local,decks[d.level]])
  this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand],()=>bowl(c,d))

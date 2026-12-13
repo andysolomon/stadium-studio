@@ -101,13 +101,33 @@ function table(knots:Knots){
  return sum/(2*reach+1)
  })
 }
-export type Survey=Omit<Source,'front'|'rim'|'outer'|'wall'>&{id:SurveyId;front:Float64Array;rim?:Float64Array;outer:Float64Array;wall:Float64Array}
+type Rings={front:Float64Array;rim?:Float64Array;outer:Float64Array;wall:Float64Array}
+/** Outlines to build a stadium on, measured from a real one or drawn in the Shape view. */
+export type Venue=Omit<Source,keyof Rings>&Rings&{
+ /** Says which outlines these are. Stands in for them wherever a plan is written out as JSON. */
+ key:string;toJSON:()=>string
+ /** Set on drawn outlines. Their walls keep the height they were drawn at. */
+ drawn?:{reach:number;roof?:Sculpt}
+}
+export type Survey=Venue&{id:SurveyId}
+/** A roof drawn as an edge, an opening and a smooth surface between them. */
+export type Sculpt={
+ key:string;cover:'Open'|'Film'|'Solid';thickness:number
+ /** Edge of the roof, all the way round. */
+ edge:{x:number;y:number;z:number}[]
+ center:{x:number;z:number}
+ height:(x:number,z:number)=>number
+ /** Distance from the centre of the opening to the opening and to the edge, at an angle in radians. */
+ reach:(angle:number)=>{inner:number;outer:number}
+ /** Whether a point has roof over it. Film and solid openings count as roof. */
+ covers:(x:number,z:number)=>boolean
+}
 const ready=new Map<SurveyId,Survey>()
 export function survey(id:SurveyId):Survey{
  let s=ready.get(id)
  if(!s){
  const raw:Source=sources[id]
- s={...raw,id,front:table(raw.front),rim:raw.rim&&table(raw.rim),outer:table(raw.outer),wall:table(raw.wall)}
+ s={...raw,id,key:id,toJSON:()=>id,front:table(raw.front),rim:raw.rim&&table(raw.rim),outer:table(raw.outer),wall:table(raw.wall)}
  ready.set(id,s)
  }
  return s

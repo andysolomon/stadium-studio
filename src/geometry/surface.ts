@@ -133,8 +133,9 @@ export class Surface{
 }
 
 export class Sweep extends Surface{
- constructor(public plan:Plan,public part:Segment){super()}
- at(t:number,e:Edge){return sample(this.plan,this.part,t,e)}
+ /** `held` keeps the shape below a measured or drawn wall. Roofs are free of it. */
+ constructor(public plan:Plan,public part:Segment,private held=true){super()}
+ at(t:number,e:Edge){return sample(this.plan,this.part,t,e,this.held)}
  /** Keep common curve knots and split square corners exactly at the joint. */
  band(a:Edge,b:Edge,color:Tone,from=0,to=1){
  if(to-from<1e-8)return
