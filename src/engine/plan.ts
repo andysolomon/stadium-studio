@@ -1,26 +1,33 @@
-import {clamp,corners,isCorner,segments,sides,type Project,type Segment} from '../model/project'
+import {clamp,corners,isCorner,segments,sides,type BowlFloor,type Project,type Segment} from '../model/project'
 
 export type Point = {x:number;z:number;nx:number;nz:number}
 export type Sample = Point & {y:number}
 export type Edge = {d0:number;d1:number;y0:number;y1:number}
 export type Arc = {length:number;table?:Float64Array}
 export type Plan=ReturnType<typeof makePlan>
+export function floorForSport(sport:Project['sport']):BowlFloor{
+ const oval=sport.kind==='Athletics'
+ return {length:(oval?192:sport.length)+sport.runoff*2,width:(oval?84:sport.width)+sport.runoff*2,runoff:sport.runoff,oval}
+}
+export function bowlFloor(p:Project):BowlFloor{
+ return p.layout.floor??floorForSport(p.sport)
+}
 export function makePlan(p:Project){
  // Local plan coordinates (u, v) = (-Z, X). North is the far touchline.
- const kind=p.layout.shape, track=p.sport.kind==='Athletics'
- let a=track?96+p.sport.runoff:p.sport.length/2+p.sport.runoff
- let b=track?42+p.sport.runoff:p.sport.width/2+p.sport.runoff
+ const kind=p.layout.shape, floor=bowlFloor(p), oval=floor.oval
+ let a=floor.length/2
+ let b=floor.width/2
  const ellipse=kind==='Ellipse'
  const straight=kind==='Four stands'||kind==='U-shaped'
- let radius=straight?0:Math.min(p.layout.radius,Math.min(a,b)*.84,p.sport.runoff*1.84)
- if(track||kind==='Oval'){
+ let radius=straight?0:Math.min(p.layout.radius,Math.min(a,b)*.84,floor.runoff*1.84)
+ if(oval||kind==='Oval'){
  // Enclose the boundary as well as the pitch corners inside the semicircles.
- if(!track){const k=.91*b; a+=k*.68;radius=k}
+ if(!oval){const k=.91*b; a+=k*.68;radius=k}
  else radius=Math.min(a-20,b*.96)
  }
- if(kind==='Octagonal')radius=Math.min(radius,p.sport.runoff*1.6)
+ if(kind==='Octagonal')radius=Math.min(radius,floor.runoff*1.6)
  if(ellipse){
- a*=track?1.12:Math.SQRT2;b*=track?1.16:Math.SQRT2
+ a*=oval?1.12:Math.SQRT2;b*=oval?1.16:Math.SQRT2
  }
  const parts=segments.map((key,i)=>{
  const j=Math.floor(i/2),corner=isCorner(key),left=sides[j],right=sides[(j+1)%4]

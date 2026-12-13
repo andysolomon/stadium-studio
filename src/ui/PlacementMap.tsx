@@ -55,9 +55,9 @@ function footprint(c:CanvasRenderingContext2D,p:Project,l:Layout,s:SiteConfig,da
  c.closePath()
  c.strokeStyle=dark?'#161819':'white';c.lineWidth=30;c.stroke()
  c.fillStyle=color;c.fill()
- const {length,width}=p.sport
+ const length=l.event.surfaceLength,width=l.event.surfaceWidth
  c.fillStyle=dark?'#473c22':'#fff7ef'
- c.fillRect(-length/2,-width/2,length,width)
+ c.fillRect(-l.event.centerZ-length/2,-width/2,length,width)
  c.restore()
  const r=Math.max(67,l.radius)+38
  c.lineWidth=8;c.strokeStyle=color;c.beginPath()

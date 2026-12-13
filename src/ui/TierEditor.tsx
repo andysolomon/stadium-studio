@@ -1,12 +1,13 @@
 import {Armchair,ArrowUpRight,ChevronDown,Link2,LockKeyhole,Maximize2,Paintbrush,Rows3,Unlink} from 'lucide-react'
-import {type Project,type Side,type Tier,tierKey,seatStyles,patternFor,scopedName,sides,sports,type Sport} from '../model/project'
+import {type Project,type Side,type Tier,type EventLayout,tierKey,seatStyles,patternFor,scopedName,sides,sports,type Sport,eventLayoutsFor,isFieldSport} from '../model/project'
 import {linkGroup,relatedSides} from '../engine/capacity'
 import {findDeck} from '../engine/layout'
+import {resolveEventConfig} from '../engine/event'
 import {active,changeTool,edit,editStand,editTier,fmt,goView,select,set,toggleSection,useEditor} from '../app/store'
 import {Numeric,PanelGroup,Select,Toggle,ColorField,TextField,SegmentButtons} from './controls'
 import {MiniSection,rakeAngle,Steps,sectionAngle} from './profiles'
 import {Dropdown} from './menu'
-import {setSport,setTierCount} from '../model/presets'
+import {resizeBowlToSport,setSport,setTierCount} from '../model/presets'
 import {pickArtwork} from '../storage/images'
 
 export function ArtUpload({title,image,change}:{title:string;image?:string;change:(v?:string)=>void}){
@@ -162,19 +163,65 @@ export function StandEditor({side}:{side:Side}){
  </>
 }
 export function PitchEditor(){
- const {sport:f}=useEditor(e=>e.project)
- const measure=(k:'width'|'length'|'runoff',label:string,min:number,max:number)=><Numeric label={label} unit="m" value={f[k]} min={min} max={max} step={.01} onChange={v=>edit(label,p=>p.sport[k]=v)}/>
+ const e=useEditor(),p=e.project,f=p.sport,ev=e.layout.event
+ const layouts=eventLayoutsFor(f.kind),concert=f.kind==='Concert',field=isFieldSport(f.kind)
+ const cfg=ev.config
+ const measure=(k:'width'|'length'|'runoff',label:string,min:number,max:number)=><Numeric label={label} unit="m" value={f[k]} min={min} max={max} step={.01} onChange={v=>edit(label,draft=>draft.sport[k]=v)}/>
+ const patchEvent=(label:string,update:(c:typeof cfg)=>void)=>edit(label,draft=>{
+  const next={...resolveEventConfig(draft)}
+  update(next)
+  draft.sport.event=next
+ },false)
+ const setLayout=(layout:EventLayout)=>patchEvent('Event layout',c=>{
+  c.layout=layout
+  if(layout==='Festival GA'){c.risers=false;c.drapes=true}
+  else if(layout==='End stage'){c.risers=true;c.drapes=true}
+  else if(layout==='Center 360°'){c.drapes=false}
+  else if(layout==='Half-stadium'){c.drapes=true;c.risers=true}
+  else if(layout==='Center bowl'){c.risers=true;c.drapes=false}
+  else if(layout==='Open floor'){c.risers=false;c.drapes=false}
+ })
  return <>
  <PanelGroup title="Playing surface">
- <Select label="Sport" items={Object.keys(sports) as Sport[]} value={f.kind} onChange={k=>edit('Sport',p=>setSport(p,k),false)}/>
+ <Select label="Sport" items={Object.keys(sports) as Sport[]} value={f.kind} onChange={k=>edit('Sport',draft=>setSport(draft,k),false)}/>
+ {layouts.length>1&&<Select label="Event layout" items={layouts} value={layouts.includes(cfg.layout)?cfg.layout:layouts[0]} onChange={setLayout}/>}
+ {ev.note&&<p className="help">{ev.note}</p>}
+ {ev.active&&<>
+  <div className="between sub-info"><span>Event capacity</span><strong className="mono">{fmt(ev.eventCapacity)}</strong></div>
+  {ev.floorSeats>0&&<div className="between sub-info"><span>Floor / riser seats</span><strong className="mono">+{fmt(ev.floorSeats)}</strong></div>}
+  {ev.standingCapacity>0&&<div className="between sub-info"><span>Standing pit (GA)</span><strong className="mono">+{fmt(ev.standingCapacity)}</strong></div>}
+  {ev.blockedBowlSeats>0&&<div className="between sub-info"><span>Curtained bowl seats</span><strong className="mono">−{fmt(ev.blockedBowlSeats)}</strong></div>}
+ </>}
+ </PanelGroup>
+ {!field&&<PanelGroup title="Event reorganization">
+  {concert?<>
+   {cfg.layout!=='Festival GA'&&<Toggle label="Floor seating" checked={cfg.risers} onChange={v=>patchEvent('Floor seating',c=>c.risers=v)}/>}
+   <Toggle label={cfg.layout==='Center 360°'?'Radial catwalks':'Thrust & B-stage'} checked={cfg.catwalk} onChange={v=>patchEvent('Stage catwalk',c=>c.catwalk=v)}/>
+   <Toggle label={cfg.layout==='Center 360°'?'Perimeter masts':'Delay towers'} checked={cfg.towers} onChange={v=>patchEvent('Delay towers',c=>c.towers=v)}/>
+   {cfg.layout!=='Center 360°'&&<Toggle label="Blackout drapes" checked={cfg.drapes} onChange={v=>patchEvent('Blackout drapes',c=>c.drapes=v)}/>}
+  </>:<>
+   {cfg.layout!=='Open floor'&&<Toggle label="Temporary risers" checked={cfg.risers} onChange={v=>patchEvent('Temporary risers',c=>c.risers=v)}/>}
+   {(f.kind.startsWith('Basketball')||f.kind==='Boxing')&&<Toggle label="Raised platform" checked={cfg.raised} onChange={v=>patchEvent('Raised platform',c=>c.raised=v)}/>}
+   {f.kind==='Boxing'&&<Toggle label="Entrance ramp" checked={cfg.catwalk} onChange={v=>patchEvent('Entrance ramp',c=>c.catwalk=v)}/>}
+   {f.kind==='Boxing'&&<Toggle label="Ring lighting rig" checked={cfg.towers} onChange={v=>patchEvent('Ring lighting rig',c=>c.towers=v)}/>}
+  </>}
+ </PanelGroup>}
+ <PanelGroup title="Surface dimensions" open={!concert}>
  {measure('length','Length',4,200)}{measure('width','Width',4,140)}{measure('runoff','Runoff',1,40)}
- <button type="button" className="button wide" onClick={()=>edit('Default dimensions',p=>setSport(p,f.kind),false)}>Restore sport dimensions</button>
+ <button type="button" className="button wide" onClick={()=>edit('Default dimensions',draft=>setSport(draft,f.kind),false)}>Restore sport dimensions</button>
+ </PanelGroup>
+ <PanelGroup title="Stadium floor" open={false}>
+ <div className="between sub-info"><span>Bowl floor opening</span><strong className="mono">{Math.round(e.layout.plan.a*2)} × {Math.round(e.layout.plan.b*2)} m</strong></div>
+ <p className="help">Changing the playing surface reorganizes the floor without altering permanent stadium dimensions.</p>
+ <button type="button" className="button wide" onClick={()=>edit('Resize bowl to sport',draft=>resizeBowlToSport(draft),false)}>Resize bowl to fit sport</button>
  </PanelGroup>
  <PanelGroup title="Surface treatment">
- <ColorField label="Surface color" value={f.color} onChange={c=>edit('Surface color',p=>p.sport.color=c)}/>
- <Toggle label="Field lines" checked={f.lines} onChange={v=>edit('Field lines',p=>p.sport.lines=v)}/>
- <Toggle label="Striping" checked={f.stripes} onChange={v=>edit('Striping',p=>p.sport.stripes=v)}/>
- <ArtUpload title="center logo" image={f.logo} change={v=>edit('Field logo',p=>p.sport.logo=v)}/>
+ <ColorField label="Surface color" value={f.color} onChange={c=>edit('Surface color',draft=>draft.sport.color=c)}/>
+ {!concert&&<>
+  <Toggle label="Field lines" checked={f.lines} onChange={v=>edit('Field lines',draft=>draft.sport.lines=v)}/>
+  <Toggle label="Striping" checked={f.stripes} onChange={v=>edit('Striping',draft=>draft.sport.stripes=v)}/>
+  <ArtUpload title="center logo" image={f.logo} change={v=>edit('Field logo',draft=>draft.sport.logo=v)}/>
+ </>}
  </PanelGroup>
  </>
 }

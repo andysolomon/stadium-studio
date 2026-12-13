@@ -52,11 +52,16 @@ export function TemplatePlan({index}:{index:number}){
  return <PlanThumb p={p} l={l}/>
 }
 export function PlanThumb({p,l}:{p:Project;l:Layout}){
- const r=l.radius
+ const r=l.radius,ev=l.event,w=ev.surfaceLength,h=ev.surfaceWidth
  return <svg viewBox={`${-r} ${-r*.91} ${r*2} ${r*1.82}`} aria-hidden className="plan-thumb">
- <rect x={-p.sport.length/2} y={-p.sport.width/2} width={p.sport.length} height={p.sport.width} rx=".7" fill={p.sport.color} opacity=".58"/>
- <path d={`M0 ${-p.sport.width/2}v${p.sport.width}`} stroke="var(--panel)" strokeWidth="1.2"/>
- <circle r={p.sport.width*.117} fill="none" stroke="var(--panel)" strokeWidth="1.2"/>
- {l.decks.map(d=><path key={d.key} d={planArc(l,d.part,d.front,d.back)} fill={d.level%2?p.seating.pattern.secondary:p.seating.pattern.primary} stroke="var(--panel)" strokeWidth={r*.017}/>)}
+ {ev.stage?<>
+  <rect x={-l.plan.a+1} y={-l.plan.b+1} width={(l.plan.a-1)*2} height={(l.plan.b-1)*2} rx={l.plan.radius} fill="#6b737a" opacity=".28"/>
+  {ev.stage.kind==='center'?<circle cx={-ev.stage.z} cy={ev.stage.x} r={ev.stage.w/2} fill="#262c34"/>:<rect x={-ev.stage.z-ev.stage.l/2} y={ev.stage.x-ev.stage.w/2} width={ev.stage.l} height={ev.stage.w} fill="#262c34"/>}
+ </>:<>
+  <rect x={-ev.centerZ-w/2} y={-h/2} width={w} height={h} rx=".7" fill={p.sport.color} opacity=".58"/>
+  <path d={`M${-ev.centerZ} ${-h/2}v${h}`} stroke="var(--panel)" strokeWidth="1.2"/>
+  <circle cx={-ev.centerZ} r={h*.117} fill="none" stroke="var(--panel)" strokeWidth="1.2"/>
+ </>}
+ {l.decks.map(d=><path key={d.key} d={planArc(l,d.part,d.front,d.back)} fill={d.level%2?p.seating.pattern.secondary:p.seating.pattern.primary} opacity={ev.blockedParts.includes(d.part)?.35:1} stroke="var(--panel)" strokeWidth={r*.017}/>)}
  </svg>
 }

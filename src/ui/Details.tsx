@@ -42,8 +42,16 @@ export function Shortcuts(){
 export function Statistics(){
  const {project:p,layout:l}=useEditor(),stats=useMetrics(m=>m.stats),unit=usePrefs(s=>s.units)
  const area=unit==='ft'?l.footprint/.3048**2:l.footprint
- const rows=[
+ const ev=l.event
+ const rows:[string,string|number][]=[
  ['Physical seats',fmt(l.total)],['Target',fmt(p.layout.target)],['Reserved spaces',fmt(l.reserved)],
+ ...(ev.active?[
+  ['Event layout',ev.config.layout] as [string,string],
+  ['Event capacity',fmt(ev.eventCapacity)] as [string,string],
+  ...(ev.floorSeats?[['Temporary floor seats','+'+fmt(ev.floorSeats)] as [string,string]]:[]),
+  ...(ev.standingCapacity?[['Standing pit (GA)','+'+fmt(ev.standingCapacity)] as [string,string]]:[]),
+  ...(ev.blockedBowlSeats?[['Curtained bowl seats','−'+fmt(ev.blockedBowlSeats)] as [string,string]]:[]),
+ ]:[]),
  ['Seating sections',fmt(l.sections)],['Maximum tiers',l.tiers],['Suites',l.suites],
  ['Approximate roof cover',Math.round(l.roofCoverage*100)+'%'],['Height',lengthText(l.height,unit)],
  ['Envelope area',fmt(Math.round(area))+' '+unit+'²'],

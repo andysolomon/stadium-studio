@@ -35,6 +35,14 @@ export const sports={
  'Soccer':[105,68],'American football':[109.728,48.768],'Basketball · NBA':[28.65,15.24],'Basketball · FIBA':[28,15],'Ice hockey':[60.96,25.91],'Tennis':[23.77,10.97],'Boxing':[6.1,6.1],'Athletics':[105,68],'Concert':[50,34],'Custom':[95,60]
 } as const
 export type Sport=keyof typeof sports
+export const eventLayouts=['Standard','Center bowl','End stage','Center 360°','Half-stadium','Festival GA','Open floor'] as const
+export type EventLayout=typeof eventLayouts[number]
+export function eventLayoutsFor(kind:Sport):readonly EventLayout[]{
+ if(kind==='Concert')return ['End stage','Center 360°','Half-stadium','Festival GA']
+ if(['Basketball · NBA','Basketball · FIBA','Tennis','Boxing','Ice hockey'].includes(kind))return ['Center bowl','Half-stadium','Open floor']
+ return ['Standard']
+}
+export const isFieldSport=(kind:Sport)=>['Soccer','American football','Athletics','Custom'].includes(kind)
 export const shapes=['Rounded rectangle','Four stands','Oval','Ellipse','Horseshoe','U-shaped','Open end','Octagonal','Asymmetric','Custom'] as const
 export const cornerTypes=['Rounded','Open','Diagonal','Square','Reduced','Suite tower','Scoreboard','Entrance','Support'] as const
 export const roofTypes=['None','Stand canopy','Flat cantilever','Perimeter','Curved','Trussed','Cable','Enclosed','Dome','Retractable','Membrane','Oculus'] as const
@@ -78,9 +86,17 @@ export const patternSchema=z.object({
 })
 const point=z.tuple([n(-5000,5000),n(-5000,5000),n(-5000,5000)])
 export const cameraSchema=z.object({id:name,name,position:point,target:point,fov:n(12,110),orthographic:flag,zoom:n(.01,300)})
+export const eventSchema=z.object({
+ layout:z.enum(eventLayouts),risers:flag,raised:flag,catwalk:flag,drapes:flag,towers:flag,
+})
+export type EventConfig=z.infer<typeof eventSchema>
+export const floorSchema=z.object({
+ length:n(10,280),width:n(10,220),runoff:n(1,40),oval:flag,
+})
+export type BowlFloor=z.infer<typeof floorSchema>
 export const scheme=z.object({
- version:z.literal(1),id:name,name,seed:integer(1,2147483646),sport:z.object({kind:z.enum(Object.keys(sports) as [Sport,...Sport[]]),length:n(4,200),width:n(4,140),color,runoff:n(1,40),stripes:flag,lines:flag,logo:raster.optional()}),
- layout:z.object({shape:z.enum(shapes),radius:n(0,60),target:integer(100,300000),mode:z.enum(['Geometry','Target']),lockSpacing:flag,lockCorners:flag,lockTiers:flag}),
+ version:z.literal(1),id:name,name,seed:integer(1,2147483646),sport:z.object({kind:z.enum(Object.keys(sports) as [Sport,...Sport[]]),length:n(4,200),width:n(4,140),color,runoff:n(1,40),stripes:flag,lines:flag,logo:raster.optional(),event:eventSchema.optional()}),
+ layout:z.object({shape:z.enum(shapes),radius:n(0,60),target:integer(100,300000),mode:z.enum(['Geometry','Target']),lockSpacing:flag,lockCorners:flag,lockTiers:flag,floor:floorSchema.optional()}),
  stands:z.object({north:standSchema,east:standSchema,south:standSchema,west:standSchema}),
  corners:z.object({ne:cornerSchema,se:cornerSchema,sw:cornerSchema,nw:cornerSchema}),
  seating:z.object({style:z.enum(seatStyles),direction:z.enum(['Normal','Center','Blend']),pattern:patternSchema,overrides:z.record(z.string().regex(/^(north|south|east|west|ne|se|sw|nw)(:[0-3](:[0-9]{1,2})?)?$/),patternSchema)}),

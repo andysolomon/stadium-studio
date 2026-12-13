@@ -1,4 +1,5 @@
-import { type Project,type Stand,type Tier,type Sport,type Pattern,readProject,sports,sides,corners,labels,newId,randomAt,facadeStyles,neighborhoods,clamp } from './project'
+import { type Project,type Stand,type Tier,type Sport,type Pattern,type EventConfig,type BowlFloor,readProject,sports,sides,corners,labels,newId,randomAt,facadeStyles,neighborhoods,clamp,isFieldSport } from './project'
+import {bowlFloor,floorForSport} from '../engine/plan'
 export function makeTier(rows=32,level=0,sections=8):Tier {
  return {rows,depth:level?.88:.9,rise:level===0?.37:level===1?.55:.615,elevation:level?.85:1.25,front:level?0:2,rear:4,concourse:8,thickness:.48,overhang:level===0?0:level===1?4:1,fascia:1.15,sections,aisle:1.45,crossAisle:0,landing:Math.floor(rows*.55),portalWidth:3.2,portalHeight:2.6,portals:rows<10?0:Math.max(1,Math.floor(sections/2)),portalRow:Math.max(2,Math.round(rows*.54)),rake:'Manual',cValue:90,maxRake:35,eye:1.15,spacing:.5,locked:false,disabledSections:[],accessible:0,rail:true}
 }
@@ -6,12 +7,32 @@ export function makeStand(i:number,rows=[34,32]):Stand {
  return {name:labels[sides[i]],enabled:true,offset:0,start:0,end:0,tiers:rows.map((n,j)=>makeTier(n,j,i%2?5:8)),roof:true,roofDepth:null,facade:true,facadeStyle:null,suites:true,link:'None',locked:false}
 }
 export const defaultPattern:Pattern={kind:'Weighted',primary:'#173c69',secondary:'#5489af',ink:'#fffcf3',text:'NORTH',font:'Inter',weight:850,size:.78,stretch:1,track:0,x:0,y:0,rotate:0,align:'Center',mirror:false,flip:false,fit:'Contain',quantize:true,frequency:5,weighting:.17,scope:'Each stand'}
+export function defaultEventConfig(kind:Sport,floor:BowlFloor):EventConfig{
+ const [l,w]=sports[kind]
+ const marginL=floor.length-l,marginW=floor.width-w
+ if(kind==='Concert'){
+  return {layout:'End stage',risers:true,raised:true,catwalk:floor.length>=75,drapes:true,towers:floor.length>=80}
+ }
+ if(isFieldSport(kind)){
+  return {layout:'Standard',risers:false,raised:false,catwalk:false,drapes:false,towers:false}
+ }
+ const spacious=marginL>=22&&marginW>=16
+ if(kind==='Boxing'){
+  return {layout:'Center bowl',risers:marginL>=12&&marginW>=12,raised:true,catwalk:marginL>=20,drapes:false,towers:spacious}
+ }
+ if(kind.startsWith('Basketball')){
+  return {layout:spacious?'Center bowl':'Open floor',risers:spacious,raised:spacious,catwalk:false,drapes:false,towers:false}
+ }
+ return {layout:spacious?'Center bowl':'Open floor',risers:spacious,raised:false,catwalk:false,drapes:false,towers:false}
+}
 export function createProject(name='Harbor Park'):Project{
  const corner={type:'Rounded' as const,sections:4,enabled:true}
+ const sport={kind:'Soccer' as const,length:105,width:68,color:'#507d35',runoff:8,stripes:true,lines:true}
+ const floor=floorForSport(sport)
  return {
  version:1,id:newId(),name,seed:7431,
- sport:{kind:'Soccer',length:105,width:68,color:'#507d35',runoff:8,stripes:true,lines:true},
- layout:{shape:'Rounded rectangle',radius:14,target:65000,mode:'Geometry',lockSpacing:true,lockCorners:true,lockTiers:true},
+ sport:{...sport,event:defaultEventConfig(sport.kind,floor)},
+ layout:{shape:'Rounded rectangle',radius:14,target:65000,mode:'Geometry',lockSpacing:true,lockCorners:true,lockTiers:true,floor},
  stands:{north:makeStand(0),east:makeStand(1),south:makeStand(2),west:makeStand(3)},
  corners:{ne:{...corner},se:{...corner},sw:{...corner},nw:{...corner}},
  seating:{style:'Folding',direction:'Blend',pattern:{...defaultPattern},overrides:{}},
@@ -27,13 +48,24 @@ export function createProject(name='Harbor Park'):Project{
  cameras:[],hidden:[],
  }
 }
-export function setSport(p:Project,kind:Sport){
+export function resizeBowlToSport(p:Project){
+ p.layout.floor=floorForSport(p.sport)
+ const hard=['Basketball · NBA','Basketball · FIBA','Tennis','Boxing','Concert','Ice hockey'].includes(p.sport.kind)
+ if(hard)p.layout.radius=Math.min(p.layout.radius,5)
+ p.sport.event=defaultEventConfig(p.sport.kind,p.layout.floor)
+}
+export function setSport(p:Project,kind:Sport,resizeBowl=false){
+ if(!resizeBowl&&!p.layout.floor)p.layout.floor=floorForSport(p.sport)
  const [l,w]=sports[kind]
  Object.assign(p.sport,{kind,length:l,width:w})
  const hard=['Basketball · NBA','Basketball · FIBA','Tennis','Boxing','Concert','Ice hockey'].includes(kind)
  p.sport.runoff=hard?4:kind==='American football'?9:8
  p.sport.color=kind==='Ice hockey'?'#edf8fb':kind==='Boxing'?'#3b66a1':kind.startsWith('Basketball')?'#ce9958':kind==='Tennis'?'#3476aa':kind==='Concert'?'#686979':'#507d35'
- if(hard)p.layout.radius=Math.min(p.layout.radius,5)
+ if(resizeBowl){
+  p.layout.floor=floorForSport(p.sport)
+  if(hard)p.layout.radius=Math.min(p.layout.radius,5)
+ }
+ p.sport.event=defaultEventConfig(kind,bowlFloor(p))
 }
 export function setShape(p:Project,kind:Project['layout']['shape']){
  p.layout.shape=kind
@@ -81,7 +113,7 @@ export const templates:Recipe[]=[
 ]
 export function makePreset(i=0):Project{
  const recipe=templates[i]||templates[0],p=createProject(recipe.name)
- if(recipe.sport)setSport(p,recipe.sport)
+ if(recipe.sport)setSport(p,recipe.sport,true)
  const indoor=['Enclosed','Dome','Oculus'].includes(recipe.roof||'')
  sides.forEach((k,j)=>{
  const stand=makeStand(j,recipe.rows)

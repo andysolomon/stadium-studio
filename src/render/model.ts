@@ -4,6 +4,7 @@ import {type Layout,type Deck} from '../engine/layout'
 import {paintInstances,seatPaint,seatTable,type SeatTable} from '../engine/artwork'
 import {type Context,type Part,type Detail,tierLift} from '../geometry/types'
 import {bowl} from '../geometry/bowl'
+import {eventFloorSeats,eventGeometry} from '../geometry/event'
 import {field} from '../geometry/field'
 import {facade} from '../geometry/facade'
 import {roof} from '../geometry/roof'
@@ -120,7 +121,20 @@ export class StadiumModel{
  const a=p.facade,e=p.equipment
  const stadium=[plan,l.zones.map(z=>[z.part,z.back,z.extra]),a.offset]
  this.parts('foundation',[stadium,q,table,table&&l.zones.map(z=>z.decks[0]?.back)],()=>platform(c,table))
- this.parts('pitch',[q,plan,p.sport,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset],()=>field(c))
+ this.parts('pitch',[q,plan,p.sport,l.event,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset],()=>field(c))
+ if(l.event.active){
+  this.parts('event',[q,l.event,e.brand,e.name,e.screen,p.roof.kind,l.roofY,asset],()=>eventGeometry(c))
+  if(l.event.floorSeats>0){
+   const evTag:Tag={name:'Event floor seats',target:'pitch',layer:'pitch',finish:'plastic'}
+   const evSeatId=signature([q,l.event.risers,p.seating.pattern.primary,p.seating.pattern.secondary])
+   this.slot('event seats',evSeatId,()=>{
+    const {matrices,colors,count}=eventFloorSeats(l.event,p.seating.pattern.primary,p.seating.pattern.secondary)
+    if(!count)return []
+    const item=this.instances(evTag,this.getChair('Folding',q),matrices,colors)
+    return [{...item,style:'Folding',colors}]
+   })
+  }
+ }
  const standFlags=Object.values(p.stands).map(s=>[s.name,s.roof,s.facade,s.facadeStyle])
  const fixtures=[a.depth,a.height,a.taper,a.style,a.wave,a.frequency]
  this.parts('equipment',[stadium,e,standFlags,fixtures,p.structure.steel,p.roof.kind,p.roof.thickness,l.roofY,q,asset],()=>equipment(c))

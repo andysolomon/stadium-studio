@@ -1,7 +1,8 @@
 import {create} from 'zustand'
 import {boundsKey,findDeck,getSeat,middleSeat,navigateSeat,solve,type Deck,type Layout,type SeatAddress} from '../engine/layout'
 import {type Project,type Target,type ViewName,type VisualMode,type Side,type Stand,type Tier,type SavedCamera,type CameraName,readProject,targetInfo,scopedName,isSide,isCorner,isSegment,tierKey,sides,corners,newId,clamp} from '../model/project'
-import {makePreset,makeTier} from '../model/presets'
+import {defaultEventConfig,makePreset,makeTier} from '../model/presets'
+import {bowlFloor} from '../engine/plan'
 import {relatedSides} from '../engine/capacity'
 import {siteWith,type SiteConfig} from '../site/data'
 import type {SiteStats} from '../site/map'
@@ -208,7 +209,7 @@ export function resetSelection(){
  if(tier!==null&&!isCorner(part||'')&&!p.stands[side].locked&&!p.stands[side].tiers[tier]?.locked)p.stands[side].tiers[tier]=defaults.stands[side].tiers[tier]||makeTier(23,tier)
  else if(part&&isSide(part)&&tier===null&&!p.stands[part].locked)p.stands[part]=resetStand(p.stands[part],defaults.stands[part])
  else if(part&&isCorner(part))p.corners[part]=defaults.corners[part]
- else if(target==='pitch')p.sport=defaults.sport
+ else if(target==='pitch'){const floor=p.layout.floor;p.sport={...defaults.sport,event:defaultEventConfig(defaults.sport.kind,floor??bowlFloor(p))}}
  else if(target==='seats')p.seating=defaults.seating
  else if(target==='stands')for(const k of sides){p.stands[k]=resetStand(p.stands[k],defaults.stands[k])}
  else if(target==='corners')for(const k of corners)p.corners[k]=defaults.corners[k]

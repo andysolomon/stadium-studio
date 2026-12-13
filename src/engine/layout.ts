@@ -1,19 +1,21 @@
 import {planWalks,type Walkway} from './circulation'
+import {planEvent,type EventPlan} from './event'
 import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isSide,labels,tierKey} from '../model/project'
-import {arc,atDistance,edgeLerp,flat,lerp,makePlan,sample,shifted,type Arc,type Plan,type Edge,type Sample} from './plan'
+import {arc,atDistance,bowlFloor,edgeLerp,flat,lerp,makePlan,sample,shifted,type Arc,type Plan,type Edge,type Sample} from './plan'
 export type Span={start:number;end:number;section:number;count:number;first:number;seatOffset:number}
 export type Gap={start:number;end:number;section:number;kind:'portal'|'accessible'|'closed'}
 export type Row={index:number;front:Edge;back:Edge;mid:Edge;path:Arc;spans:Span[];holes:Gap[];count:number;first:number;clearance:number;landing:number}
 export type Deck={key:Target;part:Segment;side:Side;level:number;config:Tier;rows:Row[];front:Edge;back:Edge;count:number;bySection:number[];reserved:number;aisleWidth:number;minC:number;maxRake:number}
 export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string}
-export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number}
+export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;event:EventPlan;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number}
 export type Seat={id:string;index:number;part:Segment;level:number;section:number;row:number;number:number;pos:Sample;yaw:number;u:number;v:number}
 export type SeatAddress={part:Segment;level:number;row:number;index:number}
 
 type Profile={config:Tier;rows:{d:number;end:number;y:number;gap:number;c:number}[]}
 function profiles(p:Project,plan:Plan,side:Side,issues:Set<string>):Profile[]{
  const s=p.stands[side];let d=s.offset,y=0,prev:Tier|undefined
- const distance=(side==='north'||side==='south')?plan.b-p.sport.width/2:plan.a-p.sport.length/2
+ const floor=bowlFloor(p)
+ const distance=(side==='north'||side==='south')?Math.max(1,plan.b-(floor.width/2-floor.runoff)):Math.max(1,plan.a-(floor.length/2-floor.runoff))
  return s.tiers.map((config,level)=>{
  const t=config
  if(prev){
@@ -175,7 +177,9 @@ export function solve(p:Project,details=true):Layout{
  const footprint=plan.ellipse?Math.PI*(plan.a+outer)*(plan.b+outer):4*(plan.a+outer)*(plan.b+outer)-(4-Math.PI)*(plan.radius+outer)**2
  const radius=Math.max(plan.a,plan.b)+outer+5
  const walks=details?planWalks(p,plan,zones,warnings):{}
- return{plan,zones,decks,walks,total,bySide,height,footprint,radius,tiers,maxDepth,maxSeatY,roofY,reserved,suites,sections,roofCoverage:covered/Math.max(1,total),warnings:[...warnings]}
+ const event=planEvent(p,plan,zones,roofY)
+ if(event.fitted&&event.note)warnings.add(event.note)
+ return{plan,zones,decks,walks,event,total,bySide,height,footprint,radius,tiers,maxDepth,maxSeatY,roofY,reserved,suites,sections,roofCoverage:covered/Math.max(1,total),warnings:[...warnings]}
 }
 export function findDeck(l:Layout,key:string){return l.decks.find(d=>d.key===key)}
 /** Seats in the selected tier, stand or corner. Any other part reports the whole venue. */
@@ -235,6 +239,6 @@ export function navigateSeat(p:Project,layout:Layout,current:SeatAddress,axis:'i
  return{...current,row:next.index,index:x}
 }
 export function boundsKey(p:Project){
- return JSON.stringify([p.sport.kind,p.sport.length,p.sport.width,p.sport.runoff,p.layout.shape,p.layout.radius,p.stands,p.corners,p.suites,p.concourse,p.roof,p.facade.offset,p.equipment.board,p.structure.bay,p.structure.columns])
+ return JSON.stringify([p.sport.kind,p.sport.length,p.sport.width,p.sport.runoff,p.sport.event,p.layout.shape,p.layout.radius,p.layout.floor,p.stands,p.corners,p.suites,p.concourse,p.roof,p.facade.offset,p.equipment.board,p.structure.bay,p.structure.columns])
 }
 

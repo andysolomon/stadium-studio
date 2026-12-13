@@ -1,4 +1,5 @@
 import {flat} from '../engine/plan'
+import {maxXAtZ,maxZAtX} from '../engine/event'
 import {segments} from '../model/project'
 import {Surface,Sweep,V,add,mix,up,shade} from './surface'
 import {Parts,type Context} from './types'
@@ -46,28 +47,29 @@ function posts(s:Surface,z:number){
  for(const k of [a,b])s.rod(k,up(k,9.1),.058,gold,6)
  }
 }
-function arena(s:Surface,ctx:Context,z:number,t:number){
+function arena(s:Surface,ctx:Context,z:number,t:number,y0=0,cz=0){
  const {kind}=ctx.p.sport,accent=ctx.p.equipment.brand
+ const at=(x:number,y:number,zz:number)=>V(x,y0+y,cz+zz)
  if(kind==='Ice hockey'){
  const rad=Math.min(8.53,z*.7,t*.82),path:V[]=[]
  for(let j=0;j<4;j++)for(let i=0;i<=14;i++){
  const a=(j+i/14)*Math.PI/2
- path.push(V((j===0||j===3?t-rad:rad-t)+Math.cos(a)*rad,0,(j<2?z-rad:rad-z)+Math.sin(a)*rad))
+ path.push(at((j===0||j===3?t-rad:rad-t)+Math.cos(a)*rad,0,(j<2?z-rad:rad-z)+Math.sin(a)*rad))
  }
  path.forEach((a,i)=>{
  const b=path[(i+1)%path.length]
  s.beam(up(a,.54),up(b,.54),.09,1.08,white);s.beam(up(a,1.1),up(b,1.1),.093,.055,'#ae2e2b');s.beam(a,up(a,2.4),.047,.045,'#648096')
  })
  for(const side of both){
- const a=V(-.91,0,side*(z-3.35)),b=V(.91,0,a.z)
+ const a=at(-.91,0,side*(z-Math.min(3.35,z*.25))),b=at(.91,0,side*(z-Math.min(3.35,z*.25)))
  for(const pt of [a,b])s.beam(pt,up(pt,1.22),.065,.065,'#c14a37')
  s.beam(up(a,1.22),up(b,1.22),.075,.075,'#c14a37')
  }
  }else if(kind.startsWith('Basketball')){
  for(const side of both){
- const o=V(0,0,side*(z+1.08)),rim=V(0,3.05,side*(z-1.575))
+ const o=at(0,0,side*(z+1.08)),rim=at(0,3.05,side*(z-1.575))
  s.box(up(o,.64),1.38,1.28,1.99,accent)
- const back=V(0,3.36,side*(z-1.21))
+ const back=at(0,3.36,side*(z-1.21))
  s.beam(up(o,1.1),back,.24,.32,'#777f82');s.box(back,1.8,1.02,.07,white)
  for(let i=0;i<16;i++){
  const arc=(j:number)=>add(rim,V(Math.cos(j*Math.PI/8)*.229,0,Math.sin(j*Math.PI/8)*.229))
@@ -75,78 +77,94 @@ function arena(s:Surface,ctx:Context,z:number,t:number){
  }
  }
  }else if(kind==='Tennis'){
- s.beam(V(-t-.9,1),V(t+.9,1),.045,.068,white)
- for(const side of both)s.beam(V(side*(t+.9),0),V(side*(t+.9),1.07),.091,.091,'#303234')
- for(let i=0;i<122;i++)s.beam(V(-t-.8+i*(2*t+1.6)/122,0),V(-t-.8+i*(2*t+1.6)/122,1),.012,.012,'#252a2e')
- for(let j=0;j<10;j++)s.beam(V(-t-.9,j/10),V(t+.9,j/10),.012,.012,'#252a2e')
+ s.beam(at(-t-.9,1,0),at(t+.9,1,0),.045,.068,white)
+ for(const side of both)s.beam(at(side*(t+.9),0,0),at(side*(t+.9),1.07,0),.091,.091,'#303234')
+ for(let i=0;i<122;i++)s.beam(at(-t-.8+i*(2*t+1.6)/122,0,0),at(-t-.8+i*(2*t+1.6)/122,1,0),.012,.012,'#252a2e')
+ for(let j=0;j<10;j++)s.beam(at(-t-.9,j/10,0),at(t+.9,j/10,0),.012,.012,'#252a2e')
  }else if(kind==='Boxing'){
- const ring=[V(t,0,z),V(-t,0,z),V(-t,0,-z),V(t,0,-z)]
+ const ring=[at(t,0,z),at(-t,0,z),at(-t,0,-z),at(t,0,-z)]
  ring.forEach((a,i)=>{s.box(up(a,.68),.185,1.36,.185,i%2?'#9f3333':accent)
  for(let j=0;j<4;j++)s.beam(up(a,.33+j*.26),up(ring[(i+1)%4],.33+j*.26),.047,.047,j%2?white:'#c53329')})
- }else if(kind==='Concert'){
- const h=Math.min(t*.73,12),width=t*1.62
- s.box(V(0,.81,-z*.65),width,1.62,z*.65,'#272a2c');s.box(V(0,h*.57,-z*.91),width*.72,h*.78,.29,accent)
- for(const k of both){
- s.box(V(width*.48*k,h*.5,-z*.88),.55,h,.6,'#505459');s.box(V(width*.44*k,h*.63,-z*.82),1.42,h*.59,.9,'#202123')
- }
- s.box(V(0,h,-z*.69),width,.52,z*.64,'#363a3f')
  }
 }
 export function field(ctx:Context){
- const {p,l}=ctx,f=p.sport,parts=new Parts({target:'pitch',layer:'pitch'})
+ const {p,l}=ctx,f=p.sport,ev=l.event,parts=new Parts({target:'pitch',layer:'pitch'})
  const ground=new Surface(),lines=new Surface(),kit=new Surface()
- const track=f.kind==='Athletics',ice=f.kind==='Ice hockey'
- const w=track?84:f.width+(ice?0:Math.min(10,f.runoff*1.4)),length=track?184:f.length+(ice?0:Math.min(10,f.runoff*1.4))
+ const track=f.kind==='Athletics',ice=f.kind==='Ice hockey',concert=f.kind==='Concert'
  const turf=['Soccer','American football','Athletics'].includes(f.kind)
- const inner=turf?shade(f.color,.43):'#464d51'
+ const inner=ev.turfCover?'#555b61':turf?shade(f.color,.43):'#464d51'
  const edge=flat(1.2,-.062)
  for(const seg of segments){
  const s=new Sweep(l.plan,seg),n=l.plan.ellipse||seg.length===2?32:1
  for(let i=0;i<n;i++)ground.tri(V(0,-.062,0),s.at((i+1)/n,edge),s.at(i/n,edge),inner)
  }
- const z=length*.5,x=w*.5,a=f.length*.5,b=f.width*.5
- lines.quad(V(x,0,z),V(x,0,-z),V(-x,0,-z),V(-x,0,z),white)
- if(f.kind==='Soccer'||track)soccer(kit,ctx,a,b)
- else if(f.kind==='American football')posts(kit,a)
- else arena(kit,ctx,a,b)
- if(p.equipment.benches&&!track&&!ice&&f.kind!=='Boxing'){
- for(const side of both){
- const m=V(-(b+f.runoff*.62),0,a*.25*side),n=Math.min(8,a*.38)
- kit.box(up(m,.44),.46,.12,n,p.equipment.brand)
- kit.box(add(m,V(-.21,.69)),.12,.59,n,p.equipment.brand)
- for(const k of both)kit.box(add(m,V(0,.22,n*k*.41)),.51,.44,.09,'#abb3b4')
- if(turf){
- kit.box(up(m,2.14),1.6,.13,n+.53,'#88979c')
- kit.box(add(m,V(-.78,1.06)),.085,2.1,n+.53,'#647479')
- for(let k=-1;k<=1;k++)kit.box(add(m,V(.4,1.06,n*k*.5)),.058,2.1,.056,white)
+ if(ev.turfCover&&ctx.q){
+  // Subtle interlocking turf-protection panel seams across the converted stadium floor
+  const step=6,seam='#474d53'
+  for(let gx=-Math.floor((l.plan.b-2)/step)*step;gx<=l.plan.b-2;gx+=step){
+   const mz=Math.max(0,maxZAtX(l.plan,gx)-1.5)
+   if(mz>2)ground.beam(V(gx,-.052,-mz),V(gx,-.052,mz),.05,.02,seam)
+  }
+  for(let gz=-Math.floor((l.plan.a-2)/step)*step;gz<=l.plan.a-2;gz+=step){
+   const mx=Math.max(0,maxXAtZ(l.plan,gz)-1.5)
+   if(mx>2)ground.beam(V(-mx,-.052,gz),V(mx,-.052,gz),.05,.02,seam)
+  }
  }
- }
- }
- parts.emit(ground,'Perimeter runoff','fabric',{cast:false})
- parts.emit(lines,f.kind,'field',{map:fieldTexture(ctx,length,w),cast:false})
- parts.emit(kit,'Playing equipment','metal')
- if(p.equipment.signs&&turf){
- const signs=new Surface()
- // Spectators behind a board see a plain panel, sampled from one flat corner of the artwork.
- const plain=(a:ReturnType<typeof V>,b:ReturnType<typeof V>,h:number)=>signs.quad(a,b,up(b,h),up(a,h),'#8d9296',.004,.03,.005,.04)
- const offset=track?4.4:Math.min(f.runoff-.5,5.35)
- for(const side of both){
- const xx=(track?42:b)+offset,zz=(track?91:a)+offset
- const n=Math.max(2,Math.round(a/5))
- for(let i=0;i<n;i++){
- const u=side*a*(i*2/n-1),v=side*a*((i+1)*2/n-1)
- if(side<0&&Math.abs((u+v)/2)<a*.48)continue
- const X=xx*side
- signs.quad(V(X,-.04,u),V(X,-.04,v),V(X,.9,v),V(X,.9,u),white)
- plain(V(X+side*.12,-.04,u),V(X+side*.12,-.04,v),.94)
- }
- for(let j=0;j<4;j++){
- const y=-side*b*(j/2-1),v=-side*b*((j+1)/2-1),Z=zz*side
- signs.quad(V(y,-.04,Z),V(v,-.04,Z),V(v,.87,Z),V(y,.87,Z),white)
- plain(V(y,-.04,Z+side*.12),V(v,-.04,Z+side*.12),.91)
- }
- }
- parts.emit(signs,'Touchline advertising','graphic',{layer:'equipment',cast:false,map:signTexture(ctx,'advert')})
+ if(!concert){
+  const pad=ice?0:Math.min(ev.platformH>0?3.6:10,f.runoff*1.4)
+  const w=track?84*ev.trackScale:Math.min(l.plan.b*2-1.2,ev.surfaceWidth+pad)
+  const length=track?184*ev.trackScale:Math.min(l.plan.a*2-1.2,ev.surfaceLength+pad)
+  const z=length*.5,x=w*.5,a=ev.surfaceLength*.5,b=ev.surfaceWidth*.5,y0=ev.platformH,cz=ev.centerZ
+  lines.quad(V(x,y0+.004,cz+z),V(x,y0+.004,cz-z),V(-x,y0+.004,cz-z),V(-x,y0+.004,cz+z),white)
+  if(f.kind==='Soccer'||track)soccer(kit,ctx,a,b)
+  else if(f.kind==='American football')posts(kit,a)
+  else arena(kit,ctx,a,b,y0,cz)
+  if(p.equipment.benches&&!track&&!ice&&f.kind!=='Boxing'){
+   const benchOffset=ev.platformH>0?Math.min(ev.apronW/2-b-.45,1.65):Math.min(f.runoff*.62,Math.max(.8,l.plan.b-b-1.2))
+   if(b+benchOffset<l.plan.b-.6){
+    for(const side of both){
+     const m=V(-(b+benchOffset),y0,cz+a*.25*side),n=Math.min(8,a*.38)
+     kit.box(up(m,.44),.46,.12,n,p.equipment.brand)
+     kit.box(add(m,V(-.21,.69)),.12,.59,n,p.equipment.brand)
+     for(const k of both)kit.box(add(m,V(0,.22,n*k*.41)),.51,.44,.09,'#abb3b4')
+     if(turf){
+      kit.box(up(m,2.14),1.6,.13,n+.53,'#88979c')
+      kit.box(add(m,V(-.78,1.06)),.085,2.1,n+.53,'#647479')
+      for(let k=-1;k<=1;k++)kit.box(add(m,V(.4,1.06,n*k*.5)),.058,2.1,.056,white)
+     }
+    }
+   }
+  }
+  parts.emit(ground,ev.turfCover?'Turf protection deck':'Perimeter runoff','fabric',{cast:false})
+  parts.emit(lines,f.kind,'field',{map:fieldTexture(ctx,length,w),cast:false})
+  if(kit.size)parts.emit(kit,'Playing equipment','metal')
+  if(p.equipment.signs&&turf){
+   const signs=new Surface()
+   // Spectators behind a board see a plain panel, sampled from one flat corner of the artwork.
+   const plain=(a:ReturnType<typeof V>,b:ReturnType<typeof V>,h:number)=>signs.quad(a,b,up(b,h),up(a,h),'#8d9296',.004,.03,.005,.04)
+   const baseX=track?42*ev.trackScale:b,baseZ=track?91*ev.trackScale:a
+   const offX=Math.min(track?4.4:Math.min(f.runoff-.5,5.35),Math.max(.4,l.plan.b-baseX-.8))
+   const offZ=Math.min(track?4.4:Math.min(f.runoff-.5,5.35),Math.max(.4,l.plan.a-baseZ-.8))
+   for(const side of both){
+    const xx=baseX+offX,zz=baseZ+offZ
+    const n=Math.max(2,Math.round(a/5))
+    for(let i=0;i<n;i++){
+     const u=side*a*(i*2/n-1),v=side*a*((i+1)*2/n-1)
+     if(side<0&&Math.abs((u+v)/2)<a*.48)continue
+     const X=xx*side
+     signs.quad(V(X,-.04,u),V(X,-.04,v),V(X,.9,v),V(X,.9,u),white)
+     plain(V(X+side*.12,-.04,u),V(X+side*.12,-.04,v),.94)
+    }
+    for(let j=0;j<4;j++){
+     const y=-side*b*(j/2-1),v=-side*b*((j+1)/2-1),Z=zz*side
+     signs.quad(V(y,-.04,Z),V(v,-.04,Z),V(v,.87,Z),V(y,.87,Z),white)
+     plain(V(y,-.04,Z+side*.12),V(v,-.04,Z+side*.12),.91)
+    }
+   }
+   parts.emit(signs,'Touchline advertising','graphic',{layer:'equipment',cast:false,map:signTexture(ctx,'advert')})
+  }
+ }else{
+  parts.emit(ground,'Turf protection deck','fabric',{cast:false})
  }
  return parts.list
 }

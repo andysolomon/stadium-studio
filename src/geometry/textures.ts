@@ -98,7 +98,8 @@ function sportsCourt(c:CanvasRenderingContext2D,kind:string,L:number,W:number,br
  else if(kind==='Custom')c.strokeRect(-z,-x,L,W)
 }
 export function fieldTexture(ctx:Context,fieldL:number,fieldW:number){
- const {p,q}=ctx,f=p.sport,{kind,length:L,width:W}=f
+ const {p,l,q}=ctx,f=p.sport,ev=l.event,{kind}=f
+ const L=ev.surfaceLength,W=ev.surfaceWidth,ts=ev.trackScale
  const scale=Math.min((q===2?4096:q?3072:1536)/fieldL,(q===2?4096:2048)/fieldW)
  return paintCanvas(fieldL*scale,fieldW*scale,c=>{
  c.translate(c.canvas.width*.5,c.canvas.height*.5)
@@ -108,17 +109,17 @@ export function fieldTexture(ctx:Context,fieldL:number,fieldW:number){
  const basketball=kind.startsWith('Basketball')
  c.textAlign='center';c.textBaseline='middle'
  if(track||ice){
- c.beginPath();c.roundRect(-fieldL/2,-fieldW/2,fieldL,fieldW,track?fieldW/2:8.53)
+ c.beginPath();c.roundRect(-fieldL/2,-fieldW/2,fieldL,fieldW,track?fieldW/2:Math.min(8.53,fieldW*.42))
  c.clip()
  }
  c.fillStyle=green?tone(f.color,.76):ice?f.color:basketball?p.equipment.brand:tone(f.color,.62)
  c.fillRect(-fieldL/2,-fieldW/2,fieldL,fieldW)
  if(track){
  c.fillStyle='#af5944'
- c.beginPath();c.roundRect(-92,-42,184,84,42);c.fill()
- c.lineWidth=.066;c.strokeStyle='#f8efd9'
- for(let i=0;i<=8;i++){const d=i*1.22;c.beginPath();c.roundRect(-92+d,-42+d,184-2*d,84-2*d,42-d);c.stroke()}
- c.fillStyle=f.color;c.beginPath();c.roundRect(-82.2,-32.2,164.4,64.4,32.2);c.fill()
+ c.beginPath();c.roundRect(-92*ts,-42*ts,184*ts,84*ts,42*ts);c.fill()
+ c.lineWidth=.066*ts;c.strokeStyle='#f8efd9'
+ for(let i=0;i<=8;i++){const d=i*1.22*ts;c.beginPath();c.roundRect(-92*ts+d,-42*ts+d,(184-2*i*1.22)*ts,(84-2*i*1.22)*ts,(42-i*1.22)*ts);c.stroke()}
+ c.fillStyle=f.color;c.beginPath();c.roundRect(-82.2*ts,-32.2*ts,164.4*ts,64.4*ts,32.2*ts);c.fill()
  c.save();c.scale(.89,.87)
  }
  c.fillStyle=f.color
@@ -181,6 +182,32 @@ export function signTexture(ctx:Context,kind:'screen'|'advert'|'building'|'flag'
  if('letterSpacing'in c)c.letterSpacing=h*.063+'px'
  c.fillText(name,w*.5+(logo?h*.38:0),h*.535,w-(logo?2.4:1.15)*h)
  }
+ })
+}
+export function stageScreenTexture(ctx:Context){
+ const {p,q}=ctx,e=p.equipment
+ const width=q?1024:512,height=Math.round(width/2.2)
+ return paintCanvas(width,height,c=>{
+ const img=ctx.image(e.screen)
+ if(img){c.drawImage(img,0,0,width,height);return}
+ const grad=c.createLinearGradient(0,0,width,height)
+ grad.addColorStop(0,'#121822');grad.addColorStop(.5,e.brand);grad.addColorStop(1,'#181c28')
+ c.fillStyle=grad;c.fillRect(0,0,width,height)
+ for(let i=0;i<5;i++){
+  const x=width*(.12+i*.19),g=c.createRadialGradient(x,height*.15,4,x,height*.65,width*.22)
+  g.addColorStop(0,'rgba(255,244,218,0.28)');g.addColorStop(1,'rgba(255,244,218,0)')
+  c.fillStyle=g;c.fillRect(0,0,width,height)
+ }
+ c.fillStyle='rgba(255,255,255,0.08)'
+ for(let i=0;i<28;i++){
+  const hBar=height*(.12+.22*Math.abs(Math.sin(i*.62+1.2)))
+  c.fillRect(width*(.04+i*.033),height-hBar-height*.06,width*.02,hBar)
+ }
+ c.fillStyle='#fffdf6';c.textAlign='center';c.textBaseline='middle'
+ c.font='700 '+Math.round(height*.22)+'px Inter, sans-serif'
+ c.fillText((e.name||p.name).toUpperCase(),width*.5,height*.44,width*.82)
+ c.fillStyle='rgba(255,248,232,0.72)';c.font='600 '+Math.round(height*.085)+'px Inter, sans-serif'
+ c.fillText('LIVE IN CONCERT',width*.5,height*.66,width*.7)
  })
 }
 
