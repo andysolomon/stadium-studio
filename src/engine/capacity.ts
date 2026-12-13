@@ -1,6 +1,8 @@
 import {solve} from './layout'
 import {sides,type Project,type Side,type Tier,clamp} from '../model/project'
 import {setTierCount} from '../model/presets'
+import {followRows} from './form'
+import {venueOf} from './plan'
 
 export function relatedSides(p:Project,side:Side){
  const group=p.stands[side].link
@@ -32,11 +34,13 @@ function freeGroups(p:Project,only?:Side){
 export type FitResult={project:Project;before:number;achieved:number;iterations:number;changed:boolean}
 export function fitCapacity(source:Project,only?:Side):FitResult{
  const target=source.layout.target,before=solve(source,false).total
- let best=source,achieved=before,iterations=0
+ let best=source,achieved=before,iterations=0,base=source
  function assess(p:Project){
- const n=solve(p,false).total;iterations++
+ // Drawn outlines stretch with the rows, or the rim would cut the new ones off.
+ const form=followRows(p,base,venueOf(base)),tried=form?{...p,layout:{...p.layout,form}}:p
+ const n=solve(tried,false).total;iterations++
  if(Math.abs(n-target)<Math.abs(achieved-target)){
- best=structuredClone(p);achieved=n
+ best=structuredClone(tried);achieved=n
  }
  return n
  }
@@ -72,16 +76,18 @@ export function fitCapacity(source:Project,only?:Side):FitResult{
  }
  for(let pass=0;pass<2&&achieved!==target;pass++){
  for(let k=0;k<freeGroups(best,only).length&&achieved!==target;k++){
- const p=structuredClone(best),group=freeGroups(p,only)[k],base=group.map(t=>t.rows)
+ base=best
+ const p=structuredClone(best),group=freeGroups(p,only)[k],rows=group.map(t=>t.rows)
  const dir=Math.sign(target-achieved)
- for(const n of [dir,-dir,dir*2]){group.forEach((t,j)=>t.rows=clamp(base[j]+n,1,100));assess(p)}
+ for(const n of [dir,-dir,dir*2]){group.forEach((t,j)=>t.rows=clamp(rows[j]+n,1,100));assess(p)}
  }
  }
  if(!source.layout.lockSpacing&&achieved!==target){
- const p=structuredClone(best),groups=freeGroups(p,only),base=groups.map(g=>g.map(t=>t.spacing))
+ base=best
+ const p=structuredClone(best),groups=freeGroups(p,only),spacing=groups.map(g=>g.map(t=>t.spacing))
  let lo=-.4,hi=.4
  for(let i=0;i<11&&target!==achieved;i++){
- const d=(lo+hi)/2;groups.forEach((g,k)=>g.forEach((t,j)=>t.spacing=clamp(Math.round((base[k][j]+d)*1000)/1000,.4,.8)))
+ const d=(lo+hi)/2;groups.forEach((g,k)=>g.forEach((t,j)=>t.spacing=clamp(Math.round((spacing[k][j]+d)*1000)/1000,.4,.8)))
  if(assess(p)>target)lo=d
  else hi=d
  }

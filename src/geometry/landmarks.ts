@@ -1,5 +1,5 @@
 import {around,survey,type Survey,type SurveyId} from '../survey/rings'
-import {canopy} from '../survey/sofi'
+import {canopy,canopyHeight} from '../survey/sofi'
 import {randomAt} from '../model/project'
 import {Parts,roofLift,type Context} from './types'
 import {Surface,V,type V as Vec,add,blend,diff,mix,mul,shade,up,type Tone} from './surface'
@@ -328,8 +328,8 @@ function crypto(k:Kit){
 }
 /** One canopy over the bowl, the plaza and the theatre, carried on blade columns. */
 function sofi(k:Kit){
- const {s,panels,metal,skin,stone,glass,ctx}=k,r=ctx.p.roof,field=s.grade-8,outline=canopy.outline
- const height=(x:number,z:number)=>canopy.terms.reduce((sum,[i,j,c])=>sum+c*(x/150)**i*(z/300)**j,0)+field
+ const {s,panels,metal,skin,stone,glass,ctx}=k,r=ctx.p.roof,outline=canopy.outline
+ const height=canopyHeight
  const perimeter:Vec[]=[]
  for(const [i,[x,z]] of outline.entries()){
  const [x1,z1]=outline[(i+1)%outline.length],n=Math.max(1,Math.round(Math.hypot(x1-x,z1-z)/7))
@@ -470,7 +470,7 @@ const builders:Partial<Record<SurveyId,{base?:(k:Kit)=>void;roof?:(k:Kit)=>void}
  arrowhead:{base:arrowhead},rosebowl:{base:rosebowl},mercedes:{roof:mercedes},crypto:{roof:crypto},sofi:{roof:sofi},hardrock:{base:hardrockBase,roof:hardrockRoof},tottenham:{base:tottenhamBase,roof:tottenhamRoof},
 }
 export function landmark(ctx:Context){
- const id=ctx.l.plan.survey?.id,entry=id&&builders[id]
+ const id=ctx.p.layout.shape==='Surveyed'?ctx.p.layout.survey:undefined,entry=id&&builders[id]
  if(!entry)return []
  const draw=(build:(k:Kit)=>void,roof:boolean)=>{
  const k:Kit={ctx,s:survey(id),stone:new Surface(),metal:new Surface(),glass:new Surface(),skin:new Surface(),panels:new Surface(),lamps:new Surface(),plants:new Surface()}

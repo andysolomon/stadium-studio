@@ -4,6 +4,8 @@ import {type Project,type Target,type ViewName,type VisualMode,type Side,type St
 import {defaultEventConfig,makePreset,makeTier} from '../model/presets'
 import {bowlFloor} from '../engine/plan'
 import {relatedSides} from '../engine/capacity'
+import {followRows} from '../engine/form'
+import type {ShapeLayer} from '../engine/reshape'
 import {siteWith,type SiteConfig} from '../site/data'
 import type {SiteStats} from '../site/map'
 
@@ -37,6 +39,8 @@ export type Editor={
  speed:number;eye:number;projection:boolean;command?:Command
  notice?:{id:number;message:string;error?:boolean};dialog?:Dialog;confirmation?:Confirmation
  context?:{x:number;y:number};status:Status;dirty:boolean;revision:number
+ /** What the Shape view is editing. `inside` takes the roof off the model there. */
+ shape:{layer:ShapeLayer;point:number;inside:boolean}
  exportSelection?:boolean;busy:string;seatHeight:number;siteMood:Project['lighting']['preset']
 }
 const initial=makePreset()
@@ -53,7 +57,7 @@ export const useEditor=create<Editor>(()=>({
  workspace:'Design',view:'Model',tool:'Orbit',visual:'Realistic',filter:'Component',
  panels:{project:true,properties:true},mode:'desktop',full:false,selecting:false,
  site:previewFor(initial),fadeCity:false,exploded:false,explodeBy:50,assembly:'Model table',labels:true,cut:{type:'Vertical',angle:0,offset:0,invert:false},
- speed:8,eye:1.68,projection:false,status:'Local',dirty:false,revision:0,busy:'',seatHeight:1.15,siteMood:'Daylight'
+ shape:{layer:'edge',point:0,inside:false},speed:8,eye:1.68,projection:false,status:'Local',dirty:false,revision:0,busy:'',seatHeight:1.15,siteMood:'Daylight'
 }))
 export const current=useEditor.getState
 export const set=useEditor.setState
@@ -110,6 +114,7 @@ export function validSelection(p:Project,selection:Target[]){
 }
 let lastEdit={key:'',at:0}
 export function replace(project:Project,{initial=false,saved=false}:{initial?:boolean;saved?:boolean}={}){
+ held=undefined
  const p=readProject(project)
  const l=solve(p)
  lastEdit={key:'',at:0}
@@ -117,7 +122,7 @@ export function replace(project:Project,{initial=false,saved=false}:{initial?:bo
  project:p,layout:l,selected:[chooseStart(p)],section:0,seat:undefined,isolate:[],undo:[],redo:[],dirty:!saved&&!initial,status:saved?'Saved':initial?'Local':'Modified',revision:e.revision+1,
  context:undefined,workspace:'Design',tool:'Orbit',view:['lost','fallback'].includes(useMetrics.getState().webgl)?'Plan':'Model',exportSelection:false,selecting:false,visual:'Realistic',filter:'Component',full:false,
  exploded:false,assembly:l.tiers===1&&p.roof.kind==='None'?'All parts':'Model table',projection:false,site:previewFor(p),siteMood:'Daylight',fadeCity:false,compactPanel:undefined,editTab:'Geometry',
- dialog:undefined,command:{type:'fit'},scope:'Tier',notice:undefined,
+ dialog:undefined,command:{type:'fit'},scope:'Tier',notice:undefined,shape:{layer:'edge',point:0,inside:false},
  }))
 }
 function install(e:Editor,p:Project,selected:Target[]){
@@ -127,11 +132,34 @@ function install(e:Editor,p:Project,selected:Target[]){
  const deck=findDeck(layout,valid.at(-1)!)
  return{project:p,layout,seat,selected:valid,section:clamp(e.section,0,(deck?.bySection.length??1)-1),status:'Modified' as const,dirty:true,revision:e.revision+1}
 }
+/** The design as it was before a drag began. The drag shows on the model, but only its end result is an edit. */
+type Held={project:Project;layout:Layout;selected:Target[];seat?:SeatAddress;section:number}
+let held:Held|undefined
+export function preview(change:(p:Project)=>void){
+ const {project,layout,selected,seat,section}=current()
+ held??={project,layout,selected,seat,section}
+ const draft=structuredClone(held.project)
+ try{
+ change(draft)
+ const p=readProject(draft)
+ set({project:p,layout:solve(p),selected:validSelection(p,selected)})
+ }catch{/* Keep the last design that worked. */}
+}
+export function endPreview(){
+ if(!held)return
+ const before=held
+ held=undefined;set(before)
+}
 export function edit(label:string,change:(p:Project)=>void,group=true){
+ endPreview()
  const e=current()
  try{
  const draft=structuredClone(e.project)
  change(draft)
+ if(JSON.stringify(draft.layout.form)===JSON.stringify(e.project.layout.form)){
+ const form=followRows(draft,e.project,e.layout.plan.venue)
+ if(form)draft.layout.form=form
+ }
  // After removing levels, inactive masks or artwork must not leak into later tiers.
  for(const side of sides){
  const count=draft.stands[side].tiers.length
@@ -151,6 +179,7 @@ export function edit(label:string,change:(p:Project)=>void,group=true){
  }catch(err){problem(err);return false}
 }
 export function history(redo=false){
+ endPreview()
  const e=current(),from=redo?'redo':'undo',to=redo?'undo':'redo'
  const prev=e[from].at(-1)
  if(!prev)return
@@ -230,7 +259,7 @@ export function goView(view:ViewName){
  else if(deck&&!findDeck(e.layout,active(e)))select(deck.key)
  }
  if(view==='Plan'&&e.view!=='Plan')select('stands')
- set({view,tool:'Orbit',workspace:'Design',context:undefined,compactPanel:undefined})
+ set({view,...(view==='Shape'&&e.view!=='Shape'?{command:{type:'fit'} as const}:{}),tool:'Orbit',workspace:'Design',context:undefined,compactPanel:undefined})
 }
 export function workspace(workspace:Workspace){
  const e=current()

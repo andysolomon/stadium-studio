@@ -26,7 +26,7 @@ export async function closeModal(page:Page){
 export async function checkDimensions(page:Page){
  const sizes=await page.evaluate(()=>{
  const root=document.querySelector<HTMLElement>('.app')!
- const list=Array.from(document.querySelectorAll<HTMLElement>('.topbar,.workspace,.scene,.panel,.view-top,.view-bottom,.bottom,.mobile-bar,.drawer,.modal,.panel-content,.inspector-body,.inspector-scroll,.inspector-head,.branch,.segments,.dialog-actions,.art-head,.export-grid'))
+ const list=Array.from(document.querySelectorAll<HTMLElement>('.topbar,.workspace,.scene,.panel,.view-top,.view-bottom,.bottom,.mobile-bar,.drawer,.modal,.panel-content,.inspector-body,.inspector-scroll,.inspector-head,.branch,.segments,.dialog-actions,.art-head,.shape-head,.export-grid'))
  const overflow=list.filter(el=>el.offsetWidth&&el.scrollWidth-el.clientWidth>3).map(el=>[el.className,el.scrollWidth-el.clientWidth])
  const under=Array.from(document.querySelectorAll<HTMLElement>('button,input,select')).filter(el=>{
  if(!el.offsetWidth||el.matches('.skip,.sr-only'))return false

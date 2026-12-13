@@ -14,14 +14,16 @@ import {loadMap,centerText,siteKey,type SiteConfig,type MapData} from '../site/d
 import {blankStats,mappedSite} from '../site/map'
 import {generatedSite} from '../site/illustrative'
 
-const modeOf=(e:Editor):VisualMode=>e.workspace==='Design'&&e.view!=='Mosaic'?e.visual:'Realistic'
+const modeOf=(e:Editor):VisualMode=>e.workspace==='Design'&&!['Mosaic','Shape'].includes(e.view)?e.visual:'Realistic'
 export function activeSite(e:Editor){
  return e.workspace==='Site preview'?e.site:e.project.site
 }
 export function activeProject(e:Editor):Project{
  return e.workspace==='Site preview'?{...e.project,lighting:{...e.project.lighting,preset:e.siteMood}}:e.project
 }
-export const lifted=(e:Editor)=>e.exploded&&e.workspace==='Design'&&e.view!=='Mosaic'?e.explodeBy*.0118*e.layout.radius:0
+export const lifted=(e:Editor)=>e.exploded&&e.workspace==='Design'&&!['Mosaic','Shape'].includes(e.view)?e.explodeBy*.0118*e.layout.radius:0
+/** The Shape view lifts the roof off for the lines that sit under it. */
+export const roofOff=(e:Editor)=>e.view==='Shape'&&(e.shape.inside||e.shape.layer==='front'||e.shape.layer==='rim')
 export const runtime:{stage?:Stage}={}
 
 export class Stage{
@@ -38,7 +40,7 @@ export class Stage{
  private theme=false;private reduce=false;private quality:Detail=1;private grid=false
  private time=0;private frames=0;private lastMeter=0;private fps=0;private generation=0;private measured=0
  private siteId='';private site?:MapData;private mapKey=''
- private hoverKey='';private ratio=1
+ private point=new Vector3();private hoverKey='';private ratio=1
  constructor(public canvas:HTMLCanvasElement){
  const context=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:false})
  if(!context)throw new Error('WebGL 2 is unavailable.')
@@ -51,7 +53,7 @@ export class Stage{
  const observer=new ResizeObserver(()=>this.drawSoon());observer.observe(canvas)
  this.un.push(()=>observer.disconnect())
  this.un.push(useEditor.subscribe((e,prev)=>{
- if(e.project!==prev.project||e.view!==prev.view||e.workspace!==prev.workspace||e.site!==prev.site||e.tool!==prev.tool||e.command!==prev.command||e.visual!==prev.visual||e.selected!==prev.selected||e.exploded!==prev.exploded||e.explodeBy!==prev.explodeBy||e.assembly!==prev.assembly||e.labels!==prev.labels||e.isolate!==prev.isolate||e.cut!==prev.cut||e.seat!==prev.seat||e.eye!==prev.eye||e.seatHeight!==prev.seatHeight||e.section!==prev.section||e.scope!==prev.scope||e.filter!==prev.filter||e.siteMood!==prev.siteMood||e.fadeCity!==prev.fadeCity)this.drawSoon()
+ if(e.project!==prev.project||e.view!==prev.view||e.workspace!==prev.workspace||e.site!==prev.site||e.tool!==prev.tool||e.command!==prev.command||e.visual!==prev.visual||e.selected!==prev.selected||e.exploded!==prev.exploded||e.explodeBy!==prev.explodeBy||e.assembly!==prev.assembly||e.labels!==prev.labels||e.isolate!==prev.isolate||e.cut!==prev.cut||e.seat!==prev.seat||e.eye!==prev.eye||e.seatHeight!==prev.seatHeight||e.section!==prev.section||e.scope!==prev.scope||e.filter!==prev.filter||e.siteMood!==prev.siteMood||e.fadeCity!==prev.fadeCity||e.shape!==prev.shape)this.drawSoon()
  }))
  this.un.push(useArt.subscribe(()=>{if(current().view==='Mosaic'){this.force=true;this.drawSoon()}}))
  this.un.push(usePrefs.subscribe(()=>this.drawSoon()))
@@ -108,6 +110,7 @@ export class Stage{
  const {layout:l}=e,visual=modeOf(e)
  const lift=lifted(e)
  this.model.style(visual,e.workspace==='Design'?e.isolate:[],lift,isTable(e)?(targetInfo(active(e)).tier??-1):undefined)
+ if(roofOff(e))for(const {mesh,tag} of this.model.items)if(tag.target==='roof')mesh.visible=false
  const showSite=site.kind!=='Studio'&&!p.hidden.includes('site')&&!lift
  const isSite=e.workspace==='Site preview'
  if(isSite&&e.fadeCity){
@@ -151,7 +154,7 @@ export class Stage{
  if(generate&&this.model.fresh)this.generation=performance.now()-before
  }
  const siteDirty=reset||site!==activeSite(prev!)?this.siteUpdate(e,p,q):false
- const prefs=reset||siteDirty||isTable(e)&&e.selected!==prev?.selected||this.grid!==pref.grid||e.visual!==prev?.visual||e.fadeCity!==prev?.fadeCity||e.exploded!==prev?.exploded||e.explodeBy!==prev?.explodeBy||e.cut!==prev?.cut||e.isolate!==prev?.isolate
+ const prefs=reset||siteDirty||isTable(e)&&e.selected!==prev?.selected||this.grid!==pref.grid||e.visual!==prev?.visual||e.fadeCity!==prev?.fadeCity||e.exploded!==prev?.exploded||e.explodeBy!==prev?.explodeBy||e.cut!==prev?.cut||e.isolate!==prev?.isolate||roofOff(e)!==roofOff(prev!)
  if(prefs){
  this.style(e,p,site,q,pref.grid);this.grid=pref.grid
  }
@@ -203,7 +206,7 @@ export class Stage{
  this.raf=requestAnimationFrame((time)=>{
  this.raf=0
  const e=current()
- if(!this.alive||this.lost||e.view!=='Model'&&e.view!=='Mosaic')return
+ if(!this.alive||this.lost||!['Model','Shape','Mosaic'].includes(e.view))return
  try{
  if(!this.update(e,time))return
  this.renderer.render(this.scene,this.nav.camera)
@@ -214,6 +217,11 @@ export class Stage{
  notify('3D view interrupted. The project is intact. '+(err instanceof Error?err.message:''),true)
  }
  })
+ }
+ /** Where a point in the model shows on the canvas, in pixels from its top left. */
+ screen(x:number,y:number,z:number){
+ const v=this.point.set(x,y,z).project(this.nav.camera)
+ return{x:(v.x+1)/2*this.canvas.clientWidth,y:(1-v.y)/2*this.canvas.clientHeight}
  }
  async snapshot(scale=1,transparent=false){
  const r=this.renderer

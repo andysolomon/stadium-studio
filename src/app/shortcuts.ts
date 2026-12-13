@@ -39,7 +39,7 @@ export function useShortcuts(){
  '?':()=>dialog('keys'),',':()=>dialog('settings'),
  '/':()=>{if(s.workspace!=='Design')workspace('Design');openPanel('project',true);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('#scene-filter')?.focus())},
  '[':()=>openPanel('project'),']':()=>openPanel('properties'),
- '1':()=>goView('Model'),'2':()=>goView('Plan'),'3':()=>goView('Section'),'4':()=>goView('Mosaic'),
+ '1':()=>goView('Model'),'2':()=>goView('Plan'),'3':()=>goView('Section'),'4':()=>goView('Mosaic'),'5':()=>goView('Shape'),
  h:()=>{if(active(s)!=='root')toggleHidden();else notify('Select a component first.')},
  i:()=>isolateTargets(),x:()=>setExplosion(!s.exploded),
  p:()=>set({full:!s.full}),n:()=>{if(e.shiftKey)dialog('presets')},

@@ -4,7 +4,7 @@ import {isCorner,randomAt,segments} from '../model/project'
 import {Parts,type Context} from './types'
 import {blend,Sweep,shade,radial,mix,up,type Tone} from './surface'
 
-export const exteriorHeight=({p,l}:Context,z:Zone)=>hasRoof(p,z.side)?l.roofY-p.roof.thickness:Math.max(1.5,z.height+.96)
+export const exteriorHeight=({p,l}:Context,z:Zone)=>l.plan.venue?.drawn?Math.max(1.5,...Array.from({length:9},(_,i)=>wallTop(l.plan,z.part,i/8)))-l.plan.venue.grade:hasRoof(p,z.side)?l.roofY-p.roof.thickness:Math.max(1.5,z.height+.96)
 export function facadeSample(ctx:Context,z:Zone,t:number,y:number){
  const {p,l}=ctx,a=p.facade
  const style=p.stands[z.side].facadeStyle??a.style
@@ -16,7 +16,7 @@ export function facadeSample(ctx:Context,z:Zone,t:number,y:number){
  if(l.plan.survey){
  // Stand the measured wall on the street rather than on the sunken field.
  const base=gradeOf(l.plan)
- return {...point(l.plan,z.part,t,edge.d0+(edge.d1-edge.d0)*t),y:base+y/height*(Math.min(height,wallTop(l.plan,z.part,t))-base)}
+ return {...point(l.plan,z.part,t,edge.d0+(edge.d1-edge.d0)*t),y:base+y/height*(l.plan.venue!.drawn?wallTop(l.plan,z.part,t)-base:Math.min(height,wallTop(l.plan,z.part,t))-base)}
  }
  return sample(l.plan,z.part,t,level(edge,y))
 }

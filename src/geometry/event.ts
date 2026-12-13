@@ -378,7 +378,7 @@ export function eventGeometry(ctx:Context){
  buildStandingPits(metal,deck,ev)
  buildFOH(metal,deck,ev,brand)
  buildDelayTowers(metal,lamps,ev,q)
- buildDrape(fabric,metal,ev,l.roofY,enclosed(p.roof.kind),q)
+ buildDrape(fabric,metal,ev,l.roofY,enclosed(p),q)
  if(deck.size)out.emit(deck,'Event staging','stone')
  if(metal.size)out.emit(metal,'Event rigging','metal')
  if(fabric.size)out.emit(fabric,'Blackout drapes','fabric')

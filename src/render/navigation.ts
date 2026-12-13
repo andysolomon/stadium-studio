@@ -146,7 +146,7 @@ export class Navigation{
  this.controls.enabled=!this.inside
  if(changedProject)this.stored=undefined
  if(prev&&e.workspace!==prev.workspace&&prev.workspace==='Design'&&!changedProject)this.stored=prev.view==='Mosaic'&&this.priorArt?this.priorArt:this.pose()
- const home=()=>framed(e.layout,e.project,this.aspect,{site,lift,fov:site?39:lift?18:27,orthographic:changedProject||navigation||issued&&c.type==='camera'?e.projection:this.camera===this.ortho,table:isTable(e),labels:isTable(e)&&e.labels&&!e.full&&this.canvas.clientWidth>725&&this.canvas.clientHeight>510})
+ const home=()=>framed(e.layout,e.project,this.aspect,{site,lift,fill:e.view==='Shape'?.88:1,fov:site?39:lift?18:27,orthographic:changedProject||navigation||issued&&c.type==='camera'?e.projection:this.camera===this.ortho,table:isTable(e),labels:isTable(e)&&e.labels&&!e.full&&this.canvas.clientWidth>725&&this.canvas.clientHeight>510})
  if(navigation)this.keys.clear()
  if(e.view==='Mosaic'){
  this.controls.enabled=false

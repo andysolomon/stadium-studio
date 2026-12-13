@@ -1,6 +1,6 @@
 import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Sample} from '../engine/plan'
 import type {Zone,Deck} from '../engine/layout'
-import {hasRoof,topEdge} from '../engine/layout'
+import {builtRoof,hasRoof,topEdge} from '../engine/layout'
 import type {Bay,Walkway} from '../engine/circulation'
 import {isCorner} from '../model/project'
 import {radial,shade,Sweep,Surface,up,mix,type Tone} from './surface'
@@ -14,12 +14,14 @@ export function frame(ctx:Context,z:Zone){
  const main=steel?k.steel:k.concrete,secondary=k.style==='Reinforced concrete'?k.concrete:k.steel
  const cols=new Sweep(l.plan,part)
  const outer=shifted(z.back,Math.max(.3,p.facade.offset-.94))
- const height=hasRoof(p,z.side)?l.roofY-p.roof.trussDepth:Math.max(z.height+.1,.6)
+ // Under a drawn roof the wall alone says how tall the columns are.
+ const canopy=hasRoof(p,z.side)&&!builtRoof(p.roof.kind)
+ const height=l.plan.venue?.drawn&&!canopy?200:hasRoof(p,z.side)?l.roofY-p.roof.trussDepth:Math.max(z.height+.1,.6)
  const last=z.decks.at(-1)!
  const walk=l.walks[last.key]
  if(k.columns){
  for(const [i,t] of walk.columns.entries()){
- const at=cols.at(t,outer),base={...at,y:.06},top=radial(base,0,Math.min(0,p.facade.taper*height*.64),Math.min(height,wallTop(l.plan,part,t)-.3))
+ const at=cols.at(t,outer),base={...at,y:.06},tall=canopy?height:Math.min(height,wallTop(l.plan,part,t)-.3),top=radial(base,0,Math.min(0,p.facade.taper*(l.plan.venue?.drawn?tall:height)*.64),tall)
  cols.beam(base,top,width,width,main)
  if(!q)continue
  cols.bay(base,width*1.76,.48,width*1.8,main,0,0,.24)
@@ -170,6 +172,8 @@ export function suites(ctx:Context,z:Zone){
  s.slab(floor,end,.36,concrete)
  s.slab(ceiling,shifted(end,0,height),.22,concrete)
  s.band(end,shifted(end,0,height),dark)
+ // A low drawn wall can leave the back of the suites in the open.
+ if(l.plan.venue?.drawn)s.band(shifted(end,.07),shifted(end,.07,height),concrete)
  if(a.balcony>.05){
  const nose=shifted(floor,-a.balcony)
  s.slab(nose,floor,.21,concrete)

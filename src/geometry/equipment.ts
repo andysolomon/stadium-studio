@@ -1,6 +1,5 @@
 import {enclosed,hasRoof,type Zone} from '../engine/layout'
 import {arc,flat,gradeOf,level,point,sample,shifted,type Plan,type Sample} from '../engine/plan'
-import {survey} from '../survey/rings'
 import {isCorner,segments,type Segment} from '../model/project'
 import {Parts,type Context} from './types'
 import {Surface,Sweep,V,mix,up,radial,shade} from './surface'
@@ -19,7 +18,7 @@ export function platform(ctx:Context,table=false){
  const top='#bbb8ad'
  if(l.plan.survey&&!table){
  // The plinth is street level, with the bowl sunk into it as built.
- const g=gradeOf(l.plan)-.06,{apron,ground}=survey(l.plan.survey.id)
+ const g=gradeOf(l.plan)-.06,{apron,ground}=l.plan.venue!
  if(ground){
  const inner=l.zones.flatMap(z=>Array.from({length:16},(_,j)=>{const p=radial({...facadeBase(l.plan,z.part,j/16),y:g},0,.2);return[p.x,p.z]})).flat()
  s.polygon([ground.flat(),inner],g,top,-.67,shade(top,.74))
@@ -135,7 +134,7 @@ export function equipment(ctx:Context){
  const suspended=['Cylinder','Halo','Center hung'].includes(e.board)
  const color=p.structure.steel
  const width=Math.min(15,l.plan.b*.64)
- if(e.board!=='None'&&suspended&&enclosed(p.roof.kind)){
+ if(e.board!=='None'&&suspended&&enclosed(p)){
  const y=Math.min(l.roofY-4,Math.max(l.roofY*.59,9.5))
  if(e.board==='Center hung'){
  for(let i=0;i<4;i++){
@@ -159,7 +158,18 @@ export function equipment(ctx:Context){
  const w=Math.max(3,Math.min(width,(l.roofY+1)*.64))
  const d=end?3:z.decks.length?Math.max(.5,z.back.d0-(roof?p.roof.depth:3)-3):1.1
  const height=end?Math.max(5,w*.62):z.decks.length?l.roofY-(roof?w*.26+1.8:0):Math.min(l.roofY,w*.89)
- const point=sample(plan,key,.5,flat(d,Math.max(w*.35,height)))
+ let point=sample(plan,key,.5,flat(d,Math.max(w*.35,height)))
+ const drawn=p.roof.kind==='Freeform'&&z.decks.length?plan.venue?.drawn?.roof:undefined
+ if(drawn){
+ // Hang it just behind the opening, wherever a drawn roof puts that.
+ let out=z.back.d0
+ for(;out>1;out--){
+ point=sample(plan,key,.5,flat(out,0))
+ const dx=point.x-drawn.center.x,dz=point.z-drawn.center.z
+ if(Math.hypot(dx,dz)<=drawn.reach(Math.atan2(dz,dx)).inner+2)break
+ }
+ point={...point,y:drawn.height(point.x,point.z)-drawn.thickness-w*.3-2}
+ }
  board(ctx,s,screen,point,w)
  }
  for(const z of l.zones){

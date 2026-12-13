@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {ArrowUpRight,ChevronRight,LoaderCircle,Target as Crosshair} from 'lucide-react'
+import {ArrowUpRight,ChevronRight,LoaderCircle,PenTool,Target as Crosshair} from 'lucide-react'
 import {type Corner,type Side,shapes,sides,corners,cornerTypes,labels} from '../model/project'
 import {setShape} from '../model/presets'
 import type {FitResult} from '../engine/capacity'
@@ -34,8 +34,9 @@ export function Capacity({compact=false}:{compact?:boolean}){
  return <>
  {!compact&&<PanelGroup title="Bowl layout">
  <button className="plan-link" onClick={()=>goView('Plan')} aria-label="Open seating plan"><PlanThumb l={l} p={p}/><ArrowUpRight size={16}/></button>
- <Select label="Shape" items={shapes.filter(s=>s!=='Surveyed'||a.survey)} value={a.shape} onChange={v=>{edit('Change shape',p=>setShape(p,v),false);command('fit')}}/>
+ <Select label="Shape" items={shapes.filter(s=>s==='Surveyed'?a.survey:s!=='Freeform'||a.form)} value={a.shape} onChange={v=>{edit('Change shape',p=>setShape(p,v),false);command('fit')}}/>
  <Numeric label="Corner radius" value={a.radius} min={0} max={60} step={.5} unit="m" disabled={!['Custom','Asymmetric','Rounded rectangle','Octagonal','Open end','Horseshoe'].includes(a.shape)} onChange={v=>edit('Corner radius',p=>p.layout.radius=v)}/>
+ <button type="button" className="button wide" onClick={()=>goView('Shape')}><PenTool size={15}/>{a.shape==='Freeform'?'Edit the outline':'Draw the outline'}</button>
  </PanelGroup>}
  <PanelGroup title="Capacity">
  <SegmentButtons label="Generation mode" items={['Geometry','Target'] as const} value={a.mode} onChange={v=>edit('Capacity mode',p=>p.layout.mode=v)}/>

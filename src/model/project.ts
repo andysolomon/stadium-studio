@@ -44,9 +44,9 @@ export function eventLayoutsFor(kind:Sport):readonly EventLayout[]{
  return ['Standard']
 }
 export const isFieldSport=(kind:Sport)=>['Soccer','American football','Athletics','Custom'].includes(kind)
-export const shapes=['Rounded rectangle','Four stands','Oval','Ellipse','Horseshoe','U-shaped','Open end','Octagonal','Asymmetric','Custom','Surveyed'] as const
+export const shapes=['Rounded rectangle','Four stands','Oval','Ellipse','Horseshoe','U-shaped','Open end','Octagonal','Asymmetric','Custom','Surveyed','Freeform'] as const
 export const cornerTypes=['Rounded','Open','Diagonal','Square','Reduced','Suite tower','Scoreboard','Entrance','Support'] as const
-export const roofTypes=['None','Stand canopy','Flat cantilever','Perimeter','Curved','Trussed','Cable','Enclosed','Dome','Retractable','Membrane','Oculus','Surveyed'] as const
+export const roofTypes=['None','Stand canopy','Flat cantilever','Perimeter','Curved','Trussed','Cable','Enclosed','Dome','Retractable','Membrane','Oculus','Surveyed','Freeform'] as const
 export const facadeStyles=['Open concrete','Curtain glass','Vertical fins','Perforated','Wave','Masonry','Steel frame','Luminous shell'] as const
 export const frameTypes=['Reinforced concrete','Exposed steel','Hybrid','Heavy frame','Lightweight'] as const
 export const seatStyles=['Bucket','Folding','Padded','Club','Bench','Terrace'] as const
@@ -95,9 +95,21 @@ export const floorSchema=z.object({
  length:n(10,280),width:n(10,220),runoff:n(1,40),oval:flag,
 })
 export type BowlFloor=z.infer<typeof floorSchema>
+/** A point on a drawn outline: metres east and south of the pitch centre, and height above the pitch. */
+const spot=z.object({e:n(-400,400),s:n(-400,400),h:n(0,200),sharp:flag.optional()})
+const outline=z.array(spot).min(4).max(24)
+export const openingCovers=['Open','Film','Solid'] as const
+export const mirrors=['Off','North and south','East and west'] as const
+/** Outlines drawn in the Shape view. `lift` points pull the roof up or down between its edges. */
+export const formSchema=z.object({
+ front:outline,rim:outline,wall:outline,grade:n(0,40),mirror:z.enum(mirrors),
+ roof:z.object({edge:outline,lift:z.array(spot).max(16),opening:z.object({e:n(-150,150),s:n(-150,150),length:n(8,260),width:n(8,260),cover:z.enum(openingCovers)})}),
+})
+export type Spot=z.infer<typeof spot>
+export type Form=z.infer<typeof formSchema>
 export const scheme=z.object({
  version:z.literal(1),id:name,name,seed:integer(1,2147483646),sport:z.object({kind:z.enum(Object.keys(sports) as [Sport,...Sport[]]),length:n(4,200),width:n(4,140),color,runoff:n(1,40),stripes:flag,lines:flag,logo:raster.optional(),event:eventSchema.optional()}),
- layout:z.object({shape:z.enum(shapes),radius:n(0,60),target:integer(100,300000),mode:z.enum(['Geometry','Target']),lockSpacing:flag,lockCorners:flag,lockTiers:flag,floor:floorSchema.optional(),survey:z.enum(surveyIds).optional()}),
+ layout:z.object({shape:z.enum(shapes),radius:n(0,60),target:integer(100,300000),mode:z.enum(['Geometry','Target']),lockSpacing:flag,lockCorners:flag,lockTiers:flag,floor:floorSchema.optional(),survey:z.enum(surveyIds).optional(),form:formSchema.optional()}),
  stands:z.object({north:standSchema,east:standSchema,south:standSchema,west:standSchema}),
  corners:z.object({ne:cornerSchema,se:cornerSchema,sw:cornerSchema,nw:cornerSchema}),
  seating:z.object({style:z.enum(seatStyles),direction:z.enum(['Normal','Center','Blend']),pattern:patternSchema,overrides:z.record(z.string().regex(/^(north|south|east|west|ne|se|sw|nw)(:[0-3](:[0-9]{1,2})?)?$/),patternSchema)}),
@@ -118,7 +130,7 @@ export type Pattern=z.infer<typeof patternSchema>
 export type SavedCamera=z.infer<typeof cameraSchema>
 export type Quality=typeof qualityLevels[number]
 export type ViewName=typeof views[number]
-export const views=['Model','Plan','Section','Mosaic'] as const
+export const views=['Model','Shape','Plan','Section','Mosaic'] as const
 export const newId=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+Math.random().toString(36).slice(2)
 export function readProject(input:unknown):Project {
  const result=scheme.safeParse(input)

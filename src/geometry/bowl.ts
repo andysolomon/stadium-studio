@@ -127,7 +127,7 @@ export function bowl(ctx:Context,d:Deck){
  for(let i=0;i<n;i++){
  if(Math.min(rowLimit(l.plan,part,i/n),rowLimit(l.plan,part,(i+1)/n))<start)continue
  const [a,b]=[i/n,(i+1)/n].map(f=>topEdge(l.plan,d,f))
- const foot=(s:typeof a,f:number)=>Math.max(d.front.y0-t.fascia,Math.min(s.y-2.2,wallTop(l.plan,part,f)-.4))
+ const foot=(s:typeof a,f:number)=>l.plan.venue?.drawn?Math.min(s.y-2.2,wallTop(l.plan,part,f)-.4):Math.max(d.front.y0-t.fascia,Math.min(s.y-2.2,wallTop(l.plan,part,f)-.4))
  const a0=radial(a,0,.5),b0=radial(b,0,.5)
  shell.quad(a0,b0,{...b0,y:foot(b,(i+1)/n)},{...a0,y:foot(a,i/n)},shade(concrete,.9))
  shell.beam(up(radial(a,0,.25),.35),up(radial(b,0,.25),.35),.6,1.5,concrete)

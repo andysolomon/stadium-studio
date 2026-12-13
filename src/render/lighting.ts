@@ -1,4 +1,3 @@
-import {survey} from '../survey/rings'
 import {ACESFilmicToneMapping,BackSide,Color,DirectionalLight,Fog,GridHelper,HemisphereLight,Mesh,MeshBasicMaterial,MeshStandardMaterial,PCFShadowMap,PlaneGeometry,PMREMGenerator,PointLight,Scene,ShaderMaterial,SphereGeometry,SRGBColorSpace,Vector3,type WebGLRenderer,type WebGLRenderTarget} from 'three'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {type Project,isCorner} from '../model/project'
@@ -95,7 +94,7 @@ export class Lighting{
  this.scene.background=new Color(studio?ground:m.haze)
  this.scene.fog=studio?null:new Fog(m.haze,isSite?Math.max(420,rad*4.3):rad*3.9,isSite?2220:rad*10.5)
  this.contact.visible=!isSite
- const key=[table,l.plan.survey?.id,l.plan.a,l.plan.b,l.maxDepth,l.plan.radius,p.facade.offset,l.plan.ellipse,JSON.stringify(l.zones.map(z=>[z.part,z.back,z.enabled]))].join()
+ const key=[table,l.plan.venue?.key,l.plan.a,l.plan.b,l.maxDepth,l.plan.radius,p.facade.offset,l.plan.ellipse,JSON.stringify(l.zones.map(z=>[z.part,z.back,z.enabled]))].join()
  if(this.lastFoot!==key){
  this.lastFoot=key
  const k=420/l.radius
@@ -106,7 +105,7 @@ export class Lighting{
  for(const blur of [27,11,4]){
  c.fillStyle='#000000a8';c.filter='blur('+blur+'px)';c.beginPath()
  for(const [i,z] of l.zones.entries()){
- const dx=(j:number)=>{const zone=l.zones[(j+8)%8];return zone.decks.length?table?zone.decks[0].back.d0+zone.decks[0].config.rear+4.5:zone.back.d0+p.facade.offset+(l.plan.survey?survey(l.plan.survey.id).apron:4.9):2.1}
+ const dx=(j:number)=>{const zone=l.zones[(j+8)%8];return zone.decks.length?table?zone.decks[0].back.d0+zone.decks[0].config.rear+4.5:zone.back.d0+p.facade.offset+(l.plan.venue?.apron??4.9):2.1}
  const edge=isCorner(z.part)?{d0:dx(i-1),d1:dx(i+1),y0:0,y1:0}:flat(dx(i),0)
  for(let j=0;j<=20;j++){
  const pt=sample(l.plan,z.part,j/20,edge)

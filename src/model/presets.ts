@@ -70,7 +70,9 @@ export function setSport(p:Project,kind:Sport,resizeBowl=false){
 }
 export function setShape(p:Project,kind:Project['layout']['shape']){
  p.layout.shape=kind
- if(kind==='Custom')return
+ if(kind==='Custom'||kind==='Freeform')return
+ // A roof that was measured or drawn fits only the outline it came with.
+ if(p.roof.kind==='Freeform'||p.roof.kind==='Surveyed'&&kind!=='Surveyed')p.roof.kind='Perimeter'
  for(const [i,k] of sides.entries()){
  const s=p.stands[k]
  if(!s.locked){

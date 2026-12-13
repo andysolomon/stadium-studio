@@ -1,5 +1,5 @@
 import {arc,edgeLerp,level,shifted,sample,type Edge,type Sample} from '../engine/plan'
-import {enclosed,hasRoof,roofDepth,roofLeaves,type Zone} from '../engine/layout'
+import {builtRoof,enclosed,hasRoof,roofDepth,roofLeaves,type Zone} from '../engine/layout'
 import {isCorner,segments} from '../model/project'
 import {add,blend,mix,radial,shade,Sweep,Surface,up,V,type Tone} from './surface'
 import {Parts,roofLift,type Context} from './types'
@@ -32,7 +32,7 @@ function cap(ctx:Context,z:Zone,inner:Edge,top:Surface,steel:Surface,shadeA:Tone
  const focus=l.roofY+(dome?r.dome:2.6)
  const center=r.kind==='Oculus'?Math.max(3,l.plan.b*.73):0
  for(let i=0;i<n;i++){
- const a=sample(l.plan,z.part,i/n,inner),b=sample(l.plan,z.part,(i+1)/n,inner)
+ const a=sample(l.plan,z.part,i/n,inner,false),b=sample(l.plan,z.part,(i+1)/n,inner,false)
  const pointer=(s:Sample,t:number)=>{
  const scale=center/(Math.hypot(s.x,s.z)||1)
  const h=dome?Math.sin(t*Math.PI/2):t
@@ -68,7 +68,7 @@ function slidingRoof(ctx:Context,z:Zone,inner:Edge,top:Surface,steel:Surface,sha
  const width=half/roofLeaves,n=Math.max(3,Math.round(arc(l.plan,z.part,inner).length/r.bay))
  const center=V(0,l.roofY+3.7,0)
  for(let i=0;i<n;i++){
- const a=sample(l.plan,z.part,i/n,inner),b=sample(l.plan,z.part,(i+1)/n,inner)
+ const a=sample(l.plan,z.part,i/n,inner,false),b=sample(l.plan,z.part,(i+1)/n,inner,false)
  const wedge=[V(a.x,a.y,a.z),center,V(b.x,b.y,b.z)]
  for(const dir of [-1,1])for(let leaf=0;leaf<roofLeaves;leaf++){
  const from=leaf*width,to=leaf===roofLeaves-1?half*2:from+width,slot=roofLeaves-1-leaf
@@ -89,10 +89,10 @@ function slidingRoof(ctx:Context,z:Zone,inner:Edge,top:Surface,steel:Surface,sha
 }
 export function roof(ctx:Context,z:Zone){
  const {p,l,q}=ctx,r=p.roof,part=z.part
- if(r.kind==='Surveyed'||!hasRoof(p,z.side)||!z.decks.length||!roofDepth(p,z))return[]
+ if(builtRoof(r.kind)||!hasRoof(p,z.side)||!z.decks.length||!roofDepth(p,z))return[]
  if(isCorner(part)&&r.kind==='Stand canopy')return[]
  const pieces=new Parts({target:'roof',layer:'roof',part,lift:roofLift(l)})
- const shell=new Sweep(l.plan,part),steel=new Sweep(l.plan,part),glow=new Sweep(l.plan,part)
+ const shell=new Sweep(l.plan,part,false),steel=new Sweep(l.plan,part,false),glow=new Sweep(l.plan,part,false)
  const outside=roofSection(ctx,z,0),inside=roofSection(ctx,z,1)
  const steelTone=r.steel,tone=r.color,gray=shade(tone,.85),trim=shade(steelTone,.68)
  const n=Math.max(1,Math.round(arc(l.plan,part,outside).length/r.bay))
@@ -170,7 +170,7 @@ export function roof(ctx:Context,z:Zone){
  }
  }
  if(r.kind==='Retractable')slidingRoof(ctx,z,inside,shell,steel,blend(tone,'#647687',.144))
- else if(enclosed(r.kind)||r.kind==='Oculus')cap(ctx,z,inside,shell,steel,blend(tone,'#647687',.144))
+ else if(enclosed(p)||r.kind==='Oculus')cap(ctx,z,inside,shell,steel,blend(tone,'#647687',.144))
  pieces.emit(shell,'Canopy panels','roof')
  pieces.emit(steel,'Trusses and drainage','metal')
  pieces.emit(glow,'Bowl floodlighting','lamp',{layer:'lighting',cast:false})
