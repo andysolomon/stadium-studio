@@ -11,7 +11,7 @@ import {landmark} from '../geometry/landmarks'
 import {roof} from '../geometry/roof'
 import {sculptedRoof} from '../geometry/sculpt'
 import {ringKey} from '../engine/form'
-import {concourse,cornerFeature,frame,suites} from '../geometry/structure'
+import {concourse,cornerFeature,frame,gantry,suites} from '../geometry/structure'
 import {platform,equipment} from '../geometry/equipment'
 import {audience,chair,spectatorModel,releaseSpectators} from '../geometry/seats'
 import {Materials,type Paint,type Tag,visible} from './appearance'
@@ -158,7 +158,8 @@ export class StadiumModel{
  const zone=[local,z.back,q]
  const stand=p.stands[z.side]
  this.parts(key+'support',[zone,decks,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth],()=>frame(c,z))
- this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,z.suites,e.brand,decks],()=>suites(c,z))
+ this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,decks,l.interiors?.rooms[part]],()=>suites(c,z))
+ this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
  const {opacity:ignored,...roofForm}=p.roof
  this.parts(key+'roof',[zone,roofForm,stand.roof,stand.roofDepth,roofY,a.offset,a.taper,e.lights,l.tiers,isCorner(part)&&stadium],()=>roof(c,z))
  const {metalness:metal,roughness:rough,...skin}=a
@@ -166,7 +167,7 @@ export class StadiumModel{
  for(const d of z.decks){
  const shape=signature([local,decks[d.level]])
  this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand],()=>bowl(c,d))
- this.parts(d.key+' walk',[q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand],()=>concourse(c,d))
+ this.parts(d.key+' walk',[q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress],()=>concourse(c,d))
  this.seating(c,d,shape,asset)
  }
  }

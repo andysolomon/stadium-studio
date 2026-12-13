@@ -1,9 +1,9 @@
 import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Sample} from '../engine/plan'
 import type {Zone,Deck} from '../engine/layout'
 import {builtRoof,hasRoof,topEdge} from '../engine/layout'
-import type {Bay,Walkway} from '../engine/circulation'
+import {Frame,drawBay,drawRoom,well} from './interiors'
 import {isCorner} from '../model/project'
-import {radial,shade,Sweep,Surface,up,mix,type Tone} from './surface'
+import {radial,shade,Sweep,up,mix} from './surface'
 import {Parts,tierLift,type Context} from './types'
 
 export function frame(ctx:Context,z:Zone){
@@ -71,91 +71,57 @@ export function frame(ctx:Context,z:Zone){
  return parts.list
 }
 
-function circulation(s:Surface,lights:Surface,at:Sample,bay:Bay,w:Walkway,steel:Tone,white:Tone,q:number){
- const rise=w.floor-w.previous,run=bay.width-1.6
- const lift=bay.kind==='Lifts',escalator=bay.kind==='Escalators',ramp=bay.kind==='Ramps'
- if(rise<=.1)return
- // Switch back at every landing. Top and bottom landings meet the floor plate.
- if(lift){
- s.bay(at,2.86,rise+2.8,2.64,'#475762',0,-.65,(2.8-rise)/2)
- for(const side of [-1,1])s.bay(at,.15,rise+2.9,.19,white,side*1.46,.7,(2.9-rise)/2)
- for(const y of [-rise,0]){
- for(const sign of [-1,1])s.bay(at,.72,2.22,.08,steel,.38*sign,-2,y+1.11)
- lights.bay(at,.5,.14,.09,'#fff5cc',0,-2,y+2.41)
- }
- return
- }
- const flights=Math.max(1,Math.ceil(rise/(run*(ramp?.19:escalator?.56:.52))))
- const dh=rise/flights
- for(let j=0;j<flights;j++){
- const sign=j%2?1:-1,y=-rise+dh*j,out=(j%2?-.92:-2.57)
- const start=radial(at,sign*run/2,out,y),end=radial(at,-sign*run/2,out,y+dh)
- s.beam(up(start,-.15),up(end,-.15),1.51,.27,escalator?steel:white)
- if(!ramp&&q){
- const n=Math.max(2,Math.ceil(dh/.188))
- for(let i=0;i<n;i++)s.bay(at,run/n+.015,dh/n+.03,1.5,escalator?'#656867':white,sign*run*(.5-(i+.5)/n),out,y+(i+.48)*dh/n)
- }
- for(const side of [-.78,.78]){
- const a=radial(at,sign*run/2,out+side,y),b=radial(at,-sign*run/2,out+side,y+dh)
- s.beam(up(a,.92),up(b,.92),.066,.085,steel)
- if(escalator)s.beam(up(a,.44),up(b,.44),.07,.76,'#97b8c4')
- if(q)for(let i=0;i<=4;i++){const f=mix(a,b,i/4);s.beam(f,up(f,.92),.054,.054,steel)}
- }
- s.bay(at,.78,.18,3.23,white,-sign*(run/2+.39),-1.75,y+dh-.09)
- }
-}
-function vendor(s:Surface,lights:Surface,at:Sample,b:Bay,p:Context['p'],q:number,h:number){
- const store=b.kind==='Shop',bath=b.kind==='WC'
- const dark=bath?'#486271':store?p.equipment.brand:'#995536',w=b.width-.2
- s.bay(at,w,h,2.05,'#76736c',0,1,h/2)
- s.bay(at,w-.22,h*.72,.1,bath?'#293036':'#4e443d',0,2.05,h*.39)
- if(!bath)s.bay(at,w-.22,.95,.68,'#c2bbb2',0,2.3,.47)
- s.bay(at,w,.62,.22,dark,0,2.15,h-.31)
- if(p.concourse.signs){
- lights.bay(at,w*.54,.08,.08,'#ffedbe',0,2.28,h-.3)
- if(bath)s.bay(at,.18,2,.13,'#c9cbcb',0,2.12,1)
- }
- if(q){
- lights.bay(at,w*.8,.1,.16,'#fff2ce',0,2.31,h-.68)
- if(!bath)for(let i=-1;i<2;i++){
- s.bay(at,.61,.42,.08,'#d7c1a2',i*(w-.45)/3,2.18,h-.985)
- s.bay(at,.46,.21,.28,steelTone,i*(w-.45)/3,2.42,1.06)
- }
- if(p.concourse.furniture&&q===2){
- s.bay(at,.44,.85,.44,steelTone,w*.51,2.84,.425)
- s.bay(at,.4,.36,.4,'#ddd2be',-w*.25,3.62,.18)
- }
- }
-}
-const steelTone='#343c41'
 export function concourse(ctx:Context,d:Deck){
- const {p,l,q}=ctx,part=d.part,w=l.walks[d.key],s=new Sweep(l.plan,part),glow=new Sweep(l.plan,part)
+ const {p,l,q}=ctx,part=d.part,w=l.walks[d.key],s=new Sweep(l.plan,part),glow=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),metal=new Sweep(l.plan,part)
  const parts=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22})
- const concrete=p.structure.concrete,steel=p.structure.steel
+ const concrete=p.structure.concrete,steel=p.structure.steel,floor=shade(concrete,.86)
+ // Stairs, ramps and escalators on the outer wall open the floor they leave.
+ const wells=q?w.bays.filter(b=>b.band==='outer'&&well(b)):[]
  if(w.floor>.05||w.accessible){
- s.slab(w.inner,w.outer,.28,shade(concrete,.86))
+ if(wells.length){
+ const lip=edgeLerp(w.outer,w.inner,Math.min(.9,Math.max(...wells.map(b=>b.depth))/w.width))
+ s.slab(w.inner,lip,.28,floor)
+ let t=0
+ for(const [from,to] of wells.map(b=>well(b)!).sort((a,b)=>a[0]-b[0])){
+ if(from>t)s.slab(lip,w.outer,.28,floor,t,from)
+ t=Math.max(t,to)
+ }
+ if(t<1)s.slab(lip,w.outer,.28,floor,t,1)
+ }else s.slab(w.inner,w.outer,.28,floor)
+ // Where the route runs under the seats, the floor goes in with it.
+ if(w.apron<0)s.slab(shifted(w.inner,w.apron),shifted(w.inner,Math.min(0,w.apron+w.aisle)),.28,floor)
  s.trim(shifted(w.outer,0,-.27),.42,.46,concrete)
  if(w.floor>.1){
  s.trim(shifted(w.outer,0,.94),.08,.07,steel)
  s.band(w.outer,shifted(w.outer,0,.59),shade(concrete,.91))
  }
  }
- if(w.accessible&&q){
- const ceiling=Math.min(p.concourse.height-.45,Math.max(2.5,d.back.y0-w.floor-.66))
+ if(w.hosts&&q){
+ const info=l.plan.parts.find(a=>a.key===part)!,curved=l.plan.ellipse||info.corner&&info.type==='Rounded'
+ const pens={s,glass,glow,steel:metal},tones={concrete,steel,brand:p.equipment.brand},code=l.interiors?.brief.codes.egress??'Green Guide'
  for(const bay of w.bays){
- if(['Shop','Food','WC'].includes(bay.kind))vendor(s,glow,s.at(bay.at,w.inner),bay,p,q,Math.min(3.3,ceiling-.1))
- else circulation(s,glow,s.at(bay.at,w.outer),bay,w,steel,concrete,q)
+ // A low measured wall leaves no height for a room against it.
+ if(bay.band==='outer'&&wallTop(l.plan,part,bay.at)-w.floor<2.2)continue
+ const frame=bay.band==='outer'?new Frame(s,w.outer,bay.from,bay.to,bay.width,1,-bay.depth,curved):new Frame(s,w.inner,bay.from,bay.to,bay.width,-1,w.apron,curved)
+ drawBay(frame,pens,bay,q,tones,code)
  }
+ }
+ if(w.accessible&&q){
+ const ceiling=Math.min(p.concourse.height-.45,Math.max(2.5,d.back.y0-w.floor-.66)),out=w.apron+w.aisle/2
+ // Lights and signs hang over the middle of the walking route.
  for(const [i,t] of w.columns.entries()){
- const m=s.at(t,edgeLerp(w.inner,w.outer,.65))
- glow.bay(m,1.9,.08,.23,'#ffe7bb',0,0,ceiling-.22)
+ const m=s.at(t,w.inner)
+ glow.bay(m,1.9,.08,.23,'#ffe7bb',0,out,ceiling-.22)
  if(p.concourse.signs&&i%3===0){
- s.bay(m,1.95,.55,.08,'#394853',0,0,ceiling-.65)
- glow.bay(m,1.12,.08,.11,'#fff6db',-.07,0,ceiling-.65)
+ s.bay(m,1.95,.55,.08,'#394853',0,out,ceiling-.65)
+ glow.bay(m,1.12,.08,.11,'#fff6db',-.07,out,ceiling-.65)
  }
+ if(p.concourse.furniture&&q===2&&i%2&&w.aisle>3)metal.bay(m,.44,.85,.44,'#343c41',1.2,out+w.aisle/2-.4,.425)
  }
  }
  parts.emit(s,'Public concourse')
+ parts.emit(glass,'Concourse glazing','glass',{cast:false})
+ parts.emit(metal,'Stairs, rails and counters','metal')
  parts.emit(glow,'Concourse lighting and wayfinding','lamp',{cast:false})
  return parts.list
 }
@@ -187,16 +153,10 @@ export function suites(ctx:Context,z:Zone){
  glass.band(shifted(floor,0,(height-h)*.38),shifted(floor,0,height-(height-h)*.62),'#6e8490')
  s.band(floor,shifted(floor,0,(height-h)*.38),trim)
  s.band(shifted(floor,0,height-(height-h)*.62),ceiling,dark)
- if(q)for(let i=0;i<=n;i++){
- const u=margin+span*i/Math.max(n,1)
- const r=s.at(u,floor)
- s.bay(r,.18,height,.21,trim,0,0,height/2)
- if(!i)continue
- const at=s.at(u-span/n/2,floor),w=length*span/n
- s.bay(at,.08,height,.15,dark,0,0,height/2)
- s.bay(at,.13,height,a.depth,shade(concrete,.83),w*.5,a.depth*.5,height*.5)
- lit.bay(at,w*.68,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
- if(isCorner(part)||!a.detail)continue
+ const metal=new Sweep(l.plan,part),rooms=isCorner(part)?undefined:l.interiors?.rooms[part]
+ /** What a suite holds behind its glass, and its seats on the balcony. */
+ const fitOut=(at:Sample,w:number)=>{
+ if(isCorner(part)||!a.detail)return
  s.bay(at,1.04,2.25,.13,'#6c5544',-w*.27,a.depth-.13,1.125)
  s.bay(at,w*.61,1,.57,'#c7ae8c',0,1,.5)
  if(q===2){
@@ -212,9 +172,82 @@ export function suites(ctx:Context,z:Zone){
  s.bay(at,.49,.51,.12,p.equipment.brand,x,-.48,.72)
  }
  }
+ const wall=(u:number)=>{
+ const r=s.at(u,floor)
+ s.bay(r,.18,height,.21,trim,0,0,height/2)
+ s.bay(r,.13,height,a.depth,shade(concrete,.83),0,a.depth*.5,height*.5)
+ }
+ if(q&&rooms){
+ // Suites, lounges, press and broadcast rooms in the order the interior plan gives them.
+ const pens={s,glass,glow:lit,steel:metal},tones={concrete,steel:p.structure.steel,brand:p.equipment.brand},inside=rooms.filter(r=>r.kind!=='camera')
+ for(const [i,r] of rooms.entries()){
+ const frame=new Frame(s,floor,r.from,r.to,r.width,1,0,!!l.plan.ellipse)
+ if(r.kind==='camera'){drawRoom(frame,pens,r,a.depth,height,q,tones,a.balcony);continue}
+ const at=s.at((r.from+r.to)/2,floor),w=r.width
+ wall(r.from)
+ if(r===inside.at(-1)||Math.abs((rooms[i+1]?.from??2)-r.to)>1e-6)wall(r.to)
+ if(r.kind==='suite'){
+ s.bay(at,.08,height,.15,dark,0,0,height/2)
+ lit.bay(at,w*.68,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
+ fitOut(at,w)
+ }else{
+ if(r.kind==='lounge'||r.kind==='press')lit.bay(at,w*.8,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
+ drawRoom(frame,pens,r,a.depth,height,q,tones,a.balcony)
+ }
+ }
+ }else if(q)for(let i=0;i<=n;i++){
+ const u=margin+span*i/Math.max(n,1)
+ const r=s.at(u,floor)
+ s.bay(r,.18,height,.21,trim,0,0,height/2)
+ if(!i)continue
+ const at=s.at(u-span/n/2,floor),w=length*span/n
+ s.bay(at,.08,height,.15,dark,0,0,height/2)
+ s.bay(at,.13,height,a.depth,shade(concrete,.83),w*.5,a.depth*.5,height*.5)
+ lit.bay(at,w*.68,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
+ fitOut(at,w)
+ }
  parts.emit(s,'Hospitality suites')
  parts.emit(glass,'Suite glazing','glass',{cast:false})
+ parts.emit(metal,'Camera platform and fittings','metal')
  parts.emit(lit,'Hospitality lighting','lamp',{cast:false})
+ return parts.list
+}
+/** The press and broadcast cabin behind the last row of a stand with no suite level: glazed rooms in a row, with the camera deck open between them. */
+export function gantry(ctx:Context,z:Zone){
+ const {l,p,q}=ctx,g=l.interiors?.gantry,deck=z.decks.at(-1)
+ if(!g||g.part!==z.part||!deck||!g.rooms.length||!q)return[]
+ const parts=new Parts({part:z.part,target:'suites',layer:'suites',level:deck.level,lift:tierLift(deck.level)+.67})
+ const s=new Sweep(l.plan,z.part),glass=new Sweep(l.plan,z.part),lit=new Sweep(l.plan,z.part),metal=new Sweep(l.plan,z.part)
+ const concrete=p.structure.concrete,steel=p.structure.steel,dark='#3b4143',trim='#9ea2a0',{depth,height:h,edge}=g,curved=!!l.plan.ellipse
+ const pens={s,glass,glow:lit,steel:metal},tones={concrete,steel,brand:p.equipment.brand}
+ const width=g.rooms.reduce((n,r)=>n+r.width,0),all=new Frame(s,edge,g.rooms[0].from,g.rooms.at(-1)!.to,width,1,0,curved)
+ all.run(s,-width/2,width/2,depth/2,-.3,depth,.3,concrete)
+ all.run(s,-width/2,width/2,depth-.1,0,.2,h,dark)
+ all.run(s,-width/2-.3,width/2+.3,depth/2-.3,h,depth+.9,.16,trim)
+ // Posts carry its back edge down to the concourse floor.
+ const ground=l.walks[deck.key]?.floor??0
+ for(const u of all.along(Math.max(2,Math.round(width/5)),.3)){
+  const drop=all.at(u).y-.3-ground,size=Math.min(.5,Math.max(.22,drop/30))
+  all.box(metal,u,depth-size/2,-.3-drop,size,size,drop,steel)
+ }
+ for(const [i,r] of g.rooms.entries()){
+  const f=new Frame(s,edge,r.from,r.to,r.width,1,0,curved),w=r.width
+  f.box(s,-w/2,depth/2,0,.13,depth,h,shade(concrete,.83))
+  if(i===g.rooms.length-1)f.box(s,w/2,depth/2,0,.13,depth,h,shade(concrete,.83))
+  if(r.kind==='camera'){
+   // Open to the pitch, with a rail at the front edge.
+   f.run(glass,-w/2,w/2,.04,0,.04,1.05,'#849799');f.run(metal,-w/2,w/2,.04,1.05,.08,.06,steel)
+   drawRoom(new Frame(s,edge,r.from,r.to,w,1,2.4,curved),pens,r,depth,h,q,tones,2)
+   continue
+  }
+  f.run(s,-w/2,w/2,.07,0,.14,.75,trim);f.run(glass,-w/2,w/2,.07,.75,.05,h-1.05,'#6e8490');f.run(s,-w/2,w/2,.07,h-.3,.14,.3,dark)
+  if(r.kind==='press')f.run(lit,-w*.4,w*.4,depth*.5,h-.12,.22,.08,'#ffe6b0')
+  drawRoom(f,pens,r,depth,h,q,tones,0)
+ }
+ parts.emit(s,'Press and broadcast cabin')
+ parts.emit(glass,'Cabin glazing','glass',{cast:false})
+ parts.emit(metal,'Camera platform and fittings','metal')
+ parts.emit(lit,'Cabin lighting','lamp',{cast:false})
  return parts.list
 }
 

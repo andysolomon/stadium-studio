@@ -1,9 +1,10 @@
 import {CatmullRomCurve3,Vector3} from 'three'
 import {enclosed,findDeck,getSeat,middleSeat,zoneFor,type Deck,type Layout,type SeatAddress,type Zone} from '../engine/layout'
-import {edgeLerp,flat,sample,shifted} from '../engine/plan'
+import {flat,sample,shifted} from '../engine/plan'
 import {clamp,isCorner,labels,scopedName,segments,sides,tierKey,type Project,type Segment,type Side,type Target} from '../model/project'
 import {radial} from '../geometry/surface'
-import {framed,gateView,seatPose,vec} from './cameras'
+import {framed,gateView,route,seatPose,vec} from './cameras'
+import type {Kind} from '../interiors/modules'
 
 export type StopId='gate'|'concourse'|'tunnel'|'end'|'suite'|'farthest'|'field'|'house'
 export type Shot={position:Vector3;target:Vector3}
@@ -141,15 +142,15 @@ export function planTour(p:Project,l:Layout):Stop[]{
 function inside(p:Project,l:Layout,zone:Zone):{concourse:Stop;tunnel?:Stop}|undefined{
  const deck=zone.decks.find(d=>d.count&&l.walks[d.key]?.accessible)
  if(!deck)return
- const walk=l.walks[deck.key],lane=shifted(edgeLerp(walk.inner,walk.outer,.62),0,1.66)
+ const walk=l.walks[deck.key],lane=shifted(route(walk),0,1.66)
  const at=(t:number)=>vec(sample(l.plan,zone.part,t,lane))
  const stop=deck.rows.findLast(r=>r.holes.some(h=>h.kind==='portal'))
  const middle=(a:[number,number])=>(a[0]+a[1])/2
  const portal=stop&&[...walk.portals].sort((a,b)=>Math.abs(middle(a)-.45)-Math.abs(middle(b)-.45))[0]
  const to=portal?middle(portal):.5,reach=Math.min(.34,26/walk.length)
  const from=to-reach>.04?to-reach:Math.min(.96,to+reach)
- const bays=(kind:string)=>walk.bays.filter(b=>b.kind===kind).length
- const program=[[bays('Shop'),'shop'],[bays('Food'),'food stand'],[bays('WC'),'restroom']] as const
+ const bays=(...kinds:Kind[])=>walk.bays.filter(b=>kinds.includes(b.kind)).length
+ const program=[[bays('shop','merch'),'shop'],[bays('stand'),'food stand'],[bays('bar'),'bar'],[bays('womenWC','menWC','accessibleWC'),'restroom']] as const
  const offer=program.filter(([n])=>n).map(([n,name])=>count(n,name)).join(', ')
  const door=at(to),mouth=sample(l.plan,zone.part,to,flat(stop?.front.d0??0,walk.floor+1.66))
  const inward=vec(radial(mouth,0,-14,-.5))
@@ -157,7 +158,7 @@ function inside(p:Project,l:Layout,zone:Zone):{concourse:Stop;tunnel?:Stop}|unde
  const halfway=at(from+(to-from)*.62)
  const concourse:Stop={
  id:'concourse',title:'Concourse',place:deckName(p,deck),line:offer?'Shops and food on the way round to your section.':'The walk round to your section.',
- facts:[['Width',walk.outer.d0-walk.inner.d0],...(offer?[['On this side',offer] as Fact]:[])],target:'concourse',edit:'Edit concourses',
+ facts:[['Width',walk.width],...(offer?[['On this side',offer] as Fact]:[])],target:'concourse',edit:'Edit concourses',
  shots:portal?[{position:at(from),target:along},{position:halfway,target:along},{position:door,target:inward}]:[{position:at(from),target:along},{position:door,target:along}],
  fov:74,hold:.12,light:'Daylight',
  }

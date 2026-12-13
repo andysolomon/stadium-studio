@@ -1,0 +1,227 @@
+# Interiors: survey, data model and generator
+
+What goes behind the seats (concourses, concessions, bars, toilets, shops, suites, lounges, press and broadcast rooms, stairs, lifts) is generated from design rules and from what built venues provide. This page says where those numbers come from, how far they can be trusted, and how the code holds them.
+
+The first part of this page is the survey and the data model. The second is the generator: it places the modules on every level of a stadium, draws them, and reports what did not fit.
+
+## What was gathered
+
+| File | Holds |
+|---|---|
+| `docs/research/interiors/standards.json` | 353 design rules from codes, regulations and design guides. Each has its clause, a statement, the numbers, a quotation and a link. 44 more claims that could not be confirmed are listed under `unverified`. |
+| `docs/research/interiors/venues.json` | 160 venues read one at a time, with 1,291 facts as their sources published them. Each fact has its unit, a quotation and a link. |
+| `docs/research/interiors/wikipedia.json` | A harvest of every sports venue of 15,000 or more on Wikidata that has an English Wikipedia article: 3,171 venues read, 539 with at least one interior fact, and the full list. |
+
+Rules by subject: 105 on toilets and accessible seating, 115 on movement (exits, stairs, ramps, escalators, lifts, concourses), 133 on rooms (concessions, hospitality, press and broadcast, shops, first aid, control). By origin: 114 from the United States, 94 from the United Kingdom, 29 UEFA, 26 FIFA, 16 Premier League, and the rest from Germany, Australia, Ireland, Spain, Concacaf and European standards.
+
+The documents read most: the Guide to Safety at Sports Grounds (Green Guide), the UEFA Stadium Infrastructure Regulations 2025, the International Building Code 2021 and International Plumbing Code 2021, the 2010 ADA Standards, the Premier League Handbook 2025/26 (Section K), FIFA's Football Stadiums Guidelines, Accessible Stadia, Approved Documents K and M, the Muster-Versammlungsstättenverordnung, the National Construction Code 2022, and the 2002 architectural programme for a joint-use American football stadium in Minnesota, which is the only full room-by-room programme found in public.
+
+Venues by region: 58 in North America, 52 in Europe, 16 in Asia, 12 in Oceania, 9 in South America, 8 in the Middle East, 5 in Africa. 132 are stadiums, 20 arenas, 8 ballparks.
+
+Wikipedia text is CC BY-SA 4.0 and Wikidata is CC0. Codes and guides are quoted briefly, with a link to where each was read.
+
+## How far to trust it
+
+- **Rules.** 248 of the 353 were read in the primary document. 80 come from a secondary source that reproduces the rule, because the primary is paywalled or would not load: BS 6465 and the International Plumbing Code tables are the main ones. 25 are operator statements or trade press. `source` on each rule says which.
+- **Quotations.** The research passes checked each quotation against the page it was read from. They were not checked again by hand. 17 quotations in the rooms group were assembled from table cells rather than copied as one run, and are marked `quoteExact: false`.
+- **Editions.** The Green Guide was read in full in its fifth edition (2008). The sixth (2018) is not free to read; its flow rates, egress times and entry rate were confirmed from the Sports Grounds Safety Authority's worked example, and its other clauses were not.
+- **Venue facts.** 211 of the 1,291 were read from an archived copy of a page that has since changed or gone. Some were added up from parts by the researcher and say so in their note. Sources are operators, architects, engineers, leagues and press; a marketing page that says "over 60 outlets" is recorded as 60.
+- **Capacities.** 23 venues had no capacity among their facts. Theirs come from the current figure in the venue's Wikipedia infobox, read on 13 December 2026, and are listed in `scripts/interiors_survey.py`. Wikidata's own capacity is not used, because it often keeps a historic maximum (it gives Cairo International Stadium 100,500 where the infobox says 75,000).
+- **The Wikipedia harvest.** Sentences matched by pattern are leads, not data: "20 new suites" may be an addition, not a total. Only one field from it reaches the app, the suite count in the infobox, for 128 venues outside the hand-read set.
+
+### Not found
+
+These were looked for and are not in the model. Each is in `unverified` with the reason.
+
+- Suite floor area, frontage and depth. Suites are sized from seat width, tread depth and FIFA's lounge area per guest.
+- Queue space at a counter, and kitchen area as a share of dining area. Queues are sized from Fruin's standing density.
+- The plan length of an escalator's truss beyond its steps.
+- A ratio of lifts to wheelchair spaces or to premium seats. Lift counts come from the survey, with a physical check beside them.
+- The share of a crowd that uses the toilets at half-time.
+- Concourse widths for most venues. Four were found: 18 m at Lincoln Financial Field, 14 m at Sky Stadium, 10 m at Adelaide Oval, and 9 to 12 m at two ballparks.
+- The sixth Green Guide's sanitary ratios, BS 6465 itself, the UEFA Guide to Quality Stadiums, and *Stadia: A Design and Development Guide*.
+- National toilet rules for Japan and the rest of Asia, which were not searched.
+
+## From research to code
+
+```
+docs/research/interiors/*.json      what was read, as published
+        │  scripts/interiors_survey.py
+        ▼
+src/interiors/survey.ts             one row a venue, metric units, generated
+src/interiors/benchmarks.ts         quartiles by peer group
+src/interiors/standards.ts          the rules as calculators
+src/interiors/modules.ts            the module catalogue and the saved brief
+src/interiors/program.ts            seats and a brief in, modules and reasons out
+src/interiors/brief.ts              the brief a project gets when it has none
+src/engine/circulation.ts           the generator: where every module goes
+src/geometry/interiors.ts           what each module looks like
+```
+
+`python3 scripts/interiors_harvest.py <cache folder>` repeats the Wikipedia harvest. It takes about ten minutes, because both services rate-limit. `python3 scripts/interiors_survey.py` rebuilds `survey.ts`; add `--report` to see every row and every fact left out.
+
+### Rules as calculators
+
+`standards.ts` turns rules into functions. Each constant names the rule it came from, and `src/tests/interiors.test.ts` reads `standards.json` and checks that the code and the research carry the same numbers.
+
+| Subject | Function | Codes |
+|---|---|---|
+| Toilets | `sanitary(code, spectators)` | IPC 2021, UEFA 2025, FIFA 2011, BS 6465, NCC 2022, MVStättVO |
+| Wheelchair spaces | `wheelchairSpaces(code, seats)`, `accessibleToilets` | ADA 2010, Accessible Stadia, UEFA 2025, MVStättVO |
+| Exits | `exitWidth`, `exitCapacity`, `ibcWidth`, `flowTime` | Green Guide, IBC 2021, NFPA 101 |
+| Stairs and ramps | `stair(rise, code)`, `ramp(rise, code)` | Green Guide, IBC 2021 |
+| Escalators | `escalator(rise, step, speed)` | EN 115-1 |
+| Lifts | `liftShuttle(rise, load, speed, cars)` | EN 81-20, and round-trip time from first principles |
+| Concourse and entry | `concourseArea`, `turnstiles` | Green Guide |
+| Points of sale | `pointsOfSale(code, spectators, club)` | FIFA, MLS 2008, the 2002 NFL programme, Concacaf 2026 |
+| Press and broadcast | `uefa`, `premierLeague`, `cameraHeight` | UEFA 2025 categories 1 to 4, Premier League, LaLiga, NFL |
+
+The codes disagree, and the model keeps the disagreement. For 60,000 spectators:
+
+| Code | Women's closets | Men's closets | Urinals |
+|---|---|---|---|
+| UEFA 2025 | 125 | 192 | 384 |
+| MVStättVO | 425 | 142 | 284 |
+| IPC 2021 | 513 | 86 | 172 |
+| FIFA 2011 | 588 | 153 | 765 |
+
+UEFA sizes for a crowd that is 80% men. A sports-arena study timed women at 152.5 seconds a visit and men at 83.6, which is why the plumbing code gives women twice the fixtures: 513 closets against 258 closets and urinals for the same number of men.
+
+The lift calculation is physics, not a table. Travel time is `d/v + v/a` once the car reaches full speed, the round trip adds two door cycles and a second for each passenger in and out, and a car is taken as 80% full. A 1,600 kg car over a 4.5 m storey makes a round trip in 51 seconds and carries 93 people in five minutes.
+
+### Benchmarks
+
+Where no code sets a number, the model uses the middle of what comparable venues provide. Peer groups are European football (46 venues), American football (32), ballparks (10), arenas (20) and football elsewhere (52). A group's own figure is used once five of its venues state it; below that, the whole survey's.
+
+Seats for each one, with the number of venues in brackets:
+
+| Seats for each | All venues | European football | American football | Ballpark | Arena | World football |
+|---|---|---|---|---|---|---|
+| suite | 545 (102) | 800 (31) | 478 (30) | 696 (7) | 320 (12) | 575 (22) |
+| premium seat | 12 (89) | 20 (32) | 8.3 (29) | too few (3) | 19 (7) | 30 (18) |
+| food and drink outlet | 1,126 (40) | 1,892 (11) | 761 (9) | none | 566 (10) | 1,618 (10) |
+| point of sale | 131 (11) | too few (2) | 158 (7) | none | too few (1) | too few (1) |
+| toilet fixture | 55 (17) | too few (4) | 55 (7) | none | too few (1) | 49 (5) |
+| lift | 3,043 (31) | 2,489 (7) | 4,767 (8) | too few (1) | 1,734 (5) | 3,901 (10) |
+| escalator | 4,300 (23) | too few (3) | 3,151 (8) | none | 1,867 (6) | 9,097 (6) |
+| wheelchair space | 284 (28) | 290 (21) | too few (1) | none | none | 373 (6) |
+| press seat | 243 (21) | 243 (15) | none | none | none | 237 (6) |
+| bar | 1,654 (12) | 2,647 (5) | too few (1) | none | too few (4) | too few (2) |
+| club lounge | 11,067 (15) | none | 20,551 (10) | too few (2) | too few (3) | none |
+| m² of club shop | 36 (6) | too few (2) | too few (1) | none | too few (3) | none |
+
+Gross floor area runs at 2.7 m² a seat across 45 venues, and 4.0 in arenas.
+
+Suites are the one figure with a wide base, because Wikipedia infoboxes state them. Seats for each suite, hand-read venues and infoboxes together:
+
+| Region | Venues | Lower quartile | Middle | Upper quartile | Opened since 2000 |
+|---|---|---|---|---|---|
+| World | 230 | 454 | 697 | 1,099 | 696 (85) |
+| Europe | 89 | 565 | 778 | 1,101 | 753 (41) |
+| North America | 91 | 389 | 545 | 967 | 564 (23) |
+| South America | 11 | 422 | 539 | 731 | 448 (5) |
+| Asia | 16 | 770 | 888 | 2,015 | 881 (8) |
+| Middle East | 6 | 554 | 1,850 | 2,844 | 1,456 (2) |
+| Oceania | 9 | 556 | 795 | 1,252 | 594 (5) |
+| Africa | 8 | 344 | 441 | 624 | 1,080 (1) |
+
+The thin cells are the weak part of the survey. Toilet fixtures, points of sale, bars and shop floor are published by few venues, and mostly by American ones, so a European stadium's escalator count is borrowed from a mostly American sample. Each programme line says how many venues stand behind it and which group they are.
+
+The normaliser leaves out what does not clearly measure the metric. A count of toilet rooms is not a count of fixtures; a retail precinct is not the club shop; a World Cup press tribune is not the permanent one. 141 facts are set aside this way.
+
+### Modules
+
+`modules.ts` has 27 modules in seven groups:
+
+- **Food and drink:** concession stand, walk-through market, kiosk, bar, island bar
+- **Toilets:** women's, men's, accessible, Changing Places
+- **Retail:** fan shop, merchandise stand
+- **Hospitality:** suite, loge box, club lounge, suite pantry
+- **Press and broadcast:** commentary position, television studio, main camera platform, press box
+- **Circulation:** stair, escalator, lift, ramp
+- **Support:** first aid room, control room, production kitchen, beer cold room
+
+Each is sized from the thing a brief counts. A concession stand is counted in points of sale: five feet of counter each and a staff door, twenty feet deep, with clear floor in front for a queue of eight at 0.45 m² a person. A suite is counted in guests: three in four have a 22-inch seat on the balcony, and the room behind is 1.8 m² a guest. A stair is counted in 1.8 m channels. It is a switchback of two flights side by side, no flight longer than twelve risers, so a taller storey adds flights in the same shaft and not length along the wall.
+
+A module also carries the zone it sits in (outer wall, under the rake, island, bowl edge, core, back of house), the kinds of level it belongs on (public, club, suite, media, service), the distance to keep from a vomitory mouth, the services it needs, and anything it must be near: a bar within 30 m of beer line from a cold room, an accessible toilet within 40 m of the wheelchair spaces it serves, any toilet within 152 m of a seat.
+
+Every module has an `assumed` line that says in words what no source fixed. The walk-through market's whole plan is assumed; so are the lift shaft, the bar's depth and the width of an escalator with its balustrades.
+
+### The brief and the programme
+
+A project may carry an `interiors` block: the archetype, the codes for toilets, access, exits and points of sale, the UEFA category, the share of seats that are premium, what each concourse level is for, and any counts the designer fixes. It is optional, so every saved project still opens and the file version stays at 1.
+
+`program(seats, brief)` returns one line a module: how many, their frontage and floor area, and the reason. Each reason is one of four kinds. `Rule` is a cited code or design programme. `Survey` is the middle of the peer group. `Assumed` has no source. `Fixed` was set by the designer. It also returns what is not a room: wheelchair spaces, turnstiles, concourse floor, stair width.
+
+For 60,000 seats on European codes it gives 75 suites, 300 points of sale in 50 stands, 125 women's closets and 576 men's fixtures, 17 accessible toilets, 85 m of stair in 24 pairs of channels, and 22,000 m² of rooms. On American codes: 126 suites, 513 women's closets, 311 wheelchair spaces and 27,700 m².
+
+`liftsFor` is a check beside the surveyed lift count. A 1,600 kg car takes one wheelchair user and a helper at a time, so bringing 250 of them down one storey in twenty minutes needs five cars. No code sets that time.
+
+## The generator
+
+`planWalks` in `src/engine/circulation.ts` runs inside the layout solver. It takes the building as solved (stands, tiers, walkways, suite level) and the brief, asks `program` what the building needs, and places as much of that as the building holds. All 25 pre-built stadiums and every saved project go through it; none of them stores rooms.
+
+### The brief a project starts with
+
+A project with no `interiors` block gets one from `briefFor`, read from the building. The sport picks the tradition and its codes. The tiers name the concourse levels: a short tier between two longer ones (60% of the longest or less) is a club tier and its concourse a club concourse. The UEFA category follows the target seats. The suites already drawn are the suites wanted, and the premium share is those suites' guests plus the seats of any club tier. A project with suites switched off is asked for no suites, pantries or lounges.
+
+The seven surveyed venues store a brief of their own, with the counts their sources published: suites, lifts, escalators and food outlets. So Arrowhead is measured against its real 91 suites, and the fit report says it holds 36.
+
+The old numbers on a project's concourse (`food`, `shops`, `restrooms`) are still read from saved files and no longer place anything.
+
+### Two bands on every concourse
+
+Each walkway behind a tier has a band of rooms against the outer wall, up to 4.2 m deep, and a band set back under the seating rake wherever there is 2.6 m of headroom, up to 12 m deep. Between them is the route, never narrower than 1.8 m or 30% of the walkway. Toilets, accessible toilets, Changing Places and first aid go to the outer wall first; food, drink and shops face the crowd from under the seats. Rooms under the seats keep 1.5 m clear of every vomitory mouth.
+
+Widths are measured on plan in true metres. In a surveyed venue the measured wall can stand a metre behind the rows, and then the route itself moves under the seats, 3 m wide, with rooms on one or both sides of it.
+
+A room keeps its floor area in a shallow band and grows longer; a counter keeps its length. A walkway with no seats over it takes rooms at ground level as pavilions, which is how a single-tier ground is fitted out. Corners take rooms where they are rounded or cut.
+
+### Stairs, lifts, escalators and ramps
+
+Vertical circulation goes in first, as shafts in the same place on every raised level of a stand. Stairs are sized from the seats above ground: 66 people a metre a minute for eight minutes on the Green Guide, or the open-air stair width of the International Building Code. Every stand with people above ground gets a lift and a stair. Lifts and escalators beyond that come from the survey and are shared between stands by the seats each one lifts. Shafts take no more than half of a stand's outer wall, so toilets keep a place on it; stairs a stand cannot hold are owed by the stands and corners beside it. A ground all on one level is asked for no lifts.
+
+The floor slab is cut where a stair, ramp or escalator passes through it.
+
+### Rooms
+
+Each level takes a share of every line of the programme in proportion to the seats it serves. The fan shop (30 m of front at most), the production kitchen, a first aid room on every level and a Changing Places toilet choose their places first. Where a level is too short for everything, every kind gives up the same share. A club concourse counts its own floor as lounge and gives a third of its frontage under the seats to lounge rooms.
+
+A small ground asks for a smaller shop or kitchen than the catalogue's smallest and gets it, down to half that size.
+
+### Suites, press and broadcast
+
+The suite level keeps the suites the layout counted. On the touchline stand with the most spare frontage, the commentary positions sit on the halfway line with the main cameras on the balcony in front of them, the press box on one side and the control room and studios on the other. A room the main stand cannot hold goes to the stand that holds most of it, the other touchline first. What is left at each end of a suite level becomes a lounge, with a pantry where there is room.
+
+A ground with no suite level on a touchline has a press and broadcast cabin behind the last row of its larger touchline stand, a step above it and under the roof trusses if the stand is roofed. Its camera deck is open, on the halfway line, with the commentary positions and press on one side and the control room and studios on the other.
+
+The main camera's angle is checked against the rule it is built for: 12 to 15 degrees down to the centre spot for UEFA, 19 to 25 degrees to the near sideline for the NFL. The Broadcast viewpoint stands at that camera.
+
+### What does not fit
+
+Nothing is squeezed in and nothing overlaps. `Layout.interiors.fit` lists every kind of module with what the brief wanted and what was placed, and the Concourses panel shows the ones that fall short. The only warning the generator raises is a stand whose raised levels cannot hold one shaft.
+
+All 25 pre-built stadiums solve with no warning, the same seats and the same suites as before. Each has concession stands, bars, women's and men's toilets, accessible toilets, first aid, a fan shop, a kitchen, commentary positions and a camera platform. What they are short of, as of this version:
+
+- **Concessions and bars.** Most hold 70 to 90% of the points of sale and bar counter the brief asks for. The Rose Bowl, Exchange Hall and Liberty Bowl hold a third to 60%.
+- **Fan shops.** The larger stadiums have one shop of up to 360 m² where the brief asks for 500 to 2,200 m²; the small grounds have the shop they ask for. The benchmark comes from six venues.
+- **Stairs.** Liberty Bowl holds 38 of 70 stair channels, Arrowhead 20 of 52 (it has eight ramps as well), Capital Ground 56 of 69.
+- **Escalators.** About half of what the survey gives on most large stadiums, and none on Alton Field, Courtside, Exchange Hall and the Rose Bowl.
+- **Suites on built venues.** One suite level is modelled. Arrowhead holds 36 of 91 suites, Hard Rock 32 of 195, SoFi 34 of 260, Mercedes-Benz 32 of 180, Tottenham 36 of 70, Crypto.com Arena 20 of 162.
+- **Press boxes.** Arrowhead and SoFi have no press box, and Hard Rock and Mercedes-Benz a token one, because suites fill every stand. Courtside's touchline stand is 22 m long, which leaves no room for a control room or press box beside the cameras.
+- **Camera angles.** Ten stadiums on European codes look down 4 to 11 degrees where UEFA asks for 12 to 15; Tottenham at 14.0 is inside. Of the American ones, Liberty Bowl, The Foundry, Courtside, Exchange Hall, Hard Rock and SoFi are inside 19 to 25 degrees; the rest are between 14 and 19.
+
+### Drawing
+
+`src/geometry/interiors.ts` draws each module in its own frame, so one drawing serves a straight stand and a curved corner. Concession stands and bars have counters with a lowered length for a wheelchair user, toilets and service rooms have doors and signs, shops have glazed fronts, stairs and ramps hang below the floor they leave, and lifts and escalators stand in their shafts. On the suite level and in the cabin, lounges, commentary desks, the control room, studios and the press box's stepped desks are drawn behind the glass.
+
+### Tests
+
+`src/tests/fitout.test.ts` checks every pre-built stadium: no warnings, rooms inside their walkway and clear of each other and of the vomitories, a route at least 1.8 m wide, the same shafts on every raised level, press and broadcast on the halfway line, the cabin where there is no suite level, the briefs of the built venues, a project saved before it had a brief, and that the drawings build finite geometry inside the building.
+
+## What comes next
+
+1. More than one suite level, so the built venues can hold the suites they have.
+2. A press tribune in the seating bowl, which is where most European stadiums seat the written press.
+3. Plan and section drawings of the fitted levels.
+4. Loge boxes, walk-through markets, kiosks and island bars, which are in the catalogue and not yet placed.

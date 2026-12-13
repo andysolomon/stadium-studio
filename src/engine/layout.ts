@@ -1,4 +1,4 @@
-import {planWalks,type Walkway} from './circulation'
+import {planWalks,type InteriorPlan,type Walkway} from './circulation'
 import {planEvent,type EventPlan} from './event'
 import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isFieldSport,isSide,labels,tierKey} from '../model/project'
 import {around} from '../survey/rings'
@@ -9,7 +9,7 @@ export type Gap={start:number;end:number;section:number;kind:'portal'|'accessibl
 export type Row={index:number;front:Edge;back:Edge;mid:Edge;path:Arc;spans:Span[];holes:Gap[];count:number;first:number;clearance:number;landing:number}
 export type Deck={key:Target;part:Segment;side:Side;level:number;config:Tier;rows:Row[];front:Edge;back:Edge;count:number;bySection:number[];reserved:number;aisleWidth:number;minC:number;maxRake:number;cut:boolean}
 export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string}
-export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;event:EventPlan;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number;clash?:Clash}
+export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;interiors?:InteriorPlan;event:EventPlan;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number;clash?:Clash}
 /** Where a drawn roof comes too close to the seats, and how high it would have to be there. */
 export type Clash={x:number;z:number;gap:number;need:number}
 export type Seat={id:string;index:number;part:Segment;level:number;section:number;row:number;number:number;pos:Sample;yaw:number;u:number;v:number}
@@ -236,12 +236,12 @@ export function solve(p:Project,details=true):Layout{
  const outer=maxDepth+p.facade.offset
  const footprint=plan.ellipse?Math.PI*(plan.a+outer)*(plan.b+outer):4*(plan.a+outer)*(plan.b+outer)-(4-Math.PI)*(plan.radius+outer)**2
  const radius=measured?.drawn?measured.drawn.reach:measured?Math.max(plan.a+Math.max(measured.outer[90],measured.outer[270]),plan.b+Math.max(measured.outer[0],measured.outer[180]))+measured.apron:Math.max(plan.a,plan.b)+outer+5
- const walks=details?planWalks(p,plan,zones,warnings):{}
+ const {walks,interiors}=details?planWalks(p,plan,zones,warnings,total):{walks:{},interiors:undefined}
  const clash=roofClash(plan,decks)
  if(clash)warnings.add(clash.gap<0?'The roof cuts into the seats.':'The roof is too close to the seats.')
  const event=planEvent(p,plan,zones,roofY)
  if(event.fitted&&event.note)warnings.add(event.note)
- return{plan,zones,decks,walks,event,total,bySide,height,footprint,radius,tiers,maxDepth,maxSeatY,roofY,reserved,suites,sections,roofCoverage:covered/Math.max(1,total),clash,warnings:[...warnings]}
+ return{plan,zones,decks,walks,interiors,event,total,bySide,height,footprint,radius,tiers,maxDepth,maxSeatY,roofY,reserved,suites,sections,roofCoverage:covered/Math.max(1,total),clash,warnings:[...warnings]}
 }
 /** Top of the seating at a point along the deck, following the measured rim where rows run out. */
 export function topEdge(plan:Plan,d:Deck,t:number):Sample{
@@ -310,6 +310,6 @@ export function navigateSeat(p:Project,layout:Layout,current:SeatAddress,axis:'i
  return{...current,row:next.index,index:x}
 }
 export function boundsKey(p:Project){
- return JSON.stringify([p.sport.kind,p.sport.length,p.sport.width,p.sport.runoff,p.sport.event,p.layout.shape,p.layout.radius,p.layout.floor,p.layout.survey,p.layout.form,p.stands,p.corners,p.suites,p.concourse,p.roof,p.facade.offset,p.equipment.board,p.structure.bay,p.structure.columns])
+ return JSON.stringify([p.sport.kind,p.sport.length,p.sport.width,p.sport.runoff,p.sport.event,p.layout.shape,p.layout.radius,p.layout.floor,p.layout.survey,p.layout.form,p.stands,p.corners,p.suites,p.concourse,p.interiors,p.roof,p.facade.offset,p.equipment.board,p.structure.bay,p.structure.columns])
 }
 
