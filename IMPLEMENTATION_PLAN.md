@@ -19,7 +19,7 @@ The selected workspace combines Model Table's architectural maquette and separat
 - Isolate or hide a part, switch views without losing work, inspect the same seat from inside, and return to the assembled venue.
 - Preserve changes across reload and save portable project data. Check exported files with a parser and open real rendered views at desktop and compact sizes.
 - Track verified coverage and remaining limits in progress.txt. Treat sightlines and structure as conceptual. Avoid certification claims.
-- Keep the build local. No push or deployment was requested.
+- Host it as static files on Cloudflare Workers, deployed by hand with Alchemy (`alchemy.run.ts`). Public, on workers.dev.
 
 
 ## Accessibility and layout are foundational
