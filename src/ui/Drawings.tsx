@@ -1,0 +1,194 @@
+import {useLayoutEffect,useRef,useState,type ReactNode,type KeyboardEvent} from 'react'
+import {ChevronDown,Eye,EyeOff,Minus,Plus,Ruler,SlidersHorizontal} from 'lucide-react'
+import {active,fmt,goView,openPanel,select,set,useEditor} from '../app/store'
+import {clamp,isSide,scopedName,sides,tierKey,targetInfo,type Side} from '../model/project'
+import {flat,shifted,type Edge} from '../engine/plan'
+import {hasRoof,roofDepth,type Deck,type Layout} from '../engine/layout'
+import {planArc,planCoord,profilePath} from './profiles'
+import {Dropdown} from './menu'
+import {IconButton,SegmentButtons} from './controls'
+import {lengthText,usePrefs} from './preferences'
+
+function press(event:KeyboardEvent,callback:()=>void){
+ if(event.key==='Enter'||event.key===' '){event.preventDefault();callback()}
+}
+export function DrawingFrame({children,controls,legend,name}:{children:ReactNode;controls:ReactNode;legend:ReactNode;name:string}){
+ const [zoom,to]=useState(1),ref=useRef<HTMLDivElement>(null)
+ const at=useRef({x:.5,y:.5})
+ function scale(value:number){
+ const el=ref.current!
+ at.current={x:(el.scrollLeft+el.clientWidth/2)/el.scrollWidth,y:(el.scrollTop+el.clientHeight/2)/el.scrollHeight}
+ to(clamp(value,.85,4))
+ }
+ useLayoutEffect(()=>{
+ const el=ref.current!
+ el.scrollLeft=el.scrollWidth*at.current.x-el.clientWidth/2;el.scrollTop=el.scrollHeight*at.current.y-el.clientHeight/2
+ },[zoom])
+ return <div className={'drawing-view '+name} tabIndex={0} role="region" aria-label={name+' drawing'} onKeyDown={event=>{
+ if(['+','=','-','0'].includes(event.key)){event.preventDefault();event.stopPropagation();scale(event.key==='0'?1:event.key==='-'?zoom/1.25:zoom*1.25)}
+ }}>
+ <div className="drawing-top">{controls}</div>
+ <div className="drawing-window" ref={ref}>
+ <div className="sheet" style={{width:(zoom*100)+'%',height:(zoom*100)+'%'}}>{children}</div></div>
+ <div className="drawing-bottom"><div className="legend">{legend}</div>
+ <div className="float">
+ <IconButton label="Reduce drawing scale" onClick={()=>scale(zoom/1.25)}><Minus size={16}/></IconButton>
+ <button className="mono zoom-value" onClick={()=>scale(1)} title="Reset drawing scale">{Math.round(zoom*100)}%</button>
+ <IconButton label="Increase drawing scale" onClick={()=>scale(zoom*1.25)}><Plus size={16}/></IconButton>
+ </div></div>
+ </div>
+}
+function blockOutline(l:Layout,d:Deck,index:number){
+ const r=d.rows[d.rows.length>>1],cell=r.path.length/d.config.sections,space=Math.min(d.aisleWidth*.46,cell*.28)/r.path.length
+ return planArc(l,d.part,d.front,d.back,index/d.config.sections+space,(index+1)/d.config.sections-space)
+}
+function FieldPlan(){
+ const e=useEditor(),f=e.project.sport
+ const w=f.length,h=f.width,ball=f.kind==='Soccer'||f.kind==='Athletics',half=w/2
+ return <g className="plan-field" role="button" tabIndex={0} aria-label="Edit playing surface" onClick={()=>select('pitch')} onKeyDown={ev=>press(ev,()=>select('pitch'))}>
+ {f.kind==='Athletics'&&<>
+ <rect x="-92" y="-42" width="184" height="84" rx="42" fill="#ae6554"/>
+ <rect x="-81.8" y="-32" width="163.6" height="64" rx="32" fill={f.color}/>
+ </>}
+ <rect x={-w/2} y={-h/2} width={w} height={h} fill={f.color} rx={f.kind==='Ice hockey'?8:0}/>
+ {Array.from({length:9},(_,i)=><rect key={i} x={-half+i*w/9} width={w/18} y={-h*.5} height={h} fill="white" opacity={.078}/>)}
+ <g fill="none" stroke="#fff" strokeWidth={w*.0048} strokeOpacity={.93}>
+ <rect x={-w/2} y={-h/2} width={w} height={h} rx={f.kind==='Ice hockey'?8:0}/>
+ <path d={`M0 ${-h/2}V${h/2}`}/>
+ {ball&&<><circle r={w*.087}/>{[-1,1].map(v=><g key={v} transform={`scale(${v},1)`}>
+ <rect x={w*.343} y={-h*.295} width={w*.157} height={h*.59}/>
+ <rect x={w*.448} y={-h*.137} width={w*.052} height={h*.274}/>
+ <path d={`M${w*.343} ${-h*.107} Q${w*.27} 0 ${w*.343} ${h*.107}`}/>
+ </g>)}</>}
+ {f.kind==='American football'&&Array.from({length:21},(_,j)=><path key={j} d={`M${(j-10)*w/24} ${-h/2}V${h/2}`}/>)}
+ </g>
+ </g>
+}
+export function PlanView(){
+ const e=useEditor(),{layout:l,project:p}=e
+ const [mode,choose]=useState<'Capacity'|'Tiers'>('Capacity')
+ const [focus,filter]=useState('All tiers')
+ const r=l.radius,h=(l.plan.b+l.maxDepth+14),selected=active(e)
+ const peak=Math.max(1,...l.decks.flatMap(d=>d.bySection))
+ const fills=['#a9cec0','#86bca8','#63aa93','#478f7a','#2f7765','#256254','#1e554b']
+ const caption=(d:Deck)=>scopedName(p,d.part)+' · '+scopedName(p,d.key)
+ function chooseDeck(d:Deck,i:number){
+ select(d.key);set({section:i,filter:'Section'})
+ }
+ const labels=sides.map(k=>{
+ const z=l.zones.find(z=>z.part===k)!
+ if(!z.enabled||!z.decks.length)return null
+ const [x,y]=planCoord(l,k,shifted(z.front,-6),.5),label=k[0].toUpperCase()+k.slice(1)
+ return <g key={k} transform={`translate(${x} ${y})`} className="plan-label" role="button" tabIndex={0} aria-label={label+' '+fmt(l.bySide[k])+' seats · Edit '+p.stands[k].name} onClick={()=>select(k)} onKeyDown={ev=>press(ev,()=>select(k))}>
+ <rect x={-r*.159} y={-r*.037} width={r*.318} height={r*.074} rx={r*.016} fill={selected===k?'var(--brand)':'var(--panel)'} stroke="var(--line)" strokeWidth={r*.002}/>
+ <text textAnchor="middle" fill={selected===k?'var(--on-brand)':'var(--ink)'} fontWeight={550} fontSize={r*.032} y={r*.011}>{label} {fmt(l.bySide[k])}</text>
+ </g>
+ })
+ return <DrawingFrame name="Plan" controls={<>
+ <SegmentButtons label="Plan color" items={['Capacity','Tiers'] as const} value={mode} onChange={choose}/>
+ <Dropdown label="Visible tiers" items={['All tiers',...Array.from({length:l.tiers},(_,i)=>'Tier '+(i+1))]} value={focus} onChange={filter}/>
+ <button type="button" className="drop plan-fit" onClick={()=>{select('stands');openPanel('properties',true)}}><SlidersHorizontal size={15}/>Capacity planner</button>
+ </>} legend={<><span className="legend-key"><i/>Selected block</span>{mode==='Capacity'&&<span className="swatch-line">Fewer seats <b>{fills.map(c=><i key={c} style={{background:c}}/>)}</b> More</span>}</>}>
+ <svg className="draft" role="group" aria-label="Overhead seating plan" viewBox={`${-r-7} ${-h} ${r*2+14} ${h*2}`}>
+ <path d={`M${-r-5} 0H${r+5}M0 ${-h} V${h}`} stroke="var(--stroke)" strokeDasharray="2 2" strokeWidth=".28"/>
+ {l.zones.map(z=>!z.decks.length?null:<path key={z.part} d={planArc(l,z.part,flat(-1,0),shifted(z.back,p.facade.offset+2.7))} fill="var(--panel-2)" stroke="var(--stroke)" strokeWidth=".3"/>)}
+ <FieldPlan/>
+ {l.decks.map(d=>{
+ if(focus!=='All tiers'&&focus!=='Tier '+(d.level+1))return null
+ const on=selected===d.key||selected===d.part
+ const k=(index:number)=>d.bySection[index]
+ return <g key={d.key}>
+ {d.bySection.map((n,i)=>{
+ const current=on&&(selected===d.part||e.filter!=='Section'||e.section===i)
+ const title=caption(d)+' · Section '+(i+1)+' · '+fmt(k(i))+' seats'
+ const colors=['#619883','#416865','#90a7c1','#9f8379']
+ const color=n===0?'var(--stroke)':mode==='Tiers'?colors[d.level]:fills[Math.round(n/peak*(fills.length-1))]
+ return <path key={i} d={blockOutline(l,d,i)} stroke={current?'var(--accent)':'var(--field)'} strokeWidth={current?.64:.23}
+ fill={current?'var(--accent)':color} tabIndex={0} role="button" aria-label={title} aria-pressed={current} onClick={()=>chooseDeck(d,i)} onDoubleClick={()=>{chooseDeck(d,i);goView('Section')}} onKeyDown={ev=>press(ev,()=>chooseDeck(d,i))}>
+ <title>{title}</title>
+ </path>
+ })}
+ <g pointerEvents="none" fill="none" stroke="var(--panel)" strokeOpacity=".3" strokeWidth=".145">
+ {d.rows.filter((_,i)=>i%2===0).map(r=>{
+ const path=planArc(l,d.part,r.mid,shifted(r.mid,.025))
+ return <path key={r.index} d={path}/>
+ })}
+ </g>
+ <g pointerEvents="none" fill="var(--panel)">
+ {d.rows.flatMap(r=>r.holes.filter(h=>h.kind==='portal').map(h=><path key={r.index+'-'+h.section} d={planArc(l,d.part,r.front,r.back,h.start/r.path.length,h.end/r.path.length)}/>))}
+ </g>
+ </g>
+ })}
+ {labels}
+ <g transform={`translate(${r*.924} ${-h*.87})`}><path d="M0 -4L-1.5 2L0 1L1.5 2Z" fill="var(--ink)"/><text textAnchor="middle" fontFamily="var(--mono)" fontSize={r*.034} y={-6} fill="var(--ink)">N</text></g>
+ </svg>
+ </DrawingFrame>
+}
+
+function levelAt(d:Deck){return (d.front.y0+d.back.y0)/2}
+function Dim({a,b,y,label}:{a:number;b:number;y:number;label:string}){
+ return <g className="measure"><path d={`M${a} ${y-1}v2m0 -1 H${b}m0 -1v2`}/>
+ <text x={(a+b)/2} y={y-.84} textAnchor="middle">{label}</text></g>
+}
+export function SectionView(){
+ const e=useEditor(),p=e.project,l=e.layout,unit=usePrefs(s=>s.units)
+ const initial=targetInfo(active(e)),fallback=l.zones.find(z=>z.decks.length&&isSide(z.part))!
+ const side:Side=p.stands[initial.side].enabled?initial.side:fallback.side
+ const z=l.zones.find(v=>v.part===side)!,decks=z.decks
+ const [lines,sight]=useState(true),[measure,rule]=useState(true)
+ const d=decks[Math.min(initial.tier??0,decks.length-1)]
+ const focus=-(side==='north'||side==='south'?l.plan.b-p.sport.width/2:l.plan.a-p.sport.length/2)
+ const last=z.back.d0+p.facade.offset,height=l.height
+ const start=Math.min(focus-6,-13),range=last-start+20
+ const stroke=Math.max(.074,range/615)
+ const vh=height+16
+ const roof=hasRoof(p,z.side)
+ const lip=last-roofDepth(p,z),roofY=l.roofY,outer=last+1
+ const deckPath=(edge:Edge)=>edge.d0+' '+(-edge.y0)
+ const sampleRow=d.rows.at(-1)!
+ return <DrawingFrame name="Section" controls={<>
+ <Dropdown label="Stand section" items={sides.map(value=>({value,label:p.stands[value].name,disabled:!p.stands[value].enabled}))} value={side} onChange={s=>select(tierKey(s,Math.min(d.level,p.stands[s].tiers.length-1)))}><span className="truncate">{p.stands[side].name}</span><ChevronDown size={15}/></Dropdown>
+ <button className="drop" aria-pressed={lines} onClick={()=>sight(!lines)}>{lines?<Eye size={15}/>:<EyeOff size={15}/>}Sightlines</button>
+ <IconButton label="Dimensions" aria-pressed={measure} onClick={()=>rule(!measure)}><Ruler size={16}/></IconButton>
+ </>} legend={<span className="legend-key"><i/>{scopedName(p,d.key)} · {d.maxRake.toFixed(1)}° max · {isFinite(sampleRow.clearance)?Math.round(sampleRow.clearance)+' mm at rear':'One row'}</span>}>
+ <svg className="draft section-sheet" role="group" aria-label={p.stands[side].name+' cross section'} viewBox={`${start} ${-height-9} ${range} ${vh}`} style={{'--dimension-size':range*.0175+'px','--section-weight':stroke} as React.CSSProperties}>
+ <path className="section-ground" d={`M${start+1} 0H${last+(measure?4:16)}`}/>
+ <text x={start+1} y={3.65}>Pitch level</text>
+ {measure&&<g className="measure">{[0,...decks.map(k=>k.back.y0),...(roof?[roofY]:[])].map((y,i)=><g key={i}>
+ <path d={`M${last-3} ${-y}h8`} strokeDasharray=".7 .6"/><circle cx={last+5} cy={-y} r=".24"/><text x={last+6} y={-y+.45}>{lengthText(y,unit)}</text></g>)}</g>}
+ <g className="profile-structure">
+ {p.stands[side].facade&&<path d={`M${last} 0 L${last+Math.max(-p.facade.offset*.77,p.facade.taper*roofY)} ${-roofY}`}/>}
+ {roof&&<>
+ <path d={`M${outer} ${-roofY} H${lip}v${p.roof.thickness} H${outer} Z M${outer} ${-roofY+p.roof.trussDepth}H${lip}V${-roofY}`}/>
+ {Array.from({length:10},(_,i)=><path key={i} d={`M${lip+(outer-lip)*i/10} ${-roofY}l${(outer-lip)/20} ${p.roof.trussDepth}l${(outer-lip)/20} ${-p.roof.trussDepth}`}/>)}
+ {measure&&<Dim a={lip} b={outer} y={-roofY-3.5} label={lengthText(outer-lip,unit)}/>}
+ </>}
+ {decks.map(k=>{
+ const walk=l.walks[k.key],x=k.back.d0-k.config.depth*7
+ return <g key={k.key}>
+ <path d={`M${k.back.d0} ${-k.back.y0}H${last} M${x} 0V${-levelAt(k)}L${k.back.d0} ${-k.back.y0} M${last-1} 0V${-roofY+1}`}/>
+ <path d={`M${deckPath(walk.inner)}H${walk.outer.d0}v.48H${walk.inner.d0}Z`}/>
+ <path d={`M${x-1.6} 0v-.6h3.2V0 M${last-2.5} 0v-.6h3V0`}/>
+ </g>
+ })}
+ </g>
+ {decks.map(k=>{
+ const on=d.key===k.key,selectTier=()=>select(k.key)
+ return <g key={k.key} role="button" aria-pressed={on} aria-label={scopedName(p,k.key)+', '+k.rows.length+' rows'} onClick={selectTier} onKeyDown={ev=>press(ev,selectTier)} tabIndex={0} className={on?'current-deck':'other-deck'}>
+ <path d={profilePath(k)} className="deck-slice"/>
+ {k.rows.map(r=><path key={r.index} d={`M${r.mid.d0-.25} ${-r.mid.y0-.43}h.43l.082 -.45 M${r.mid.d0} ${-r.mid.y0-.43}v.43`}/>)}
+ <path d={`M${k.front.d0-.4} ${-k.front.y0-2}l-2.5 -2.1h-5`}/>
+ <text x={k.front.d0-2.8} y={-k.front.y0-5} textAnchor="end">{scopedName(p,k.key)}</text>
+ </g>
+ })}
+ {measure&&<Dim a={d.front.d0} b={d.back.d0} y={4.3} label={lengthText(d.back.d0-d.front.d0,unit)}/>}
+ {lines&&<g className="sightlines">
+ <circle cx={focus} cy={0} r=".38"/>
+ {d.rows.filter((_,i)=>i===0||i===d.rows.length-1||i%Math.ceil(d.rows.length/5)===0).map(r=><g key={r.index}>
+ <path d={`M${focus} 0L${r.mid.d0} ${-r.mid.y0-d.config.eye}`}/>
+ <circle cx={r.mid.d0} cy={-r.mid.y0-d.config.eye} r=".17"/>
+ </g>)}
+ </g>}
+ </svg>
+ </DrawingFrame>
+}

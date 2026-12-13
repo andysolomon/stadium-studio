@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}</style><script type="module">
+import {mappedSite,blankStats} from '../src/site/map.ts'
+import {generatedSite} from '../src/site/illustrative.ts'
+import {loadMap,siteWith} from '../src/site/data.ts'
+import {WebGLRenderer,Scene,PerspectiveCamera} from 'three'
+import {presetPose} from '../src/render/cameras.ts'
+import {StadiumModel} from '../src/render/model.ts'
+import {Lighting} from '../src/render/lighting.ts'
+import {makePreset} from '../src/model/presets.ts'
+import {solve} from '../src/engine/layout.ts'
+const r=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+document.body.append(r.domElement)
+r.setSize(innerWidth,innerHeight)
+const s=new Scene(),m=new StadiumModel(),lights=new Lighting(s,r)
+s.add(m.group)
+window.test=async (i=0,mode='Realistic',mood='Studio',view='Aerial',dark=false,lift=0,q=1,kind,patch)=>{
+const p=makePreset(i);patch?.(p);p.lighting.preset=mood
+const start=performance.now(),l=solve(p)
+m.update(p,l,q)
+const c={p,l,q,image:()=>{}}
+const stats=blankStats()
+if(kind){
+const site=siteWith(kind,p.site),data=await loadMap(site)
+m.site(kind,()=>data?mappedSite(c,site,data,stats):generatedSite(c,site,stats))
+}
+m.style(mode,[],lift)
+const elapsed=performance.now()-start
+const pose=presetPose(view,p,l,innerWidth/innerHeight,!!kind,lift)
+const camera=new PerspectiveCamera(pose.fov,innerWidth/innerHeight,2,6000)
+camera.position.copy(pose.position);camera.lookAt(pose.target)
+lights.update(p,l,dark,false,q,!!kind,lift*3)
+if(q)lights.environment();r.shadowMap.needsUpdate=true
+r.render(s,camera)
+return {stats,msec:elapsed,tris:r.info.render.triangles,calls:r.info.render.calls,meshes:m.items.length,gen:m.fresh,seatCount:l.total,warning:l.warnings}
+}
+</script>

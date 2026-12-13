@@ -1,0 +1,195 @@
+import {BufferGeometry,Group,InstancedBufferAttribute,InstancedMesh,Mesh,type Camera,Vector3} from 'three'
+import {type Project,type Target,type VisualMode,isCorner,patternFor} from '../model/project'
+import {type Layout,type Deck} from '../engine/layout'
+import {paintInstances,seatPaint,seatTable,type SeatTable} from '../engine/artwork'
+import {type Context,type Part,type Detail,tierLift} from '../geometry/types'
+import {bowl} from '../geometry/bowl'
+import {field} from '../geometry/field'
+import {facade} from '../geometry/facade'
+import {roof} from '../geometry/roof'
+import {concourse,cornerFeature,frame,suites} from '../geometry/structure'
+import {platform,equipment} from '../geometry/equipment'
+import {audience,chair,spectatorModel,releaseSpectators} from '../geometry/seats'
+import {Materials,type Paint,type Tag,visible} from './appearance'
+import {lookup} from './images'
+
+export type ModelMesh=Mesh<BufferGeometry,Paint>|InstancedMesh<BufferGeometry,Paint>
+export type Item={mesh:ModelMesh;tag:Tag;shared?:boolean;table?:SeatTable;style?:Project['seating']['style'];paintKey?:string;colors?:Float32Array;attribute?:InstancedBufferAttribute}
+type Slot={id:string;items:Item[]}
+const vector=new Vector3()
+export function geometryKey(d:Deck){
+ const {name,locked,paint,seatStyle,...dimensions}=d.config
+ return [dimensions,d.front,d.back,d.count,d.rows.map(r=>[r.front.d1,r.front.y1,r.mid.d0,r.front.y0])]
+}
+function signature(data:unknown){return JSON.stringify(data)}
+
+export class StadiumModel{
+ group=new Group()
+ materials=new Materials()
+ slots=new Map<string,Slot>()
+ chairs=new Map<string,BufferGeometry>()
+ items:Item[]=[]
+ fresh=0;revision=0;crowd=0
+ private p!:Project;private l!:Layout;private q:Detail=1;private mode:VisualMode='Realistic'
+ private current=new Set<string>()
+ private getChair(style:Project['seating']['style'],q:Detail){
+ const key=style+q;let model=this.chairs.get(key)
+ if(!model){model=chair(style,q);this.chairs.set(key,model)}
+ return model
+ }
+ private put(mesh:ModelMesh,tag:Tag,shared=false):Item{
+ mesh.name=[tag.part,tag.level!==undefined?'Tier '+(tag.level+1):'',tag.name].filter(Boolean).join(' · ')
+ mesh.userData={target:tag.target,layer:tag.layer,part:tag.part,level:tag.level}
+ mesh.frustumCulled=true
+ this.group.add(mesh)
+ return{mesh,tag,shared}
+ }
+ private create(part:Part){
+ const {geometry,cast,receive,...tag}=part
+ const mat=this.materials.get(tag,this.p,this.l,this.mode)
+ const mesh=new Mesh(geometry,mat)
+ mesh.castShadow=cast??!['concourse','suites'].includes(tag.layer);mesh.receiveShadow=receive??true
+ return this.put(mesh,tag)
+ }
+ private instances(tag:Tag,model:BufferGeometry,matrices:Float32Array,colors:Float32Array){
+ const mesh=new InstancedMesh(model,this.materials.get(tag,this.p,this.l,this.mode),matrices.length/16)
+ mesh.instanceMatrix=new InstancedBufferAttribute(matrices,16)
+ mesh.instanceColor=new InstancedBufferAttribute(colors,3)
+ mesh.receiveShadow=true
+ mesh.computeBoundingSphere();mesh.computeBoundingBox()
+ return {...this.put(mesh,tag,true),attribute:mesh.instanceColor} as Item
+ }
+ private clear(slot:Slot){
+ for(const item of slot.items){
+ const {mesh,tag}=item
+ this.group.remove(mesh)
+ if(mesh instanceof InstancedMesh){if(item.attribute)mesh.instanceColor=item.attribute;mesh.dispose()}
+ if(!item.shared)mesh.geometry.dispose()
+ this.materials.release(tag.map)
+ }
+ }
+ private slot(key:string,id:string,builder:()=>Item[]):Item[]{
+ this.current.add(key)
+ const existing=this.slots.get(key)
+ if(existing?.id===id)return existing.items
+ if(existing)this.clear(existing)
+ const items=builder()
+ this.slots.set(key,{id,items});this.fresh++
+ return items
+ }
+ private parts(key:string,id:unknown,builder:()=>Part[]){
+ this.slot(key,signature(id),()=>builder().map(x=>this.create(x)))
+ }
+ private seating(ctx:Context,d:Deck,shape:string,asset:number){
+ const {p,l,q}=ctx
+ const {part,level}=d
+ const tag:Tag={name:'Seats',target:d.key,layer:'seats',part,level,lift:tierLift(level),finish:'plastic'}
+ const style=d.config.seatStyle??p.seating.style
+ const id=signature([shape,p.seating.direction,d.config.spacing,style])
+ const [item]=this.slot(d.key+' seats',id,()=>{
+ const table=seatTable(p,l,d)
+ const colors=new Float32Array(d.count*3)
+ const item=this.instances(tag,this.getChair(style,q),table.matrices,colors)
+ return [{...item,table,style,colors}]
+ })
+ const pattern=patternFor(p,part,level)
+ const bySection=Object.entries(p.seating.overrides).filter(([k])=>k.startsWith(d.key+':'))
+ const code=signature([p.seed,d.config.paint,asset,pattern,bySection,pattern.scope==='Panorama'&&l.total])
+ if(item.paintKey!==code){
+ paintInstances(item.table!,d,seatPaint(p,l,d,lookup),item.colors!)
+ item.paintKey=code
+ if(item.attribute)item.attribute.needsUpdate=true
+ }
+ if(p.crowd.enabled&&p.crowd.attendance>0){
+ const quality=Math.min(q,p.crowd.detail==='High'?2:p.crowd.detail==='Low'?0:1) as Detail
+ this.slot(d.key+' audience',signature([id,p.crowd,quality,p.seating.pattern.primary,p.seating.pattern.secondary]),()=>{
+ const {buckets,accessories}=audience(p,d,item.table!,quality)
+ const crowdTag:Tag={...tag,target:'crowd',layer:'crowd',finish:'crowd',name:'Supporters'}
+ const result=buckets.flatMap(({matrices,colors},j)=>matrices.length?[this.instances(crowdTag,spectatorModel(quality,j),matrices,colors)]:[])
+ if(accessories.size)result.push(this.create({...crowdTag,geometry:accessories.finish(),name:'Scarves and flags',cast:false}))
+ return result
+ })
+ }
+ }
+ update(p:Project,l:Layout,q:Detail,asset=0,table=false){
+ this.fresh=0;this.revision++;this.current.clear()
+ this.p=p;this.l=l;this.q=q
+ this.group.name=p.name
+ const c={p,l,q,image:lookup}
+ const {plan}=l
+ const a=p.facade,e=p.equipment
+ const stadium=[plan,l.zones.map(z=>[z.part,z.back,z.extra]),a.offset]
+ this.parts('foundation',[stadium,q,table,table&&l.zones.map(z=>z.decks[0]?.back)],()=>platform(c,table))
+ this.parts('pitch',[q,plan,p.sport,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset],()=>field(c))
+ const standFlags=Object.values(p.stands).map(s=>[s.name,s.roof,s.facade,s.facadeStyle])
+ const fixtures=[a.depth,a.height,a.taper,a.style,a.wave,a.frequency]
+ this.parts('equipment',[stadium,e,standFlags,fixtures,p.structure.steel,p.roof.kind,p.roof.thickness,l.roofY,q,asset],()=>equipment(c))
+ for(const z of l.zones){
+ const part=z.part,key=part+' '
+ if(!z.enabled)continue
+ if(z.extra){
+ this.parts(key+'extra',[plan,z.extra,l.maxSeatY,l.maxDepth,p.structure,e.brand,l.roofY],()=>cornerFeature(c,z))
+ continue
+ }
+ if(!z.decks.length)continue
+ const local=signature([plan.ellipse,plan.a,plan.b,plan.radius,plan.parts.find(s=>s.key===part)])
+ const decks=z.decks.map(geometryKey)
+ const zone=[local,z.back,q]
+ const stand=p.stands[z.side]
+ this.parts(key+'support',[zone,decks,p.structure,l.roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth],()=>frame(c,z))
+ this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,z.suites,e.brand,decks],()=>suites(c,z))
+ const {opacity:ignored,...roofForm}=p.roof
+ this.parts(key+'roof',[zone,roofForm,stand.roof,stand.roofDepth,l.roofY,a.offset,a.taper,e.lights,l.tiers,isCorner(part)&&stadium],()=>roof(c,z))
+ const {metalness:metal,roughness:rough,...skin}=a
+ this.parts(key+'facade',[zone,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,l.roofY,p.seed,e.lights],()=>facade(c,z))
+ for(const d of z.decks){
+ const shape=signature([local,decks[d.level]])
+ this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand],()=>bowl(c,d))
+ this.parts(d.key+' walk',[q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand],()=>concourse(c,d))
+ this.seating(c,d,shape,asset)
+ }
+ }
+ for(const [key,slot] of this.slots)if(!this.current.has(key)&&key!=='surroundings'){this.clear(slot);this.slots.delete(key)}
+ this.collect()
+ this.materials.update(p)
+ }
+ private collect(){
+ this.items=Array.from(this.slots.values()).flatMap(s=>s.items)
+ this.crowd=this.items.reduce((n,v)=>n+(v.tag.layer==='crowd'&&v.mesh instanceof InstancedMesh?v.mesh.count:0),0)
+ }
+ site(id:string,builder:()=>Part[]){
+ this.slot('surroundings',id,()=>builder().map(x=>this.create(x)))
+ this.collect()
+ }
+ style(mode:VisualMode,isolate:Target[],explosion:number,tableLevel?:number){
+ const table=tableLevel!==undefined,ceramic=table&&mode==='Realistic'
+ this.mode=mode
+ const mono=['White model','Material ID','Clay','Capacity','Sightlines','Wireframe'].includes(mode)
+ for(const item of this.items){
+ const {mesh,tag}=item
+ mesh.material=ceramic?this.materials.maquette(tag,tableLevel):this.materials.get(tag,this.p,this.l,mode)
+ mesh.visible=visible(tag,this.p,mode,isolate)
+ if(explosion>0&&['facade','structure','site'].includes(tag.layer)&&!tag.name.includes('rakers')&&!tag.name.includes('plinth')&&!tag.name.includes('Plinth'))mesh.visible=false
+ if(table&&['equipment','suites','crowd','concourse'].includes(tag.layer))mesh.visible=false
+ if(table&&tag.layer==='lighting'&&tag.target!=='roof')mesh.visible=false
+ if(item.attribute&&mesh instanceof InstancedMesh)mesh.instanceColor=mono||ceramic?null:item.attribute
+ const extra=!table&&tag.level!==undefined&&tag.layer!=='roof'?.195:0
+ mesh.position.y=explosion*((tag.lift||0)+extra)
+ }
+ this.group.updateMatrixWorld(true)
+ }
+ lod(camera:Camera,moving:boolean,auto:boolean){
+ for(const item of this.items){
+ if(!item.style||!item.mesh.visible)continue
+ const mesh=item.mesh as InstancedMesh
+ const sphere=mesh.boundingSphere!
+ const dist=camera.position.distanceTo(vector.copy(sphere.center).add(mesh.position))
+ const target=auto?(moving&&dist>this.l.radius*1.42?0:!moving&&this.q>0&&dist<Math.min(this.l.radius*.6,sphere.radius+14)&&this.l.total<130000?2:this.q):this.q
+ mesh.geometry=this.getChair(item.style,target)
+ }
+ }
+ dispose(){
+ this.slots.forEach(slot=>this.clear(slot));this.slots.clear();this.chairs.forEach(g=>g.dispose());this.chairs.clear()
+ releaseSpectators();this.materials.dispose();this.group.clear();this.items=[]
+ }
+}

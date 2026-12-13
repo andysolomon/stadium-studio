@@ -1,0 +1,240 @@
+import {planWalks,type Walkway} from './circulation'
+import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isSide,labels,tierKey} from '../model/project'
+import {arc,atDistance,edgeLerp,flat,lerp,makePlan,sample,shifted,type Arc,type Plan,type Edge,type Sample} from './plan'
+export type Span={start:number;end:number;section:number;count:number;first:number;seatOffset:number}
+export type Gap={start:number;end:number;section:number;kind:'portal'|'accessible'|'closed'}
+export type Row={index:number;front:Edge;back:Edge;mid:Edge;path:Arc;spans:Span[];holes:Gap[];count:number;first:number;clearance:number;landing:number}
+export type Deck={key:Target;part:Segment;side:Side;level:number;config:Tier;rows:Row[];front:Edge;back:Edge;count:number;bySection:number[];reserved:number;aisleWidth:number;minC:number;maxRake:number}
+export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string}
+export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number}
+export type Seat={id:string;index:number;part:Segment;level:number;section:number;row:number;number:number;pos:Sample;yaw:number;u:number;v:number}
+export type SeatAddress={part:Segment;level:number;row:number;index:number}
+
+type Profile={config:Tier;rows:{d:number;end:number;y:number;gap:number;c:number}[]}
+function profiles(p:Project,plan:Plan,side:Side,issues:Set<string>):Profile[]{
+ const s=p.stands[side];let d=s.offset,y=0,prev:Tier|undefined
+ const distance=(side==='north'||side==='south')?plan.b-p.sport.width/2:plan.a-p.sport.length/2
+ return s.tiers.map((config,level)=>{
+ const t=config
+ if(prev){
+ const overlap=Math.min(t.overhang,Math.max(0,prev.rows*prev.depth-1))
+ d+=t.front-overlap
+ const useClub=s.suites&&p.suites.enabled&&level-1===p.suites.location
+ y+=Math.max(p.concourse.height,useClub?p.suites.height+.3:0)+t.thickness+t.elevation
+ }else{d+=t.front;y=t.elevation}
+ const rows:Profile['rows']=[]
+ for(let j=0;j<t.rows;j++){
+ const gap=t.landing===j&&j>0?t.crossAisle:0
+ d+=gap
+ const D=distance+d+t.depth*.5
+ const next=(y+t.eye+t.cValue/1000)*D/Math.max(.05,D-t.depth-gap)-t.eye-y
+ let rise=t.rise
+ if(j&&t.rake==='Sightline'){
+ const max=Math.min(1,t.depth*Math.tan(t.maxRake*Math.PI/180))
+ rise=clamp(next,.15,max)
+ if(next>max+.0001&&s.enabled)issues.add(s.name+' reaches the rake limit before its sightline target.')
+ }
+ const c=j?((y+rise+t.eye)*(D-t.depth-gap)/D-y-t.eye)*1000:Infinity
+ if(j)y+=rise
+ rows.push({d,end:d+t.depth,y,gap,c})
+ d+=t.depth
+ }
+ prev=t;return{config:t,rows}
+ })
+}
+function profileAt(prof:Profile,f:number){
+ const rows=prof.rows, at=f*rows.length,j=Math.min(rows.length-1,Math.floor(at))
+ const r=rows[j]
+ return {d:lerp(r.d,r.end,at-j),y:r.y}
+}
+function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undefined,level:number,p:Project,issues:Set<string>):Deck{
+ const part=zone.key,spec=a.config,corner=isCorner(part)
+ const rows:Row[]=[],config=corner?{...spec,sections:p.corners[part].sections,portals:0,disabledSections:[],accessible:0,rows:Math.min(spec.rows,b!.config.rows)}:spec
+ let count=0,minC=Infinity,maxRake=0,reserved=0
+ const bySection=Array<number>(config.sections).fill(0)
+ let aisleWidth=config.aisle
+ const sectionHasPortal=(k:number)=>Math.floor((k+1)*config.portals/config.sections)>Math.floor(k*config.portals/config.sections)
+ for(let j=0;j<config.rows;j++){
+ const r=a.rows[j]
+ let front=flat(r.d,r.y),back=flat(r.end,r.y)
+ if(b){
+ const f=j/config.rows,g=(j+1)/config.rows,l=profileAt(a,f),ll=profileAt(a,g),q=profileAt(b,f),qq=profileAt(b,g)
+ front={d0:l.d,d1:q.d,y0:l.y,y1:q.y};back={...front,d0:ll.d,d1:qq.d}
+ }
+ const mid=edgeLerp(front,back,.5),path=arc(plan,part,mid),cell=path.length/config.sections
+ const aisle=Math.min(config.aisle,cell*.64)
+ const spans:Span[]=[],holes:Gap[]=[];let seats=0
+ let len=path.length
+ if(j===0&&aisle<config.aisle-.001)issues.add(labels[part]+' has narrow sections. Reduce section count or widen the stand.')
+ if(j===0)aisleWidth=aisle
+ const stop=Math.min(config.rows-1,Math.max(0,config.portalRow-1)),start=Math.max(0,stop-Math.max(1,Math.ceil(config.portalHeight/Math.max(config.rise,.25)))+1)
+ for(let k=0;k<config.sections;k++){
+ const lo=k*cell+aisle/2,hi=Math.min(len,(k+1)*cell-aisle/2)
+ const span=(l:number,h:number)=>{
+ const n=Math.max(0,Math.floor((h-l+.00001)/config.spacing))
+ if(h<=l)return
+ spans.push({start:l,end:h,section:k,count:n,first:seats,seatOffset:l+(h-l-n*config.spacing)/2+config.spacing/2})
+ seats+=n;bySection[k]+=n
+ }
+ if(config.disabledSections.includes(k)){
+ holes.push({start:lo,end:hi,section:k,kind:'closed'})
+ }else if(j>=start&&j<=stop&&sectionHasPortal(k)&&cell-aisle>=config.portalWidth+.4&&config.rows>=6){
+ const m=(k+.5)*cell,w=config.portalWidth/2
+ span(lo,m-w);holes.push({start:m-w,end:m+w,section:k,kind:'portal'});span(m+w,hi)
+ }else if(j===0&&config.accessible>0){
+ const n=Math.min(config.accessible,Math.floor((hi-lo)/1.1)),last=lo+n*1.1
+ if(n){holes.push({start:lo,end:last,section:k,kind:'accessible'});reserved+=n}
+ span(last,hi)
+ }else span(lo,hi)
+ }
+ if(j===stop&&config.portals>0&&holes.filter(h=>h.kind==='portal').length<config.portals)issues.add(labels[part]+' could not fit every portal in the available sections.')
+ rows.push({index:j,front,back,mid,path,spans,holes,count:seats,first:count,clearance:r.c,landing:r.gap})
+ count+=seats
+ minC=Math.min(minC,r.c)
+ if(j)maxRake=Math.max(maxRake,Math.atan2(front.y0-rows[j-1].front.y0,Math.max(.01,front.d0-rows[j-1].front.d0))*180/Math.PI)
+ }
+ if(config.rake==='Manual'&&minC<0&&!corner)issues.add(labels[part]+' has a negative conceptual sightline. Check its section.')
+ if(maxRake>config.maxRake+.01&&!corner)issues.add(labels[part]+' exceeds the configured rake limit.')
+ if(config.portals>config.sections)issues.add(labels[part]+' is limited to one portal per section.')
+ if(count===0)issues.add(labels[part]+' has an empty tier.')
+ return {part,level,side:zone.left,key:tierKey(part,level),config,rows,front:rows[0].front,back:rows[rows.length-1].back,count,bySection,aisleWidth,minC,maxRake,reserved}
+}
+export function hasRoof(p:Project,side:Side){return p.roof.kind!=='None'&&p.stands[side].roof}
+export function roofDepth(p:Project,zone:Zone){
+ if(!hasRoof(p,zone.side))return 0
+ const depth=p.stands[zone.side].roofDepth??p.roof.depth
+ return Math.min(Math.max(0,Math.min(zone.back.d0,zone.back.d1)+p.facade.offset+1),depth)
+}
+/** Sliding leaves in each half of a retractable roof. Fully open, they stack over the outermost one. */
+export const roofLeaves=4
+export const roofGap=(p:Project,halfSpan:number)=>p.roof.kind==='Retractable'?p.roof.opening*halfSpan*(roofLeaves-1)/roofLeaves:0
+/** Share of a row under the fixed canopy or a closed part of the roof. */
+function coveredSeats(p:Project,plan:Plan,zone:Zone,row:Row,spacing:number,gap:number){
+ if(!hasRoof(p,zone.side))return 0
+ if(zone.back.d0+p.facade.offset-row.mid.d0<roofDepth(p,zone))return row.count
+ if(!enclosed(p.roof.kind))return 0
+ if(!gap)return row.count
+ let n=0
+ for(const s of row.spans){
+ const at=sample(plan,zone.part,atDistance(row.path,s.seatOffset+(s.count-1)*spacing/2),row.mid)
+ if(Math.abs(at.x)>=gap)n+=s.count
+ }
+ return n
+}
+export const enclosed=(kind:Project['roof']['kind'])=>['Dome','Enclosed','Retractable'].includes(kind)
+export function solve(p:Project,details=true):Layout{
+ const plan=makePlan(p),warnings=new Set<string>(),bySide={north:0,east:0,south:0,west:0}
+ const profilesBySide=Object.fromEntries(sides.map(s=>[s,profiles(p,plan,s,warnings)])) as Record<Side,Profile[]>
+ let decks:Deck[]=[],zones:Zone[]=[],maxSeatY=0,maxDepth=0,tiers=0,total=0,sections=0,reserved=0,suites=0,covered=0
+ const enabledCount=sides.filter(s=>p.stands[s].enabled&&p.stands[s].suites).length
+ let suiteIndex=0
+ for(const part of plan.parts){
+ const a=profilesBySide[part.left],b=profilesBySide[part.right]
+ const complex=part.corner&&['Suite tower','Scoreboard','Support','Entrance'].includes(part.type)
+ let levels=!part.enabled||complex?0:part.corner?Math.min(a.length,b.length,part.type==='Reduced'?1:4):a.length
+ const dz:Deck[]=[]
+ for(let i=0;i<levels;i++){
+ const deck=makeDeck(plan,part,a[i],part.corner?b[i]:undefined,i,p,warnings)
+ decks.push(deck);dz.push(deck);sections+=deck.bySection.filter(n=>n>0).length
+ reserved+=deck.reserved
+ }
+ const front=dz[0]?.front??flat(0,0)
+ const last=dz.at(-1)
+ const end=last?.back??flat(0,0)
+ const back=last?shifted(end,last.config.rear):end
+ const height=Math.max(back.y0,back.y1)
+ const length=arc(plan,part.key,back).length
+ const zone:Zone={part:part.key,side:part.left,enabled:part.enabled,front,back,decks:dz,capacity:dz.reduce((n,d)=>n+d.count,0),height,length,suites:0,extra:complex?part.type:undefined}
+ if(!part.corner&&part.enabled&&p.stands[part.left].suites&&p.suites.enabled&&enabledCount){
+ const wanted=Math.floor(p.suites.count/enabledCount)+(suiteIndex++<p.suites.count%enabledCount?1:0)
+ const fit=dz[p.suites.location+1]?Math.max(0,Math.floor((length-1)/p.suites.width)):0
+ zone.suites=Math.min(wanted,fit)
+ if(wanted>fit&&levels>1)warnings.add(labels[part.key]+' has room for '+fit+' suites at this width.')
+ suites+=zone.suites
+ }
+ zones.push(zone)
+ if(!levels)continue
+ maxSeatY=Math.max(maxSeatY,height)
+ maxDepth=Math.max(maxDepth,back.d0,back.d1)
+ total+=zone.capacity
+ if(part.corner){const left=Math.floor(zone.capacity/2);bySide[part.left]+=left;bySide[part.right]+=zone.capacity-left}
+ else bySide[part.left]+=zone.capacity
+ tiers=Math.max(tiers,dz.length)
+ }
+ if(!total)warnings.add('No usable seating in this layout.')
+ if(p.layout.radius>plan.radius&&!plan.ellipse&&['Rounded rectangle','Custom','Octagonal'].includes(p.layout.shape))warnings.add('Corner radius limited to retain field clearance.')
+ const inner=zones.filter(z=>z.part==='north'||z.part==='south').map(z=>plan.b+z.back.d0+p.facade.offset-roofDepth(p,z))
+ const gap=roofGap(p,Math.max(0,...inner))
+ for(const zone of zones)for(const d of zone.decks)for(const row of d.rows)covered+=coveredSeats(p,plan,zone,row,d.config.spacing,gap)
+ const roofActive=zones.some(z=>z.decks.length&&hasRoof(p,z.side))
+ const roofY=maxSeatY+(roofActive?Math.max(p.roof.clearance,p.roof.trussDepth+2.5):1.3)
+ if(roofActive&&p.roof.clearance<p.roof.trussDepth+2.5)warnings.add('Raised the canopy to leave room for the trusses.')
+ if(['Center hung','Cylinder','Halo'].includes(p.equipment.board)&&!enclosed(p.roof.kind))warnings.add('Suspended display needs an overhead roof. The display was omitted.')
+ const height=roofActive?roofY+p.roof.thickness+(p.roof.kind==='Dome'?p.roof.dome:p.roof.kind==='Cable'?10:Math.abs(Math.tan(p.roof.pitch*Math.PI/180))*p.roof.depth):maxSeatY+1.3
+ const outer=maxDepth+p.facade.offset
+ const footprint=plan.ellipse?Math.PI*(plan.a+outer)*(plan.b+outer):4*(plan.a+outer)*(plan.b+outer)-(4-Math.PI)*(plan.radius+outer)**2
+ const radius=Math.max(plan.a,plan.b)+outer+5
+ const walks=details?planWalks(p,plan,zones,warnings):{}
+ return{plan,zones,decks,walks,total,bySide,height,footprint,radius,tiers,maxDepth,maxSeatY,roofY,reserved,suites,sections,roofCoverage:covered/Math.max(1,total),warnings:[...warnings]}
+}
+export function findDeck(l:Layout,key:string){return l.decks.find(d=>d.key===key)}
+/** Seats in the selected tier, stand or corner. Any other part reports the whole venue. */
+export function seatsIn(l:Layout,target:Target){
+ const deck=findDeck(l,target)
+ if(deck)return deck.count
+ if(isSide(target))return l.bySide[target]
+ return isCorner(target)?zoneFor(l,target).capacity:l.total
+}
+export function zoneFor(l:Layout,key:Segment){return l.zones[segments.indexOf(key)]}
+export function seatAt(plan:Plan,d:Deck,row:Row,span:Span,i:number,direction:Project['seating']['direction']):Seat{
+ const s=span.seatOffset+i*d.config.spacing,u=atDistance(row.path,s)
+ const pos=sample(plan,d.part,u,row.mid)
+ const mix=direction==='Center'?1:direction==='Normal'?0:.32
+ const r=Math.max(.1,Math.hypot(pos.x,pos.z))
+ const yaw=Math.atan2(lerp(-pos.nx,-pos.x/r,mix),lerp(-pos.nz,-pos.z/r,mix))
+ const index=span.first+i
+ return{id:`${d.key}:${span.section}:${row.index}:${index}`,index:row.first+index,part:d.part,level:d.level,section:span.section,row:row.index,number:index,pos,yaw,u:s/row.path.length,v:(row.index+.5)/d.rows.length}
+}
+export function getSeat(p:Project,layout:Layout,k:SeatAddress){
+ const d=findDeck(layout,tierKey(k.part,k.level))
+ if(!d)return
+ const r=d.rows[k.row]
+ if(!r)return
+ const span=r.spans.find(a=>a.first<=k.index&&a.first+a.count>k.index)
+ if(span)return seatAt(layout.plan,d,r,span,k.index-span.first,p.seating.direction)
+}
+export function seatByInstance(p:Project,l:Layout,d:Deck,id:number){
+ const row=d.rows.find(r=>r.first<=id&&r.first+r.count>id)
+ if(row)return getSeat(p,l,{part:d.part,level:d.level,row:row.index,index:id-row.first})
+}
+export function middleSeat(d:Deck,row=Math.floor(d.rows.length*.4)):SeatAddress|undefined{
+ const r=d.rows[row]?.count?d.rows[row]:d.rows.find(r=>r.count)
+ if(!r)return
+ return{part:d.part,level:d.level,row:r.index,index:Math.floor(r.count/2)}
+}
+export function navigateSeat(p:Project,layout:Layout,current:SeatAddress,axis:'index'|'row'|'section',step:number):SeatAddress{
+ const d=findDeck(layout,tierKey(current.part,current.level)),seat=getSeat(p,layout,current)
+ if(!d||!seat)return current
+ const r=d.rows[current.row]
+ if(axis==='index')return{...current,index:clamp(current.index+step,0,r.count-1)}
+ if(axis==='section'){
+ const k=seat.section+step
+ const cols=r.spans.filter(s=>s.section===k&&s.count)
+ if(cols.length)return{...current,index:cols[0].first+Math.floor(cols[0].count/2)}
+ return current
+ }
+ const next=d.rows[r.index+step]
+ if(!next?.count)return current
+ let x=0,delta=Infinity
+ for(const span of next.spans){
+ if(!span.count)continue
+ const i=clamp(Math.round((seat.u*next.path.length-span.seatOffset)/d.config.spacing),0,span.count-1)
+ const diff=Math.abs(seat.u*next.path.length-(span.seatOffset+d.config.spacing*i))
+ if(diff<delta){delta=diff;x=span.first+i}
+ }
+ return{...current,row:next.index,index:x}
+}
+export function boundsKey(p:Project){
+ return JSON.stringify([p.sport.kind,p.sport.length,p.sport.width,p.sport.runoff,p.layout.shape,p.layout.radius,p.stands,p.corners,p.suites,p.concourse,p.roof,p.facade.offset,p.equipment.board,p.structure.bay,p.structure.columns])
+}
+

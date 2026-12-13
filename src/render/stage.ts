@@ -1,0 +1,243 @@
+import {previewArt,useArt} from '../app/art'
+import {Fog,Group,Plane,Scene,Vector3,WebGLRenderer,MeshStandardMaterial,Vector2} from 'three'
+import {type Editor,useEditor,current,useMetrics,set,notify,active,isTable,type Pick} from '../app/store'
+import {usePrefs} from '../ui/preferences'
+import {StadiumModel} from './model'
+import {Navigation} from './navigation'
+import {Lighting} from './lighting'
+import {inputs} from './inputs'
+import {clearGroup,highlight} from './picking'
+import {loadProjectArt,lookup} from './images'
+import {type Detail,roofLift} from '../geometry/types'
+import {type Project,type VisualMode,targetInfo} from '../model/project'
+import {loadMap,centerText,siteKey,type SiteConfig,type MapData} from '../site/data'
+import {blankStats,mappedSite} from '../site/map'
+import {generatedSite} from '../site/illustrative'
+
+const modeOf=(e:Editor):VisualMode=>e.workspace==='Design'&&e.view!=='Mosaic'?e.visual:'Realistic'
+export function activeSite(e:Editor){
+ return e.workspace==='Site preview'?e.site:e.project.site
+}
+export function activeProject(e:Editor):Project{
+ return e.workspace==='Site preview'?{...e.project,lighting:{...e.project.lighting,preset:e.siteMood}}:e.project
+}
+export const lifted=(e:Editor)=>e.exploded&&e.workspace==='Design'&&e.view!=='Mosaic'?e.explodeBy*.0118*e.layout.radius:0
+export const runtime:{stage?:Stage}={}
+
+export class Stage{
+ scene=new Scene()
+ model=new StadiumModel()
+ renderer:WebGLRenderer
+ nav:Navigation
+ lights:Lighting
+ selected=new Group();hover=new Group()
+ private ghost=new MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.23,depthWrite:false})
+ private raf=0;private alive=true;private lost=false;private un:Function[]=[]
+ private width=0;private height=0;private motion=0;private idle=0
+ private saved?:Editor;private art=0;private force=true;private wasMoving=false
+ private theme=false;private reduce=false;private quality:Detail=1;private grid=false
+ private time=0;private frames=0;private lastMeter=0;private fps=0;private generation=0;private measured=0
+ private siteId='';private site?:MapData;private mapKey=''
+ private hoverKey='';private ratio=1
+ constructor(public canvas:HTMLCanvasElement){
+ const context=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:false})
+ if(!context)throw new Error('WebGL 2 is unavailable.')
+ const r=this.renderer=new WebGLRenderer({canvas,context,antialias:true,alpha:true})
+ r.setClearAlpha(1)
+ this.scene.add(this.model.group,this.selected,this.hover)
+ this.lights=new Lighting(this.scene,r)
+ this.nav=new Navigation(canvas,this.model,this.drawSoon)
+ this.un.push(inputs(canvas,this.nav,this.model,this.drawSoon,()=>r.clippingPlanes,(k)=>this.over(k)))
+ const observer=new ResizeObserver(()=>this.drawSoon());observer.observe(canvas)
+ this.un.push(()=>observer.disconnect())
+ this.un.push(useEditor.subscribe((e,prev)=>{
+ if(e.project!==prev.project||e.view!==prev.view||e.workspace!==prev.workspace||e.site!==prev.site||e.tool!==prev.tool||e.command!==prev.command||e.visual!==prev.visual||e.selected!==prev.selected||e.exploded!==prev.exploded||e.explodeBy!==prev.explodeBy||e.assembly!==prev.assembly||e.labels!==prev.labels||e.isolate!==prev.isolate||e.cut!==prev.cut||e.seat!==prev.seat||e.eye!==prev.eye||e.seatHeight!==prev.seatHeight||e.section!==prev.section||e.scope!==prev.scope||e.filter!==prev.filter||e.siteMood!==prev.siteMood||e.fadeCity!==prev.fadeCity)this.drawSoon()
+ }))
+ this.un.push(useArt.subscribe(()=>{if(current().view==='Mosaic'){this.force=true;this.drawSoon()}}))
+ this.un.push(usePrefs.subscribe(()=>this.drawSoon()))
+ const abort=new AbortController()
+ canvas.addEventListener('webglcontextlost',ev=>{ev.preventDefault();this.lost=true;useMetrics.setState({webgl:'lost'});set({view:'Plan',workspace:'Design'});notify('Graphics paused. Drawing views are available.',true)},{signal:abort.signal})
+ canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.force=true;useMetrics.setState({webgl:'available'});this.drawSoon();notify('3D graphics are available again.')},{signal:abort.signal})
+ this.un.push(()=>abort.abort())
+ this.nav.controls.addEventListener('change',()=>{this.motion=performance.now()+125})
+ useMetrics.setState({webgl:'available'})
+ this.drawSoon()
+ }
+ appearance(dark:boolean,reduce:boolean){
+ if(this.theme===dark&&this.reduce===reduce)return
+ this.theme=dark;this.reduce=reduce;this.force=true;this.drawSoon()
+ }
+ private over(hit?:Pick){
+ const key=hit?.target??''
+ if(key===this.hoverKey)return
+ this.hoverKey=key
+ clearGroup(this.hover)
+ if(hit&&this.saved)highlight(this.hover,this.saved.layout,this.model,[hit.target],lifted(this.saved),this.theme,true)
+ this.drawSoon()
+ }
+ private siteUpdate(e:Editor,p:Project,q:Detail){
+ const site=activeSite(e)
+ const mapKey=site.kind+(site.kind==='Custom map'?site.custom:'')
+ const {layout:l}=e
+ const id=JSON.stringify([q,site.kind,site.density,site.details,site.rotation,site.east,site.south,site.seed,site.scale,l.plan,l.zones.map(z=>z.back),p.facade.offset])
+ if(this.mapKey!==mapKey){
+ this.mapKey=mapKey;this.site=undefined;this.siteId=''
+ this.model.site('',()=>[])
+ useMetrics.setState({cityLoading:true,cityError:'',mapCenter:'',cityStats:undefined,siteId:siteKey(site)})
+ loadMap(site).then(data=>{
+ if(!this.alive||this.mapKey!==mapKey)return
+ this.site=data
+ if(data){this.siteId='';this.force=true;this.drawSoon()}
+ else useMetrics.setState({cityLoading:false})
+ }).catch(err=>{
+ if(!this.alive||this.mapKey!==mapKey)return
+ useMetrics.setState({cityLoading:false,cityError:err.message})
+ notify('Unable to display this map. '+err.message,true)
+ })
+ }
+ if(id===this.siteId)return false
+ this.siteId=id
+ const stats=blankStats(),c={p,l,q,image:lookup}
+ const named=['Miami','Atlanta','Los Angeles','New York','Seattle','Custom map'].includes(site.kind)
+ const data=this.site
+ this.model.site(data?id+'map':id,()=>data?mappedSite(c,site,data,stats):named?[]:generatedSite(c,site,stats))
+ useMetrics.setState({cityStats:named&&!data?undefined:stats,cityLoading:named&&!data&&!useMetrics.getState().cityError,mapCenter:data?centerText(data,site):'',siteId:siteKey(site)})
+ return true
+ }
+ private style(e:Editor,p:Project,site:SiteConfig,q:Detail,g:boolean){
+ const {layout:l}=e,visual=modeOf(e)
+ const lift=lifted(e)
+ this.model.style(visual,e.workspace==='Design'?e.isolate:[],lift,isTable(e)?(targetInfo(active(e)).tier??-1):undefined)
+ const showSite=site.kind!=='Studio'&&!p.hidden.includes('site')&&!lift
+ const isSite=e.workspace==='Site preview'
+ if(isSite&&e.fadeCity){
+ for(const item of this.model.items)if(['Existing buildings','Illustrative window bands','Neighboring buildings','Glazing','Illuminated rooms'].includes(item.tag.name)&&item.tag.layer==='site')item.mesh.material=this.ghost
+ }
+ this.lights.update(p,l,this.theme,g,q,showSite,lift*roofLift(l),isTable(e))
+ const r=this.renderer
+ if(visual==='Cutaway'){
+ const {angle,type,offset,invert}=e.cut
+ const a=angle*Math.PI/180,n=invert?1:-1
+ const plane=type==='Horizontal'?new Plane(new Vector3(0,n,0),-n*(offset+.5)*l.height):new Plane(new Vector3(Math.cos(a)*n,0,Math.sin(a)*n),-n*offset*l.radius)
+ r.clippingPlanes=type==='Quarter'?[plane,new Plane(new Vector3(-Math.sin(a)*n,0,Math.cos(a)*n),-n*offset*l.radius)]:[plane]
+ }else r.clippingPlanes=[]
+ r.shadowMap.needsUpdate=true
+ }
+ private update(e:Editor,time:number){
+ const prev=this.saved,r=this.renderer,cn=this.canvas
+ const pref=usePrefs.getState(),quality=pref.quality
+ const w=cn.clientWidth,h=cn.clientHeight
+ const resized=w!==this.width||h!==this.height
+ if(w<1||h<1)return false
+ const automatic=quality==='Auto'
+ const draft=automatic&&(e.layout.total>300000||w<620&&e.layout.total>90000)
+ const q:Detail=quality==='Draft'||draft?0:quality==='Fine'?2:1
+ const generate=this.force||!prev||prev.project!==e.project||q!==this.quality
+ if(resized){
+ this.nav.resize(w/h);this.width=w;this.height=h
+ r.setSize(w,h,false)
+ }
+ const p=e.view==='Mosaic'?previewArt(e):activeProject(e),site=activeSite(e)
+ const reset=generate||!prev||isTable(e)!==isTable(prev)||e.view!==prev?.view||e.view==='Mosaic'&&(e.selected!==prev?.selected||e.section!==prev?.section||e.scope!==prev?.scope)||e.siteMood!==prev?.siteMood||e.workspace!==prev?.workspace
+ const before=performance.now()
+ if(reset){
+ this.quality=q
+ if(!prev||prev.project!==e.project){
+ const art=loadProjectArt(p)
+ if(art)art.then(()=>{if(this.alive){this.art++;this.force=true;this.drawSoon()}}).catch(()=>notify('An uploaded graphic could not be decoded.',true))
+ }
+ this.model.update(p,e.layout,q,this.art,isTable(e))
+ if(q)this.lights.environment()
+ if(generate&&this.model.fresh)this.generation=performance.now()-before
+ }
+ const siteDirty=reset||site!==activeSite(prev!)?this.siteUpdate(e,p,q):false
+ const prefs=reset||siteDirty||isTable(e)&&e.selected!==prev?.selected||this.grid!==pref.grid||e.visual!==prev?.visual||e.fadeCity!==prev?.fadeCity||e.exploded!==prev?.exploded||e.explodeBy!==prev?.explodeBy||e.cut!==prev?.cut||e.isolate!==prev?.isolate
+ if(prefs){
+ this.style(e,p,site,q,pref.grid);this.grid=pref.grid
+ }
+ if(prefs||e.selected!==prev?.selected||e.seat!==prev?.seat||e.section!==prev?.section||e.filter!==prev?.filter){
+ this.over()
+ if(e.workspace==='Design'&&e.view==='Model')highlight(this.selected,e.layout,this.model,e.selected,lifted(e),this.theme,false,e.filter==='Section'||e.filter==='Seat'?e.section:undefined,e.seat)
+ else clearGroup(this.selected)
+ }
+ this.nav.sync(e,prev,this.reduce,resized,lifted(e))
+ this.saved=e;this.force=false
+ const delta=Math.min(.055,(time-this.time)/1000)
+ const moving=this.nav.tick(e,delta,time)||time<this.motion
+ this.time=time
+ if(this.scene.fog instanceof Fog){
+ const near=Math.max(this.nav.camera.position.length()+e.layout.radius*.4,220)
+ this.scene.fog.near=near;this.scene.fog.far=near+Math.max(850,e.layout.radius*9)
+ }
+ this.model.lod(this.nav.camera,moving,automatic)
+ const base=Math.min(window.devicePixelRatio||1,quality==='Fine'?2.3:q?1.8:1)
+ const ratio=automatic&&moving&&this.fps>0&&this.fps<32?Math.max(.75,base*.7):base
+ if(this.ratio!==ratio){this.ratio=ratio;r.setPixelRatio(ratio)}
+ if(moving){
+ this.drawSoon()
+ clearTimeout(this.idle)
+ this.idle=window.setTimeout(()=>this.drawSoon(),150)
+ }
+ if(this.wasMoving&&!moving)this.drawSoon()
+ this.wasMoving=moving
+ return true
+ }
+ private meter(now:number){
+ const r=this.renderer,nav=this.nav,prev=useMetrics.getState().stats
+ if(!this.wasMoving){
+ this.lastMeter=0;this.frames=0;this.measured=0
+ }else if(!this.lastMeter||now-this.lastMeter>1150){
+ this.lastMeter=now;this.frames=0
+ }else if(++this.frames>=5&&now-this.lastMeter>=380){
+ this.measured=this.fps=Math.max(1,Math.round(1000*this.frames/(now-this.lastMeter)))
+ this.frames=0;this.lastMeter=now
+ }
+ const fps=this.measured
+ const call=current().command
+ const known=nav.fit?'Aerial':call?.type==='camera'?call.name:undefined
+ const stats={fov:nav.perspective.fov,calls:r.info.render.calls,triangles:r.info.render.triangles,generation:this.generation,fps,renders:prev.renders+1,scale:this.width/Math.max(.01,nav.viewWidth),north:nav.heading-activeSite(current()).rotation,known,projection:nav.camera===nav.ortho}
+ useMetrics.setState({stats})
+ }
+ drawSoon=()=>{
+ if(!this.alive||this.raf||this.lost)return
+ this.raf=requestAnimationFrame((time)=>{
+ this.raf=0
+ const e=current()
+ if(!this.alive||this.lost||e.view!=='Model'&&e.view!=='Mosaic')return
+ try{
+ if(!this.update(e,time))return
+ this.renderer.render(this.scene,this.nav.camera)
+ this.meter(time)
+ }catch(err){
+ console.error('Stadium view',err)
+ set({view:'Plan',workspace:'Design'})
+ notify('3D view interrupted. The project is intact. '+(err instanceof Error?err.message:''),true)
+ }
+ })
+ }
+ async snapshot(scale=1,transparent=false){
+ const r=this.renderer
+ const priorSize=r.getSize(new Vector2()),priorRatio=r.getPixelRatio(),bg=this.scene.background
+ const helpers=[this.hover,this.selected,this.lights.grid,...(transparent?[this.lights.ground,this.lights.sky,this.lights.contact]:[])]
+ const visibility=helpers.map(v=>v.visible)
+ try{
+ for(const h of helpers)h.visible=false
+ if(transparent){this.scene.background=null;r.setClearColor(0,0)}
+ r.setPixelRatio(Math.min(4096/Math.max(priorSize.width,priorSize.height),scale))
+ r.render(this.scene,this.nav.camera)
+ const canvas=document.createElement('canvas');canvas.width=r.domElement.width;canvas.height=r.domElement.height
+ canvas.getContext('2d')!.drawImage(r.domElement,0,0)
+ return canvas
+ }finally{
+ helpers.forEach((h,i)=>h.visible=visibility[i]);this.scene.background=bg
+ r.setPixelRatio(priorRatio);this.drawSoon()
+ }
+ }
+ dispose(){
+ this.alive=false;cancelAnimationFrame(this.raf);clearTimeout(this.idle)
+ this.un.forEach(un=>un());this.nav.dispose()
+ this.model.dispose();this.ghost.dispose();this.lights.dispose()
+ clearGroup(this.hover);clearGroup(this.selected)
+ this.scene.clear();this.renderer.dispose()
+ }
+}

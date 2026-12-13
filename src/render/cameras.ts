@@ -1,0 +1,120 @@
+import {Vector3} from 'three'
+import {getSeat,middleSeat,hasRoof,type SeatAddress,type Layout} from '../engine/layout'
+import {flat,level,sample,shifted,edgeLerp,arc} from '../engine/plan'
+import {clamp,type Project,type CameraName,isCorner,isSide,type SavedCamera,newId} from '../model/project'
+import {doorPositions,exteriorHeight,facadeSample} from '../geometry/facade'
+import {radial} from '../geometry/surface'
+import {roofLift,tierLift} from '../geometry/types'
+
+export type Pose={position:Vector3;target:Vector3;fov:number;orthographic:boolean;zoom:number}
+type VectorLike={x:number;y:number;z:number}
+export const vec=(v:VectorLike)=>new Vector3(v.x,v.y,v.z)
+export const savePose=(p:Pose,name:string):SavedCamera=>({id:newId(),name,position:p.position.toArray(),target:p.target.toArray(),orthographic:p.orthographic,zoom:p.zoom,fov:p.fov})
+export const fromSaved=(m:SavedCamera):Pose=>({...m,position:new Vector3(...m.position),target:new Vector3(...m.target)})
+export function seatPose(p:Project,l:Layout,k:SeatAddress,eye?:number):Pose|undefined{
+ const s=getSeat(p,l,k)
+ if(!s)return
+ const d=l.decks.find(d=>d.level===k.level&&d.part===k.part)!
+ const position=vec(s.pos);position.y+=eye??d.config.eye
+ const distance=Math.hypot(position.x,position.z)
+ const local=new Vector3(Math.sin(s.yaw),0,Math.cos(s.yaw)).multiplyScalar(distance).add(position)
+ const target=local.lerp(new Vector3(0,0,0),.81)
+ target.y=clamp(position.y*.28,1,6)
+ return{position,target,fov:68,zoom:1,orthographic:false}
+}
+/** Project roof and plinth samples onto camera right/up and solve the frustum fit. */
+export function framed(l:Layout,p:Project,aspect:number,options:{lift?:number;site?:boolean;fov?:number;axis?:Vector3;orthographic?:boolean;fill?:number;labels?:boolean;table?:boolean}={}):Pose{
+ const {lift=0,site=false,axis,fov=27,orthographic=false,fill=1}=options
+ const roof=l.zones.some(z=>z.decks.length&&hasRoof(p,z.side))&&!p.hidden.includes('roof')
+ const upLift=lift*(roof?roofLift(l):tierLift(l.tiers-1)+(options.table?0:.45))
+ const top=l.height+upLift
+ const target=new Vector3(0,top*.48,0)
+ const dir=(axis?axis.clone():lift?new Vector3(1,.445,.052):site?new Vector3(1,1.17,.82):new Vector3(1,.973,.765)).normalize()
+ const right=new Vector3().crossVectors(new Vector3(0,1,0),dir).normalize()
+ const up=new Vector3().crossVectors(dir,right)
+ const points:Vector3[]=[]
+ for(const [index,z] of l.zones.entries()){
+ const extent=(i:number)=>{const a=l.zones[(i+8)%8];return a.decks.length?a.back.d0+p.facade.offset+5.65:3.1}
+ const edge=isCorner(z.part)?{d0:extent(index-1),d1:extent(index+1),y0:0,y1:0}:flat(extent(index),0)
+ for(let j=0;j<=12;j++){
+ const a=sample(l.plan,z.part,j/12,edge)
+ for(const y of [0,top])points.push(new Vector3(a.x,y,a.z))
+ }
+ }
+ for(const x of [-l.plan.b,l.plan.b])for(const z of [-l.plan.a,l.plan.a])points.push(new Vector3(x,0,z))
+ const tangent=Math.tan(fov*Math.PI/360)
+ const margin=fill*(site?.56:1)
+ const labels=lift&&options.labels
+ const fx=tangent*aspect*(labels?.786:.965)*margin,fy=tangent*(lift?.806:.824)*margin
+ let distance=0
+ for(let i=0;i<5;i++){
+ let y0=Infinity,y1=-Infinity,x0=Infinity,x1=-Infinity
+ distance=0
+ for(const a of points){
+ const b=a.clone().sub(target)
+ const z=orthographic?0:b.dot(dir)
+ distance=Math.max(distance,z+Math.abs(b.dot(right))/fx,z+Math.abs(b.dot(up))/fy)
+ }
+ if(i===4)break
+ for(const a of points){
+ const b=a.clone().sub(target),z=orthographic?0:b.dot(dir)
+ const x=b.dot(right)*distance/Math.max(1,distance-z),y=b.dot(up)*distance/Math.max(1,distance-z)
+ y0=Math.min(y0,y);y1=Math.max(y1,y);x0=Math.min(x0,x);x1=Math.max(x1,x)
+ }
+ target.addScaledVector(right,(x0+x1)*.46).addScaledVector(up,(y0+y1)*.46)
+ }
+ if(labels)target.addScaledVector(right,distance*tangent*aspect*.113)
+ return{position:target.clone().addScaledVector(dir,distance),target,fov,zoom:1,orthographic}
+}
+export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site=false,lift=0):Pose{
+ const {plan}=l,z=l.zones.find(z=>isSide(z.part)&&z.decks.length)!,d=z.decks[0]
+ const target=new Vector3(0,1.3,0)
+ const withPose=(position:Vector3,focus=target,fov=62)=>({position,target:focus,fov,zoom:1,orthographic:false})
+ if(name==='Aerial')return framed(l,p,aspect,{site,lift,fov:site?39:27})
+ if(name==='Top')return framed(l,p,aspect,{axis:new Vector3(.0001,1,0),orthographic:true,site})
+ if(name==='Elevation')return framed(l,p,aspect,{axis:new Vector3(1,.002,0),orthographic:true})
+ if(name==='Section')return framed(l,p,aspect,{axis:new Vector3(.08,.12,1),orthographic:true})
+ if(name==='Touchline')return withPose(new Vector3(plan.b+5,l.maxSeatY*.52+4,0),target,62)
+ if(name==='End line')return withPose(new Vector3(0,l.maxSeatY*.45+4,plan.a+4),target,62)
+ if(name==='Field')return withPose(new Vector3(plan.b*.5,1.7,plan.a*.76),new Vector3(-plan.b*.12,3,-plan.a*.24),75)
+ if(name==='Entrance'){
+ const entry=l.zones.find(v=>isSide(v.part)&&v.decks.length&&p.stands[v.side].facade)??z
+ const gates=doorPositions(entry)
+ const t=gates[Math.floor(gates.length/2)]??.5
+ const context={p,l,q:1 as const,image:()=>undefined}
+ const height=exteriorHeight(context,entry)
+ const a=facadeSample(context,entry,t,0)
+ const setback=clamp(height*.64+7,14,32)
+ const side=Math.min(entry.length*.21,setback*.67)
+ const position=radial(a,-side,setback,1.71)
+ return withPose(vec(position),vec(radial(a,1.5,0,clamp(height*.24,2.45,13))),68)
+ }
+ if(name==='Roof'){
+ // High enough to read the canopy edge and the bowl below it in one view.
+ const raise=lift*roofLift(l)
+ const a=sample(plan,z.part,.06,level(shifted(z.back,3),l.roofY+Math.max(8,l.roofY*.36)+raise))
+ return withPose(vec(a),new Vector3(a.x*.12,l.roofY*.42+raise,a.z*-.12))
+ }
+ if(name==='Concourse'){
+ const walk=l.walks[d.key]
+ const point=edgeLerp(walk.inner,walk.outer,.62)
+ const a=sample(plan,z.part,.22,shifted(point,0,1.66)),b=sample(plan,z.part,.38,shifted(point,0,1.65))
+ return withPose(vec(a),vec(b),74)
+ }
+ if(name==='Suite'){
+ const club=l.zones.find(z=>z.suites>0)
+ if(club){
+ const floor=club.decks[p.suites.location]
+ const edge=shifted(floor.back,Math.max(.1,floor.config.rear-.76),.02)
+ const width=arc(plan,club.part,edge).length
+ const bay=Math.min(1/club.suites,p.suites.width/width)
+ const t=.5+(Math.floor(club.suites/2)-club.suites/2+.26)*bay
+ const pos=sample(plan,club.part,t,shifted(edge,Math.min(p.suites.depth*.62,2.4),1.71))
+ const focus=new Vector3(-pos.x*.38,Math.max(2,l.maxSeatY*.34),-pos.z*.38)
+ return withPose(vec(pos),focus,75)
+ }
+ }
+ const deck=name==='Lower deck'?d:z.decks.at(-1)!
+ const k=middleSeat(deck,Math.floor(deck.rows.length*.67))
+ return k&&seatPose(p,l,k)||withPose(vec(sample(plan,z.part,.56,flat(2,1.62))))
+}

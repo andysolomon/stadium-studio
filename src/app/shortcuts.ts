@@ -1,0 +1,52 @@
+import {useEffect} from 'react'
+import {current,dialog,history,command,set,openPanel,goView,toggleHidden,isolateTargets,workspace,reveal,active,select,setExplosion,changeTool,notify} from './store'
+import {save,importProject} from '../storage/library'
+export function useShortcuts(){
+ useEffect(()=>{
+ function onKey(e:KeyboardEvent){
+ const k=e.key.toLowerCase(),s=current()
+ const el=e.target as HTMLElement
+ const field=el.matches('input,textarea,select,[contenteditable=true]')
+ const mod=e.ctrlKey||e.metaKey
+ if(e.defaultPrevented||el.closest('[role=menu]')||s.dialog||e.altKey)return
+ if(k==='escape'&&!field){
+ if(s.context)set({context:undefined})
+ else if(s.compactPanel&&document.querySelector('dialog.drawer[open]'))return
+ else if(s.full)set({full:false})
+ else if(s.isolate.length)reveal()
+ else if(s.visual==='Cutaway')set({visual:'Realistic'})
+ else if(s.workspace!=='Design'&&s.tool!=='Orbit')changeTool('Orbit')
+ else if(s.workspace!=='Design')workspace('Design')
+ else if(s.view!=='Model')goView('Model')
+ else select(active(s))
+ e.preventDefault();return
+ }
+ if(mod&&['s','o','e'].includes(k)){
+ e.preventDefault()
+ if(field)el.blur()
+ if(k==='s')e.shiftKey?dialog('duplicate'):void save(true)
+ if(k==='o')e.shiftKey?importProject():dialog('library')
+ if(k==='e')dialog('export')
+ return
+ }
+ if(field||document.querySelector('dialog.drawer[open]'))return
+ if(mod){
+ if(k==='z'||k==='y'){e.preventDefault();history(e.shiftKey||k==='y')}
+ return
+ }
+ const shortcuts:Record<string,()=>void>={
+ '0':()=>command('fit'),'f':()=>command('focus'),'=':()=>command('zoom',{x:1.2}),'+':()=>command('zoom',{x:1.2}),'-':()=>command('zoom',{x:1/1.2}),
+ '?':()=>dialog('keys'),',':()=>dialog('settings'),
+ '/':()=>{if(s.workspace!=='Design')workspace('Design');openPanel('project',true);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('#scene-filter')?.focus())},
+ '[':()=>openPanel('project'),']':()=>openPanel('properties'),
+ '1':()=>goView('Model'),'2':()=>goView('Plan'),'3':()=>goView('Section'),'4':()=>goView('Mosaic'),
+ h:()=>{if(active(s)!=='root')toggleHidden();else notify('Select a component first.')},
+ i:()=>isolateTargets(),x:()=>setExplosion(!s.exploded),
+ p:()=>set({full:!s.full}),n:()=>{if(e.shiftKey)dialog('presets')},
+ }
+ if(shortcuts[k]){e.preventDefault();shortcuts[k]()}
+ }
+ document.addEventListener('keydown',onKey)
+ return()=>document.removeEventListener('keydown',onKey)
+ },[])
+}

@@ -1,0 +1,29 @@
+Stadium Studio · City examples
+
+© OpenStreetMap contributors, Overture Maps Foundation
+https://www.openstreetmap.org/copyright
+https://docs.overturemaps.org/attribution/
+
+The five JSON databases in this directory are local extracts of the Overture Maps
+Foundation release 2026-11-18.0, prepared for Miami, New York, Atlanta, Los
+Angeles and Seattle. Each covers a 2.52 km square. The databases are available
+under Open Database License v1.0 (ODbL). The corresponding data files are
+miami.json, new-york.json, atlanta.json, los-angeles.json and seattle.json.
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Additional source credits for these extracts
+• Esri Community Maps contributors, CC BY 4.0
+  https://communitymaps.arcgis.com/
+  https://creativecommons.org/licenses/by/4.0/
+• Microsoft Global ML Building Footprints under the Open Database License
+  https://github.com/microsoft/GlobalMLBuildingFootprints
+• USGS 3D Elevation Program, https://www.usgs.gov/3d-elevation-program
+• TomTom transportation data, https://www.tomtom.com/
+
+Stadium Studio clipped and simplified the source footprints, water, green space
+and road centerlines, projected coordinates to approximate local metres and
+assigned road widths by class. Floor counts may be converted to height. Missing
+heights are estimated during rendering. Terrain is flat. Surrounding objects
+may be omitted for clearance and display. Actual property boundaries, traffic,
+demolition rights, zoning and construction feasibility are not represented.
+The city databases are separate from the application code and original venues.

@@ -1,0 +1,1930 @@
+After reviewing the [Procedural Stadiums add-on on Superhive](https://superhivemarket.com/products/procedural-stadiums) and the [developer's documentation](https://difffuse.studio/documentation-procedural-stadiums), I would actually change the direction of your original prompt somewhat.
+
+Your original prompt is excellent at describing **how to procedurally generate a stadium**, but what you're ultimately trying to develop is a **browser-based stadium design application**. Those are two slightly different objectives.
+
+The Blender product is particularly interesting because it combines:
+
+- Procedural stadium generation
+- Modular stadium components
+- Independent stand customization
+- Multiple sporting configurations
+- Custom seat mosaics from uploaded images
+- Architectural exterior styles
+- VIP rooms and hospitality areas
+- Crowd generation
+- Level-of-detail management
+- Reusable stadium presets
+
+Interestingly, the developer explicitly states that exporting stadiums to other software is not officially supported because of the procedural nature of the Blender implementation.
+
+**That's a significant opportunity for your browser-based version.**
+
+You could build something that doesn't require Blender, generates actual editable geometry, supports architectural exploration, and exports to other 3D applications.
+
+I'd position it somewhere between a procedural modeling application, a stadium architect's concept tool, and a game environment generator.
+
+---
+
+# 1. What I would change from your original prompt
+
+| Feature | Original prompt | Proposed application |
+|---|---|---|
+| Stadium generation | Single swept bowl | Modular, interconnected stadium architecture |
+| Sports | American football | Multi-sport generation |
+| Seating | Continuous tiers | Independent stands, sections and tiers |
+| Stadium shape | Rounded rectangle | Multiple parametric plan geometries |
+| Corners | Continuous | Open, enclosed, diagonal or curved |
+| Seat customization | Color patterns | Patterns, lettering, logos and image mosaics |
+| Architecture | Basic facade | Multiple architectural systems |
+| Interiors | Concourse | Concourse, suites, hospitality and circulation |
+| Crowds | None | Procedural instanced spectators |
+| Navigation | Orbit and concourse | Orbit, walk, fly and individual seat views |
+| Editing | Global parameters | Global and selected-component editing |
+| Export | OBJ and GLB | GLB, OBJ, project JSON and individual components |
+| Persistence | Built-in presets | Save, load, duplicate and share designs |
+| Performance | Instancing | Instancing, LOD, caching and incremental rebuilding |
+| Presentation | Studio lighting | Day, sunset, night and architectural visualization |
+| Capacity | Calculated output | Calculated output and target-capacity generation |
+
+The biggest architectural change I would make is moving away from the assumption that everything must be a single continuous swept ring.
+
+That works beautifully for some stadiums, but it becomes restrictive when generating:
+
+- Horseshoe stadiums
+- Traditional four-stand football grounds
+- Asymmetrical college football stadiums
+- Open-ended stadiums
+- Stadiums with different upper decks on each sideline
+- Stadiums with luxury-suite towers
+- Stadiums with independent corner structures
+- Stadiums built in different construction phases
+
+Instead, I would retain your swept-profile approach as a **low-level geometry engine**, then build a modular stadium generation system on top of it.
+
+---
+
+# 2. The rewritten master development prompt
+
+This is the prompt I would give to an AI coding agent working in a development environment such as Cursor, Claude Code, Codex, or a similar tool.
+
+I've written it as a complete product specification rather than a one-shot code generation request.
+
+---
+
+# MASTER PROMPT — Stadium Studio
+
+## A browser-based procedural stadium and arena design application
+
+### 1. Project objective
+
+Build **Stadium Studio**, a professional browser-based procedural 3D stadium and arena generation application using Three.js.
+
+The application should allow users to design, customize, explore, save and export detailed sports stadiums through an intuitive real-time parametric modeling interface.
+
+The application should provide functionality comparable to professional procedural stadium generation tools available in desktop 3D modeling software, while operating entirely within a modern browser.
+
+Use the following product as a functional reference for the breadth of procedural customization:
+
+https://superhivemarket.com/products/procedural-stadiums
+
+Develop an original implementation, interface, procedural geometry system and architectural designs. Do not depend on Blender, proprietary add-on code or extracted third-party assets.
+
+The application must generate actual three-dimensional geometry, not rendered images, optical illusions, fixed stadium models or collections of decorative placeholder objects.
+
+The ultimate experience should feel like a combination of:
+
+- A professional architectural concept modeling application.
+- A procedural environment generator.
+- A real-time 3D stadium configurator.
+- A lightweight parametric CAD application.
+- A stadium visualization and presentation tool.
+
+A user should be able to open the application, select a stadium type, adjust architectural parameters, generate a customized venue, explore the interior and exterior, and export the resulting 3D model.
+
+### Core product principles
+
+1. Geometry first.
+2. Architectural plausibility.
+3. Real-world dimensions.
+4. Non-destructive procedural editing.
+5. Independent component customization.
+6. Immediate visual feedback.
+7. Reproducible generation.
+8. High-quality exportable geometry.
+9. Professional visual presentation.
+10. Browser-appropriate performance.
+
+Do not sacrifice geometric correctness for decorative interface features.
+
+---
+
+## 2. Technology stack
+
+Use the following architecture:
+
+| Technology | Purpose |
+|---|---|
+| Three.js | 3D rendering and scene management |
+| TypeScript | Application and procedural geometry logic |
+| Vite | Development environment and production bundling |
+| React | Application interface and reusable controls |
+| Zustand | Centralized application state |
+| Three.js BufferGeometry | Procedural mesh generation |
+| InstancedMesh | Repeated architectural components |
+| Web Workers | Expensive geometry calculations where appropriate |
+| IndexedDB | Local projects and uploaded assets |
+| GLTFExporter | GLB export |
+| OBJExporter | OBJ export with custom material handling |
+| Canvas API | Procedural textures, signage and seat mosaics |
+
+Use WebGL 2 as the primary rendering backend.
+
+Keep the geometry generation engine independent of React and browser UI logic.
+
+Do not use React state updates for individual seats, structural elements, spectators or other high-volume geometry.
+
+Use a modular, maintainable codebase rather than a single oversized application file.
+
+The production application must be deployable as a static website without requiring a backend server for core functionality.
+
+Pin compatible dependency versions and include a lockfile.
+
+---
+
+## 3. Application architecture
+
+Separate the application into six major systems:
+
+1. Parametric data model.
+2. Stadium layout and constraint solver.
+3. Procedural geometry engine.
+4. Rendering and performance management.
+5. Interactive editing and navigation.
+6. Project persistence and export.
+
+Use a project structure similar to:
+
+```text
+stadium-studio/
+├── public/
+│   ├── textures/
+│   ├── fonts/
+│   ├── environment/
+│   └── assets/
+├── src/
+│   ├── app/
+│   │   ├── App.tsx
+│   │   ├── Workspace.tsx
+│   │   └── Toolbar.tsx
+│   ├── engine/
+│   │   ├── StadiumEngine.ts
+│   │   ├── StadiumBuilder.ts
+│   │   ├── LayoutSolver.ts
+│   │   ├── ConstraintSolver.ts
+│   │   ├── CapacitySolver.ts
+│   │   └── GeometryCache.ts
+│   ├── geometry/
+│   │   ├── PlanCurve.ts
+│   │   ├── ProfileSweep.ts
+│   │   ├── OffsetCurve.ts
+│   │   ├── MeshBuilder.ts
+│   │   ├── Openings.ts
+│   │   └── GeometryUtils.ts
+│   ├── generators/
+│   │   ├── FieldGenerator.ts
+│   │   ├── StandGenerator.ts
+│   │   ├── BowlGenerator.ts
+│   │   ├── SeatGenerator.ts
+│   │   ├── AisleGenerator.ts
+│   │   ├── PortalGenerator.ts
+│   │   ├── ConcourseGenerator.ts
+│   │   ├── HospitalityGenerator.ts
+│   │   ├── StructureGenerator.ts
+│   │   ├── RoofGenerator.ts
+│   │   ├── FacadeGenerator.ts
+│   │   ├── ScoreboardGenerator.ts
+│   │   ├── LightingGenerator.ts
+│   │   ├── CrowdGenerator.ts
+│   │   └── SiteGenerator.ts
+│   ├── materials/
+│   │   ├── MaterialLibrary.ts
+│   │   ├── TextureGenerator.ts
+│   │   └── SeatMosaic.ts
+│   ├── viewer/
+│   │   ├── Renderer.ts
+│   │   ├── CameraController.ts
+│   │   ├── WalkController.ts
+│   │   ├── SelectionManager.ts
+│   │   ├── Lighting.ts
+│   │   └── LODManager.ts
+│   ├── state/
+│   │   ├── stadiumStore.ts
+│   │   ├── projectStore.ts
+│   │   ├── parameterSchema.ts
+│   │   └── history.ts
+│   ├── ui/
+│   │   ├── controls/
+│   │   ├── panels/
+│   │   ├── dialogs/
+│   │   └── components/
+│   ├── presets/
+│   ├── export/
+│   ├── workers/
+│   ├── tests/
+│   └── main.tsx
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+└── README.md
+```
+
+Each generator should have a clearly defined responsibility and should be replaceable without rewriting unrelated systems.
+
+---
+
+## 4. Parametric stadium data model
+
+Every stadium must be represented by a serializable, versioned project configuration.
+
+The 3D scene is generated from this configuration.
+
+The scene itself must not be the authoritative source of project data.
+
+A conceptual project structure:
+
+```ts
+interface StadiumProject {
+  version: number;
+  id: string;
+  name: string;
+  seed: number;
+
+  sport: SportConfig;
+  layout: LayoutConfig;
+
+  stands: StandConfig[];
+  corners: CornerConfig[];
+
+  seating: SeatingConfig;
+  hospitality: HospitalityConfig;
+  concourses: ConcourseConfig;
+
+  structure: StructureConfig;
+  roof: RoofConfig;
+  facade: FacadeConfig;
+
+  branding: BrandingConfig;
+  scoreboards: ScoreboardConfig;
+  lighting: LightingConfig;
+  crowd: CrowdConfig;
+  environment: EnvironmentConfig;
+
+  assets: ProjectAsset[];
+  cameras: CameraPreset[];
+}
+```
+
+All configuration objects must:
+
+- Have documented defaults.
+- Have valid minimum and maximum values.
+- Support serialization and deserialization.
+- Be deterministic for a given seed.
+- Support future schema migrations.
+- Be validated before geometry generation.
+
+Do not store Three.js objects inside project configuration.
+
+Use stable component identifiers so that individual stadium elements can be selected, edited, regenerated and exported independently.
+
+---
+
+# 5. Procedural geometry engine
+
+## 5.1 Coordinate system
+
+Use a consistent real-world coordinate system:
+
+- One Three.js unit equals one meter.
+- Y is vertical.
+- X is field width.
+- Z is field length.
+- Field center is the world origin.
+- Field elevation is zero.
+
+Calculate all architectural geometry relative to this coordinate system.
+
+Maintain consistent winding order, surface normals, UV coordinates and material assignments.
+
+---
+
+## 5.2 Stadium plan geometries
+
+Support the following parametric stadium layouts:
+
+1. Rounded rectangle.
+2. Rectangular four-stand stadium.
+3. Oval.
+4. Elliptical.
+5. Horseshoe.
+6. U-shaped.
+7. Open-ended.
+8. Octagonal.
+9. Asymmetrical.
+10. Custom modular layout.
+
+The stadium plan must be generated using mathematical curves and parameterized segments rather than fixed imported meshes.
+
+Each plan segment must support:
+
+- Position evaluation.
+- Tangent evaluation.
+- Outward normal evaluation.
+- Arc-length evaluation.
+- Offset calculation.
+- Local coordinate conversion.
+- Start and end trimming.
+
+Use an arc-length-based representation so that seat spacing remains consistent around straight and curved portions.
+
+Do not distribute seats at equal angular intervals unless the curve is circular.
+
+The plan system should expose a common interface:
+
+```ts
+interface PlanSample {
+  position: THREE.Vector3;
+  tangent: THREE.Vector3;
+  normal: THREE.Vector3;
+  distance: number;
+}
+
+interface PlanSegment {
+  id: string;
+  length: number;
+
+  sampleAtDistance(distance: number): PlanSample;
+
+  offset(distance: number): PlanSegment;
+}
+```
+
+Validate offset curves against self-intersection, collapsed corners and invalid radii.
+
+---
+
+## 5.3 Modular stand generation
+
+The stadium must not be limited to one continuous seating bowl.
+
+Divide the stadium into independently configurable stands.
+
+Default components:
+
+- North stand.
+- South stand.
+- East stand.
+- West stand.
+- Northeast corner.
+- Northwest corner.
+- Southeast corner.
+- Southwest corner.
+
+Each stand may be:
+
+- Enabled or disabled.
+- Independently sized.
+- Independently positioned.
+- Straight or curved.
+- Assigned its own tier configuration.
+- Assigned its own seating colors.
+- Assigned independent roof coverage.
+- Assigned independent hospitality facilities.
+- Assigned independent facade treatment.
+
+Support linked editing.
+
+For example:
+
+- Link both sideline stands.
+- Link both end-zone stands.
+- Link all corner stands.
+- Apply changes globally.
+- Edit only the selected stand.
+
+Each stand must support a local override of global stadium parameters.
+
+### Stand configuration
+
+```ts
+interface StandConfig {
+  id: string;
+  name: string;
+  enabled: boolean;
+
+  startOffset: number;
+  endOffset: number;
+  fieldClearance: number;
+
+  tiers: TierConfig[];
+
+  seatingOverrides?: Partial<SeatingConfig>;
+  roofOverrides?: Partial<RoofConfig>;
+  facadeOverrides?: Partial<FacadeConfig>;
+
+  linkedGroup?: string;
+}
+```
+
+The generator must resolve transitions between adjacent stands that have different heights, different row counts or missing tiers.
+
+Generate appropriate termination walls, railings, side panels and structural supports when stands do not connect.
+
+Do not leave exposed unfinished geometry.
+
+---
+
+## 5.4 Corner generation
+
+Corners must be independently configurable.
+
+Available corner types:
+
+- Open.
+- Rounded seating.
+- Diagonal seating.
+- Square transition.
+- Reduced-height seating.
+- Hospitality tower.
+- Scoreboard structure.
+- Large entrance opening.
+- Structural support zone.
+
+Corner geometry must adapt to adjoining stands.
+
+When adjacent stands have different tier configurations, generate an intentional transition rather than forcing continuous geometry.
+
+---
+
+## 5.5 Swept-profile geometry
+
+Retain a reusable swept-profile generation engine.
+
+Each seating tier, concourse slab, fascia, roof edge and architectural band can be generated from a two-dimensional cross-section swept along a plan segment.
+
+A profile point consists of:
+
+- Horizontal outward offset.
+- Vertical elevation.
+
+Convert a sampled profile to world position using the plan point and outward normal.
+
+Generate indexed BufferGeometry with:
+
+- Correct normals.
+- Consistent triangle winding.
+- UV coordinates.
+- Hard edges where appropriate.
+- End caps on open segments.
+- Properly closed solid profiles.
+- Material groups.
+
+Use geometry generation that respects architectural openings.
+
+Do not rely exclusively on boolean operations over high-density completed stadium meshes.
+
+Where possible, generate openings directly into the underlying profile and longitudinal segmentation.
+
+---
+
+# 6. Sports and playing surfaces
+
+Support multiple sports through a configurable playing-surface generator.
+
+| Sport | Default playing dimensions |
+|---|---|
+| American football | 109.728 × 48.768 m |
+| Association football | 105 × 68 m |
+| Basketball — NBA | 28.65 × 15.24 m |
+| Basketball — FIBA | 28 × 15 m |
+| Ice hockey — NHL | 60.96 × 25.91 m |
+| Tennis — doubles | 23.77 × 10.97 m |
+| Boxing | Configurable ring |
+| Athletics | Configurable running track and infield |
+| Concert | Configurable stage and event floor |
+| Custom | User-defined dimensions |
+
+These are default templates. Account separately for required runoff, surrounding equipment and boundary clearances. Do not claim regulatory compliance without validating the relevant sporting rules.
+
+### American football field
+
+Generate:
+
+- Regulation playing field.
+- Two end zones.
+- Yard lines.
+- Hash marks.
+- Yard numbers.
+- Sideline boundaries.
+- Team areas.
+- Turf striping.
+- Goalposts.
+- End-zone lettering.
+- Center-field logo.
+- Optional perimeter advertising.
+
+### Soccer field
+
+Generate:
+
+- Touchlines.
+- Goal lines.
+- Penalty areas.
+- Goal areas.
+- Center circle.
+- Corner arcs.
+- Goals and nets.
+- Team benches.
+- Technical areas.
+- Perimeter advertising.
+- Optional pitch mowing patterns.
+
+### Indoor sports
+
+Generate sport-specific flooring, markings, equipment, surrounding barriers and appropriate seating proximity.
+
+Use high-resolution procedural CanvasTextures for field markings where appropriate instead of generating thousands of individual line meshes.
+
+Support user-uploaded field graphics and logos.
+
+---
+
+# 7. Seating bowl and tier generation
+
+## 7.1 Tier controls
+
+Each stand must support between one and four seating tiers.
+
+Each tier must be independently configurable.
+
+| Parameter | Range | Default |
+|---|---:|---:|
+| Rows | 1–100 | 32 |
+| Row depth | 0.65–1.50 m | 0.90 m |
+| Row rise | 0.15–1.00 m | 0.50 m |
+| First-row elevation | 0.20–15 m | 1.20 m |
+| Front setback | 0–30 m | 2 m |
+| Rear setback | 0–30 m | 4 m |
+| Concourse depth | 2–25 m | 8 m |
+| Structural thickness | 0.15–2 m | 0.40 m |
+| Deck overhang | 0–25 m | 3 m |
+| Fascia depth | 0.2–5 m | 1.20 m |
+| Seat spacing | 0.40–0.80 m | 0.50 m |
+
+These ranges are modeling controls, not guarantees of architecturally valid combinations.
+
+Create actual stepped concrete seating terraces.
+
+Do not represent the seating bowl as a smooth sloping plane with chairs floating above it.
+
+Generate:
+
+- Horizontal treads.
+- Vertical risers.
+- Underside structure.
+- Front fascia.
+- Rear walls.
+- Tier termination faces.
+- Safety barriers.
+- Intermediate landings.
+
+Upper decks must be capable of extending over lower decks while maintaining the configured headroom.
+
+---
+
+## 7.2 Automatic sightline generation
+
+Support two rake calculation modes.
+
+### Manual rake
+
+The user directly specifies:
+
+- Row rise.
+- Row run.
+- Starting elevation.
+- Tier setback.
+
+### Automatic sightline rake
+
+Calculate successive row elevations based on:
+
+- Spectator seated eye height.
+- Target focal point.
+- Horizontal distance to the focal point.
+- Desired sightline clearance.
+- Row depth.
+- Maximum permitted rake.
+
+Support a configurable target C-value for conceptual sightline analysis.
+
+Visualize:
+
+- Spectator eye positions.
+- Sightline rays.
+- Obstructed rows.
+- Minimum calculated clearance.
+- Average seating rake.
+- Maximum seating rake.
+
+Allow users to inspect the tier cross-section in a dedicated side-view editor.
+
+Clearly identify the analysis as conceptual and not a certified architectural or life-safety assessment.
+
+---
+
+## 7.3 Target-capacity generation
+
+Provide two generation modes:
+
+### Geometry-driven
+
+The user specifies dimensions and row counts.
+
+The application calculates capacity.
+
+### Capacity-driven
+
+The user specifies a target capacity.
+
+The application attempts to generate a valid seating arrangement that approaches that target.
+
+Example targets:
+
+- 5,000 seats.
+- 10,000 seats.
+- 25,000 seats.
+- 40,000 seats.
+- 60,000 seats.
+- 80,000 seats.
+- 100,000 seats.
+
+The capacity solver may adjust approved parameters such as:
+
+- Row counts.
+- Number of tiers.
+- Stand lengths.
+- Corner seating.
+- Upper-deck extent.
+- Seating density within permitted bounds.
+
+Allow users to lock individual parameters before running the solver.
+
+Calculate actual capacity after accounting for:
+
+- Aisles.
+- Portals.
+- Tunnels.
+- Hospitality areas.
+- Equipment zones.
+- Disabled seating sections.
+- Reserved accessible seating spaces.
+
+Display both requested and achieved capacity.
+
+Do not simply display a target number that differs from the actual generated seat count.
+
+---
+
+# 8. Procedural seating system
+
+Generate individual three-dimensional seats using GPU instancing.
+
+Do not create a separate Three.js mesh for each seat.
+
+## Seat styles
+
+Include at least:
+
+1. Basic bucket seat.
+2. Folding stadium seat.
+3. Premium padded seat.
+4. Luxury club seat.
+5. Bench seating.
+6. Standing terrace.
+
+Detailed seats can include:
+
+- Seat pan.
+- Backrest.
+- Side supports.
+- Armrests.
+- Mounting bracket.
+- Optional cup holder.
+
+Use shared geometries and materials.
+
+Each generated seat must have a logical record independent of rendering:
+
+```ts
+interface SeatRecord {
+  id: string;
+  standId: string;
+  tierId: string;
+  sectionId: string;
+
+  row: number;
+  number: number;
+
+  position: [number, number, number];
+  rotationY: number;
+
+  type: string;
+  color: string;
+  occupied: boolean;
+}
+```
+
+For large stadiums, store runtime seat data in compact typed arrays or equivalent structures rather than requiring a heavyweight JavaScript object for every seat.
+
+All seats must face toward the appropriate playing-field focal region.
+
+Support:
+
+- Local stand-normal alignment.
+- Center-field alignment.
+- Interpolated alignment for corner seating.
+
+Ensure seat spacing is calculated using the actual offset-row arc length.
+
+Do not place seats inside aisles, tunnels, structural openings or other reserved zones.
+
+---
+
+# 9. Seat colors, mosaics and branding
+
+This is a major product feature and should receive particular attention.
+
+## 9.1 Procedural seat patterns
+
+Support:
+
+- Solid color.
+- Alternating rows.
+- Alternating sections.
+- Checkerboard.
+- Horizontal stripes.
+- Vertical stripes.
+- Diagonal stripes.
+- Random distribution.
+- Weighted random distribution.
+- Gradient.
+- Team-color blocks.
+- Radial wedges.
+- Custom multi-color patterns.
+
+Allow separate settings per stand, tier and section.
+
+## 9.2 Seat lettering
+
+Allow the user to enter custom text such as:
+
+- Stadium name.
+- Team name.
+- City name.
+- Sponsor name.
+- Initials.
+- Numbers.
+
+Generate the lettering using a canvas-based rasterization process.
+
+Map the resulting color data onto actual seat instances.
+
+Provide controls for:
+
+- Font.
+- Font weight.
+- Font size.
+- Text color.
+- Background color.
+- Horizontal offset.
+- Vertical offset.
+- Letter spacing.
+- Rotation.
+- Alignment.
+- Horizontal and vertical scaling.
+
+The lettering must be formed by individual seat colors, not by placing a transparent image over the seating bowl.
+
+## 9.3 Image-to-seat mosaics
+
+Allow users to upload:
+
+- PNG.
+- JPEG.
+- WebP.
+- Sanitized SVG graphics.
+
+Map uploaded image colors onto actual seats.
+
+Provide mapping options:
+
+- Selected stand.
+- Selected tier.
+- Selected sections.
+- Entire stadium.
+- Continuous panoramic mapping.
+
+Support:
+
+- Preserve aspect ratio.
+- Stretch.
+- Crop.
+- Repeat.
+- Mirror.
+- Rotate.
+- Color quantization.
+- Custom palette restriction.
+- Transparency handling.
+- Image position adjustment.
+
+Use normalized stand coordinates and row positions to sample the image.
+
+Aisles and portals must remove seats without causing the underlying image to become horizontally compressed.
+
+Include a two-dimensional preview showing the logical seat mosaic before applying it to the stadium.
+
+---
+
+# 10. Sections, aisles and vomitories
+
+Divide seating tiers into configurable seating blocks.
+
+Generate real aisles using reserved geometric intervals.
+
+Each aisle should include:
+
+- Concrete steps.
+- Optional intermediate steps.
+- Edge markings.
+- Handrails.
+- Landing areas.
+- Optional section signage.
+
+Controls:
+
+| Parameter | Range |
+|---|---:|
+| Sections per stand | 1–40 |
+| Aisle width | 0.8–4 m |
+| Intermediate aisle frequency | Configurable |
+| Cross-aisle depth | 0–6 m |
+| Portal width | 1.5–8 m |
+| Portal height | 2–6 m |
+| Portal exit row | Available tier rows |
+| Portals per stand | 0–30 |
+
+Vomitories must be actual openings in the seating structure.
+
+Generate:
+
+- Entrance opening.
+- Tunnel floor or stairs.
+- Side walls.
+- Ceiling.
+- Guardrails.
+- Landing.
+- Section identifier.
+- Connection to the concourse.
+
+Use exact opening boundaries for the sweep segmentation.
+
+Do not simply remove nearby chairs while leaving a solid concrete wall behind the portal.
+
+Maintain proper end caps and reveal geometry around openings.
+
+---
+
+# 11. Hospitality and VIP facilities
+
+Generate optional hospitality levels between seating tiers.
+
+Available facilities:
+
+- Private suites.
+- Luxury boxes.
+- Club seating.
+- Press boxes.
+- Media rooms.
+- Commentary booths.
+- Hospitality lounges.
+- Restaurant terraces.
+- Executive seating.
+- Suite-level corridors.
+
+### Suite generation
+
+Each suite may contain:
+
+- Floor slab.
+- Partition walls.
+- Rear wall.
+- Glazed front.
+- Entrance door.
+- Exterior seating balcony.
+- Premium seats.
+- Counter.
+- Simplified interior furniture.
+- Ceiling lighting.
+
+Controls:
+
+- Suite count.
+- Suite width.
+- Suite depth.
+- Floor-to-floor height.
+- Front glazing percentage.
+- Balcony depth.
+- Number of seats.
+- Hospitality level placement.
+- Interior detail level.
+
+Allow hospitality zones to occupy:
+
+- Entire stadium perimeter.
+- Individual stands.
+- Selected sections.
+- Corner towers.
+- Multiple stacked levels.
+
+Suite placement must respond to available geometric space.
+
+---
+
+# 12. Concourse and interior generation
+
+Generate actual navigable interior spaces behind and beneath the seating decks.
+
+Do not create a hollow stadium exterior with disconnected decorative objects.
+
+Each concourse level should contain:
+
+- Walkable floor slabs.
+- Supporting columns.
+- Inner walls.
+- Exterior walls.
+- Ceiling or exposed deck underside.
+- Portal connections.
+- Circulation paths.
+- Concession stands.
+- Merchandise stands.
+- Restroom entrances.
+- Directional signage.
+- Lighting fixtures.
+- Waste bins.
+- Optional furniture.
+
+Concourse depth, height and placement must be derived from the seating and structural geometry.
+
+Provide controls for:
+
+| Parameter | Range |
+|---|---:|
+| Concourse width | 3–30 m |
+| Clear height | 2.4–12 m |
+| Column spacing | 3–15 m |
+| Concession bays | 0–80 per level |
+| Kiosks | 0–40 per level |
+| Restroom modules | 0–30 per level |
+| Merchandise stores | 0–20 per level |
+
+Use a shared occupancy and clearance system to prevent procedural components from overlapping.
+
+Placement priority:
+
+1. Structural geometry.
+2. Required circulation and openings.
+3. Vertical circulation.
+4. Hospitality.
+5. Concession modules.
+6. Furniture.
+7. Decorative details.
+
+When an object cannot fit, skip it and report the reason in the diagnostics panel.
+
+Never knowingly generate overlapping architectural modules.
+
+---
+
+# 13. Vertical circulation
+
+Support procedural:
+
+- Staircases.
+- Escalators.
+- Elevators.
+- Exterior stair towers.
+- Pedestrian ramps.
+- Connecting bridges.
+
+### Escalators
+
+Generate recognizable architectural geometry including:
+
+- Sloping truss.
+- Individual instanced steps.
+- Glass balustrades.
+- Handrails.
+- Entry landing.
+- Exit landing.
+- Support structure.
+
+### Elevators
+
+Generate:
+
+- Shaft.
+- Structural frame.
+- Glazing.
+- Elevator cab.
+- Level doors.
+- Landing connections.
+
+Vertical circulation must connect to actual concourse elevations.
+
+Do not generate decorative escalators that terminate in walls or empty space.
+
+---
+
+# 14. Structural generation
+
+Stadium architecture must have visually believable structural support.
+
+Generate appropriate:
+
+- Concrete columns.
+- Steel columns.
+- Raker beams.
+- Radial beams.
+- Transfer beams.
+- Floor slabs.
+- Structural walls.
+- Roof trusses.
+- Cross-bracing.
+- Roof support pylons.
+- Exposed structural frames.
+
+Support structural styles:
+
+- Reinforced concrete.
+- Exposed steel.
+- Steel and concrete hybrid.
+- Heavy structural frame.
+- Lightweight contemporary structure.
+
+Structural generation should reflect seating loads conceptually through the placement of visible supports.
+
+Upper decks must not float unsupported.
+
+Use repeating structural bays and instancing wherever possible.
+
+This is architectural visualization geometry, not a substitute for structural engineering analysis.
+
+---
+
+# 15. Roof generation
+
+Implement a modular procedural roof system.
+
+Available roof types:
+
+1. No roof.
+2. Individual stand canopy.
+3. Flat cantilever.
+4. Continuous perimeter canopy.
+5. Curved cantilever.
+6. Trussed roof.
+7. Cable-supported roof.
+8. Full enclosed roof.
+9. Dome.
+10. Retractable roof concept.
+11. Translucent membrane roof.
+12. Open central oculus roof.
+
+Roof generation must be derived from the actual stadium footprint and uppermost seating geometry.
+
+Controls:
+
+| Parameter | Range |
+|---|---:|
+| Roof coverage | 0–100% |
+| Roof elevation clearance | 2–40 m |
+| Roof overhang | 0–80 m |
+| Roof thickness | 0.1–5 m |
+| Roof pitch | −15° to 35° |
+| Truss depth | 0.5–15 m |
+| Truss spacing | 2–20 m |
+| Dome rise | 5–100 m |
+| Panel transparency | 0–100% |
+| Retractable opening | 0–100% |
+
+Generate appropriate roof details:
+
+- Main structural trusses.
+- Secondary beams.
+- Purlins.
+- Panel seams.
+- Roof fascia.
+- Catwalks.
+- Drainage channels.
+- Support columns.
+- Suspended lighting.
+- Optional suspended scoreboards.
+
+Allow different roof coverage on different stands.
+
+For retractable roofs, generate distinct moving panels and expose an opening percentage.
+
+Avoid roof intersections with seating, scoreboards or other architectural geometry.
+
+---
+
+# 16. Exterior and facade generation
+
+The exterior should be a major architectural design system, not simply an opaque wall wrapped around the bowl.
+
+Implement at least eight original exterior design families.
+
+### A. Exposed concrete
+
+- Concrete structural bays.
+- Visible seating undersides.
+- Open concourse levels.
+- External stairs.
+- Heavy structural columns.
+
+### B. Contemporary glass
+
+- Curtain walls.
+- Mullions.
+- Glazed entrances.
+- Horizontal slab expression.
+- Illuminated interior spaces.
+
+### C. Vertical fins
+
+- Repeated vertical aluminum fins.
+- Variable fin spacing.
+- Variable depth.
+- Rotation patterns.
+- Alternating colors.
+
+### D. Perforated metal
+
+- Perforated panel materials.
+- Panel grids.
+- Exterior lighting.
+- Translucent areas.
+- Layered facade systems.
+
+### E. Parametric wave
+
+- Variable facade offsets.
+- Undulating rooflines.
+- Curved panel systems.
+- Procedural wave controls.
+
+### F. Classical masonry
+
+- Brick materials.
+- Repeating arches.
+- Stone detailing.
+- Traditional stadium entrances.
+- Architectural piers.
+
+### G. Industrial steel
+
+- Exposed steel trusses.
+- Cross-bracing.
+- Metal siding.
+- External access towers.
+
+### H. Illuminated contemporary shell
+
+- Faceted exterior panels.
+- Adjustable LED strips.
+- Translucent membranes.
+- Programmable accent colors.
+
+Facade parameters should include:
+
+- Building envelope offset.
+- Vertical taper.
+- Facade inclination.
+- Panel width.
+- Panel height.
+- Panel depth.
+- Panel spacing.
+- Rotation.
+- Wave amplitude.
+- Wave frequency.
+- Opening percentage.
+- Material.
+- Primary and secondary colors.
+
+Generate actual entrance openings and facade transitions.
+
+Support large stadium-name lettering attached to the exterior.
+
+---
+
+# 17. Scoreboards, signage and branding
+
+Generate modular stadium equipment.
+
+### Scoreboard types
+
+- End-zone video board.
+- Corner video board.
+- Center-hung four-sided scoreboard.
+- Suspended cylindrical scoreboard.
+- Continuous halo display.
+- Traditional scoreboard.
+- Custom freestanding screen.
+
+### Additional equipment
+
+- LED ribbon boards.
+- Pitch-side advertising.
+- Section numbering.
+- Directional signage.
+- Stadium name signage.
+- Team logos.
+- Sponsor panels.
+- Entrance signs.
+- Flags.
+- Banners.
+- Dugouts.
+- Team benches.
+
+Allow users to upload custom images for:
+
+- Video boards.
+- Advertising boards.
+- Field logos.
+- Facade signage.
+- Seating mosaics.
+- Ribbon boards.
+- Flags.
+
+Generated text should use CanvasTexture or actual extruded text geometry depending on the desired quality setting.
+
+Center-hung scoreboards must require a compatible overhead support system.
+
+---
+
+# 18. Procedural crowd generation
+
+Generate optional spectators using instancing.
+
+Crowd placement must reference actual generated seats.
+
+Controls:
+
+- Attendance percentage.
+- Home supporter distribution.
+- Away supporter distribution.
+- Neutral spectator distribution.
+- Team-color intensity.
+- Clothing variation.
+- Spectator randomness.
+- Flags.
+- Scarves.
+- Standing spectator percentage.
+- Crowd seed.
+
+Crowd detail levels:
+
+| Level | Representation |
+|---|---|
+| Off | No spectators |
+| Low | Simplified colored silhouettes |
+| Medium | Instanced low-poly seated people |
+| High | Detailed instanced spectator variations |
+
+Use multiple original spectator geometries and material variations to avoid an obvious repetitive appearance.
+
+Generate spectators deterministically using a seeded random function.
+
+Do not generate spectators in:
+
+- Empty seat zones.
+- Aisles.
+- Portals.
+- Removed stands.
+- Equipment areas.
+- Disabled sections.
+
+Crowds must be independently toggleable and excluded from exports by default unless explicitly selected.
+
+---
+
+# 19. Site and surrounding environment
+
+The user must be able to generate a stadium in isolation or within a surrounding procedural environment.
+
+Available site presets:
+
+- Empty studio.
+- Grass field.
+- Urban plaza.
+- Suburban stadium campus.
+- University campus.
+- Downtown city.
+- Waterfront.
+- Parkland.
+- Industrial district.
+
+Generate procedural:
+
+- Pedestrian plazas.
+- Ring roads.
+- Access roads.
+- Parking lots.
+- Parking markings.
+- Trees.
+- Landscaping.
+- Streetlights.
+- Vehicles.
+- Adjacent buildings.
+- Pedestrian bridges.
+- Transit shelters.
+- Ticket plazas.
+- Entrance forecourts.
+
+All surrounding geometry must respect the actual stadium footprint and entrance zones.
+
+Use configurable site density, scale, orientation and random seed.
+
+Use simplified geometry and instancing for background elements.
+
+The environment must be a separate scene layer and must not be required for stadium generation.
+
+---
+
+# 20. Interactive 3D design interface
+
+Design a professional, polished application interface.
+
+The application should feel like creative architectural software rather than a demonstration page containing sliders.
+
+## Layout
+
+```text
+┌──────────────────────────────────────────────────────────────────┐
+│ STADIUM STUDIO    File  Edit  View     Undo Redo   Save  Export │
+├─────────────┬───────────────────────────────────┬────────────────┤
+│             │                                   │                │
+│ PROJECT     │                                   │ PROPERTIES     │
+│             │                                   │                │
+│ Stadium     │          3D VIEWPORT              │ Selected stand │
+│ ├ Field     │                                   │                │
+│ ├ Stands    │                                   │ Layout         │
+│ │ ├ North   │                                   │ Rows           │
+│ │ ├ South   │                                   │ Seating        │
+│ │ ├ East    │                                   │ Structure      │
+│ │ └ West    │                                   │ Materials      │
+│ ├ Corners   │                                   │                │
+│ ├ Roof      │                                   │                │
+│ ├ Facade    │                                   │                │
+│ ├ Interiors │                                   │                │
+│ └ Site      │                                   │                │
+│             │    Orbit  Walk  Fly  Seat  Cut    │                │
+├─────────────┴───────────────────────────────────┴────────────────┤
+│ Capacity 64,284   Tiers 3   Height 48.2m   Triangles   FPS      │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+### Top toolbar
+
+Include:
+
+- New project.
+- Open project.
+- Save project.
+- Save as.
+- Undo.
+- Redo.
+- Presets.
+- Randomize.
+- Camera controls.
+- Screenshot.
+- Presentation mode.
+- Export.
+
+### Left panel — scene hierarchy
+
+Provide expandable project components:
+
+- Playing surface.
+- Stands.
+- Corners.
+- Seating tiers.
+- Hospitality.
+- Concourses.
+- Structure.
+- Roof.
+- Facade.
+- Equipment.
+- Crowd.
+- Environment.
+
+Every component should support appropriate:
+
+- Selection.
+- Visibility.
+- Isolation.
+- Locking.
+- Renaming.
+- Duplication.
+- Deletion.
+- Individual export.
+
+### Right panel — contextual properties
+
+The properties panel must change based on the selected component.
+
+Selecting the entire stadium displays global configuration.
+
+Selecting an individual stand displays stand-specific settings.
+
+Selecting a tier displays seating and cross-section settings.
+
+Selecting a facade displays material and panel settings.
+
+Provide:
+
+- Sliders with numeric input.
+- Reset-to-default buttons.
+- Toggle switches.
+- Color pickers.
+- Searchable selection menus.
+- Thumbnail-based architectural style selectors.
+- Linked parameter controls.
+- Unit labels.
+- Tooltips.
+- Collapsible sections.
+
+Do not display hundreds of unrelated controls simultaneously.
+
+### Bottom status bar
+
+Display live statistics:
+
+- Total capacity.
+- Capacity by stand.
+- Number of tiers.
+- Number of sections.
+- Number of suites.
+- Stadium footprint.
+- Maximum building height.
+- Approximate roof coverage.
+- Triangle count.
+- Draw calls.
+- Frame rate.
+- Generation time.
+- Validation warnings.
+
+---
+
+# 21. Visual design language
+
+Use a refined dark architectural software aesthetic.
+
+### Color palette
+
+| Element | Color |
+|---|---|
+| Application background | `#0D0F12` |
+| Panel background | `#15181D` |
+| Elevated panel | `#1C2026` |
+| Borders | `#2B3038` |
+| Primary text | `#E8EBEF` |
+| Secondary text | `#949BA6` |
+| Accent | `#E8B53A` |
+| Selection | `#FFCA54` |
+| Success | `#56C596` |
+| Warning | `#F2A654` |
+
+Use:
+
+- IBM Plex Sans for interface text.
+- IBM Plex Mono for numerical values.
+- Consistent small outline icons.
+- Thin separators.
+- Restrained border radii.
+- Clear selected-element highlighting.
+- Subtle transitions.
+
+Avoid:
+
+- Excessive gradients.
+- Large decorative cards.
+- Oversized headings.
+- Excessive empty space.
+- Marketing-page styling.
+- Unnecessary interface animations.
+
+The 3D viewport should be the visual focus of the application.
+
+Both side panels must be collapsible.
+
+---
+
+# 22. Direct viewport interaction
+
+Users must be able to select architectural components directly in the viewport.
+
+Implement raycasting and logical component identification.
+
+Support:
+
+- Click to select.
+- Shift-click for multiple selection.
+- Hover highlighting.
+- Double-click to focus.
+- Right-click context menu.
+- Hide selected component.
+- Isolate selected component.
+- Frame selected component.
+- Edit selected component.
+- Reset selected component.
+
+When selecting an instanced seat, resolve the instance ID to its logical seat record.
+
+Do not rebuild the entire stadium merely to show a selection outline.
+
+Provide selection filters for:
+
+- Stadium.
+- Stand.
+- Tier.
+- Section.
+- Individual seat.
+- Architectural component.
+
+---
+
+# 23. Camera and navigation modes
+
+Implement the following modes.
+
+## Orbit mode
+
+Standard CAD-style orbit controls with:
+
+- Rotation.
+- Pan.
+- Zoom.
+- Focus selection.
+- Adjustable field of view.
+- Perspective projection.
+- Orthographic projection.
+
+## Fly mode
+
+Free camera movement using:
+
+- WASD.
+- Mouse look.
+- Vertical movement.
+- Adjustable movement speed.
+
+## Walk mode
+
+First-person navigation at human eye height.
+
+Support:
+
+- Concourse exploration.
+- Interior corridors.
+- Stadium entrances.
+- Seating aisles.
+- Field access.
+- Hospitality areas.
+- Exterior plazas.
+
+Use simplified collision geometry or navigation surfaces derived from the generated model.
+
+Prevent the camera from unintentionally passing through solid architectural elements.
+
+## Seat view
+
+Allow the user to click any generated seat and view the stadium from that spectator's actual seating position.
+
+Set the camera using:
+
+- Selected seat position.
+- Configurable seated eye height.
+- Local seat orientation.
+- Appropriate field focal point.
+
+Display:
+
+- Stand.
+- Tier.
+- Section.
+- Row.
+- Seat number.
+- Distance to field center.
+- Conceptual sightline information.
+
+Provide buttons to move:
+
+- One seat left.
+- One seat right.
+- One row forward.
+- One row backward.
+- Previous section.
+- Next section.
+
+This should make it possible to preview the viewing experience from virtually any seat.
+
+## Preset cameras
+
+Include:
+
+- Aerial overview.
+- Field level.
+- Midfield broadcast.
+- End-zone broadcast.
+- Upper-deck view.
+- Lower-deck view.
+- Exterior entrance.
+- Concourse.
+- VIP suite.
+- Roof view.
+- Top-down plan.
+- Elevation.
+- Cross-section.
+
+Allow users to save custom camera positions.
+
+---
+
+# 24. Architectural visualization modes
+
+Provide multiple viewport rendering styles:
+
+1. Realistic materials.
+2. Architectural white model.
+3. Clay render.
+4. Wireframe.
+5. Structural view.
+6. Seating capacity heatmap.
+7. Sightline visualization.
+8. Material ID view.
+9. Transparent exterior.
+10. Section cut.
+
+### Section cut
+
+Support interactive:
+
+- Horizontal clipping planes.
+- Vertical clipping planes.
+- Adjustable plan-angle cuts.
+- Quarter stadium cutaways.
+- Exploded tier views.
+- Component isolation.
+
+Use renderer clipping planes for fast inspection.
+
+For permanent cutaway exports, generate corresponding geometry with properly terminated surfaces rather than assuming viewport clipping will be exported.
+
+### Exploded view
+
+Allow users to vertically separate:
+
+- Playing surface.
+- Lower bowl.
+- Main concourse.
+- Hospitality level.
+- Upper bowl.
+- Roof.
+
+Preserve original component transforms when leaving exploded mode.
+
+---
+
+# 25. Lighting and rendering
+
+Use physically based materials through Three.js.
+
+Include:
+
+- sRGB color output.
+- ACES filmic tone mapping.
+- Environment lighting.
+- Soft directional shadows.
+- Ambient occlusion where performance permits.
+- Contact shadows.
+- Anti-aliasing.
+- Configurable exposure.
+- Optional HDR environment support.
+
+Lighting presets:
+
+- Neutral studio.
+- Bright daylight.
+- Overcast.
+- Golden hour.
+- Sunset.
+- Night match.
+- Interior arena.
+- Architectural presentation.
+
+Night mode should feature:
+
+- Stadium floodlights.
+- Illuminated playing surface.
+- LED boards.
+- Interior concourse lighting.
+- Glowing signage.
+- Exterior architectural lighting.
+
+Use emissive materials and a limited number of strategically placed dynamic lights.
+
+Do not create hundreds of shadow-casting point lights.
+
+Prioritize lighting quality without compromising interactivity.
+
+---
+
+# 26. Materials and architectural detail
+
+Create a reusable physically based material library including:
+
+- Cast concrete.
+- Precast concrete.
+- Painted concrete.
+- Brushed aluminum.
+- Structural steel.
+- Galvanized steel.
+- Glass.
+- Tinted glass.
+- Plastic seating.
+- Premium upholstery.
+- Natural grass.
+- Artificial turf.
+- Timber flooring.
+- Asphalt.
+- Brick.
+- Roof membrane.
+- LED displays.
+
+Support configurable:
+
+- Base color.
+- Roughness.
+- Metalness.
+- Transparency.
+- Texture scale.
+- Normal strength.
+
+All materials must be named descriptively.
+
+Use procedural or appropriately licensed textures.
+
+Avoid excessive pristine flat-colored surfaces that make the stadium look like a simplistic low-poly demonstration.
+
+Introduce subtle material variation, concrete seams, panel joints and structural detail where appropriate.
+
+---
+
+# 27. Stadium presets and generative design
+
+Provide a visual preset browser with rendered thumbnails.
+
+Include original stadium templates:
+
+| Preset | Approximate target capacity |
+|---|---:|
+| Community stadium | 5,000 |
+| Small football ground | 12,000 |
+| College stadium | 35,000 |
+| Modern soccer stadium | 45,000 |
+| English-style four-stand ground | 32,000 |
+| American football stadium | 70,000 |
+| Horseshoe stadium | 85,000 |
+| Mega stadium | 100,000 |
+| Retractable roof stadium | 65,000 |
+| Olympic-style stadium | 75,000 |
+| Basketball arena | 18,000 |
+| Ice hockey arena | 18,000 |
+| Compact indoor arena | 8,000 |
+| Concert venue | Configurable |
+| Architectural cutaway | Configurable |
+
+Each preset must contain a complete valid project configuration, not a fixed imported stadium mesh.
+
+### Smart randomization
+
+Implement a constrained procedural randomization system.
+
+Allow users to randomize:
+
+- Entire stadium.
+- Architecture only.
+- Seating colors only.
+- Exterior design only.
+- Roof only.
+- Stadium layout.
+- Environment only.
+
+Users must be able to lock parameters before randomizing.
+
+Random generation must select coherent architectural combinations instead of independently assigning random values to every slider.
+
+Use a seeded pseudorandom number generator.
+
+The same configuration and seed must reproduce the same stadium.
+
+---
+
+# 28. Performance and level of detail
+
+Browser performance is a primary engineering requirement.
+
+A typical stadium may contain:
+
+- 80,000 seats.
+- 80,000 spectators.
+- Thousands of structural elements.
+- Hundreds of architectural modules.
+- Multiple concourse levels.
+- Detailed exterior architecture.
+
+Use GPU instancing for repeated objects.
+
+Use merged geometry for compatible static architectural elements.
+
+Do not create a separate draw call for every seat, railing post, floor tile or structural beam.
+
+## Detail levels
+
+| Component | Low | Medium | High |
+|---|---|---|---|
+| Seats | Simplified shell | Pan and back | Detailed seat |
+| Crowd | Silhouettes | Low-poly spectators | Detailed variations |
+| Structure | Main supports | Secondary supports | Complete visual framing |
+| Facade | Simplified envelope | Panel systems | Detailed assemblies |
+| Interiors | Hidden | Main spaces | Furnished spaces |
+| Roof | Main surface | Structural beams | Detailed trusses |
+| Site | Ground plane | Basic context | Full surroundings |
+
+Implement:
+
+- Automatic LOD switching.
+- Manual quality settings.
+- Geometry caching.
+- Material sharing.
+- Frustum culling.
+- Spatial batching.
+- Dynamic pixel-ratio control.
+- Selective shadows.
+- GPU resource disposal.
+- Incremental regeneration.
+
+### Incremental regeneration
+
+Changes must invalidate only affected geometry wherever possible.
+
+| User change | Required update |
+|---|---|
+| Seat color | Instance color attributes |
+| Seat pattern | Instance color attributes |
+| Team logo | Texture or mosaic data |
+| Crowd density | Crowd instances |
+| Facade material | Material properties |
+| Facade spacing | Facade geometry |
+| Roof overhang | Roof and dependent supports |
+| Row count | Affected tier and dependent systems |
+| Field dimensions | Full dependent stadium layout |
+| Lighting | Renderer and light properties |
+| Site density | Environment generation |
+
+During slider dragging, use a lower-cost interactive preview.
+
+Generate final-quality geometry after the user stops dragging.
+
+Do not unnecessarily rebuild the entire stadium on every input event.
+
+### Performance targets
+
+For an agreed reference desktop or laptop configuration:
+
+- Aim for 60 fps orbit navigation at default settings.
+- Maintain at least 30 fps in complex scenes using adaptive quality.
+- Keep simple parameter changes visually responsive.
+- Target fewer than 300 draw calls in the default medium-quality

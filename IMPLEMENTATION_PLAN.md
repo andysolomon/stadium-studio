@@ -1,0 +1,33 @@
+# Stadium Studio
+
+## Product direction
+
+The selected workspace combines Model Table's architectural maquette and separated decks with Workbench's compact hierarchy, precise inspector and reversible edits. The same venue drives the section, capacity plan, mosaic editor and seat view. The original six interactive studies live in docs/studies/six-directions.html.
+
+## Delivery sequence
+
+1. Complete and verify all six studies in canvas-mcp and organize the Paper comparison. Done.
+2. Create a static Vite + React + TypeScript application with a serializable, versioned project, reusable presets and validation. Done.
+3. Build the independent plan and tier solver, actual seats and capacity, procedural building systems, materials and field geometry. First working build verified.
+4. Connect model editing, explosion, sections, stand linking, seat artwork, target planning, saved cameras and immersive exploration. First pass complete.
+5. Add local persistence, portable JSON, component and model exports, screenshots, and reproducible quality checks. First pass verified.
+6. Refine Model Table, small-screen access, site placement, and responsive navigation. Measure rendering, review visual results and package the local app. Done, except a check on physical touch devices.
+
+## Acceptance checks
+
+- Open a detailed, editable stadium immediately. Orbit it, inspect a component, change real geometry, compare the section and seat count and undo.
+- Isolate or hide a part, switch views without losing work, inspect the same seat from inside, and return to the assembled venue.
+- Preserve changes across reload and save portable project data. Check exported files with a parser and open real rendered views at desktop and compact sizes.
+- Track verified coverage and remaining limits in progress.txt. Treat sightlines and structure as conceptual. Avoid certification claims.
+- Keep the build local. No push or deployment was requested.
+
+
+## Accessibility and layout are foundational
+
+Desktop remains the primary design surface with both panels docked. Landscape tablets keep a wide working view with one panel at a time. Portrait tablets and phones use temporary panels and a bottom sheet. Include touch gestures, large hit targets, labeled controls, a keyboard workflow, visible focus, status announcements, reduced motion and system/light/dark preferences. Preserve the model and the active selection across rotation and layout changes. Verify responsive layouts, keyboard paths, automated accessibility scans and WebKit alongside Chromium.
+
+## Site Preview
+
+Keep the original project and cameras intact while trying a small school ground, a generic intersection, a campus, a neighborhood or a downtown setting. Include Miami, New York, Atlanta, Los Angeles and Seattle as selectable examples, distinguish sourced layouts from illustrative surroundings, and support a custom area when possible. Keep core operation offline, adapt surroundings to the actual footprint, and exclude context from model export unless explicitly included.
+
+Refine Site Preview with an interactive north-up footprint map, keyboard placement, matching city readouts and site-aware cameras. Check placement in small and large venues. Keep street furniture and atmosphere illustrative and distinguish them from the original mapped footprints.

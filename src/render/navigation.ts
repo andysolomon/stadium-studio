@@ -1,0 +1,246 @@
+import {edgeLerp,sample} from '../engine/plan'
+import {currentDeck,isTable} from '../app/store'
+import {Euler,MathUtils,OrthographicCamera,PerspectiveCamera,Raycaster,Spherical,Vector3} from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {clamp} from '../model/project'
+import type {Editor} from '../app/store'
+import type {StadiumModel} from './model'
+import {boundsFor} from './picking'
+import {framed,fromSaved,presetPose,seatPose,type Pose} from './cameras'
+
+const up=new Vector3(0,1,0)
+const free=(e:Editor)=>e.workspace==='Explore'&&e.tool!=='Orbit'
+export class Navigation{
+ readonly perspective=new PerspectiveCamera(27,1,.1,9200)
+ readonly ortho=new OrthographicCamera(-100,100,100,-100,.05,10000)
+ controls:OrbitControls
+ camera:PerspectiveCamera|OrthographicCamera=this.perspective
+ aspect=1
+ fit=true
+ keys=new Set<string>()
+ private stored?:Pose
+ private priorArt?:Pose
+ private span=200
+ private inside=false
+ private walkQuery=new Raycaster()
+ private changed=false
+ private tween?:{origin:Pose;goal:Pose;start:number;duration:number}
+ constructor(private canvas:HTMLCanvasElement,private model:StadiumModel,private wake:()=>void){
+ this.controls=new OrbitControls(this.camera,canvas)
+ this.controls.enableDamping=false
+ this.controls.rotateSpeed=.71
+ this.controls.panSpeed=.73;this.controls.zoomSpeed=1.045
+ this.controls.minDistance=.36;this.controls.maxDistance=3250
+ this.controls.minZoom=.18;this.controls.maxZoom=190
+ this.controls.maxPolarAngle=Math.PI*.495
+ this.controls.addEventListener('change',()=>{this.changed=true;wake()})
+ this.controls.addEventListener('start',()=>{this.cancel();this.fit=false;wake()})
+ this.controls.addEventListener('end',()=>wake())
+ this.perspective.position.set(255,246,214)
+ }
+ cancel(){this.tween=undefined}
+ pose():Pose{
+ return{position:this.camera.position.clone(),target:this.controls.target.clone(),fov:this.perspective.fov,zoom:this.camera.zoom,orthographic:this.camera===this.ortho}
+ }
+ private resizeOrtho(){
+ Object.assign(this.ortho,{left:-this.span*this.aspect/2,right:this.span*this.aspect/2,top:this.span/2,bottom:-this.span/2})
+ this.ortho.updateProjectionMatrix()
+ }
+ resize(aspect:number){
+ this.aspect=aspect;this.perspective.aspect=aspect;this.perspective.updateProjectionMatrix();this.resizeOrtho()
+ }
+ apply(p:Pose){
+ const camera=p.orthographic?this.ortho:this.perspective
+ if(this.camera!==camera){this.camera=camera;this.controls.object=camera}
+ this.perspective.fov=p.fov
+ camera.position.copy(p.position)
+ this.controls.target.copy(p.target)
+ camera.zoom=p.zoom
+ this.span=2*Math.tan(p.fov*Math.PI/360)*Math.max(1,p.position.distanceTo(p.target))
+ this.resizeOrtho()
+ this.perspective.updateProjectionMatrix()
+ camera.lookAt(p.target);camera.updateMatrixWorld()
+ this.wake()
+ }
+ go(p:Pose,animate=false,duration=480){
+ this.cancel()
+ const origin=this.pose()
+ if(!animate||origin.orthographic!==p.orthographic||this.inside){this.apply(p);return}
+ this.tween={origin,goal:p,start:performance.now(),duration}
+ this.wake()
+ }
+ private turn(yaw:number,pitch:number){
+ this.cancel()
+ const c=this.camera
+ const rot=new Euler().setFromQuaternion(c.quaternion,'YXZ')
+ rot.y+=yaw;rot.x=clamp(rot.x+pitch,-1.53,1.53);rot.z=0
+ c.quaternion.setFromEuler(rot)
+ this.controls.target.copy(c.position).addScaledVector(c.getWorldDirection(new Vector3()),25)
+ c.updateMatrixWorld();this.fit=false;this.wake()
+ }
+ look(dx:number,dy:number){this.turn(dx,dy)}
+ zoom(f:number){
+ this.cancel();this.fit=false
+ const c=this.camera
+ if(this.inside){
+ this.perspective.fov=clamp(this.perspective.fov/f,21,101);this.perspective.updateProjectionMatrix()
+ }else if(c===this.ortho){
+ c.zoom=clamp(c.zoom*f,.11,220);c.updateProjectionMatrix()
+ }else{
+ const a=c.position.clone().sub(this.controls.target)
+ const d=clamp(a.length()/f,.55,3300)
+ c.position.copy(this.controls.target).addScaledVector(a.normalize(),d)
+ this.controls.update()
+ }
+ this.wake()
+ }
+ orbit(dx:number,dy:number){
+ this.fit=false;this.cancel()
+ const c=this.camera
+ const a=new Spherical().setFromVector3(c.position.clone().sub(this.controls.target))
+ a.theta+=dx;a.phi=clamp(a.phi+dy,.0001,Math.PI*.494)
+ c.position.setFromSpherical(a).add(this.controls.target)
+ this.controls.update();this.wake()
+ }
+ pan(dx:number,dy:number){
+ this.cancel();this.fit=false
+ const c=this.camera
+ const k=(c===this.ortho?this.span/c.zoom:2*c.position.distanceTo(this.controls.target)*Math.tan(this.perspective.fov*Math.PI/360))*.06
+ const move=new Vector3(dx,dy,0).applyQuaternion(c.quaternion).multiplyScalar(k)
+ c.position.add(move);this.controls.target.add(move)
+ this.wake()
+ }
+ private walk(v:Vector3,eye:number){
+ const camera=this.camera,position=camera.position
+ const solids=this.model.items.filter(i=>i.mesh.visible&&!['seats','lighting','crowd'].includes(i.tag.layer)&&i.tag.finish!=='lamp'&&i.tag.finish!=='graphic').map(i=>i.mesh)
+ const ray=this.walkQuery
+ // Horizontal obstruction at torso level, then a short downward step to a walkable surface.
+ ray.set(position.clone().addScaledVector(up,-eye*.37),v.clone().normalize());ray.far=v.length()+.32
+ if(ray.intersectObjects(solids,false).length)return
+ const next=position.clone().add(v)
+ ray.set(next.clone().addScaledVector(up,.23),new Vector3(0,-1,0));ray.far=eye+1.6
+ const floor=ray.intersectObjects(solids,false).find(hit=>hit.face&&Math.abs(hit.face.normal.y)>.59)
+ const ground=(floor?.point.y??-.67)+eye
+ if(Math.abs(ground-position.y)>.81)return
+ v.y=ground-position.y
+ position.add(v);this.controls.target.add(v)
+ }
+ move(x:number,y:number,z:number,e:Editor){
+ const cam=this.camera
+ this.cancel()
+ const forward=cam.getWorldDirection(new Vector3())
+ const right=new Vector3().crossVectors(forward,up).normalize()
+ if(e.tool==='Walk'){forward.y=0;forward.normalize()}
+ const delta=right.multiplyScalar(x).addScaledVector(forward,z).addScaledVector(up,y)
+ if(e.tool==='Walk')this.walk(delta,e.eye)
+ else if(e.tool==='Fly'){cam.position.add(delta);this.controls.target.add(delta)}
+ this.wake()
+ }
+ sync(e:Editor,prev:Editor|undefined,reduce:boolean,resized:boolean,lift:number){
+ const c=e.command,site=e.workspace==='Site preview'
+ const changedProject=!prev||e.project.id!==prev.project.id
+ const navigation=!prev||prev.tool!==e.tool||prev.workspace!==e.workspace
+ const issued=c&&(!prev||prev.command!==c)
+ const animate=!reduce&&!changedProject&&!resized&&prev?.explodeBy===e.explodeBy
+ this.inside=free(e)
+ this.controls.enabled=!this.inside
+ if(changedProject)this.stored=undefined
+ if(prev&&e.workspace!==prev.workspace&&prev.workspace==='Design'&&!changedProject)this.stored=prev.view==='Mosaic'&&this.priorArt?this.priorArt:this.pose()
+ const home=()=>framed(e.layout,e.project,this.aspect,{site,lift,fov:site?39:lift?18:27,orthographic:changedProject||navigation||issued&&c.type==='camera'?e.projection:this.camera===this.ortho,table:isTable(e),labels:isTable(e)&&e.labels&&!e.full&&this.canvas.clientWidth>725&&this.canvas.clientHeight>510})
+ if(navigation)this.keys.clear()
+ if(e.view==='Mosaic'){
+ this.controls.enabled=false
+ const d=currentDeck(e)
+ if(d){
+ if(prev?.view!=='Mosaic')this.priorArt=this.pose()
+ const at=sample(e.layout.plan,d.part,.5,edgeLerp(d.front,d.back,.5))
+ const span=d.rows[d.rows.length>>1].path.length
+ const distance=Math.max(14,Math.min(Math.hypot(at.x,at.z)*1.36,span*.91/Math.max(1,this.aspect*.67)))
+ const fov=clamp(360/Math.PI*Math.atan(Math.max(span*1.02/this.aspect,d.back.y0-d.front.y0+13)/(distance*2)),30,95)
+ const position=new Vector3(at.x-at.nx*distance,Math.max(1.67,d.front.y0*.36),at.z-at.nz*distance)
+ this.cancel()
+ if(resized||prev?.view!=='Mosaic'||e.selected!==prev?.selected||e.layout!==prev?.layout)this.apply({position,target:new Vector3(at.x,at.y,at.z),fov,orthographic:false,zoom:1})
+ this.fit=false
+ }
+ return
+ }
+ if(prev?.view==='Mosaic'&&this.priorArt&&!changedProject){
+ this.apply(this.priorArt)
+ this.priorArt=undefined
+ if(!issued)return
+ }
+ if(prev&&!changedProject&&e.workspace==='Design'&&prev.workspace!=='Design'&&this.stored){
+ this.go(this.stored,animate);this.stored=undefined;this.fit=false;return
+ }
+ if(this.inside&&e.tool==='Seat'&&e.seat&&(navigation||issued&&c.type==='aim'||e.seat!==prev?.seat||prev?.layout!==e.layout||prev?.seatHeight!==e.seatHeight)){
+ const pose=seatPose(e.project,e.layout,e.seat,e.seatHeight)
+ if(pose){this.go(pose);this.fit=false;return}
+ }
+ if(changedProject||resized&&this.fit&&!issued){this.go(home());this.fit=true;return}
+ 
+ if(prev&&e.eye!==prev.eye&&e.tool==='Walk'){
+ this.camera.position.y+=e.eye-prev.eye
+ this.controls.target.y+=e.eye-prev.eye
+ }
+ if(!c||!issued)return
+ const {type,x=0,y=0,z=0}=c
+ if(type==='fit'||type==='site'){this.go(home(),animate&&!navigation);this.fit=true}
+ if(type==='camera'&&c.name){
+ const pose=c.name==='Aerial'?home():presetPose(c.name,e.project,e.layout,this.aspect,site,lift)
+ if(e.tool==='Walk')pose.position.y+=e.eye-1.7
+ this.go(pose,animate&&!navigation);this.fit=c.name==='Aerial'
+ }
+ if(type==='restore'&&c.camera){this.go(fromSaved(c.camera),animate);this.fit=false}
+ if(type==='projection'){
+ const pose=this.pose(),zoom=pose.zoom
+ pose.orthographic=!pose.orthographic;pose.zoom=1
+ if(!pose.orthographic)pose.position.sub(pose.target).divideScalar(zoom).add(pose.target)
+ this.go(pose)
+ }
+ if(type==='focus'){
+ const {center,radius}=boundsFor(this.model.items,e.selected)
+ if(radius<.01){this.go(home(),animate);return}
+ const pose=this.pose()
+ const axis=pose.position.clone().sub(pose.target).normalize()
+ const dist=radius*1.17/Math.sin(pose.fov*Math.PI/360)/Math.min(1,this.aspect)
+ pose.target.copy(center);pose.position.copy(center).addScaledVector(axis,dist);pose.zoom=1
+ this.go(pose,animate);this.fit=false
+ }
+ if(type==='fov'&&this.camera===this.perspective){
+ this.cancel();this.perspective.fov=clamp(x,12,110);this.perspective.updateProjectionMatrix();this.fit=false
+ }
+ if(type==='zoom')this.zoom(x)
+ if(type==='rotate')this.orbit(x,y)
+ if(type==='look')this.look(x,y)
+ if(type==='pan')this.pan(x,y)
+ if(type==='move')this.move(x,y,z,e)
+ }
+ tick(e:Editor,delta:number,time:number){
+ const changed=this.changed
+ this.changed=false
+ if(this.tween){
+ const {start,duration,origin,goal}=this.tween
+ const f=clamp((time-start)/duration,0,1)
+ const ease=f*f*(3-2*f)
+ const pos=origin.position.clone().lerp(goal.position,ease)
+ const target=origin.target.clone().lerp(goal.target,ease)
+ this.apply({position:pos,target,fov:MathUtils.lerp(origin.fov,goal.fov,ease),orthographic:goal.orthographic,zoom:MathUtils.lerp(origin.zoom,goal.zoom,ease)})
+ if(f===1)this.tween=undefined
+ }
+ if(this.inside&&this.keys.size){
+ const down=(key:string)=>Number(this.keys.has(key))
+ const rate=delta*e.speed*(this.keys.has('shift')?2.5:1)
+ const x=(down('d')-down('a'))*rate,y=(down('e')-down('q'))*rate,z=(down('w')-down('s'))*rate
+ if(x||y||z)this.move(x,y,z,e)
+ }
+ const near=this.inside?.048:clamp(this.camera.position.distanceTo(this.controls.target)/236,.05,4)
+ if(Math.abs(this.camera.near-near)>.001){this.camera.near=near;this.camera.updateProjectionMatrix()}
+ this.camera.updateMatrixWorld()
+ return !!this.tween||changed||this.keys.size>0
+ }
+ get heading(){return Math.atan2(this.camera.matrixWorld.elements[8],this.camera.matrixWorld.elements[10])*180/Math.PI}
+ get viewWidth(){
+ return this.aspect*(this.camera===this.ortho?this.span/this.ortho.zoom:2*Math.tan(this.perspective.fov*Math.PI/360)*this.perspective.position.distanceTo(this.controls.target))
+ }
+ dispose(){this.controls.dispose()}
+}

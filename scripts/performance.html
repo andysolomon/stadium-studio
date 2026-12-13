@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="/"><title>Stadium Studio performance check</title></head>
+<body><div id="root"></div>
+<script type="module">
+import '/src/main.tsx'
+import {runtime} from '/src/render/stage.ts'
+import {current,edit,editTier,set,replace,useMetrics,workspace,setExplosion,history} from '/src/app/store.ts'
+import {makePreset} from '/src/model/presets.ts'
+import {usePrefs} from '/src/ui/preferences.ts'
+const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const now=()=>performance.now()
+const stats=()=>useMetrics.getState().stats
+const median=values=>values.toSorted((a,b)=>a-b)[values.length>>1]
+const rounded=n=>Number(n.toFixed(2))
+async function compute(name,change){
+ const totals=[],cpu=[],slots=[]
+ for(let i=0;i<7;i++){
+ await frame()
+ const start=now();change(i)
+ cpu.push(now()-start)
+ await frame()
+ totals.push(now()-start)
+ slots.push(runtime.stage.model.fresh)
+ }
+ return {name,medianCpu:rounded(median(cpu)),medianPaint:rounded(median(totals)),rebuilt:median(slots)}
+}
+async function orbit(name){
+ const {model,renderer,nav}=runtime.stage
+ const times=[]
+ const last=stats().renders
+ for(let i=0;i<=156;i++){
+ nav.orbit(.018,0)
+ const t=await frame()
+ if(i>=16)times.push(t)
+ }
+ const delta=times.slice(1).map((t,i)=>t-times[i])
+ const measured=(times.length-1)*1000/(times.at(-1)-times[0])
+ return {name,fps:rounded(measured),p95:rounded(delta.toSorted((a,b)=>a-b)[Math.floor(delta.length*.95)]),seats:current().layout.total,crowd:model.crowd,frames:stats().renders-last,draws:stats().calls,triangles:stats().triangles,dpr:renderer.getPixelRatio(),programs:renderer.info.programs.length,geometries:renderer.info.memory.geometries}
+}
+window.runBench=async()=>{
+ usePrefs.getState().update({autoSave:false})
+ await wait(450)
+ const {renderer}=runtime.stage,gl=renderer.getContext()
+ const ext=gl.getExtension('WEBGL_debug_renderer_info')
+ const result={gpu:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),view:[renderer.domElement.width,renderer.domElement.height],initial:stats(),orbits:[],edits:[]}
+ const before=stats().renders
+ await wait(500)
+ result.idleRenders=stats().renders-before
+ result.orbits.push(await orbit('Work surface'))
+ result.edits.push(await compute('Rows',i=>editTier('Rows','north',1,t=>{t.rows=i%2?32:33})))
+ result.edits.push(await compute('Seat color',i=>edit('Palette',p=>p.seating.pattern.primary=i%2?'#337759':'#bc4f20')))
+ result.edits.push(await compute('Exposure',i=>edit('Exposure',p=>p.lighting.exposure=i%2?.9:1.1)))
+ result.edits.push(await compute('Skin spacing',i=>edit('Spacing',p=>p.facade.spacing=i%2?1.7:2.1)))
+ replace(makePreset(0))
+ setExplosion(true)
+ await wait(350)
+ result.orbits.push(await orbit('Model table'))
+ setExplosion(false)
+ workspace('Site preview')
+ await wait(650)
+ result.orbits.push(await orbit('Seattle'))
+ for(const [k,name] of [[6,'Monument Field'],[8,'Capital Ground']]){
+ replace(makePreset(k))
+ await wait(700)
+ result.orbits.push(await orbit(name))
+ }
+ const p=makePreset()
+ for(const stand of Object.values(p.stands))stand.tiers.forEach(t=>{t.rows=39})
+ p.crowd.enabled=true;p.crowd.attendance=1
+ replace(p)
+ await wait(900)
+ result.orbits.push(await orbit('Full attendance'))
+ replace(makePreset())
+ await wait(475)
+ const resources=()=>({...renderer.info.memory,programs:renderer.info.programs.length})
+ const repeat=async()=>{
+ for(const visual of ['Material ID','White model','Clay','Realistic']){
+ set({visual})
+ await frame()
+ }
+ editTier('Rows','north',1,t=>{t.rows=36})
+ await frame()
+ history()
+ await frame()
+ }
+ await repeat()
+ result.memoryBefore=resources()
+ for(let i=0;i<5;i++)await repeat()
+ result.memoryAfter=resources()
+ return result
+}
+</script></body></html>
