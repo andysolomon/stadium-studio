@@ -171,6 +171,8 @@ export function endPreview(){
  const before=held
  held=undefined;set(before)
 }
+/** The design as edits have made it. This is what gets stored, not what a drag shows. */
+export const settled=():{project:Project;layout:Layout}=>held??current()
 export function edit(label:string,change:(p:Project)=>void,group=true){
  endPreview()
  const e=current()

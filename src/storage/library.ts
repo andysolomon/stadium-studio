@@ -1,6 +1,6 @@
 import {createStore,get,setMany,delMany,entries} from 'idb-keyval'
 import {readProject,type Project} from '../model/project'
-import {copyProject,current,notify,problem,replace,set,useEditor,confirmAction} from '../app/store'
+import {copyProject,current,notify,problem,replace,set,settled,useEditor,confirmAction} from '../app/store'
 import {usePrefs} from '../ui/preferences'
 import {importMap} from '../site/data'
 
@@ -37,7 +37,7 @@ let queue:Promise<unknown>=Promise.resolve()
 let pending:ReturnType<typeof setTimeout>|undefined
 export async function save(manual=false){
  clearTimeout(pending)
- const {project:p,layout,revision}=current()
+ const {project:p,layout}=settled(),{revision}=current()
  set({status:'Saving'})
  const card:ProjectCard={id:p.id,name:p.name,kind:p.sport.kind,capacity:layout.total,modified:Date.now(),colors:[p.seating.pattern.primary,p.seating.pattern.secondary]}
  const result=queue.catch(()=>{}).then(()=>setMany([[key(p.id),p],[summary(p.id),card],[pointer,p.id]],database))
@@ -103,7 +103,7 @@ export function importProject(){pickFile('.json,.stadium,application/json',loadF
 export async function saveCopy(name:string){
  const e=current()
  if(e.dirty&&usePrefs.getState().autoSave&&!(await save()))return
- replace(copyProject(current().project,name))
+ replace(copyProject(settled().project,name))
  await save(true)
 }
 

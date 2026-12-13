@@ -39,7 +39,7 @@ export function check({rules,graph,shortest,...changes}={}){
  copyFileSync(join(here,'Saving.tla'),join(dir,'Saving.tla'))
  let cfg=config
  for(const [name,value] of Object.entries(changes)){
- const text=Array.isArray(value)?`{${value.map(v=>JSON.stringify(v)).join(',')}}`:JSON.stringify(value)
+ const text=Array.isArray(value)?`{${value.map(v=>JSON.stringify(v)).join(',')}}`:typeof value==='boolean'?String(value).toUpperCase():JSON.stringify(value)
  const line=new RegExp(`^(\\s*${name} = ).*$`,'m')
  if(!line.test(cfg))throw new Error('Saving.cfg has no '+name)
  cfg=cfg.replace(line,(_,start)=>start+text)

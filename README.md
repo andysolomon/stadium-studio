@@ -43,7 +43,7 @@ Browser tests use the GPU on macOS, and on Linux when `/dev/dri/renderD128` exis
 
 The browser tests run against the production build. `scripts/benchmark.mjs`, `screens.mjs` and `thumbnails.mjs` need the dev server on port 5189: `bunx vite --port 5189 --strictPort`.
 
-`verify:saving` checks a TLA+ model in `verification/saving` and drives the real storage code through the same steps. It needs Java 11 or later, or mise. Run it when you change how projects are saved or opened. `.claude/skills/verify-saving/SKILL.md` explains the results and the four repairs that the check guards.
+`verify:saving` checks a TLA+ model in `verification/saving` and drives the real storage code through the same steps. It needs Java 11 or later, or mise. Run it when you change how projects are saved or opened. `.claude/skills/verify-saving/SKILL.md` explains the results and the five repairs that the check guards.
 
 ## Stadium tour
 

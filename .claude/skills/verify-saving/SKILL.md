@@ -1,27 +1,27 @@
 ---
 name: verify-saving
-description: Formal check that no edit is lost when Stadium Studio saves a project or switches to another one. Use before and after any change to src/storage/library.ts, to replace, install, edit, copyProject or confirmAction in src/app/store.ts, to Library or ProjectName in src/ui/Projects.tsx, or to the autosave preference, and when someone reports lost work or a wrong "Saved" label.
+description: Formal check that no edit is lost when Stadium Studio saves a project or switches to another one. Use before and after any change to src/storage/library.ts, to replace, install, edit, preview, endPreview, settled, copyProject or confirmAction in src/app/store.ts, to Library or ProjectName in src/ui/Projects.tsx, or to the autosave preference, and when someone reports lost work or a wrong "Saved" label.
 ---
 
 # Verify saving
 
 The promise: **your latest work is never thrown away unless you agree to it.** If it breaks, someone loses design work with no warning and no way back, because opening a project also clears undo.
 
-Saving is asynchronous. An edit, an autosave, a manual save, a project switch and a refused write can meet in any order. `verification/saving/Saving.tla` is a TLA+ model of those orders, and the TLC checker tries all of them up to a bound. A second step then drives the real `src/storage/library.ts` through every step of three small models and compares the two after each step, so the model cannot drift from the code unnoticed.
+Saving is asynchronous. An edit, an autosave, a manual save, a project switch and a refused write can meet in any order. `verification/saving/Saving.tla` is a TLA+ model of those orders, and the TLC checker tries all of them up to a bound. A second step then drives the real `src/storage/library.ts` through every step of four small models and compares the two after each step, so the model cannot drift from the code unnoticed.
 
 ## Does my change need this?
 
 Look at what changed since the sync commit:
 
 ```sh
-git diff ae2d354 -- src/storage/library.ts src/app/store.ts src/ui/Projects.tsx src/ui/preferences.ts
+git diff 5fc7c98 -- src/storage/library.ts src/app/store.ts src/ui/Projects.tsx src/ui/preferences.ts
 ```
 
 Run the check if the diff touches anything in this table. Changes to other functions in those files do not need it.
 
 | Code | In `Saving.tla` |
 | --- | --- |
-| `save` in `library.ts` | `Save`, then `WriteIsStored` or `WriteIsRefused`, then `SaveReturns` |
+| `save` in `library.ts` | `Save` with `Kept`, then `WriteIsStored` or `WriteIsRefused`, then `SaveReturns` |
 | `queue` in `library.ts` | `jobs` and `head` |
 | `autoSave` in `library.ts`: the 630 ms timer and the preference switch | `timer`, `TimerFires`, `ToggleAutosave` |
 | `openProject` in `library.ts` | `Open`, `Show`, the `"open"` case of `SaveReturns`, `CardReturns` |
@@ -32,9 +32,9 @@ Run the check if the diff touches anything in this table. Changes to other funct
 | `edit` and `install` in `store.ts`: the same fields | `Edit` |
 | `copyProject` in `store.ts` | `NewId` |
 | `confirmAction` in `store.ts`, as `openProject` uses it | `asked`, `LeaveWithoutSaving`, `Stay` |
-| `preview` and `endPreview` in `store.ts`, used by `Shape.tsx` and `PlacementMap.tsx` | Not modeled. See Scope. |
+| `preview`, `endPreview` and `settled` in `store.ts`, as a drag in `Shape.tsx` uses them | `drag`, `Drag`, `CancelDrag`, `Kept` |
 
-**Sync commit: `ae2d354`.** The model was last confirmed against the code at this commit with the change that added this skill on top. That change wraps `setState` in `store.ts` for the stadium tour, which leaves the fields above alone, and makes the four repairs below in `library.ts`. Until the sync commit names a commit that holds that change, the diff above shows those repairs too. Move the commit forward, here and in the command above, only after you have confirmed that the model describes the code at the new commit: the check passes, and you have read the diff against the table.
+**Sync commit: `5fc7c98`.** The model was last confirmed against the code at this commit with the `drag` repair below on top: `settled` in `store.ts`, and its two uses in `library.ts`. Until the sync commit names a commit that holds that repair, the diff above shows it too. Move the commit forward, here and in the command above, only after you have confirmed that the model describes the code at the new commit: the check passes, and you have read the diff against the table.
 
 ## Run it
 
@@ -42,7 +42,7 @@ Run the check if the diff touches anything in this table. Changes to other funct
 bun run verify:saving
 ```
 
-It takes about 30 seconds. It needs Java 11 or later on the path, or mise, which then supplies Java 21. The first run downloads TLA+ tools 1.7.4 into `node_modules/.cache/saving` and checks its hash.
+It takes about 35 seconds. It needs Java 11 or later on the path, or mise, which then supplies Java 21. The first run downloads TLA+ tools 1.7.4 into `node_modules/.cache/saving` and checks its hash.
 
 A good run ends with `Nothing new. 0 known findings still open.` and exits 0. The lines mean:
 
@@ -57,12 +57,12 @@ Read every result of the model with the pstack `/statechart` skill, on `verifica
 | Rule | In plain words |
 | --- | --- |
 | `NothingIsLost` | Your latest work is on screen, stored, being stored, or left behind because you said so. |
-| `SavedIsTrue` | When the app shows "Saved", or lets you leave without asking, what is on screen is stored. |
+| `SavedIsTrue` | When the app shows "Saved", or lets you leave without asking, the design as your edits made it is stored. A drag that is still going on is not an edit. |
 | `AutosaveCatchesUp` | With autosave on, a change is always waiting to be saved, or the app says that saving failed. |
 
 ## Repairs the check guards
 
-The first run of this check found four bugs in `library.ts`. All four are repaired in the code, and `Fixed` in `Saving.cfg` names them. Each run shows that the model still breaks a rule without each repair (`ok … needs the repair`), and the replay fails if a repair leaves the code. `src/tests/library.test.ts` holds one plain test for each.
+The first run of this check found four bugs in `library.ts`, and the shape editor later brought a fifth. All five are repaired in the code, and `Fixed` in `Saving.cfg` names them. Each run shows that the model still breaks a rule without each repair (`ok … needs the repair`), and the replay fails if a repair leaves the code. `src/tests/library.test.ts` holds one plain test for each.
 
 | Name | What went wrong | The repair in the code |
 | --- | --- | --- |
@@ -70,6 +70,7 @@ The first run of this check found four bugs in `library.ts`. All four are repair
 | `copy` | You save a copy. An edit made while the original was saved was dropped. | `saveCopy` reads `current().project` after the save. |
 | `card` | With autosave off you open a stored project and edit it at once. It was marked as saved, so you could leave it without a warning. | `show` sets `Saved` only if `revision` has not changed since `replace`. |
 | `reopen` | You open the same stored project twice, such as with a double click, and edit between the two. The second one put the old version back and stored it. | `openProject` and `show` do nothing if that project is on screen. `projectById` waits for `queue` before it reads. |
+| `drag` | You save, or autosave runs, while you drag a point in the shape editor. The dragged design was stored. If you then pressed Escape, the screen showed the old design and "Saved" while storage held the other one. A copy saved during a drag took the dragged design too. | `save` and `saveCopy` read `settled()`, which is the design without the drag. |
 
 A new bug that you report and do not fix becomes a known finding: give it a name, model its repair behind that name in `Fixed`, add it to `findings` in `check.mjs`, and leave the name out of `Fixed` in `Saving.cfg` until the code is repaired. Never hide a finding in the model.
 
@@ -88,15 +89,16 @@ A new bug that you report and do not fix becomes a known finding: give it a name
 
 - One action is one piece of code up to its next `await`. A new `await` means a new action, and everything after it must be able to see edits made in between.
 - When a save returns, its caller runs on before the next save in `queue` goes to storage, and before `projectById` goes on. A new `get` or `setMany` after an `await` needs its place in that order, in `Show` or `SaveReturns`.
+- Anything new that stores the project or makes a copy of it reads `settled()`, not `current().project`, and is `Kept` in the model. During a drag the two differ.
 - A new way to leave a project needs its own action in `Next`, a case in `act` in `replay.test.ts`, and words in `check.mjs`.
 - A new field that decides whether work is safe goes into the model, and into both `code` and `model` in `replay.test.ts`.
 - For each new guard, add a deliberate mistake to `Break` and to the list in `check.mjs`, and see it fail.
 
 ## Scope
 
-- Rules are checked for up to 3 edits, 2 project switches, 1 refused write and 1 autosave switch, with Save pressed while at most 2 saves wait: 1,793,897 states.
-- The replay covers every step of three small models, 19,346 steps in all: 2 edits, 1 project switch and 1 refused write; 1 edit and 2 project switches; 1 edit, 1 project switch and 1 autosave switch with 2 saves waiting. Each runs with autosave on and off at the start.
-- **Drag previews are not modeled, and one bug is known there.** `preview` changes the project without changing `revision`. A save that runs during a drag (Ctrl+S, or an autosave timer already waiting) stores the dragged design. If the drag is then cancelled, the screen shows the old design, the label says "Saved" and storage holds the dragged one. To bring this into the model, add actions for the start and end of a drag.
+- Rules are checked for up to 3 edits, 2 project switches, 1 refused write and 1 autosave switch, with Save pressed while at most 2 saves wait, and with a drag started or cancelled at any point: 3,587,794 states.
+- The replay covers every step of four small models, 21,154 steps in all: 2 edits, 1 project switch and 1 refused write; 1 edit and 2 project switches; 1 edit, 1 project switch and 1 autosave switch with 2 saves waiting; 1 edit and 1 project switch with drags. Each runs with autosave on and off at the start. `Saving.cfg` itself has `Drags = FALSE`, to keep its chart readable.
+- A drag is one design, `Draft`, however far the point has moved. Letting go of the point is an `Edit`. Exporting a project file during a drag is not covered.
 - The model assumes that an edit can happen during a save. Open dialogs block most edits, but importing a file opens none, and a dialog can be closed while the save runs.
 - The model assumes that storage answers reads in the order they were asked, as it does for a read after a write. Two reads with no write between them can run at the same time in a browser.
 - Not covered: closing or hiding the tab, two tabs at once, the first load, deleting a project, undo and redo (they count as edits), the content of files, and IndexedDB itself. The replay replaces it with a stand-in that answers in the order it was asked.
