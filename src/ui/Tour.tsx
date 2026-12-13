@@ -1,6 +1,6 @@
-import {useEffect,useMemo,useRef} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {Vector3} from 'three'
-import {ChevronDown,ChevronLeft,ChevronRight,Move,Pause,Pencil,Play,RotateCcw,X} from 'lucide-react'
+import {ChevronDown,ChevronLeft,ChevronRight,ChevronUp,Move,Pause,Pencil,Play,RotateCcw,X} from 'lucide-react'
 import {tourStops,useEditor,useMetrics} from '../app/store'
 import {editStop,endTour,goToStop,lookAround,startTour,stepTour,stopTitle,toggleTour,tourLength,useTourClock} from '../app/tour'
 import {segments} from '../model/project'
@@ -93,6 +93,8 @@ export function TourPlayer(){
  const {e,stops,filled}=useStops(),unit=usePrefs(p=>p.units)
  const tour=e.tour!,at=stops.findIndex(s=>s.id===tour.stop),stop=stops[at]
  const fade=useRef<HTMLDivElement>(null),play=useRef<HTMLButtonElement>(null)
+ // Folded down to the stop's name so the view is clear. Stays folded from stop to stop.
+ const [folded,setFolded]=useState(false)
  useEffect(()=>{
  play.current?.focus({preventScroll:true})
  runtime.onCut=still=>{
@@ -114,7 +116,11 @@ export function TourPlayer(){
  {looking?<>
  <MovePad/>
  <div className="float tour-free"><span>Drag to look. Use the arrows or W, A, S and D to walk.</span><button type="button" className="button primary" onClick={toggleTour}><Play size={16}/>Resume tour</button></div>
- </>:<div className="tour-card">
+ </>:folded?<div className="tour-card folded">
+ <div aria-live="polite" aria-atomic="true"><h1>{stopTitle(stop,filled)}</h1></div>
+ <IconButton label="Show details" className="tour-fold" aria-expanded={false} onClick={()=>setFolded(false)}><ChevronUp size={18}/></IconButton>
+ </div>:<div className="tour-card">
+ <IconButton label="Hide details" className="tour-fold" aria-expanded onClick={()=>setFolded(true)}><ChevronDown size={18}/></IconButton>
  <div aria-live="polite" aria-atomic="true"><p className="tour-place">{stop.place}</p><h1>{stopTitle(stop,filled)}</h1><p className="tour-line">{stop.line}</p></div>
  <dl>{stop.facts.map(([name,value])=><div key={name}><dt>{name}</dt><dd>{typeof value==='number'?lengthText(value,unit):value}</dd></div>)}</dl>
  <div className="actions"><button type="button" className="button" onClick={lookAround}><Move size={16}/>Look around</button><button type="button" className="button" onClick={editStop}><Pencil size={15}/>{stop.edit}</button></div>
