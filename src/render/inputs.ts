@@ -1,5 +1,6 @@
 import {Vector2, type Plane} from 'three'
-import {active,changeTool,command,contextMenu,current,selectPick,set,stepSeat,useEditor,type Editor, type Pick} from '../app/store'
+import {lookAround,stepTour} from '../app/tour'
+import {active,roaming as free,changeTool,command,contextMenu,current,selectPick,set,stepSeat,useEditor,type Editor, type Pick} from '../app/store'
 import type {Navigation} from './navigation'
 import type {StadiumModel} from './model'
 import {pickAt} from './picking'
@@ -9,7 +10,6 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  let press:{x:number;y:number;pointer:number;button:number}|undefined
  const pointers=new Map<number,{x:number;y:number}>()
  let lastHover=0,hoverFrame=0
- const free=(s:Editor)=>s.workspace==='Explore'&&s.tool!=='Orbit'
  const pick=(x:number,y:number,e:Editor,hover=false)=>{
  const r=canvas.getBoundingClientRect()
  const p=new Vector2((x-r.left)*2/r.width-1,1-(y-r.top)*2/r.height)
@@ -35,6 +35,7 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  pointers.set(pointerId,{x,y})
  if(press&&Math.hypot(press.x-x,press.y-y)>5)press=undefined
  if(free(e)){
+ if(e.tour){if(press)return;lookAround()}
  if(pointers.size===1)nav.look((before.x-x)*.0046,(before.y-y)*.0046)
  else if(last>3)nav.zoom(distance()/last)
  }
@@ -53,7 +54,7 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  canvas.addEventListener('pointerup',ev=>{
  pointers.delete(ev.pointerId)
  const e=current()
- if(!press||e.workspace==='Site preview'||e.view==='Shape'||e.context)return
+ if(!press||e.workspace==='Site preview'||e.view==='Shape'||e.context||e.tool==='Tour')return
  const {x,y,pointer,button}=press;press=undefined
  if(ev.pointerId!==pointer||Math.hypot(x-ev.clientX,y-ev.clientY)>5||button===1)return
  if(free(e)&&!e.selecting)return
@@ -68,10 +69,17 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  canvas.addEventListener('pointerleave',()=>{cancelAnimationFrame(hoverFrame);hover();canvas.style.cursor=''},{signal})
  canvas.addEventListener('contextmenu',ev=>ev.preventDefault(),{signal})
  canvas.addEventListener('dblclick',()=>{if(current().workspace==='Design')command(current().view==='Shape'?'fit':'focus')},{signal})
- canvas.addEventListener('wheel',ev=>{if(free(current())){ev.preventDefault();nav.zoom(Math.exp(-ev.deltaY*.0013))}},{signal,passive:false})
+ canvas.addEventListener('wheel',ev=>{if(free(current())){ev.preventDefault();lookAround();nav.zoom(Math.exp(-ev.deltaY*.0013))}},{signal,passive:false})
  canvas.addEventListener('keydown',ev=>{
  const e=current(),k=ev.key.toLowerCase()
  if(ev.altKey||ev.ctrlKey||ev.metaKey)return
+ // Until the visitor takes the camera, the arrows change stops.
+ if(e.tour&&e.tour.phase!=='looking'){
+ if(k==='arrowright'||k==='arrowleft'){ev.preventDefault();ev.stopPropagation();stepTour(k==='arrowright'?1:-1);return}
+ if(['w','a','s','d'].includes(k))lookAround()
+ else if(k!=='contextmenu')return
+ }
+ if(e.tour&&(k==='contextmenu'||k==='f10'))return
  if(free(e)&&e.tool!=='Seat'&&['w','a','s','d','q','e','shift'].includes(k)){
  nav.keys.add(k);wake();ev.preventDefault();ev.stopPropagation();return
  }

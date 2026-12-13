@@ -1,0 +1,102 @@
+---
+name: verify-saving
+description: Formal check that no edit is lost when Stadium Studio saves a project or switches to another one. Use before and after any change to src/storage/library.ts, to replace, install, edit, copyProject or confirmAction in src/app/store.ts, to Library or ProjectName in src/ui/Projects.tsx, or to the autosave preference, and when someone reports lost work or a wrong "Saved" label.
+---
+
+# Verify saving
+
+The promise: **your latest work is never thrown away unless you agree to it.** If it breaks, someone loses design work with no warning and no way back, because opening a project also clears undo.
+
+Saving is asynchronous. An edit, an autosave, a manual save, a project switch and a refused write can meet in any order. `verification/saving/Saving.tla` is a TLA+ model of those orders, and the TLC checker tries all of them up to a bound. A second step then drives the real `src/storage/library.ts` through every step of three small models and compares the two after each step, so the model cannot drift from the code unnoticed.
+
+## Does my change need this?
+
+Look at what changed since the sync commit:
+
+```sh
+git diff ae2d354 -- src/storage/library.ts src/app/store.ts src/ui/Projects.tsx src/ui/preferences.ts
+```
+
+Run the check if the diff touches anything in this table. Changes to other functions in those files do not need it.
+
+| Code | In `Saving.tla` |
+| --- | --- |
+| `save` in `library.ts` | `Save`, then `WriteIsStored` or `WriteIsRefused`, then `SaveReturns` |
+| `queue` in `library.ts` | `jobs` and `head` |
+| `autoSave` in `library.ts`: the 630 ms timer and the preference switch | `timer`, `TimerFires`, `ToggleAutosave` |
+| `openProject` in `library.ts` | `Open`, `Show`, the `"open"` case of `SaveReturns`, `CardReturns` |
+| `saveCopy` in `library.ts` | `SaveCopy`, `ShowCopy`, the `"copy"` case of `SaveReturns` |
+| `projectById` in `library.ts`, and `open` inside `Library` in `Projects.tsx` | `OpenStored`, `ReadReturns`, and `Waiting` for the read that waits for `queue` |
+| The order of `get` and `setMany` calls in `library.ts` | `reads`, `behind`, `Sent`, `InStore`, `Late`, `ReadsFirst` |
+| `replace` in `store.ts`: `revision`, `dirty`, `status`, `dialog` | `Show`, `ShowCopy` |
+| `edit` and `install` in `store.ts`: the same fields | `Edit` |
+| `copyProject` in `store.ts` | `NewId` |
+| `confirmAction` in `store.ts`, as `openProject` uses it | `asked`, `LeaveWithoutSaving`, `Stay` |
+| `preview` and `endPreview` in `store.ts`, used by `Shape.tsx` and `PlacementMap.tsx` | Not modeled. See Scope. |
+
+**Sync commit: `ae2d354`.** The model was last confirmed against the code at this commit with the change that added this skill on top. That change wraps `setState` in `store.ts` for the stadium tour, which leaves the fields above alone, and makes the four repairs below in `library.ts`. Until the sync commit names a commit that holds that change, the diff above shows those repairs too. Move the commit forward, here and in the command above, only after you have confirmed that the model describes the code at the new commit: the check passes, and you have read the diff against the table.
+
+## Run it
+
+```sh
+bun run verify:saving
+```
+
+It takes about 30 seconds. It needs Java 11 or later on the path, or mise, which then supplies Java 21. The first run downloads TLA+ tools 1.7.4 into `node_modules/.cache/saving` and checks its hash.
+
+A good run ends with `Nothing new. 0 known findings still open.` and exits 0. The lines mean:
+
+- `ok`: a rule holds, a repair is still needed, a deliberate mistake was caught, or the code matched the model.
+- `known`: a bug that the code has today, with the shortest steps to it. There are none now. See below for how one gets listed.
+- `FAIL`: something new. The exit code is 1, and the working files stay in `node_modules/.cache/saving/run-*`.
+
+Read every result of the model with the pstack `/statechart` skill, on `verification/saving/Saving.tla` with the `Saving.cfg` beside it. It gives each broken rule as its shortest path in plain words, and the chart when the rules hold.
+
+## The rules
+
+| Rule | In plain words |
+| --- | --- |
+| `NothingIsLost` | Your latest work is on screen, stored, being stored, or left behind because you said so. |
+| `SavedIsTrue` | When the app shows "Saved", or lets you leave without asking, what is on screen is stored. |
+| `AutosaveCatchesUp` | With autosave on, a change is always waiting to be saved, or the app says that saving failed. |
+
+## Repairs the check guards
+
+The first run of this check found four bugs in `library.ts`. All four are repaired in the code, and `Fixed` in `Saving.cfg` names them. Each run shows that the model still breaks a rule without each repair (`ok … needs the repair`), and the replay fails if a repair leaves the code. `src/tests/library.test.ts` holds one plain test for each.
+
+| Name | What went wrong | The repair in the code |
+| --- | --- | --- |
+| `open` | You create, import or open a project while the current one has unsaved changes. An edit made during that save was dropped. | `openProject` calls itself again after a successful save, so it saves a newer edit first. |
+| `copy` | You save a copy. An edit made while the original was saved was dropped. | `saveCopy` reads `current().project` after the save. |
+| `card` | With autosave off you open a stored project and edit it at once. It was marked as saved, so you could leave it without a warning. | `show` sets `Saved` only if `revision` has not changed since `replace`. |
+| `reopen` | You open the same stored project twice, such as with a double click, and edit between the two. The second one put the old version back and stored it. | `openProject` and `show` do nothing if that project is on screen. `projectById` waits for `queue` before it reads. |
+
+A new bug that you report and do not fix becomes a known finding: give it a name, model its repair behind that name in `Fixed`, add it to `findings` in `check.mjs`, and leave the name out of `Fixed` in `Saving.cfg` until the code is repaired. Never hide a finding in the model.
+
+## When it fails
+
+1. **"The code and the model differ after: …"** The steps are the order in which the real code was driven. `-` is the model and `+` is the code.
+   - If you did not mean to change that behavior, you have found a bug in your change. Fix the code.
+   - If you did mean it, change the model to match, as below. The rules then decide whether the new behavior is safe.
+2. **"… breaks in a way that is not a known finding"** The model has a path to lost work. Follow the steps in the code, one `await` at a time.
+   - If the code can do every step in that order, it is a real bug. Report it with the steps. Add a replay of it before you change the code.
+   - If one step is impossible, the model is wrong. Name the rule that forbids it (for example, IndexedDB runs reads and writes in the order they were issued), then correct the action.
+   - "The model has storage answer a later request first" is this case: the replay's stand-in for IndexedDB answers in the order it was asked, and the model asked for another order. Correct `behind` or the place of the read in `reads`. Never weaken a rule or add a condition only to make a failure go away.
+3. **"… does not catch the mistake"** or **"no longer shows in the model"** Your edit to the model hid something. A rule that cannot fail proves nothing, so undo the edit or repair it.
+
+## Change the model with the code
+
+- One action is one piece of code up to its next `await`. A new `await` means a new action, and everything after it must be able to see edits made in between.
+- When a save returns, its caller runs on before the next save in `queue` goes to storage, and before `projectById` goes on. A new `get` or `setMany` after an `await` needs its place in that order, in `Show` or `SaveReturns`.
+- A new way to leave a project needs its own action in `Next`, a case in `act` in `replay.test.ts`, and words in `check.mjs`.
+- A new field that decides whether work is safe goes into the model, and into both `code` and `model` in `replay.test.ts`.
+- For each new guard, add a deliberate mistake to `Break` and to the list in `check.mjs`, and see it fail.
+
+## Scope
+
+- Rules are checked for up to 3 edits, 2 project switches, 1 refused write and 1 autosave switch, with Save pressed while at most 2 saves wait: 1,793,897 states.
+- The replay covers every step of three small models, 19,346 steps in all: 2 edits, 1 project switch and 1 refused write; 1 edit and 2 project switches; 1 edit, 1 project switch and 1 autosave switch with 2 saves waiting. Each runs with autosave on and off at the start.
+- **Drag previews are not modeled, and one bug is known there.** `preview` changes the project without changing `revision`. A save that runs during a drag (Ctrl+S, or an autosave timer already waiting) stores the dragged design. If the drag is then cancelled, the screen shows the old design, the label says "Saved" and storage holds the dragged one. To bring this into the model, add actions for the start and end of a drag.
+- The model assumes that an edit can happen during a save. Open dialogs block most edits, but importing a file opens none, and a dialog can be closed while the save runs.
+- The model assumes that storage answers reads in the order they were asked, as it does for a read after a write. Two reads with no write between them can run at the same time in a browser.
+- Not covered: closing or hiding the tab, two tabs at once, the first load, deleting a project, undo and redo (they count as edits), the content of files, and IndexedDB itself. The replay replaces it with a stand-in that answers in the order it was asked.

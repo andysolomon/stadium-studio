@@ -91,6 +91,29 @@ test('exploded labels, preview, seat controls and file dialogs',async({page})=>{
  await expect(button(page,'Stadium Studio menu')).toBeFocused()
  expect(errors).toEqual([])
 })
+test('stadium tour in light and dark',async({page})=>{
+ // WebKit draws every frame in software here, which takes seconds.
+ test.setTimeout(300000);page.setDefaultTimeout(60000)
+ const errors=await start(page)
+ if(await button(page,'Model').isEnabled()){
+ for(const scheme of ['light','dark'] as const){
+ await page.emulateMedia({colorScheme:scheme})
+ await expect(page.locator('html')).toHaveAttribute('data-theme',scheme)
+ await button(page,'Explore').click()
+ await button(page,'Tour').click()
+ await scan(page,scheme+' tour overview')
+ await button(page,'Start at stop 5, Suite').click()
+ await button(page,'Pause').click()
+ await expect(button(page,'Play')).toBeFocused()
+ await scan(page,scheme+' tour stop')
+ await button(page,'Look around').click()
+ await scan(page,scheme+' look around')
+ await button(page,'End tour').click()
+ await expect(button(page,'Start tour').first()).toBeFocused()
+ }
+ }
+ expect(errors).toEqual([])
+})
 test.describe('compact input',()=>{
  test.use({hasTouch:true,isMobile:true,viewport:{width:375,height:812},colorScheme:'dark'})
  test('dark appearance with touch controls, drawers and menus',async({page})=>{

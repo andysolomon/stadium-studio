@@ -23,7 +23,7 @@ export function parseFile(value:unknown){
  if(p.site.kind==='Custom map'&&!p.site.custom)throw new Error('This project needs a local GeoJSON file.')
  return p
 }
-export async function projectById(id:string){return parseFile(await get(key(id),database))}
+export async function projectById(id:string){await queue.catch(()=>{});return parseFile(await get(key(id),database))}
 export async function initialLoad(){
  try{
  const id=await get<string>(pointer,database)
@@ -72,15 +72,18 @@ export async function openProject(p:Project,copy=false,then?:()=>void){
  const show=async()=>{
  try{
  const next=copy?copyProject(p,p.name):p
+ if(next.id===current().project.id)return
  replace(next)
+ const {revision}=current()
  if(usePrefs.getState().autoSave)await save()
- else if(!copy&&await get(summary(next.id),database)){set({status:'Saved',dirty:false});await setMany([[pointer,next.id]],database)}
+ else if(!copy&&await get(summary(next.id),database)){if(current().revision===revision)set({status:'Saved',dirty:false});await setMany([[pointer,next.id]],database)}
  notify('Opened '+next.name)
  then?.()
  }catch(err){problem(err)}
  }
+ if(!copy&&p.id===current().project.id)return
  if(!current().dirty)return show()
- if(usePrefs.getState().autoSave&&await save())return show()
+ if(usePrefs.getState().autoSave&&await save())return openProject(p,copy,then)
  confirmAction({title:'Leave this project?',detail:'You have unsaved changes in '+current().project.name+'. Save or export it first to keep them.',action:'Leave without saving',run:()=>void show(),danger:true})
 }
 export async function loadFile(file:File){
@@ -100,7 +103,7 @@ export function importProject(){pickFile('.json,.stadium,application/json',loadF
 export async function saveCopy(name:string){
  const e=current()
  if(e.dirty&&usePrefs.getState().autoSave&&!(await save()))return
- replace(copyProject(e.project,name))
+ replace(copyProject(current().project,name))
  await save(true)
 }
 

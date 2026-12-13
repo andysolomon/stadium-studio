@@ -1,5 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,type ReactNode} from 'react'
-import {AlertCircle,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,Box,CircleCheck,Combine,Expand,Eye,Focus,Grid2x2,Layers,SlidersHorizontal,Camera,MapPinned,Minus,MousePointer2,PanelRightOpen,PenTool,Plus,Scan,Scissors,SquareDashed,Sun,View,X} from 'lucide-react'
+import {AlertCircle,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,Box,CircleCheck,Combine,Expand,Eye,Focus,Grid2x2,Layers,SlidersHorizontal,Camera,MapPinned,Minus,MousePointer2,PanelRightOpen,PenTool,Play,Plus,Scan,Scissors,SquareDashed,Sun,View,X} from 'lucide-react'
 import {active,camera,changeTool,command,dialog,filters,fmt,goView,openPanel,reveal,set,setExplosion,stepSeat,useEditor,useMetrics,workspace} from '../app/store'
 import {lights,scopedName,viewNames,views,visualModes,cityLocation,tierKey} from '../model/project'
 import {getSeat,seatsIn} from '../engine/layout'
@@ -11,6 +11,8 @@ import {Dropdown,Menu,type Action} from './menu'
 import {Stage,runtime,activeSite} from '../render/stage'
 import {attribution} from '../site/data'
 import {visitTools} from './Visit'
+import {TourPlayer,TourRoute} from './Tour'
+import {startTour} from '../app/tour'
 import {edit} from '../app/store'
 
 export function StageCanvas({dark,reduce}:{dark:boolean;reduce:boolean}){
@@ -105,12 +107,16 @@ function ExplorePrompts(){
  <IconButton label="Move one seat right" onClick={()=>stepSeat('index',1)}><ArrowRight size={16}/></IconButton>
  </div>
  if(e.tool==='Orbit')return <div className="visit-hint">{e.selecting?'Choose a seat in the bowl':'Select a seat to see its view'}</div>
+ if(e.tool==='Tour')return (e.mode==='desktop'?e.panels.properties:e.compactPanel==='properties')?null:<button type="button" className="float tour-start-float" onClick={()=>startTour()}><Play size={16}/>Start tour</button>
+ return <MovePad fly={e.tool==='Fly'}/>
+}
+export function MovePad({fly=false}:{fly?:boolean}){
  return <div className="float dpad" role="group" aria-label="Movement pad">
  <IconButton label="Move forward" onClick={()=>command('move',{z:1.6})}><ArrowUp size={17}/></IconButton>
  <IconButton label="Move left" onClick={()=>command('move',{x:-1.6})}><ArrowLeft size={17}/></IconButton>
  <IconButton label="Move back" onClick={()=>command('move',{z:-1.6})}><ArrowDown size={17}/></IconButton>
  <IconButton label="Move right" onClick={()=>command('move',{x:1.6})}><ArrowRight size={17}/></IconButton>
- {e.tool==='Fly'&&<><IconButton label="Ascend" onClick={()=>command('move',{y:3})}><Plus size={17}/></IconButton><IconButton label="Descend" onClick={()=>command('move',{y:-3})}><Minus size={17}/></IconButton></>}
+ {fly&&<><IconButton label="Ascend" onClick={()=>command('move',{y:3})}><Plus size={17}/></IconButton><IconButton label="Descend" onClick={()=>command('move',{y:-3})}><Minus size={17}/></IconButton></>}
  </div>
 }
 export function Viewport({dark,reduce,drawings}:{dark:boolean;reduce:boolean;drawings:ReactNode}){
@@ -118,14 +124,14 @@ export function Viewport({dark,reduce,drawings}:{dark:boolean;reduce:boolean;dra
  const webgl=useMetrics(m=>m.webgl),ready=webgl==='available'
  const desk=e.mode==='desktop',phone=e.mode==='phone',design=e.workspace==='Design',site=e.workspace==='Site preview',visit=e.workspace==='Explore'
  const visible=desk?e.panels.properties:e.compactPanel==='properties'
- const model=e.view==='Model'
+ const model=e.view==='Model',overview=!visit||e.tool==='Orbit'||e.tool==='Tour'
  const environment=activeSite(e)
  const openTree=desk?e.panels.project:e.compactPanel==='project'
  return <main className={'scene'+(model?'':' drawing-scene')} id="workspace" aria-label="Stadium workspace" tabIndex={-1}>
  <p id="canvas-help" className="sr-only">Use arrow keys to orbit, Shift and arrows to pan, plus and minus to zoom. Press F to frame the selection or 0 for the full stadium. All components are available in the project tree.</p>
  <StageCanvas dark={dark} reduce={reduce}/>
  {!model&&drawings}
- {e.full?<button className="exit-present float" type="button" onClick={()=>set({full:false})}><X size={17}/>Exit presentation</button>:<>
+ {e.full?<button className="exit-present float" type="button" onClick={()=>set({full:false})}><X size={17}/>Exit presentation</button>:e.tour?<TourPlayer/>:<>
  <div className="view-top">
  <div className="float-group">
  {design&&!phone&&!openTree&&<div className="float"><LeftTrigger/></div>}
@@ -148,19 +154,20 @@ export function Viewport({dark,reduce,drawings}:{dark:boolean;reduce:boolean;dra
  {design&&e.visual==='Cutaway'&&<CutControls/>}
  {design&&e.isolate.length>0&&<button className="float isolation-note" type="button" onClick={()=>{reveal();command('fit')}}>Isolated · Show all <X size={14}/></button>}
  {design&&e.filter!=='Component'&&<button className="float filter-note" onClick={()=>set({filter:'Component'})}>{e.filter} selection <X size={14}/></button>}
- {(!visit||e.tool==='Orbit')&&<CompassDial/>}
+ {overview&&<CompassDial/>}
  {visit&&<ExplorePrompts/>}
+ {visit&&e.tool==='Tour'&&<TourRoute/>}
  {site&&<button className="float location-chip" type="button" onClick={()=>openPanel('properties',true)}><MapPinned size={16}/>{e.site.kind}</button>}
  <div className="view-bottom">
  <div className="view-camera">
- {(e.tool==='Orbit'||!visit)&&<><Scale/><div className="float"><CameraMenu/></div></>}
+ {overview&&<><Scale/><div className="float"><CameraMenu/></div></>}
  </div>
  {design?<SegmentButtons className="float model-switch" label="Assembly" items={[{value:'built',label:'Assembled',icon:<Box size={16}/>},{value:'apart',label:'Exploded',icon:<Layers size={16}/>}]} value={e.exploded?'apart':'built'} onChange={v=>setExplosion(v==='apart')}/>:visit?
  <SegmentButtons className="float model-switch explore-tools" label="Navigation mode" items={visitTools} value={e.tool} onChange={changeTool}/>:
  <SegmentButtons className="float model-switch site-tools" label="Site camera" value={e.command?.type==='camera'&&e.command.name==='Top'?'Top':e.command?.type==='camera'&&e.command.name==='Entrance'?'Street':'Aerial'} items={['Aerial','Street','Top']} onChange={v=>camera(v==='Street'?'Entrance':v==='Top'?'Top':'Aerial')}/>}
  <div className="float zoom-tools">
  <IconButton label="Zoom out" onClick={()=>command('zoom',{x:.8})}><Minus size={15}/></IconButton>
- <IconButton label="Frame stadium" onClick={()=>{if(visit&&e.tool!=='Orbit')changeTool('Orbit');else command('fit')}}><Scan size={17}/></IconButton>
+ <IconButton label="Frame stadium" onClick={()=>{if(!overview)changeTool('Orbit');else command('fit')}}><Scan size={17}/></IconButton>
  <IconButton label="Zoom in" onClick={()=>command('zoom',{x:1.25})}><Plus size={15}/></IconButton>
  </div>
  </div>

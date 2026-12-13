@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {Armchair,ArrowLeft,ArrowRight,BookmarkPlus,Check,ChevronLeft,ChevronRight,Compass,Footprints,LocateFixed,Map,MapPin,Orbit,Plane,Save,Upload} from 'lucide-react'
+import {Armchair,ArrowLeft,ArrowRight,BookmarkPlus,Check,ChevronLeft,ChevronRight,Compass,Footprints,LocateFixed,Map,MapPin,Orbit,Plane,Route,Save,Upload} from 'lucide-react'
 import {cityNames,cityLocation,lights,neighborhoods,scopedName,tierKey,viewNames,type Location} from '../model/project'
 import {getSeat,middleSeat,findDeck} from '../engine/layout'
 import {attribution,importMap,siteWith,siteKey,type SiteConfig} from '../site/data'
@@ -9,6 +9,7 @@ import {lengthText,usePrefs} from './preferences'
 import {Numeric,PanelGroup,Select,Toggle} from './controls'
 import {PlacementMap} from './PlacementMap'
 import {LightingEditor} from './Systems'
+import {TourPanel} from './Tour'
 
 export function chooseSite(kind:Location,preview=true){
  const e=current(),source=preview?e.site:e.project.site
@@ -98,6 +99,7 @@ export const visitTools=[
  {value:'Walk',label:'Walk',icon:<Footprints size={16}/>},
  {value:'Fly',label:'Fly',icon:<Plane size={16}/>},
  {value:'Seat',label:'Seat',icon:<Armchair size={16}/>},
+ {value:'Tour',label:'Tour',icon:<Route size={16}/>},
 ] as const
 export function SeatStepper(){
  const e=useEditor(),unit=usePrefs(p=>p.units)
@@ -135,6 +137,7 @@ export function SeatStepper(){
 export function VisitEditor(){
  const e=useEditor()
  const fov=useMetrics(m=>Math.round(m.stats.fov)),orthographic=useMetrics(m=>m.stats.projection)
+ if(e.tool==='Tour')return <TourPanel/>
  return <>
  {e.tool==='Seat'&&<SeatStepper/>}
  <PanelGroup title="Camera">

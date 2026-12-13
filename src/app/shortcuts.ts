@@ -1,6 +1,7 @@
 import {useEffect} from 'react'
 import {current,dialog,history,command,set,openPanel,goView,toggleHidden,isolateTargets,workspace,reveal,active,select,setExplosion,changeTool,notify} from './store'
 import {save,importProject} from '../storage/library'
+import {endTour,stepTour,toggleTour} from './tour'
 export function useShortcuts(){
  useEffect(()=>{
  function onKey(e:KeyboardEvent){
@@ -9,6 +10,15 @@ export function useShortcuts(){
  const field=el.matches('input,textarea,select,[contenteditable=true]')
  const mod=e.ctrlKey||e.metaKey
  if(e.defaultPrevented||el.closest('[role=menu]')||s.dialog||e.altKey)return
+ if(s.tour){
+ if(mod){if(k==='s'&&!e.shiftKey){e.preventDefault();void save(true)}return}
+ if(k==='escape')endTour()
+ else if(k==='arrowright')stepTour(1)
+ else if(k==='arrowleft')stepTour(-1)
+ else if(k===' '&&!el.closest('button,a'))toggleTour()
+ else return
+ e.preventDefault();return
+ }
  if(k==='escape'&&!field){
  if(s.context)set({context:undefined})
  else if(s.compactPanel&&document.querySelector('dialog.drawer[open]'))return

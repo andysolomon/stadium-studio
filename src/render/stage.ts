@@ -2,6 +2,7 @@ import {previewArt,useArt} from '../app/art'
 import {Fog,Group,Plane,Scene,Vector3,WebGLRenderer,MeshStandardMaterial,Vector2} from 'three'
 import {type Editor,useEditor,current,useMetrics,set,notify,active,isTable,type Pick} from '../app/store'
 import {usePrefs} from '../ui/preferences'
+import {tourProject} from '../app/tour'
 import {StadiumModel} from './model'
 import {Navigation} from './navigation'
 import {Lighting} from './lighting'
@@ -19,12 +20,14 @@ export function activeSite(e:Editor){
  return e.workspace==='Site preview'?e.site:e.project.site
 }
 export function activeProject(e:Editor):Project{
- return e.workspace==='Site preview'?{...e.project,lighting:{...e.project.lighting,preset:e.siteMood}}:e.project
+ return e.workspace==='Site preview'?{...e.project,lighting:{...e.project.lighting,preset:e.siteMood}}:tourProject(e)
 }
 export const lifted=(e:Editor)=>e.exploded&&e.workspace==='Design'&&!['Mosaic','Shape'].includes(e.view)?e.explodeBy*.0118*e.layout.radius:0
 /** The Shape view lifts the roof off for the lines that sit under it. */
 export const roofOff=(e:Editor)=>e.view==='Shape'&&(e.shape.inside||e.shape.layer==='front'||e.shape.layer==='rim')
-export const runtime:{stage?:Stage}={}
+const scenery=({lighting,crowd}:Project)=>JSON.stringify([lighting,crowd])
+/** `onCut` receives the last frame before the tour jumps, to fade it out over the new one. */
+export const runtime:{stage?:Stage;onCut?:(still:HTMLCanvasElement)=>void}={}
 
 export class Stage{
  scene=new Scene()
@@ -40,7 +43,7 @@ export class Stage{
  private theme=false;private reduce=false;private quality:Detail=1;private grid=false
  private time=0;private frames=0;private lastMeter=0;private fps=0;private generation=0;private measured=0
  private siteId='';private site?:MapData;private mapKey=''
- private point=new Vector3();private hoverKey='';private ratio=1
+ private point=new Vector3();private hoverKey='';private scenery='';private ratio=1
  constructor(public canvas:HTMLCanvasElement){
  const context=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:false})
  if(!context)throw new Error('WebGL 2 is unavailable.')
@@ -53,7 +56,7 @@ export class Stage{
  const observer=new ResizeObserver(()=>this.drawSoon());observer.observe(canvas)
  this.un.push(()=>observer.disconnect())
  this.un.push(useEditor.subscribe((e,prev)=>{
- if(e.project!==prev.project||e.view!==prev.view||e.workspace!==prev.workspace||e.site!==prev.site||e.tool!==prev.tool||e.command!==prev.command||e.visual!==prev.visual||e.selected!==prev.selected||e.exploded!==prev.exploded||e.explodeBy!==prev.explodeBy||e.assembly!==prev.assembly||e.labels!==prev.labels||e.isolate!==prev.isolate||e.cut!==prev.cut||e.seat!==prev.seat||e.eye!==prev.eye||e.seatHeight!==prev.seatHeight||e.section!==prev.section||e.scope!==prev.scope||e.filter!==prev.filter||e.siteMood!==prev.siteMood||e.fadeCity!==prev.fadeCity||e.shape!==prev.shape)this.drawSoon()
+ if(e.project!==prev.project||e.view!==prev.view||e.workspace!==prev.workspace||e.site!==prev.site||e.tool!==prev.tool||e.command!==prev.command||e.visual!==prev.visual||e.selected!==prev.selected||e.exploded!==prev.exploded||e.explodeBy!==prev.explodeBy||e.assembly!==prev.assembly||e.labels!==prev.labels||e.isolate!==prev.isolate||e.cut!==prev.cut||e.seat!==prev.seat||e.eye!==prev.eye||e.seatHeight!==prev.seatHeight||e.section!==prev.section||e.scope!==prev.scope||e.filter!==prev.filter||e.siteMood!==prev.siteMood||e.tour!==prev.tour||e.fadeCity!==prev.fadeCity||e.shape!==prev.shape)this.drawSoon()
  }))
  this.un.push(useArt.subscribe(()=>{if(current().view==='Mosaic'){this.force=true;this.drawSoon()}}))
  this.un.push(usePrefs.subscribe(()=>this.drawSoon()))
@@ -141,10 +144,11 @@ export class Stage{
  r.setSize(w,h,false)
  }
  const p=e.view==='Mosaic'?previewArt(e):activeProject(e),site=activeSite(e)
- const reset=generate||!prev||isTable(e)!==isTable(prev)||e.view!==prev?.view||e.view==='Mosaic'&&(e.selected!==prev?.selected||e.section!==prev?.section||e.scope!==prev?.scope)||e.siteMood!==prev?.siteMood||e.workspace!==prev?.workspace
+ const reset=generate||!prev||isTable(e)!==isTable(prev)||e.view!==prev?.view||e.view==='Mosaic'&&(e.selected!==prev?.selected||e.section!==prev?.section||e.scope!==prev?.scope)||e.siteMood!==prev?.siteMood||e.workspace!==prev?.workspace||e.tour!==prev?.tour&&scenery(p)!==this.scenery
+ if(prev&&!resized&&!this.reduce&&e.tour&&prev.tour&&e.tour.take!==prev.tour.take&&!e.tour.joined)this.cut()
  const before=performance.now()
  if(reset){
- this.quality=q
+ this.quality=q;this.scenery=scenery(p)
  if(!prev||prev.project!==e.project){
  const art=loadProjectArt(p)
  if(art)art.then(()=>{if(this.alive){this.art++;this.force=true;this.drawSoon()}}).catch(()=>notify('An uploaded graphic could not be decoded.',true))
@@ -222,6 +226,15 @@ export class Stage{
  screen(x:number,y:number,z:number){
  const v=this.point.set(x,y,z).project(this.nav.camera)
  return{x:(v.x+1)/2*this.canvas.clientWidth,y:(1-v.y)/2*this.canvas.clientHeight}
+ }
+ /** Copy the frame on screen before the camera jumps. */
+ private cut(){
+ if(!runtime.onCut)return
+ const r=this.renderer,still=document.createElement('canvas')
+ r.render(this.scene,this.nav.camera)
+ still.width=r.domElement.width;still.height=r.domElement.height
+ still.getContext('2d')?.drawImage(r.domElement,0,0)
+ runtime.onCut(still)
  }
  async snapshot(scale=1,transparent=false){
  const r=this.renderer

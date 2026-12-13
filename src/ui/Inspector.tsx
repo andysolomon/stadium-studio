@@ -11,6 +11,7 @@ import {PitchEditor,StandEditor,TierEditor} from './TierEditor'
 import {ConcourseEditor,CrowdEditor,EquipmentEditor,FacadeEditor,LightingEditor,RoofEditor,SeatingEditor,StructureEditor,SuitesEditor} from './Systems'
 import {SiteEditor,VisitEditor} from './Visit'
 import {layerName,shapeSummary} from './Shape'
+import {TourSummary} from './Tour'
 
 function component(e:Editor){
  const k=active(e),{side,tier,corner}=targetInfo(k)
@@ -67,7 +68,7 @@ export function Inspector({mosaic,shape}:{mosaic?:ReactNode;shape?:ReactNode}){
  {form&&<p>{shapeSummary(e)}</p>}
  {art&&<p>{scopedName(p,part??side)} · {scopedName(p,k)}</p>}
  {site&&<p>Previewing {p.name}</p>}
- {visit&&<p>{p.name} · {fmt(l.total)} seats</p>}
+ {visit&&(e.tool==='Tour'?<TourSummary/>:<p>{p.name} · {fmt(l.total)} seats</p>)}
  </div>
  {e.selected.length>1&&design&&!form&&<TargetSummary/>}
  <div className="inspector-body" key={scope}>

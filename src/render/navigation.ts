@@ -1,5 +1,7 @@
 import {edgeLerp,sample} from '../engine/plan'
-import {currentDeck,isTable} from '../app/store'
+import {currentDeck,isTable,roaming} from '../app/store'
+import {finishStop,tourStop,useTourClock} from '../app/tour'
+import {stopSeconds,tourPose} from './tour'
 import {Euler,MathUtils,OrthographicCamera,PerspectiveCamera,Raycaster,Spherical,Vector3} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {clamp} from '../model/project'
@@ -9,7 +11,6 @@ import {boundsFor} from './picking'
 import {framed,fromSaved,presetPose,seatPose,type Pose} from './cameras'
 
 const up=new Vector3(0,1,0)
-const free=(e:Editor)=>e.workspace==='Explore'&&e.tool!=='Orbit'
 export class Navigation{
  readonly perspective=new PerspectiveCamera(27,1,.1,9200)
  readonly ortho=new OrthographicCamera(-100,100,100,-100,.05,10000)
@@ -24,6 +25,7 @@ export class Navigation{
  private inside=false
  private walkQuery=new Raycaster()
  private changed=false
+ private shot=0;private shotAt?:number;private reduce=false
  private tween?:{origin:Pose;goal:Pose;start:number;duration:number}
  constructor(private canvas:HTMLCanvasElement,private model:StadiumModel,private wake:()=>void){
  this.controls=new OrbitControls(this.camera,canvas)
@@ -130,24 +132,30 @@ export class Navigation{
  this.cancel()
  const forward=cam.getWorldDirection(new Vector3())
  const right=new Vector3().crossVectors(forward,up).normalize()
- if(e.tool==='Walk'){forward.y=0;forward.normalize()}
+ const walking=e.tool==='Walk'||!!e.tour
+ if(walking){forward.y=0;forward.normalize()}
  const delta=right.multiplyScalar(x).addScaledVector(forward,z).addScaledVector(up,y)
- if(e.tool==='Walk')this.walk(delta,e.eye)
+ if(walking)this.walk(delta,e.eye)
  else if(e.tool==='Fly'){cam.position.add(delta);this.controls.target.add(delta)}
  this.wake()
  }
  sync(e:Editor,prev:Editor|undefined,reduce:boolean,resized:boolean,lift:number){
  const c=e.command,site=e.workspace==='Site preview'
  const changedProject=!prev||e.project.id!==prev.project.id
- const navigation=!prev||prev.tool!==e.tool||prev.workspace!==e.workspace
+ const navigation=!prev||prev.tool!==e.tool||prev.workspace!==e.workspace||!!prev.tour!==!!e.tour
  const issued=c&&(!prev||prev.command!==c)
  const animate=!reduce&&!changedProject&&!resized&&prev?.explodeBy===e.explodeBy
- this.inside=free(e)
+ this.inside=roaming(e);this.reduce=reduce
  this.controls.enabled=!this.inside
  if(changedProject)this.stored=undefined
  if(prev&&e.workspace!==prev.workspace&&prev.workspace==='Design'&&!changedProject)this.stored=prev.view==='Mosaic'&&this.priorArt?this.priorArt:this.pose()
  const home=()=>framed(e.layout,e.project,this.aspect,{site,lift,fill:e.view==='Shape'?.88:1,fov:site?39:lift?18:27,orthographic:changedProject||navigation||issued&&c.type==='camera'?e.projection:this.camera===this.ortho,table:isTable(e),labels:isTable(e)&&e.labels&&!e.full&&this.canvas.clientWidth>725&&this.canvas.clientHeight>510})
  if(navigation)this.keys.clear()
+ if(e.tour){
+ this.follow(e,prev,issued?c:undefined)
+ return
+ }
+ if(prev?.tour&&e.workspace==='Explore'&&e.tool==='Tour'){this.go(home());this.fit=true;return}
  if(e.view==='Mosaic'){
  this.controls.enabled=false
  const d=currentDeck(e)
@@ -215,6 +223,36 @@ export class Navigation{
  if(type==='pan')this.pan(x,y)
  if(type==='move')this.move(x,y,z,e)
  }
+ /** Put the camera on the tour's current stop. A new take or a changed design sets it again. */
+ private follow(e:Editor,prev:Editor|undefined,c?:Editor['command']){
+ const tour=e.tour!,was=prev?.tour,stop=tourStop(e)!
+ if(was?.stop!==tour.stop||was.take!==tour.take&&was.phase!=='looking')this.shot=tour.phase==='playing'&&!this.reduce?0:stop.hold*stopSeconds
+ if(!was||was.take!==tour.take||was.phase!==tour.phase||prev.layout!==e.layout)this.shotAt=undefined
+ if(!was||was.take!==tour.take||prev.layout!==e.layout){
+ this.cancel();this.keys.clear();this.fit=false
+ if(tour.phase!=='looking')this.frame(e)
+ }
+ if(tour.phase!=='looking'||!c)return
+ if(c.type==='move')this.move(c.x??0,c.y??0,c.z??0,e)
+ if(c.type==='look')this.look(c.x??0,c.y??0)
+ if(c.type==='zoom')this.zoom(c.x??1)
+ }
+ private frame(e:Editor){
+ const stop=tourStop(e)!,share=clamp(this.shot/stopSeconds,0,1)
+ this.apply(tourPose(stop,this.reduce?stop.hold:share,this.aspect))
+ }
+ /** Play the stop in real time. Time spent in a hidden tab or building the next scene does not count. */
+ private play(e:Editor,time:number){
+ const {position}=this.camera,playing=e.tour!.phase==='playing'&&!e.dialog
+ if(playing){
+ this.shot+=this.shotAt===undefined?0:Math.min(.5,(time-this.shotAt)/1000);this.shotAt=time
+ this.frame(e)
+ }else this.shotAt=undefined
+ const g=this.camera.getWorldDirection(new Vector3())
+ useTourClock.setState({share:clamp(this.shot/stopSeconds,0,1),x:position.x,z:position.z,heading:Math.atan2(g.x,-g.z)*180/Math.PI})
+ if(playing&&this.shot>=stopSeconds)finishStop()
+ return playing
+ }
  tick(e:Editor,delta:number,time:number){
  const changed=this.changed
  this.changed=false
@@ -233,10 +271,11 @@ export class Navigation{
  const x=(down('d')-down('a'))*rate,y=(down('e')-down('q'))*rate,z=(down('w')-down('s'))*rate
  if(x||y||z)this.move(x,y,z,e)
  }
+ const touring=!!e.tour&&this.play(e,time)
  const near=this.inside?.048:clamp(this.camera.position.distanceTo(this.controls.target)/236,.05,4)
  if(Math.abs(this.camera.near-near)>.001){this.camera.near=near;this.camera.updateProjectionMatrix()}
  this.camera.updateMatrixWorld()
- return !!this.tween||changed||this.keys.size>0
+ return !!this.tween||changed||touring||this.keys.size>0
  }
  get heading(){return Math.atan2(this.camera.matrixWorld.elements[8],this.camera.matrixWorld.elements[10])*180/Math.PI}
  get viewWidth(){
