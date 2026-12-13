@@ -1,16 +1,45 @@
 import {enclosed,hasRoof,type Zone} from '../engine/layout'
-import {arc,flat,level,sample,shifted,type Sample} from '../engine/plan'
-import {isCorner,segments} from '../model/project'
+import {arc,flat,gradeOf,level,point,sample,shifted,type Plan,type Sample} from '../engine/plan'
+import {survey} from '../survey/rings'
+import {isCorner,segments,type Segment} from '../model/project'
 import {Parts,type Context} from './types'
-import {Surface,Sweep,V,up,radial,shade} from './surface'
+import {Surface,Sweep,V,mix,up,radial,shade} from './surface'
 import {paintCanvas,signTexture} from './textures'
 import {doorPositions,exteriorHeight,facadeSample} from './facade'
 
+/** Foot of the measured wall. */
+function facadeBase(plan:Plan,part:Segment,t:number):Sample{
+ const h=plan.parts[segments.indexOf(part)],{wall}=plan.survey!
+ return {...point(plan,part,t,h.corner?wall[h.j]+(wall[(h.j+1)%4]-wall[h.j])*t:wall[h.j]),y:0}
+}
 export function platform(ctx:Context,table=false){
  const {l,p}=ctx
  const out=new Parts({target:'structure',layer:'structure'})
  const s=new Surface()
  const top='#bbb8ad'
+ if(l.plan.survey&&!table){
+ // The plinth is street level, with the bowl sunk into it as built.
+ const g=gradeOf(l.plan)-.06,{apron,ground}=survey(l.plan.survey.id)
+ if(ground){
+ const inner=l.zones.flatMap(z=>Array.from({length:16},(_,j)=>{const p=radial({...facadeBase(l.plan,z.part,j/16),y:g},0,.2);return[p.x,p.z]})).flat()
+ s.polygon([ground.flat(),inner],g,top,-.67,shade(top,.74))
+ }
+ for(const z of l.zones){
+ const at=(t:number,out:number)=>radial({...facadeBase(l.plan,z.part,t),y:g},0,out)
+ for(let j=0;j<32;j++){
+ const a=j/32,b=(j+1)/32,i0=at(a,-1.4),i1=at(b,-1.4),o0=at(a,apron),o1=at(b,apron)
+ if(!ground){s.quad(i0,o0,o1,i1,top);s.quad(o0,{...o0,y:-.67},{...o1,y:-.67},o1,shade(top,.74))}
+ s.quad(i1,{...i1,y:-.2},{...i0,y:-.2},i0,shade(top,.6))
+ s.tri(V(0,-.119,0),{...i1,y:-.119},{...i0,y:-.119},top)
+ if(ground)continue
+ s.beam(up(o0,-.1),up(o1,-.1),.3,.3,'#ceccc2')
+ for(const k of [.34,.67])s.beam(mix(i0,o0,k),mix(i1,o1,k),.05,.02,'#918d80')
+ if(j%2===0)s.beam(i0,o0,.05,.02,'#918d80')
+ }
+ }
+ out.emit(s,'Foundation plinth')
+ return out.list
+ }
  for(const [i,z] of l.zones.entries()){
  const sweep=new Sweep(l.plan,z.part),key=z.part
  const next=l.zones[(i+1)%8],prev=l.zones[(i+7)%8]

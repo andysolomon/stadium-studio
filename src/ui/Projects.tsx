@@ -17,14 +17,15 @@ export function Presets(){
  const [index,choose]=useState(0)
  const list=useMemo(()=>templates.map((t,i)=>{
  const p=makePreset(i),l=solve(p,false)
- return{...t,index:i,kind:p.sport.kind,total:l.total,shape:p.layout.shape,category:i>=16||i===1?'Schools & local':i>=11&&i<=14?'Arenas':t.sport==='American football'?'Football':'Stadiums'}
+ const category=i===16||i===17||i===1?'Schools & local':(i>=11&&i<=14)||p.sport.kind.startsWith('Basketball')||p.sport.kind==='Ice hockey'||p.sport.kind==='Tennis'?'Arenas':t.sport==='American football'?'Football':'Stadiums'
+ return{...t,index:i,kind:p.sport.kind,total:l.total,shape:p.layout.shape,category}
  }),[])
- const results=list.filter(t=>(category==='All'||category===t.category)&&[t.name,t.kind,t.subtitle,t.shape].join(' ').toLowerCase().includes(term.trim().toLowerCase()))
+ const results=list.filter(t=>(category==='All'||(category==='Famous venues'?!!t.famous:category===t.category))&&[t.name,t.kind,t.subtitle,t.shape].join(' ').toLowerCase().includes(term.trim().toLowerCase()))
  const chosen=results.find(t=>t.index===index)??results[0]
  const create=()=>{if(chosen)void openProject(makePreset(chosen.index))}
  return <Modal title="Preset library" close={close} className="library-modal">
  <div className="preset-controls"><input type="search" aria-label="Search presets" placeholder="Find a sport, venue or shape" className="input" value={term} onChange={ev=>filter(ev.target.value)}/>
- <Select compact label="Venue type" items={['All','Stadiums','Football','Arenas','Schools & local']} value={category} onChange={pick}/></div>
+ <Select compact label="Venue type" items={['All','Famous venues','Stadiums','Football','Arenas','Schools & local']} value={category} onChange={pick}/></div>
  <div className="preset-grid">
  {results.map(t=><button key={t.index} type="button" className="preset-card" aria-pressed={chosen===t} onClick={()=>choose(t.index)} onDoubleClick={()=>openProject(makePreset(t.index))}>
  <img src={import.meta.env.BASE_URL+'presets/'+t.index+'.webp'} alt="" width={620} height={372}/>

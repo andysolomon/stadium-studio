@@ -71,8 +71,8 @@ function drawTier(l:Layout,d:Deck,g:Group,position:number,hover:boolean,dark:boo
  for(const r of d.rows){
  const y=shifted(r.front,0,.52),top=shifted(r.back,0,.52)
  let a=from
- for(const h of r.holes){
- if(h.kind!=='portal'||section!==undefined&&h.section!==section)continue
+ for(const h of [...r.holes].sort((a,b)=>a.start-b.start)){
+ if(h.kind!=='portal'&&h.kind!=='cut'||h.kind==='portal'&&section!==undefined&&h.section!==section)continue
  const b=atDistance(r.path,h.start)
  s.band(y,top,color,a,Math.min(to,b))
  a=Math.max(from,atDistance(r.path,h.end))

@@ -1,5 +1,6 @@
 import { type Project,type Stand,type Tier,type Sport,type Pattern,type EventConfig,type BowlFloor,readProject,sports,sides,corners,labels,newId,randomAt,facadeStyles,neighborhoods,clamp,isFieldSport } from './project'
 import {bowlFloor,floorForSport} from '../engine/plan'
+import type {SurveyId} from '../survey/rings'
 export function makeTier(rows=32,level=0,sections=8):Tier {
  return {rows,depth:level?.88:.9,rise:level===0?.37:level===1?.55:.615,elevation:level?.85:1.25,front:level?0:2,rear:4,concourse:8,thickness:.48,overhang:level===0?0:level===1?4:1,fascia:1.15,sections,aisle:1.45,crossAisle:0,landing:Math.floor(rows*.55),portalWidth:3.2,portalHeight:2.6,portals:rows<10?0:Math.max(1,Math.floor(sections/2)),portalRow:Math.max(2,Math.round(rows*.54)),rake:'Manual',cValue:90,maxRake:35,eye:1.15,spacing:.5,locked:false,disabledSections:[],accessible:0,rail:true}
 }
@@ -90,7 +91,7 @@ export function setTierCount(s:Stand,n:number){
  while(s.tiers.length<length)s.tiers.push(makeTier(23,s.tiers.length,s.tiers[0].sections))
  if(s.tiers.length>length)s.tiers.length=length
 }
-type Recipe={name:string,subtitle:string,rows:number[],sport?:Sport,shape?:Project['layout']['shape'],roof?:Project['roof']['kind'],facade?:Project['facade']['style'],palette?:[string,string],target:number}
+type Recipe={name:string,subtitle:string,rows:number[],sport?:Sport,shape?:Project['layout']['shape'],roof?:Project['roof']['kind'],facade?:Project['facade']['style'],palette?:[string,string],target:number,famous?:boolean,survey?:SurveyId,hideRoofThumb?:boolean,customize?:(p:Project)=>void}
 export const templates:Recipe[]=[
  {name:'Harbor Park',subtitle:'Modern soccer ground',target:65000,rows:[34,32]},
  {name:'Cedar Green',subtitle:'Community stadium',target:5000,rows:[7],roof:'Stand canopy',shape:'Four stands',facade:'Open concrete',palette:['#235841','#b9caa2']},
@@ -103,18 +104,167 @@ export const templates:Recipe[]=[
  {name:'Capital Ground',subtitle:'Mega stadium',target:100000,rows:[33,21,26],shape:'Oval',roof:'Cable',facade:'Wave',palette:['#106762','#73ac94']},
  {name:'The Lantern',subtitle:'Retractable roof',target:65000,rows:[34,32],roof:'Retractable',facade:'Luminous shell'},
  {name:'Summit Park',subtitle:'Athletics stadium',sport:'Athletics',shape:'Ellipse',target:75000,rows:[34,25],roof:'Membrane',facade:'Wave',palette:['#24648f','#aecdd5']},
- {name:'The Foundry',subtitle:'Basketball arena',sport:'Basketball · NBA',target:18000,rows:[23,20],roof:'Enclosed',facade:'Perforated',palette:['#512e64','#b29aba']},
- {name:'Glacier Arena',subtitle:'Ice hockey',sport:'Ice hockey',target:18000,rows:[19,15],roof:'Dome',facade:'Curtain glass',palette:['#254c78','#a8d6ef']},
+ {name:'The Foundry',subtitle:'Basketball arena',sport:'Basketball · NBA',target:18000,rows:[23,20],roof:'Enclosed',facade:'Perforated',palette:['#512e64','#b29aba'],hideRoofThumb:true},
+ {name:'Glacier Arena',subtitle:'Ice hockey',sport:'Ice hockey',target:18000,rows:[19,15],roof:'Dome',facade:'Curtain glass',palette:['#254c78','#a8d6ef'],hideRoofThumb:true},
  {name:'Courtside',subtitle:'Compact arena',sport:'Tennis',target:8000,rows:[30],shape:'Octagonal',roof:'Oculus',facade:'Vertical fins',palette:['#2b5c45','#7eb994']},
  {name:'Exchange Hall',subtitle:'Concert venue',sport:'Concert',target:24000,rows:[42,38],shape:'U-shaped',roof:'Trussed',facade:'Steel frame'},
  {name:'Atelier',subtitle:'Architectural cutaway',target:48000,rows:[30,24],roof:'Perimeter',facade:'Open concrete',palette:['#bf5f36','#bd6237']},
  {name:'Ridge High',subtitle:'High school football',target:2400,rows:[8],sport:'American football',shape:'Four stands',roof:'None',facade:'Open concrete',palette:['#254572','#e7bb6d']},
  {name:'Willow Track',subtitle:'School athletics field',target:1350,rows:[6],sport:'Athletics',shape:'Four stands',roof:'None',facade:'Steel frame',palette:['#993d36','#e2cca1']},
+ {
+  name:'Arrowhead Stadium',subtitle:'Kansas City · Surveyed open bowl',target:76416,rows:[35,9,60],sport:'American football',shape:'Surveyed',survey:'arrowhead',roof:'None',facade:'Open concrete',palette:['#b3202c','#d9a22b'],famous:true,
+  customize(p){
+   for(const [j,k] of sides.entries()){
+    const [lower,club,upper]=p.stands[k].tiers
+    Object.assign(lower,{front:.3,depth:.765,rake:'Sightline',cValue:j%2?2:70,elevation:.9,sections:j%2?7:10,portals:j%2?3:5,portalRow:24,spacing:.46,aisle:1.1,rear:2})
+    Object.assign(club,{front:1.5,overhang:0,depth:.765,rise:.32,elevation:.6,sections:j%2?7:10,portals:0,spacing:.46,aisle:1.1,rear:1.5})
+    Object.assign(upper,{front:0,overhang:5,depth:.765,rise:.487,elevation:.6,maxRake:37,sections:j%2?7:10,portals:j%2?0:5,portalRow:14,landing:0,spacing:.46,aisle:1.1,rear:2})
+    if(j%2){
+     // The ends sit closer to the field, so the same decks are set by their sightlines.
+     Object.assign(club,{rake:'Sightline',cValue:2,elevation:.2});Object.assign(upper,{rake:'Sightline',cValue:2})
+     p.stands[k].suites=false
+    }
+   }
+   for(const k of corners)p.corners[k].sections=5
+   p.concourse.height=3.2;p.concourse.circulation='Ramps'
+   p.seating.pattern.kind='Solid'
+   p.structure.style='Reinforced concrete';p.structure.concrete='#cdc8bd';p.structure.steel='#6e7377'
+   Object.assign(p.facade,{color:'#d3cec2',accent:'#8b8f90',offset:3,taper:0,height:4.2,spacing:2.6})
+   Object.assign(p.suites,{count:36,width:6,depth:4.5,height:3.6,balcony:1,location:1})
+   Object.assign(p.equipment,{board:'None',ribbon:true,lights:false,flags:false,brand:'#b3202c'})
+  }
+ },
+ {
+  name:'Hard Rock Stadium',subtitle:'Miami · Surveyed cable-stayed canopy',target:65326,rows:[36,17,30],sport:'American football',shape:'Surveyed',survey:'hardrock',roof:'Surveyed',facade:'Open concrete',palette:['#1a8f96','#e9ecec'],famous:true,
+  customize(p){
+   for(const [j,k] of sides.entries()){
+    const [t0,t1,t2]=p.stands[k].tiers
+    Object.assign(t0,{depth:.81,rise:.295,elevation:.9,front:.4,rear:2})
+    Object.assign(t1,{depth:.81,rise:.43,overhang:1,rear:2})
+    Object.assign(t2,{depth:.8,rise:.54,overhang:1,maxRake:37,rear:2})
+    p.stands[k].tiers.forEach(t=>Object.assign(t,{sections:j%2?6:9,spacing:.475,aisle:1.1}))
+    // The ends are shallower, so every deck there has fewer rows.
+    if(j%2){t0.rows=30;t1.rows=12;t2.rows=19;p.stands[k].suites=false}
+   }
+   p.concourse.height=3.6;p.concourse.circulation='Ramps'
+   Object.assign(p.roof,{color:'#f2f4f2',steel:'#eceeee',opacity:1})
+   Object.assign(p.facade,{color:'#e9ebe8',accent:'#1a8f96',offset:3,taper:0,height:4.6,spacing:3})
+   p.structure.style='Reinforced concrete';p.structure.concrete='#d9d8d2';p.structure.steel='#dfe3e5'
+   p.seating.style='Padded';p.seating.pattern.kind='Solid'
+   Object.assign(p.suites,{count:32,width:6,depth:4.5,height:3.4,location:1})
+   Object.assign(p.equipment,{board:'None',ribbon:true,lights:false,signs:false,flags:false,brand:'#1a8f96'})
+  }
+ },
+ {
+  name:'Tottenham Hotspur Stadium',subtitle:'London · Mapped outline, single-tier South Stand',target:62850,rows:[29,10,26],sport:'Soccer',shape:'Surveyed',survey:'tottenham',roof:'Surveyed',facade:'Perforated',palette:['#1b2a55','#2a3c6e'],famous:true,
+  customize(p){
+   p.layout.floor={length:114.58,width:79.84,runoff:4.9,oval:false}
+   p.stands.east.name='South Stand';p.stands.west.name='North Stand';p.stands.north.name='East Stand';p.stands.south.name='West Stand'
+   for(const [j,k] of sides.entries()){
+    const st=p.stands[k],[t0,t1,t2]=st.tiers
+    Object.assign(t0,{depth:.8,rise:.31,elevation:.8,front:.4,rear:2})
+    Object.assign(t1,{depth:.8,rake:'Sightline',cValue:5,elevation:.3,overhang:1,portals:0,rear:2})
+    Object.assign(t2,{depth:.8,rake:'Sightline',cValue:5,elevation:.3,overhang:j===3?2:1,maxRake:35,rear:2})
+    if(j===3)t2.rows=24
+    st.tiers.forEach(t=>Object.assign(t,{sections:j===3?7:10,spacing:.475,aisle:1.1}))
+    st.facade=false
+   }
+   // The South Stand is one tier of 17,500 seats, 34 m high at 34 degrees. It stands clear of the decks beside it.
+   const south=p.stands.east
+   south.suites=false;south.tiers.length=1
+   Object.assign(south.tiers[0],{rows:62,depth:.8,rise:.54,sections:11,portals:6,portalRow:24,landing:0,crossAisle:0,rear:2})
+   p.corners.ne.enabled=p.corners.se.enabled=false
+   p.concourse.height=3
+   Object.assign(p.roof,{color:'#cfd4d8',steel:'#d3d9de',opacity:1})
+   Object.assign(p.facade,{color:'#dfe5ea',accent:'#3a57c4',offset:5,taper:0,metalness:.25,roughness:.5})
+   p.structure.style='Hybrid';p.structure.columns=false;p.structure.concrete='#d6d8db';p.structure.steel='#aab2b9'
+   p.seating.style='Padded';p.seating.pattern.kind='Solid'
+   Object.assign(p.suites,{count:36,width:6,depth:4.5,height:3,location:1})
+   Object.assign(p.equipment,{board:'None',ribbon:true,lights:false,signs:false,flags:false,brand:'#132257'})
+  }
+ },
+ {
+  name:'SoFi Stadium',subtitle:'Inglewood · Surveyed canopy',target:70240,rows:[27,14,15,21],sport:'American football',shape:'Surveyed',survey:'sofi',roof:'Surveyed',facade:'Perforated',palette:['#3d444d','#59636e'],famous:true,
+  customize(p){
+   for(const [j,side] of sides.entries()){
+    const st=p.stands[side],[t0,t1,t2,t3]=st.tiers
+    Object.assign(t0,{depth:.86,rise:.32,elevation:.9,front:.4,rear:2})
+    Object.assign(t1,{depth:.86,rise:.45,overhang:1,rear:2})
+    Object.assign(t2,{depth:.84,rise:.52,overhang:4,rear:2})
+    Object.assign(t3,{depth:.84,rake:'Sightline',cValue:j%2?12:25,overhang:4,maxRake:40,rear:2})
+    st.tiers.forEach(t=>Object.assign(t,{sections:j%2?6:9,spacing:.5,aisle:1.2}))
+    st.facade=false;if(j%2)st.suites=false
+   }
+   p.concourse.height=3.4
+   Object.assign(p.roof,{opacity:.3,color:'#e3edf4',steel:'#c9d1d8'})
+   Object.assign(p.facade,{color:'#eceef0',accent:'#5d6a78',offset:4,taper:0,metalness:.4,roughness:.35})
+   p.structure.concrete='#d3d6d9';p.structure.steel='#a2aeb9'
+   p.seating.style='Padded';p.seating.pattern.kind='Solid'
+   Object.assign(p.suites,{count:34,width:6,depth:4.5,height:3.2,location:1})
+   Object.assign(p.equipment,{board:'Halo',ribbon:true,lights:false,signs:false,brand:'#1f4f9e'})
+  }
+ },
+ {
+  name:'Rose Bowl',subtitle:'Pasadena · Surveyed 1922 ellipse',target:89702,rows:[77],sport:'American football',shape:'Surveyed',survey:'rosebowl',roof:'None',facade:'Open concrete',palette:['#8f9a8a','#b9b6a6'],famous:true,
+  customize(p){
+   for(const [j,side] of sides.entries()){
+    // 77 rows that steepen toward the rim, as Myron Hunt took from the Yale Bowl.
+    Object.assign(p.stands[side].tiers[0],{depth:.76,rise:.26,elevation:.9,front:.4,rear:1.2,spacing:.46,rake:'Sightline',cValue:j%2?81:100,maxRake:36,sections:j%2?7:9,portals:j%2?7:9,portalRow:28,portalWidth:2.4,landing:28,crossAisle:1.1,aisle:1.1})
+   }
+   for(const k of corners)p.corners[k].sections=4
+   p.seating.style='Bench';p.seating.pattern.kind='Solid'
+   Object.assign(p.facade,{color:'#e4dfd2',accent:'#9e2a3b',height:5.5,offset:2.4,taper:0,spacing:2.4})
+   p.structure.style='Reinforced concrete';p.structure.concrete='#d8d2c4';p.structure.steel='#7a7f82'
+   p.suites.enabled=false
+   Object.assign(p.equipment,{board:'None',ribbon:false,lights:false,flags:false,brand:'#9e2a3b'})
+  }
+ },
+ {
+  name:'Mercedes-Benz Stadium',subtitle:'Atlanta · Surveyed petal roof',target:71000,rows:[33,12,29],sport:'American football',shape:'Surveyed',survey:'mercedes',roof:'Surveyed',facade:'Curtain glass',palette:['#a3192e','#262a30'],famous:true,
+  customize(p){
+   for(const [j,k] of sides.entries()){
+    const st=p.stands[k],[t0,t1,t2]=st.tiers
+    Object.assign(t0,{depth:.86,rise:.33,elevation:.9,front:.4,rear:2})
+    Object.assign(t1,{depth:.86,rise:.48,overhang:2,rear:2})
+    Object.assign(t2,{depth:.84,rise:.6,overhang:3,maxRake:37,rear:2})
+    st.tiers.forEach(t=>Object.assign(t,{sections:j%2?6:9,spacing:.5,aisle:1.2}))
+    st.facade=false;if(j%2)st.suites=false
+   }
+   p.concourse.height=4
+   Object.assign(p.roof,{opening:.45,opacity:.8,color:'#e2e5e8',steel:'#59626c'})
+   Object.assign(p.facade,{color:'#cfd4d9',accent:'#a3192e',offset:4,taper:0,metalness:.5,roughness:.3})
+   p.structure.style='Exposed steel';p.structure.concrete='#c2c6cb';p.structure.steel='#59626c';p.structure.columns=false
+   p.seating.style='Padded';p.seating.pattern.kind='Solid'
+   Object.assign(p.suites,{count:32,width:6,depth:4.5,height:3.8,location:0})
+   Object.assign(p.equipment,{board:'Halo',ribbon:true,lights:false,signs:false,brand:'#a3192e'})
+  }
+ },
+ {
+  name:'Crypto.com Arena',subtitle:'Los Angeles · Surveyed, formerly Staples Center',target:19068,rows:[19,7,15],sport:'Basketball · NBA',shape:'Surveyed',survey:'crypto',roof:'Surveyed',facade:'Curtain glass',palette:['#4c2473','#4c2473'],famous:true,
+  customize(p){
+   p.layout.floor={length:66,width:36,runoff:4,oval:false}
+   for(const [j,side] of sides.entries()){
+    const st=p.stands[side],[t0,t1,t2]=st.tiers
+    Object.assign(t0,{depth:.84,rake:'Sightline',cValue:17,elevation:.6,front:.6,rear:1.5})
+    Object.assign(t1,{depth:.86,rake:'Sightline',cValue:5,maxRake:40,overhang:1,portals:0,rear:1.5})
+    Object.assign(t2,{depth:.84,rake:'Sightline',cValue:5,maxRake:43,overhang:1,rear:1.5})
+    st.tiers.forEach(t=>Object.assign(t,{sections:j%2?4:6,spacing:.48,aisle:1.1,portalWidth:2.2}))
+    st.facade=false
+   }
+   p.concourse.height=3.4
+   Object.assign(p.roof,{color:'#c9ced4',steel:'#59626c'})
+   p.structure.columns=false
+   Object.assign(p.facade,{color:'#e3e6e9',accent:'#4c2473',offset:3,taper:0,metalness:.3,roughness:.35})
+   p.seating.style='Padded';p.seating.pattern.kind='Solid'
+   Object.assign(p.suites,{count:20,width:5,depth:4,height:3.4,location:0})
+   Object.assign(p.equipment,{board:'Center hung',ribbon:true,lights:false,signs:false,brand:'#4c2473'})
+  }
+ },
 ]
 export function makePreset(i=0):Project{
  const recipe=templates[i]||templates[0],p=createProject(recipe.name)
  if(recipe.sport)setSport(p,recipe.sport,true)
- const indoor=['Enclosed','Dome','Oculus'].includes(recipe.roof||'')
+ const indoor=['Enclosed','Dome','Oculus'].includes(recipe.roof||'')&&!isFieldSport(p.sport.kind)
  sides.forEach((k,j)=>{
  const stand=makeStand(j,recipe.rows)
  p.stands[k]=stand
@@ -126,6 +276,7 @@ export function makePreset(i=0):Project{
  })
  p.layout.target=recipe.target
  setShape(p,recipe.shape||'Rounded rectangle')
+ if(recipe.survey)p.layout.survey=recipe.survey
  if(indoor){p.equipment.board=recipe.sport==='Tennis'?'End board':'Center hung';p.roof.dome=13;p.suites.count=4;p.suites.width=5;p.roof.depth=8}
  p.roof.kind=recipe.roof||p.roof.kind
  p.facade.style=recipe.facade||p.facade.style
@@ -151,6 +302,7 @@ export function makePreset(i=0):Project{
  t.elevation=.6;t.depth=.82;t.rise=.335;t.sections=5;t.rear=2;t.portals=0;t.accessible=1
  }
  }
+ recipe.customize?.(p)
  return readProject(p)
 }
 export const variationScopes=['All','Architecture','Seating','Facade','Roof','Layout','Environment'] as const

@@ -1,6 +1,6 @@
-import {arc,edgeLerp,flat,level,sample,shifted,type Sample} from '../engine/plan'
+import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Sample} from '../engine/plan'
 import type {Zone,Deck} from '../engine/layout'
-import {hasRoof} from '../engine/layout'
+import {hasRoof,topEdge} from '../engine/layout'
 import type {Bay,Walkway} from '../engine/circulation'
 import {isCorner} from '../model/project'
 import {radial,shade,Sweep,Surface,up,mix,type Tone} from './surface'
@@ -19,11 +19,11 @@ export function frame(ctx:Context,z:Zone){
  const walk=l.walks[last.key]
  if(k.columns){
  for(const [i,t] of walk.columns.entries()){
- const at=cols.at(t,outer),base={...at,y:.06},top=radial(base,0,Math.min(0,p.facade.taper*height*.64),height)
+ const at=cols.at(t,outer),base={...at,y:.06},top=radial(base,0,Math.min(0,p.facade.taper*height*.64),Math.min(height,wallTop(l.plan,part,t)-.3))
  cols.beam(base,top,width,width,main)
  if(!q)continue
  cols.bay(base,width*1.76,.48,width*1.8,main,0,0,.24)
- if(k.bracing&&i+1<walk.columns.length&&(i%3===1||steel)&&height>6){
+ if(k.bracing&&i+1<walk.columns.length&&(i%3===1||steel)&&height>6&&!l.plan.survey){
  const end=cols.at(walk.columns[i+1],level(outer,.2))
  const bottom=height*.48
  const c=radial(end,0,Math.min(0,p.facade.taper*height*.64),height)
@@ -32,7 +32,7 @@ export function frame(ctx:Context,z:Zone){
  }
  }
  }
- if(hasRoof(p,z.side))cols.trim(level(shifted(outer,Math.min(0,p.facade.taper*height*.64)),height),width*1.55,width,main)
+ if(hasRoof(p,z.side)&&!l.plan.survey)cols.trim(level(shifted(outer,Math.min(0,p.facade.taper*height*.64)),height),width*1.55,width,main)
  for(const d of z.decks){
  const beams=new Sweep(l.plan,part),w=l.walks[d.key],t=d.config
  const a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24)
@@ -43,11 +43,12 @@ export function frame(ctx:Context,z:Zone){
  const f=(.06+(n-.12)*i/n)
  const u=f/n
  if(gate(u))continue
- const front=beams.at(u,a),back=beams.at(u,b),end=beams.at(u,rear)
+ if(d.cut&&rowLimit(l.plan,part,u)<d.front.d0+1.5)continue
+ const front=beams.at(u,a),back=d.cut?up(topEdge(l.plan,d,u),-t.thickness-.24):beams.at(u,b),end=beams.at(u,rear)
  const abut=beams.at(u,level(outer,Math.max(.2,back.y-.28)))
  const mid=mix(front,back,d.level?.52:.68)
  beams.beam(front,back,width*1.04,width*1.54,main)
- beams.beam(back,end,width*1.04,width*1.49,main)
+ if(!d.cut)beams.beam(back,end,width*1.04,width*1.49,main)
  if(k.columns){
  const legs=d.level?cols:beams
  const start={...mid,y:.08}
@@ -58,10 +59,10 @@ export function frame(ctx:Context,z:Zone){
  legs.beam(node,back,width*.66,width*.76,secondary)
  }
  }
- if(q)cols.beam(end,abut,width,width,main)
+ if(q&&!d.cut&&!l.plan.survey)cols.beam(end,abut,width,width,main)
  }
  beams.trim(edgeLerp(a,b,.68),.5,width,secondary)
- if(t.rear>.05)beams.slab(d.back,shifted(d.back,t.rear),t.thickness,k.concrete)
+ if(t.rear>.05&&!d.cut)beams.slab(d.back,shifted(d.back,t.rear),t.thickness,k.concrete)
  parts.emit(beams,`Tier ${d.level+1} rakers and landing`,'stone',{level:d.level,lift:tierLift(d.level)})
  }
  parts.emit(cols,'Columns and transfers')

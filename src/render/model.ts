@@ -7,6 +7,7 @@ import {bowl} from '../geometry/bowl'
 import {eventFloorSeats,eventGeometry} from '../geometry/event'
 import {field} from '../geometry/field'
 import {facade} from '../geometry/facade'
+import {landmark} from '../geometry/landmarks'
 import {roof} from '../geometry/roof'
 import {concourse,cornerFeature,frame,suites} from '../geometry/structure'
 import {platform,equipment} from '../geometry/equipment'
@@ -49,7 +50,7 @@ export class StadiumModel{
  const {geometry,cast,receive,...tag}=part
  const mat=this.materials.get(tag,this.p,this.l,this.mode)
  const mesh=new Mesh(geometry,mat)
- mesh.castShadow=cast??!['concourse','suites'].includes(tag.layer);mesh.receiveShadow=receive??true
+ mesh.castShadow=(cast??!['concourse','suites'].includes(tag.layer))&&!(tag.finish==='roof'&&this.p.roof.opacity<.65);mesh.receiveShadow=receive??true
  return this.put(mesh,tag)
  }
  private instances(tag:Tag,model:BufferGeometry,matrices:Float32Array,colors:Float32Array){
@@ -135,6 +136,7 @@ export class StadiumModel{
    })
   }
  }
+ if(plan.survey){const {opacity:_,...form}=p.roof;this.parts('landmark',[plan.survey,q,form,a,e.brand,p.structure,l.tiers],()=>landmark(c))}
  const standFlags=Object.values(p.stands).map(s=>[s.name,s.roof,s.facade,s.facadeStyle])
  const fixtures=[a.depth,a.height,a.taper,a.style,a.wave,a.frequency]
  this.parts('equipment',[stadium,e,standFlags,fixtures,p.structure.steel,p.roof.kind,p.roof.thickness,l.roofY,q,asset],()=>equipment(c))

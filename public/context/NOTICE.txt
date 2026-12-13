@@ -27,3 +27,9 @@ heights are estimated during rendering. Terrain is flat. Surrounding objects
 may be omitted for clearance and display. Actual property boundaries, traffic,
 demolition rights, zoning and construction feasibility are not represented.
 The city databases are separate from the application code and original venues.
+
+Famous venues
+The presets for real stadiums use outlines measured on laser scans from the USGS
+3D Elevation Program (public domain), with positions and outlines from
+© OpenStreetMap contributors (ODbL). They are concept models, include estimated
+parts, and are not endorsed by the venues.

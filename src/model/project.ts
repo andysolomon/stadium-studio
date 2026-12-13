@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import {surveyIds} from '../survey/rings'
 
 // Compiled validators need eval, which the content security policy in public/_headers forbids.
 z.config({jitless:true})
@@ -43,9 +44,9 @@ export function eventLayoutsFor(kind:Sport):readonly EventLayout[]{
  return ['Standard']
 }
 export const isFieldSport=(kind:Sport)=>['Soccer','American football','Athletics','Custom'].includes(kind)
-export const shapes=['Rounded rectangle','Four stands','Oval','Ellipse','Horseshoe','U-shaped','Open end','Octagonal','Asymmetric','Custom'] as const
+export const shapes=['Rounded rectangle','Four stands','Oval','Ellipse','Horseshoe','U-shaped','Open end','Octagonal','Asymmetric','Custom','Surveyed'] as const
 export const cornerTypes=['Rounded','Open','Diagonal','Square','Reduced','Suite tower','Scoreboard','Entrance','Support'] as const
-export const roofTypes=['None','Stand canopy','Flat cantilever','Perimeter','Curved','Trussed','Cable','Enclosed','Dome','Retractable','Membrane','Oculus'] as const
+export const roofTypes=['None','Stand canopy','Flat cantilever','Perimeter','Curved','Trussed','Cable','Enclosed','Dome','Retractable','Membrane','Oculus','Surveyed'] as const
 export const facadeStyles=['Open concrete','Curtain glass','Vertical fins','Perforated','Wave','Masonry','Steel frame','Luminous shell'] as const
 export const frameTypes=['Reinforced concrete','Exposed steel','Hybrid','Heavy frame','Lightweight'] as const
 export const seatStyles=['Bucket','Folding','Padded','Club','Bench','Terrace'] as const
@@ -96,7 +97,7 @@ export const floorSchema=z.object({
 export type BowlFloor=z.infer<typeof floorSchema>
 export const scheme=z.object({
  version:z.literal(1),id:name,name,seed:integer(1,2147483646),sport:z.object({kind:z.enum(Object.keys(sports) as [Sport,...Sport[]]),length:n(4,200),width:n(4,140),color,runoff:n(1,40),stripes:flag,lines:flag,logo:raster.optional(),event:eventSchema.optional()}),
- layout:z.object({shape:z.enum(shapes),radius:n(0,60),target:integer(100,300000),mode:z.enum(['Geometry','Target']),lockSpacing:flag,lockCorners:flag,lockTiers:flag,floor:floorSchema.optional()}),
+ layout:z.object({shape:z.enum(shapes),radius:n(0,60),target:integer(100,300000),mode:z.enum(['Geometry','Target']),lockSpacing:flag,lockCorners:flag,lockTiers:flag,floor:floorSchema.optional(),survey:z.enum(surveyIds).optional()}),
  stands:z.object({north:standSchema,east:standSchema,south:standSchema,west:standSchema}),
  corners:z.object({ne:cornerSchema,se:cornerSchema,sw:cornerSchema,nw:cornerSchema}),
  seating:z.object({style:z.enum(seatStyles),direction:z.enum(['Normal','Center','Blend']),pattern:patternSchema,overrides:z.record(z.string().regex(/^(north|south|east|west|ne|se|sw|nw)(:[0-3](:[0-9]{1,2})?)?$/),patternSchema)}),

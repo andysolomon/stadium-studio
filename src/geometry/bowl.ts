@@ -1,5 +1,5 @@
-import {arc,atDistance,level,shifted,type Edge} from '../engine/plan'
-import {type Deck,type Row} from '../engine/layout'
+import {arc,atDistance,level,rowLimit,shifted,wallTop,type Edge} from '../engine/plan'
+import {topEdge,type Deck,type Row} from '../engine/layout'
 import {isCorner} from '../model/project'
 import {Parts,tierLift,type Context} from './types'
 import {blend,radial,shade,Sweep,up,type Tone} from './surface'
@@ -7,8 +7,8 @@ import {blend,radial,shade,Sweep,up,type Tone} from './surface'
 function intervals(row:Row){
  const ranges:[number,number][]=[]
  let start=0
- for(const h of row.holes){
- if(h.kind!=='portal')continue
+ for(const h of [...row.holes].sort((a,b)=>a.start-b.start)){
+ if(h.kind!=='portal'&&h.kind!=='cut')continue
  const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end)
  if(from>start)ranges.push([start,from])
  start=to
@@ -65,6 +65,7 @@ function aisle(s:Sweep,trim:Sweep,d:Deck,r:Row,concrete:Tone,steel:Tone,q:number
  const next=d.rows[r.index+1]
  const pale=shade(concrete,.8)
  for(let i=0;i<=n;i++){
+ if(r.holes.some(h=>h.kind==='cut'&&h.start<i*cell+width/2&&h.end>i*cell-width/2))continue
  const a=atDistance(r.path,i*cell-width/2),b=atDistance(r.path,i*cell+width/2)
  s.band(shifted(r.front,0,.014),shifted(r.back,0,.014),pale,a,b)
  if(!next||next.landing||!q)continue
@@ -120,7 +121,18 @@ export function bowl(ctx:Context,d:Deck){
  aisle(shell,trim,d,row,concrete,steel,q)
  prior=row.back
  }
- shell.band(d.back,shifted(d.back,0,-t.thickness),concrete)
+ if(d.cut){
+ // A parapet follows the measured rim over the stepped row ends and closes the back of the stand.
+ const n=64,start=d.front.d0+t.depth
+ for(let i=0;i<n;i++){
+ if(Math.min(rowLimit(l.plan,part,i/n),rowLimit(l.plan,part,(i+1)/n))<start)continue
+ const [a,b]=[i/n,(i+1)/n].map(f=>topEdge(l.plan,d,f))
+ const foot=(s:typeof a,f:number)=>Math.max(d.front.y0-t.fascia,Math.min(s.y-2.2,wallTop(l.plan,part,f)-.4))
+ const a0=radial(a,0,.5),b0=radial(b,0,.5)
+ shell.quad(a0,b0,{...b0,y:foot(b,(i+1)/n)},{...a0,y:foot(a,i/n)},shade(concrete,.9))
+ shell.beam(up(radial(a,0,.25),.35),up(radial(b,0,.25),.35),.6,1.5,concrete)
+ }
+ }else shell.band(d.back,shifted(d.back,0,-t.thickness),concrete)
  shell.trim(shifted(d.front,-.045,-.05),.18,.16,concrete)
  if(d.level>0){
  const nose=shifted(d.front,-.07)
@@ -142,7 +154,7 @@ export function bowl(ctx:Context,d:Deck){
  }
  if(t.rail&&q){
  guard(trim,shifted(d.front,-.12),steel,q===2?1.5:2.4)
- guard(trim,shifted(d.back,t.rear),steel,2.7)
+ if(!d.cut)guard(trim,shifted(d.back,t.rear),steel,2.7)
  }
  portals(shell,trim,d,concrete,steel,q)
  parts.emit(shell,'Stepped deck')

@@ -28,7 +28,7 @@
 .preset-controls{display:flex;gap:10px;align-items:center;flex-shrink:0;padding:15px var(--dialog-pad);border-bottom:1px solid var(--line)}
 .preset-controls .input{flex:1;min-height:max(38px,var(--hit))}
 .preset-controls .field-row{width:min(174px,40%)}.preset-controls .select-box{min-height:max(38px,var(--hit))}
-.preset-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:18px var(--dialog-pad);overflow:auto;overscroll-behavior:contain;flex:1;align-content:start;min-height:0;background:var(--panel-2)}
+.preset-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:max-content;gap:16px;padding:18px var(--dialog-pad);overflow:auto;overscroll-behavior:contain;flex:1;align-content:start;min-height:0;background:var(--panel-2)}
 .preset-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;border-radius:10px;gap:0;overflow:hidden;border:1px solid var(--line);background:var(--panel);text-align:left;box-shadow:0 1px 4px #00000006}
 .preset-card[aria-pressed=true]{border-color:var(--accent);outline:1px solid var(--accent)}
 .preset-card:focus-visible{outline:3px solid var(--focus);outline-offset:4px}

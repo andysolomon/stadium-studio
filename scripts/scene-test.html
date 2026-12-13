@@ -6,8 +6,10 @@ import {WebGLRenderer,Scene,PerspectiveCamera} from 'three'
 import {presetPose} from '../src/render/cameras.ts'
 import {StadiumModel} from '../src/render/model.ts'
 import {Lighting} from '../src/render/lighting.ts'
-import {makePreset} from '../src/model/presets.ts'
+import {makePreset,templates} from '../src/model/presets.ts'
 import {solve} from '../src/engine/layout.ts'
+window.presetCount=templates.length
+window.hideRoofThumb=i=>!!templates[i]?.hideRoofThumb
 const r=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
 document.body.append(r.domElement)
 r.setSize(innerWidth,innerHeight)
