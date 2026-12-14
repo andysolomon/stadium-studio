@@ -6,6 +6,7 @@
  * fixed. Frontage runs along the concourse, depth is across it, all in metres.
  */
 import {z} from 'zod'
+import {lookSchema} from './look'
 import {type Rule,accessCodes,booth,cubicle,egressCodes,escalator,firstAidArea,loungeArea,nflProgramme,pressBox,queueDepth,ramp,saleCodes,sales,sanitaryCodes,stair,suite,uefa} from './standards'
 
 // Compiled validators need eval, which the content security policy forbids. Repeated from model/project.ts so the order of imports cannot matter.
@@ -153,6 +154,8 @@ export type Codes=z.infer<typeof codes>
 export const interiorsSchema=z.object({
  archetype:z.enum(archetypes),codes,uefa:z.int().min(1).max(4),premium:z.number().min(0).max(.4),served:z.number().min(.3).max(.5),queue:z.int().min(2).max(20),
  levels:z.array(z.enum(levelKinds)).max(8),counts:z.partialRecord(z.enum(kinds),z.int().min(0).max(5000)),
+ /** Finishes and names, where the venue has its own. */
+ look:lookSchema.optional(),
 })
 export type Interiors=z.infer<typeof interiorsSchema>
 export const usualCodes:Record<Archetype,Codes>={

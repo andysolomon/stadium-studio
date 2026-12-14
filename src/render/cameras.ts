@@ -1,8 +1,10 @@
 import {Vector3} from 'three'
 import {getSeat,middleSeat,hasRoof,type SeatAddress,type Layout,type Zone} from '../engine/layout'
-import {flat,level,sample,shifted,edgeLerp,arc} from '../engine/plan'
+import {flat,level,sample,shifted,arc} from '../engine/plan'
 import type {Walkway} from '../engine/circulation'
 import {clamp,type Project,type CameraName,isCorner,isSide,type SavedCamera,newId} from '../model/project'
+import {hungSigns} from '../geometry/concourse'
+import {columnAt,frames} from '../geometry/structure'
 import {doorPositions,exteriorHeight,facadeSample} from '../geometry/facade'
 import {radial} from '../geometry/surface'
 import {roofLift,tierLift} from '../geometry/types'
@@ -68,10 +70,14 @@ export function framed(l:Layout,p:Project,aspect:number,options:{lift?:number;si
  if(labels)target.addScaledVector(right,distance*tangent*aspect*.113)
  return{position:target.clone().addScaledVector(dir,distance),target,fov,zoom:1,orthographic}
 }
-/** The middle of a concourse's walking route, between the rooms either side. It runs under the seats where a measured wall leaves no room behind them. */
-export function route(walk:Walkway){
- const mid=walk.apron+walk.aisle/2
- return mid<0?shifted(walk.inner,mid):edgeLerp(walk.inner,walk.outer,Math.min(.95,mid/walk.width))
+/**
+ * A point on the middle of a concourse's walking route, between the rooms either side, `t` of the way along it and `y`
+ * above its floor. Rooms are set out in metres from the inner edge, so the route is too. It runs under the seats where
+ * a measured wall leaves no room behind them.
+ */
+export function route(l:Layout,part:Zone['part'],walk:Walkway,t:number,y=0,out?:number){
+ // Where the concourse looks into the bowl, people walk a few paces behind the rail. `out` is a distance from the inner edge to use in place of that.
+ return vec(radial(sample(l.plan,part,t,walk.inner),0,out??walk.apron+(walk.open?Math.min(5.2,walk.aisle/2):walk.aisle/2),y))
 }
 /** The middle gate of a stand, and how far back and to the side to stand to see it. */
 export function gateView(p:Project,l:Layout,zone:Zone){
@@ -102,9 +108,22 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  return withPose(vec(a),new Vector3(a.x*.12,l.roofY*.42+raise,a.z*-.12))
  }
  if(name==='Concourse'){
- const point=route(l.walks[d.key])
- const a=sample(plan,z.part,.22,shifted(point,0,1.66)),b=sample(plan,z.part,.38,shifted(point,0,1.65))
- return withPose(vec(a),vec(b),74)
+ // From the stand with the widest route, a few paces past one hung sign and looking along to the next.
+ const wide=l.zones.filter(z=>isSide(z.part)&&z.decks.length&&l.walks[z.decks[0].key]?.hosts).sort((a,b)=>Number(l.walks[a.decks[0].key].suited)-Number(l.walks[b.decks[0].key].suited)||Math.round(l.walks[b.decks[0].key].aisle*10)-Math.round(l.walks[a.decks[0].key].aisle*10)||l.walks[b.decks[0].key].width-l.walks[a.decks[0].key].width)[0]??z
+ const walk=l.walks[wide.decks[0].key],len=walk.length,from=(hungSigns(len).find(t=>t*len>12)??.2)+3/len
+  if(walk.open&&!walk.suited){
+   // Over an open concourse the view takes in the bowl: the eye goes ahead and down over the back rows, from a place where no column of the tiers above stands in the way.
+   const view=(t:number)=>[route(l,wide.part,walk,t,1.66),route(l,wide.part,walk,Math.min(.96,t+Math.min(.3,26/len)),-5,-14)] as const
+   const posts=p.structure.columns?wide.decks.slice(1).flatMap(d=>{const f=frames(l,p,d);return f.at.map(u=>vec(sample(plan,wide.part,u,f.a)).lerp(vec(sample(plan,wide.part,u,f.b)),columnAt(d)))}):[]
+   const clear=(t:number)=>{
+    const [eye,to]=view(t),dx=to.x-eye.x,dz=to.z-eye.z,far=Math.hypot(dx,dz)
+    // How near the closest column in the first 16 m comes to the line of sight.
+    return Math.min(99,...posts.map(c=>{const s=clamp(((c.x-eye.x)*dx+(c.z-eye.z)*dz)/far,0,16);return Math.hypot(c.x-eye.x-dx/far*s,c.z-eye.z-dz/far*s)}))
+   }
+   const best=Array.from({length:12},(_,i)=>from+i*1.5/len).filter(t=>t<.9).sort((a,b)=>clear(b)-clear(a))[0]??from
+   return withPose(...view(best),68)
+  }
+  return withPose(route(l,wide.part,walk,from,1.66),route(l,wide.part,walk,Math.min(.96,from+Math.min(.3,22/len)),1.5),68)
  }
  if(name==='Suite'){
  const club=l.zones.find(z=>z.suites>0)

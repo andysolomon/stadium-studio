@@ -11,7 +11,9 @@ import {landmark} from '../geometry/landmarks'
 import {roof} from '../geometry/roof'
 import {sculptedRoof} from '../geometry/sculpt'
 import {ringKey} from '../engine/form'
-import {concourse,cornerFeature,frame,gantry,suites} from '../geometry/structure'
+import {cornerFeature,frame,gantry,suites} from '../geometry/structure'
+import {concourse,lookOf} from '../geometry/concourse'
+import {signAtlas,signKey,type Signs} from '../geometry/signage'
 import {platform,equipment} from '../geometry/equipment'
 import {audience,chair,spectatorModel,releaseSpectators} from '../geometry/seats'
 import {Materials,type Paint,type Tag,visible} from './appearance'
@@ -36,6 +38,7 @@ export class StadiumModel{
  fresh=0;revision=0;crowd=0
  private p!:Project;private l!:Layout;private q:Detail=1;private mode:VisualMode='Realistic'
  private current=new Set<string>()
+ private signs?:{key:string;atlas:Signs}
  private getChair(style:Project['seating']['style'],q:Detail){
  const key=style+q;let model=this.chairs.get(key)
  if(!model){model=chair(style,q);this.chairs.set(key,model)}
@@ -69,7 +72,7 @@ export class StadiumModel{
  this.group.remove(mesh)
  if(mesh instanceof InstancedMesh){if(item.attribute)mesh.instanceColor=item.attribute;mesh.dispose()}
  if(!item.shared)mesh.geometry.dispose()
- this.materials.release(tag.map)
+ if(!tag.lent)this.materials.release(tag.map)
  }
  }
  private slot(key:string,id:string,builder:()=>Item[]):Item[]{
@@ -119,7 +122,14 @@ export class StadiumModel{
  this.fresh=0;this.revision++;this.current.clear()
  this.p=p;this.l=l;this.q=q
  this.group.name=p.name
- const c={p,l,q,image:lookup}
+ // One image holds every sign in the building. It is painted again only when the look or the name changes.
+ const look=lookOf(p,l),lettering=signKey(look,p.equipment.name||p.name,q===2)
+ if(this.signs?.key!==lettering){
+ const old=this.signs?.atlas.map
+ this.signs={key:lettering,atlas:signAtlas(look,p.equipment.name||p.name,q===2)}
+ this.materials.release(old)
+ }
+ const c={p,l,q,image:lookup,signs:this.signs.atlas}
  const {plan}=l
  const a=p.facade,e=p.equipment
  const stadium=[plan,l.zones.map(z=>[z.part,z.back,z.extra]),a.offset]
@@ -166,8 +176,8 @@ export class StadiumModel{
  this.parts(key+'facade',[zone,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,roofY,p.seed,e.lights],()=>facade(c,z))
  for(const d of z.decks){
  const shape=signature([local,decks[d.level]])
- this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand],()=>bowl(c,d))
- this.parts(d.key+' walk',[q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress],()=>concourse(c,d))
+ this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open],()=>bowl(c,d))
+ this.parts(d.key+' walk',[q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,l.zones.find(v=>v.part===part)!.decks.map(x=>l.walks[x.key]?.bays.length)],()=>concourse(c,d))
  this.seating(c,d,shape,asset)
  }
  }
@@ -212,6 +222,6 @@ export class StadiumModel{
  }
  dispose(){
  this.slots.forEach(slot=>this.clear(slot));this.slots.clear();this.chairs.forEach(g=>g.dispose());this.chairs.clear()
- releaseSpectators();this.materials.dispose();this.group.clear();this.items=[]
+ releaseSpectators();this.materials.release(this.signs?.atlas.map);this.signs=undefined;this.materials.dispose();this.group.clear();this.items=[]
  }
 }

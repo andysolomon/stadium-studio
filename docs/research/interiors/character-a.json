@@ -1,0 +1,2235 @@
+{
+ "Arrowhead Stadium (GEHA Field at Arrowhead)": {
+  "concourse": [
+   {
+    "level": "all levels (2010 renovation summary)",
+    "value": "2010 addition gave expanded, open general concourses and a fully enclosed club level",
+    "added_area_sqft": 500000,
+    "added_area_m2": 46452,
+    "source": "https://populous.com/project/arrowhead-stadium",
+    "quote": "expanded and open concourses, increased restrooms and concessions, a fully-enclosed club level"
+   },
+   {
+    "level": "all general concourses",
+    "value": "widened by 60 percent in 2010; restroom fixtures doubled",
+    "width": "not stated in metres or feet",
+    "source": "https://www.visitkc.com/listings/geha-field-at-arrowhead-stadium/",
+    "quote": "concourses that have been widened by 60 percent, expanded concession stands and a 100 percent increase in the number of restroom fixtures"
+   },
+   {
+    "level": "Field Level / lower (100) concourse",
+    "value": "formerly narrow ring concourse opened up into a clear path; heated restrooms",
+    "enclosure": "open-air general concourse (not climate controlled)",
+    "source": "https://bleacherreport.com/articles/559562-stadium-review-arrowhead-stadium-home-of-the-kansas-city-chiefs",
+    "quote": "what used to be a narrow concourse surrounding the field is now an open and clear path that features several heated restrooms"
+   },
+   {
+    "level": "Field Level concourse, south side",
+    "value": "Hall of Honor museum opens directly off the public concourse; since 2021 fully enclosed and climate-controlled",
+    "distinctive": "team-history museum on the general concourse",
+    "source": "https://www.chiefs.com/news/kansas-city-chiefs-highlight-stadium-and-fan-experience-enhancements-for-2021-se",
+    "quote": "Located on the field-level concourse of the stadium, the Hall of Honor is unique in its accessibility to all fans on gameday"
+   },
+   {
+    "level": "CommunityAmerica Club Level (200 level)",
+    "value": "enclosed, temperature-controlled concourse with upscale bars and lounges",
+    "enclosure": "enclosed, climate controlled",
+    "source": "https://www.chiefs.com/tickets/premiumseatingandsuites/",
+    "quote": "temperature-controlled concourses, upscale bars, and lounges on the CommunityAmerica Club Level"
+   },
+   {
+    "level": "CommunityAmerica Club Level lounges",
+    "value": "club lounges have two-storey glazing, central built-in bars and mixed lounge seating",
+    "lighting": "daylight through two-storey windows",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/club-iv",
+    "quote": "central custom built-in bar, combination seating, two-story windows, and adjacent breakout spaces"
+   },
+   {
+    "level": "Upper Level (300 level) concourse",
+    "value": "Ford Fan Zone between sections 320-328: concessions, bars, lifts, viewing area; upper-level accessible seating",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "The Ford Fan Zone is located in the Upper Level between sections 320-328 and includes restrooms, concession stands, bar services, elevators, and a unique viewing experience"
+   },
+   {
+    "level": "Upper Level (300 level) concourse",
+    "value": "upper concourse is currently uncovered / open to the weather (a canopy is only proposed)",
+    "ceiling": "open sky (inferred from the proposal to add a canopy)",
+    "inferred": true,
+    "source": "https://www.chiefs.com/news/chiefs-unveil-vision-and-concepts-for-a-reimagined-arrowhead-stadium",
+    "quote": "Upper Concourse Canopy will provide weather protection for all fans on the upper-level concourse"
+   },
+   {
+    "level": "Upper Level (300 level) concourse",
+    "value": "upper concourse does not currently wrap 360 degrees (bridge only proposed)",
+    "inferred": true,
+    "source": "https://www.chiefs.com/news/chiefs-unveil-vision-and-concepts-for-a-reimagined-arrowhead-stadium",
+    "quote": "A new Upper Concourse Connection Bridge will create 360-degree wrap-around connectivity for fans on the upper concourse"
+   },
+   {
+    "level": "all levels",
+    "value": "exposed 1972 cast concrete structure retained and restored; new amenity blocks added around it",
+    "material": "exposed concrete",
+    "source": "https://www.walterpmoore.com/projects/arrowhead-stadium",
+    "quote": "The iconic seating bowl and concrete skeleton were restored while additional amenities such as restrooms, concessions, bars, club lounge spaces, and art video board displays were added"
+   },
+   {
+    "level": "stadium-wide (Arrowhead Art Collection)",
+    "value": "curated collection of 37+ works by regional artists hung through the building",
+    "distinctive": "regional art collection",
+    "source": "https://www.chiefs.com/stadium/artcollection",
+    "quote": "Over thirty-seven pieces of art have been installed to date and plans are underway for additional installations"
+   },
+   {
+    "level": "200 level fascia",
+    "value": "LED ribbon board runs along the 200-level concourse fascia facing the bowl",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "ribbon board which is located on the 200-level concourse façade in the interior seating bowl"
+   },
+   {
+    "level": "all levels (2010 renovation)",
+    "value": "14,377 new light fixtures, 13 dimming systems and 110 smart lighting panels installed in the renovation",
+    "lighting": "dimmable, zoned",
+    "source": "https://www.ecmweb.com/contractor/football-stadium-renovation-scores-touchdown",
+    "quote": "We also installed 14,377 new lighting fixtures"
+   }
+  ],
+  "palette": [
+   {
+    "name": "Chiefs red",
+    "hex": "#E31837",
+    "kind": "official brand colour (hex as published by a third-party colour reference, not the club)",
+    "source": "https://teamcolorcodes.com/kansas-city-chiefs-color-codes/",
+    "quote": "The Kansas City Chiefs colors HEX codes are #E31837 for red and #FFB81C for gold"
+   },
+   {
+    "name": "Chiefs gold",
+    "hex": "#FFB81C",
+    "kind": "official brand colour (hex as published by a third-party colour reference, not the club)",
+    "source": "https://teamcolorcodes.com/kansas-city-chiefs-color-codes/",
+    "quote": "The Kansas City Chiefs colors HEX codes are #E31837 for red and #FFB81C for gold"
+   },
+   {
+    "name": "raw concrete grey",
+    "hex": "#A8A7A2",
+    "kind": "estimate from description (exposed 1972 concrete structure)",
+    "source": "https://populous.com/project/arrowhead-stadium",
+    "quote": "forward-looking architectural forms and modern materials added meat to the original structure's concrete bones"
+   },
+   {
+    "name": "warm wood / amber club interiors",
+    "hex": "#7A5230",
+    "kind": "estimate from description (warm restaurant-like club finishes)",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/ford-founders-club",
+    "quote": "a warm and inviting space that feels like an exclusive restaurant anchored by a massive built-in bar"
+   },
+   {
+    "name": "dark speakeasy tones",
+    "hex": "#2B2422",
+    "kind": "estimate from description (speakeasy, rich finishes, ambient light)",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/the-huddle",
+    "quote": "this space is a hidden gem featuring rich finishes, ambient lighting, and a built-in bar"
+   }
+  ],
+  "spaces": [
+   {
+    "name": "Chiefs Hall of Honor",
+    "type": "museum",
+    "side": "south side (middle of south concourse)",
+    "level": "Field Level concourse",
+    "look": "museum-style exhibits, interactive displays, trophies and rings; enclosed and climate-controlled since 2021",
+    "event_capacity_reception": 180,
+    "floor_area_sqft": 28000,
+    "floor_area_m2": 2601,
+    "source": "https://www.chiefs.com/news/kansas-city-chiefs-highlight-stadium-and-fan-experience-enhancements-for-2021-se",
+    "quote": "Originally opened in 2010 as a 28,000 square foot space to house inspiring exhibits celebrating the best players, coaches and moments"
+   },
+   {
+    "name": "Chiefs Hall of Honor (location)",
+    "type": "museum",
+    "side": "south",
+    "level": "Field Level concourse",
+    "source": "https://www.foxnews.com/sports/as-part-of-325-million-stadium-facelift-chiefs-open-impressive-hall-of-honor.print",
+    "quote": "It occupies a big chunk of the middle of the south concourse at the stadium, and will be open to all fans during every game"
+   },
+   {
+    "name": "North Club",
+    "type": "club",
+    "side": "north side (looks out to Founder's Plaza and Kauffman Stadium)",
+    "level": "CommunityAmerica Club Level",
+    "capacity_reception": 1200,
+    "look": "largest space; custom bars, fireside lounge seating, 24 HD TVs, outward view to Founder's Plaza",
+    "floor_area_sqft": 18860,
+    "floor_area_m2": 1752,
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/north-club",
+    "quote": "three custom bars, fireside lounge seating, a built-in AV system including HD TVs and large projector screens, and a view of the Founder's Plaza and Kauffman Stadium"
+   },
+   {
+    "name": "Champions Club",
+    "type": "club",
+    "side": "north sideline, above section 203",
+    "level": "CommunityAmerica Club Level",
+    "look": "private bar, field views; themed on championship teams",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/north-club",
+    "quote": "Directly connected to the North Club is the Champions Club , which offers a more intimate and premium experience"
+   },
+   {
+    "name": "Champions Club (location)",
+    "type": "club",
+    "side": "above section 203",
+    "level": "CommunityAmerica Club Level",
+    "source": "https://www.chiefs.com/tickets/premiumseatingandsuites/",
+    "quote": "Above Section 203 on the CommunityAmerica Club Level, the Champions Club is a premium space that offers all-inclusive food and beverage"
+   },
+   {
+    "name": "Tower Club East",
+    "type": "club",
+    "side": "south side, east half (inferred: Tower Gate is the south entrance)",
+    "level": "CommunityAmerica Club Level",
+    "capacity_reception": 750,
+    "look": "three custom bars, 15 HD TVs",
+    "floor_area_sqft": 12500,
+    "floor_area_m2": 1161,
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/tower-club-east/",
+    "quote": "Three custom bars, ample space, and a built-in AV system that includes HD TVs and a projector make it a flexible space"
+   },
+   {
+    "name": "Tower Club West",
+    "type": "club",
+    "side": "south side, west half (inferred as above)",
+    "level": "CommunityAmerica Club Level",
+    "capacity_reception": 600,
+    "look": "mirror of Tower Club East, custom bar, 14 HD TVs",
+    "floor_area_sqft": 9800,
+    "floor_area_m2": 910,
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/tower-club-west/",
+    "quote": "Mirroring its eastern counterpart, Tower Club West puts a more intimate spin on the flexibility of Tower Club East"
+   },
+   {
+    "name": "Chairman's Club",
+    "type": "club",
+    "side": "Chiefs (home) sideline, beside Tower Club East",
+    "level": "CommunityAmerica Club Level",
+    "look": "all-inclusive, unobstructed field views, championship theming",
+    "source": "https://www.chiefs.com/tickets/premiumseatingandsuites/",
+    "quote": "an exclusive, climate-controlled space on the CommunityAmerica Club Level on the Chiefs Sideline"
+   },
+   {
+    "name": "Ford Founder's Club",
+    "type": "club",
+    "side": "north side, below North Club",
+    "level": "below Club Level (north, private entrance from Founder's Plaza side)",
+    "capacity_reception": 440,
+    "look": "restaurant-like, massive built-in bar, shuffleboard tables, field views, 27 HD TVs",
+    "floor_area_sqft": 11100,
+    "floor_area_m2": 1031,
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/ford-founders-club",
+    "quote": "Featuring a private entrance between Kauffman Stadium and Arrowhead, the Ford Founder's Club offers a warm and inviting space"
+   },
+   {
+    "name": "Foolish Club",
+    "type": "bar / lounge",
+    "side": "east end zone",
+    "level": "CommunityAmerica Club Level",
+    "capacity_reception": 450,
+    "look": "AFL-founders tribute, historic elements, custom bar, 14 HD TVs",
+    "floor_area_sqft": 6940,
+    "floor_area_m2": 645,
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/foolish-club",
+    "quote": "The Foolish Club boasts nearly 7,000 square feet and a custom bar"
+   },
+   {
+    "name": "IMA Foolish Lounge (North and South)",
+    "type": "lounge",
+    "side": "east end zone, behind sections 212 and 214",
+    "level": "CommunityAmerica Club Level",
+    "capacity_each": 80,
+    "look": "private all-inclusive lounges, limited field view",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "There are two lounges known as Foolish Lounge North and Foolish Lounge South, behind sections 212 and 214 respectively, each hosting up to 80 guests"
+   },
+   {
+    "name": "Club IV",
+    "type": "bar / lounge",
+    "level": "CommunityAmerica Club Level",
+    "capacity_reception": 300,
+    "look": "central built-in bar, two-storey windows, Super Bowl IV theme",
+    "floor_area_sqft": 5460,
+    "floor_area_m2": 507,
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/club-iv",
+    "quote": "The Club IV bar and lounge space pays tribute to the Chiefs win in Super Bowl IV"
+   },
+   {
+    "name": "The Huddle",
+    "type": "lounge (speakeasy)",
+    "side": "northwest corner",
+    "level": "CommunityAmerica Club Level",
+    "capacity_reception": 80,
+    "look": "rich finishes, ambient lighting, built-in bar",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/the-huddle",
+    "quote": "The Huddle is a speakeasy tucked in the northwest corner of the CommunityAmerica Club Level"
+   },
+   {
+    "name": "VISA Signature Club",
+    "type": "lounge",
+    "capacity_reception": 40,
+    "look": "upscale finishes, custom bar, open plan",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/signature-club",
+    "quote": "With upscale finishes and an exclusive ambiance, the VISA Signature Club is complete with a custom bar, HD TVs, and an open-concept layout"
+   },
+   {
+    "name": "Kingdom Club",
+    "type": "club",
+    "side": "south",
+    "level": "Lower (Field) Level",
+    "capacity_reception": 200,
+    "look": "bar-style, open floor, two full bars, concierge counter",
+    "source": "https://www.chiefs.com/tickets/premiumseatingandsuites/",
+    "quote": "Located on the south side of the Lower Level, the Kingdom Club is an exclusive space with a private entrance"
+   },
+   {
+    "name": "Bud Light Locker Room Club",
+    "type": "field-level club",
+    "side": "50-yard line tunnel, home (south) side",
+    "level": "service level",
+    "capacity_reception": 120,
+    "look": "built-in bar, 7 HD TVs, beside locker room and tunnel",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/bud-light-locker-room-club/",
+    "quote": "sits next to the Press Conference Auditorium and across from the Chiefs Locker Room, sharing direct access to the 50-yard line tunnel"
+   },
+   {
+    "name": "Press Conference Auditorium",
+    "type": "other (press conference room)",
+    "level": "service level, next to Locker Room Club",
+    "capacity_theatre": 80,
+    "look": "tiered seating, built-in stage and podium",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/press-conference-auditorium",
+    "quote": "it has built-in audio, stadium seating, and pairs nicely with the more social Bud Light Locker Room Club"
+   },
+   {
+    "name": "The FanDuel Terrace",
+    "type": "terrace",
+    "side": "above section 123",
+    "level": "lower level",
+    "look": "private food-and-drink space open through the game",
+    "source": "https://www.chiefs.com/tickets/premiumseatingandsuites/",
+    "quote": "Located above section 123, The FanDuel Terrace is the newest lower level premium space"
+   },
+   {
+    "name": "Penthouse presented by Tickets For Less",
+    "type": "suite-like club",
+    "side": "south, top of stadium",
+    "level": "press level (highest point)",
+    "capacity_reception": 120,
+    "look": "enclosed, climate-controlled, large central bar, skyline and bowl views",
+    "floor_area_sqft": 1000,
+    "floor_area_m2": 93,
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/penthouse-presented-by-tfl/",
+    "quote": "this suite-like space elevates any event with an open-concept layout, large central bar"
+   },
+   {
+    "name": "Broadcast Suite Lounge",
+    "type": "lounge",
+    "side": "50-yard line",
+    "level": "Plaza Level",
+    "capacity_reception": 230,
+    "look": "fireside lounge seating, full custom bar, 27 HD TVs, direct access to private suites",
+    "floor_area_sqft": 5560,
+    "floor_area_m2": 517,
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/broadcast-suites-lounge",
+    "quote": "Positioned on the Plaza Level at the 50-yard line"
+   },
+   {
+    "name": "Signature Suite Lounge",
+    "type": "lounge",
+    "capacity_reception": 60,
+    "look": "horizontal fireplace, concierge counter",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/signature-suite-lounge-signature-suites",
+    "quote": "A cozy fireplace sets the tone in the ever-comfortable Signature Suite Lounge and adjacent Signature Suites"
+   },
+   {
+    "name": "Drum Deck",
+    "type": "other (ceremonial platform)",
+    "side": "section 335",
+    "level": "Upper Level",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "The Drum Deck is located at section 335 and is where pregame ceremonies are held"
+   },
+   {
+    "name": "Ford Fan Zone",
+    "type": "terrace / standing area",
+    "side": "sections 320-328",
+    "level": "Upper Level",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "The Ford Fan Zone is located in the Upper Level between sections 320-328"
+   },
+   {
+    "name": "Horizon Level",
+    "type": "suite level",
+    "side": "south, above upper deck",
+    "level": "above the 300 level",
+    "look": "outdoor seats in front of suites",
+    "source": "https://www.ecmweb.com/contractor/football-stadium-renovation-scores-touchdown",
+    "quote": "a horizon level, a club level, and a team store"
+   }
+  ],
+  "concessions": {
+   "operators": {
+    "value": "Aramark runs field and upper concourse concessions and all retail; Levy Restaurants runs the Club Level",
+    "source": "https://www.chiefs.com/news/kansas-city-chiefs-highlight-stadium-and-fan-experience-enhancements-for-2021-se",
+    "quote": "Aramark , which manages concessions on the field and upper-level concourses as well as all retail operations"
+   },
+   "club_level_operator": {
+    "value": "Levy; self-order kiosks on Club Level",
+    "source": "https://www.chiefs.com/news/kansas-city-chiefs-highlight-stadium-and-fan-experience-enhancements-for-2021-se",
+    "quote": "Levy Restaurants , which manages concessions on the CommunityAmerica Club Level, is introducing new point-of-sale kiosks that enable self-ordering and payment"
+   },
+   "self_service": {
+    "value": "self-service grab-and-go stands on general concourses",
+    "source": "https://www.chiefs.com/news/kansas-city-chiefs-highlight-stadium-and-fan-experience-enhancements-for-2021-se",
+    "quote": "will introduce new concepts, new self-service grab-and-go locations, as well as a new retail shop on the field-level concourse near the Hall of Honor"
+   },
+   "mobile_order": {
+    "value": "mobile order pickup at 8 general-concourse locations plus all club-level stands",
+    "source": "https://www.chiefs.com/news/kansas-city-chiefs-highlight-stadium-and-fan-experience-enhancements-for-2021-se",
+    "quote": "operational at eight locations through the field and upper concourses as well as at all concessions locations on the CommunityAmerica Club Level"
+   },
+   "cashless": {
+    "value": "cashless since 2020",
+    "source": "https://www.chiefs.com/news/kansas-city-chiefs-highlight-stadium-and-fan-experience-enhancements-for-2021-se",
+    "quote": "After moving to cashless payment at all concession stands in 2020"
+   },
+   "named_concepts": [
+    {
+     "name": "BBQ Alley",
+     "location": "Field Level near Hall of Honor (sections 121-122)",
+     "partners": [
+      "Little Pig",
+      "Smoke Brewing Company",
+      "Plowboys"
+     ],
+     "year": 2017,
+     "source": "https://www.chiefs.com/news/arrowhead-debuts-new-concession-items-for-the-season-19323498",
+     "quote": "Located near the Hall of Honor, this new concept features three local restaurants: Little Pig, Smoke Brewing Company and Plowboys"
+    },
+    {
+     "name": "Gates Bar-B-Q",
+     "year": 2010,
+     "source": "https://bleacherreport.com/articles/559562-stadium-review-arrowhead-stadium-home-of-the-kansas-city-chiefs",
+     "quote": "Gates Bar-B-Q, a local restaurant in Kansas City, also holds a spot on Arrowhead's food concourse"
+    },
+    {
+     "name": "Kingdom Cantina",
+     "location": "Club Level (Levy)",
+     "year": 2017,
+     "source": "https://www.chiefs.com/news/arrowhead-debuts-new-concession-items-for-the-season-19323498",
+     "quote": "Let's take a look at some of what the Kingdom Cantina has to offer this season"
+    }
+   ],
+   "planned": {
+    "value": "2024 concept: convert traditional stands to grab-and-go markets (proposal, not built)",
+    "source": "https://www.chiefs.com/news/chiefs-unveil-vision-and-concepts-for-a-reimagined-arrowhead-stadium",
+    "quote": "Traditional Concession Stands will be converted to modern Grab-n-Go Markets throughout general concourses"
+   },
+   "pricing": {
+    "value": "season-ticket-member concession discounts on the 100 and 300 levels",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "Season Ticket Members can receive discounts on the following concession items by showing their STM HQ QR code"
+   }
+  },
+  "wayfinding": {
+   "levels": {
+    "value": "Field Level (100s), CommunityAmerica Club Level (200s), Upper Level (300s); Plaza Level and Horizon/press level above",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "Accessible/wheelchair seating is located on the Field, Community America Club and Ford Fan Zone Levels"
+   },
+   "lower_sections": {
+    "value": "101-136",
+    "level": "Field / lower level",
+    "source": "https://blog.ticketmaster.com/step-inside-arrowhead-stadium-kansas-city-mo/",
+    "quote": "The lower bowl consists of sections 101 to 136"
+   },
+   "club_sections": {
+    "value": "200s (range not confirmed by an operator page)",
+    "level": "CommunityAmerica Club Level",
+    "source": "https://www.rateyourseats.com/arrowhead-stadium/seating/club-level",
+    "quote": "The Club Level is made up of all the 200-numbered sections that ring this tier of the stadium"
+   },
+   "upper_sections": {
+    "value": "300s (A-Z guide cites sections 307-341)",
+    "level": "Upper Level",
+    "source": "https://www.rateyourseats.com/geha-field-at-arrowhead-stadium/seating",
+    "quote": "The 300-Level holds the majority of seats at Arrowhead, wrapping the entire bowl along the sidelines, corners, and endzones"
+   },
+   "sidelines": {
+    "value": "Chiefs sideline sections 118-120; visitors 101, 102, 136 (south/north orientation is my inference from the club and gate descriptions)",
+    "source": "https://www.rateyourseats.com/geha-field-at-arrowhead-stadium/seating",
+    "quote": "The Chiefs sideline is in front of Section 118, Section 119 and Section 120"
+   },
+   "gate_names": {
+    "value": "sponsor-named gates: GEHA, T-Mobile, Hy-Vee, CommunityAmerica; premium entries Founder's Plaza Gate (north) and Tower Gate (south); also lettered Gate G",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "Concierge Desks: G.E.H.A Gate, T-Mobile Gate, HyVee Gate, and CommunityAmerica Gate"
+   },
+   "premium_entry": {
+    "value": "club, suite and Founder's Club entrance at Founder's Plaza Gate, north side",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "at the Founder's Plaza Gate located on the north side of the stadium in front of Lot M"
+   },
+   "guest_services": {
+    "value": "Fans First Booths at 114, 124, 131 (field) and 307, 318, 330, 341 (upper)",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "Fans First Booths: Section 114, 124, 131"
+   }
+  },
+  "circulation": [
+   {
+    "type": "spiral ramps",
+    "value": "spiral ramps are the main public route between levels",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "All other guests are encouraged to use the spiral ramps to access the various levels"
+   },
+   {
+    "type": "escalators",
+    "count": 4,
+    "value": "4 escalators, Club Level only: 2 north (Founder's Plaza Gate), 2 south (Tower Gate)",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "Two escalators are located at the Founder's Plaza Gate on the north entrance and two at the Tower Gate on the south entrance"
+   },
+   {
+    "type": "lifts",
+    "value": "lifts reserved for guests needing assistance; count not stated",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "Elevators are available for all guests needing special assistance"
+   },
+   {
+    "type": "named ramps",
+    "value": "ramps are sponsor-named (GEHA ramp southeast; Hy-Vee ramp doors on Club Level)",
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "The security office is located at the southeast corner of the stadium, street level, via the G.E.H.A ramp"
+   }
+  ],
+  "press": {
+   "location": {
+    "side": "south",
+    "level": "Horizon level, above the upper deck",
+    "value": "press box on the south side at the top of the stadium",
+    "source": "https://stadiumsofprofootball.com/?p=2413",
+    "quote": "The project also added the Horizons Level above the south upper deck, introducing a new press box, luxury suites, and premium seating"
+   },
+   "lounge": {
+    "value": "Press Box & Lounge at the highest point of the stadium",
+    "floor_area_sqft": 3700,
+    "floor_area_m2": 344,
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/press-box-lounge/",
+    "quote": "Located at the highest point of the stadium alongside the Penthouse presented by TFL, the Press Box & Lounge"
+   }
+  },
+  "suites": {
+   "count_wikipedia": {
+    "value": 128,
+    "note": "Wikipedia infobox field as stored in the page data",
+    "source": "https://en.wikipedia.org/wiki/Arrowhead_Stadium",
+    "quote": "\"suites\":{\"wt\":\"128\"}"
+   },
+   "count_visitkc": {
+    "value": "91+ indoor suites",
+    "source": "https://www.visitkc.com/listings/geha-field-at-arrowhead-stadium/",
+    "quote": "Arrowhead has more than 17 distinct event spaces and 91+ indoor suites"
+   },
+   "horizon_level": {
+    "value": "Horizon level suites with outdoor seats, south side above the upper deck",
+    "source": "https://en.wikipedia.org/wiki/Arrowhead_Stadium",
+    "quote": "\"horizon level\" seating in which luxury suite owners sit outdoors"
+   },
+   "end_zone": {
+    "value": "4 enclosed end-zone suites (2021), converted from 6 open-air field boxes",
+    "source": "https://www.chiefs.com/news/kansas-city-chiefs-highlight-stadium-and-fan-experience-enhancements-for-2021-se",
+    "quote": "the club converted six open-air field boxes into four fully enclosed suites"
+   },
+   "broadcast_suites": {
+    "value": "Broadcast Suites on the Plaza Level at the 50-yard line",
+    "source": "https://www.gehafieldatarrowhead.com/event-spaces-overview/broadcast-suites-lounge",
+    "quote": "Fireside lounge seating, a full custom bar, and direct access to private suites await in the Broadcast Suite Lounge"
+   }
+  },
+  "shop": {
+   "main": {
+    "name": "Chiefs Pro Shop presented by VISA",
+    "location": "north side, behind Founder's Plaza",
+    "floor_area_sqft": 4000,
+    "floor_area_m2": 372,
+    "source": "https://www.gehafieldatarrowhead.com/plan-your-visit/a-to-z-guide",
+    "quote": "The 4,000 square feet Kansas City Chiefs Team Pro Shop is located on the north side of Arrowhead Stadium, directly behind Founder's Plaza"
+   },
+   "satellites": {
+    "value": "satellite shops: field-level concourse near Hall of Honor, plus two on the upper concourse (2021)",
+    "source": "https://www.chiefs.com/news/kansas-city-chiefs-highlight-stadium-and-fan-experience-enhancements-for-2021-se",
+    "quote": "Additionally, Aramark is opening two new retail locations in the upper-level concourse"
+   }
+  },
+  "unverified": [
+   {
+    "item": "concourse widths in feet/metres",
+    "looked_for": "Populous, visitkc, Chiefs releases, ECM; only '60 percent wider' found"
+   },
+   {
+    "item": "floor, wall and ceiling finishes of the general concourses",
+    "looked_for": "Populous project page and renovation press; none describe finishes beyond exposed concrete"
+   },
+   {
+    "item": "exact 200-level and 300-level section number ranges",
+    "looked_for": "operator map pages are image/JS only; third parties disagree (201-246 vs 201-236)"
+   },
+   {
+    "item": "press box seat count",
+    "looked_for": "operator event page gives only 3,700 sq ft"
+   },
+   {
+    "item": "suite count",
+    "looked_for": "sources disagree: Wikipedia 128, Visit KC '91+ indoor suites'"
+   },
+   {
+    "item": "lift count and exact spiral ramp positions",
+    "looked_for": "A-Z guide"
+   }
+  ]
+ },
+ "Hard Rock Stadium": {
+  "concourse": [
+   {
+    "level": "100 level and 300 level (general concourses)",
+    "value": "general concourses rebuilt in the 2015-16 renovation",
+    "enclosure": "open-air, not air conditioned (air conditioning only in clubs and suites)",
+    "source": "https://directory.bizbash.com/venue/hard-rock-stadium/",
+    "quote": "every seat in the stadium was replaced, 100- and 300-level concourses were improved and enhanced, and five luxury clubs were added"
+   },
+   {
+    "level": "all",
+    "value": "only premium areas, the club level and suites are air conditioned; general concourses are open-air",
+    "source": "https://blog.ticketmaster.com/step-inside-hard-rock-stadium-miami-gardens-fl/",
+    "quote": "has air conditioning in limited areas, including in the luxury seating areas, the club level, and suites"
+   },
+   {
+    "level": "100 level and 300 level",
+    "value": "corner terraces added at both levels; circulation improved",
+    "source": "https://thorntontomasetti.com/project/hard-rock-stadium",
+    "quote": "A restructuring of the 100 and 300 levels created new corner terraces, improved circulation, added amenities, and introduced new premium spaces"
+   },
+   {
+    "level": "100 level corners",
+    "value": "four sponsor-named Corner Terraces (Verizon NE, UHealth SE, AutoNation NW, Heineken SW)",
+    "distinctive": "named corner terraces",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "are located on the 100 level with access to the Empower Club and Suite Level"
+   },
+   {
+    "level": "north and south sideline concourses",
+    "value": "2007 upgrade widened north and south concourses",
+    "floor_area_sqft": 40000,
+    "floor_area_m2": 3716,
+    "source": "https://en.wikipedia.org/wiki/Hard_Rock_Stadium",
+    "quote": "the upgrades included vastly widened 40,000-square-foot (3,700 m 2 ) concourses on the stadium's north and south sides"
+   },
+   {
+    "level": "200C (club) and 200M (mezzanine suite) - Empower Club and Suite Level",
+    "value": "enclosed, air-conditioned club lounges behind weather-protected seats; ticket-restricted",
+    "enclosure": "enclosed, air conditioned",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Located on the 200C and 200M levels, the Empower Club and Suite Level offers an enhanced game day experience including wider, weather protected seats"
+   },
+   {
+    "level": "300 level",
+    "value": "public standing-room party terraces with double-sided bars in the four corners",
+    "distinctive": "corner party terraces",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/04/Facilities/Stadium-improvements.aspx",
+    "quote": "there are new party terraces on the 300 level, which are standing room spaces with double-sided bars open to the public"
+   },
+   {
+    "level": "all concourses and corner helixes",
+    "value": "19 large street-art murals on concourse walls",
+    "distinctive": "Wynwood-style murals",
+    "source": "https://www.cbsnews.com/miami/news/dolphins-showcase-final-touches-to-hard-rock-stadium-before-home-opener",
+    "quote": "has curated street artists from around the world to bring life to 19 murals throughout the concourses"
+   },
+   {
+    "level": "all concourses",
+    "value": "spray-painted murals covering concourse walls",
+    "mural_area_sqft": 29000,
+    "mural_area_m2": 2694,
+    "wall_finish": "painted concrete/masonry with murals",
+    "source": "https://hardrockstadium.com/?p=12717",
+    "quote": "Using more than 3,000 cans of spray paint, these murals cover 29,000 sq. ft. of painted walls"
+   },
+   {
+    "level": "concourse walls",
+    "value": "murals up to two storeys tall and about 50 yards (46 m) long",
+    "source": "https://www.si.com/nfl/2016/09/21/ap-fbn-dolphins-walls-art",
+    "quote": "Splashy swirls of graffiti spray-painted two stories tall along half a football field"
+   },
+   {
+    "level": "all",
+    "value": "custom wayfinding and branding system plus regional materials specified by HOK",
+    "source": "https://hok.com/projects/view/miami-dolphins-hard-rock-stadium",
+    "quote": "murals by Miami-based artists, a custom wayfinding and branding system and the use of regional materials"
+   },
+   {
+    "level": "seating bowl / upper concourse edge",
+    "value": "translucent ETFE inner ring of the canopy gives diffuse daylight over the bowl",
+    "lighting": "diffuse daylight through ETFE",
+    "source": "https://thorntontomasetti.com/project/hard-rock-stadium",
+    "quote": "Inflated pillows of the translucent material block both rain and direct sunlight from the seating bowl"
+   }
+  ],
+  "palette": [
+   {
+    "name": "Dolphins aqua",
+    "hex": "#008E97",
+    "kind": "official brand colour (hex from a third-party colour reference)",
+    "source": "https://teamcolorcodes.com/miami-dolphins-color-codes/",
+    "quote": "The Miami Dolphins colors HEX codes are #008E97 for aqua, #FC4C02 for orange, and #005778 for blue"
+   },
+   {
+    "name": "Dolphins orange",
+    "hex": "#FC4C02",
+    "kind": "official brand colour (hex from a third-party colour reference)",
+    "source": "https://teamcolorcodes.com/miami-dolphins-color-codes/",
+    "quote": "The Miami Dolphins colors HEX codes are #008E97 for aqua, #FC4C02 for orange, and #005778 for blue"
+   },
+   {
+    "name": "Dolphins blue",
+    "hex": "#005778",
+    "kind": "official brand colour (hex from a third-party colour reference)",
+    "source": "https://teamcolorcodes.com/miami-dolphins-color-codes/",
+    "quote": "The Miami Dolphins colors HEX codes are #008E97 for aqua, #FC4C02 for orange, and #005778 for blue"
+   },
+   {
+    "name": "aqua seats",
+    "hex": "#008E97",
+    "kind": "estimate: seat colour described as aqua, assumed to match brand aqua",
+    "source": "https://en.wikipedia.org/wiki/Hard_Rock_Stadium",
+    "quote": "The orange colored seats were also replaced with aqua colored ones"
+   },
+   {
+    "name": "multicolour mural walls",
+    "hex": null,
+    "kind": "no single colour: saturated multicolour street art on concourse walls",
+    "source": "https://www.si.com/nfl/2016/09/21/ap-fbn-dolphins-walls-art",
+    "quote": "The project to install large, eye-catching pieces of color and design throughout the stadium"
+   },
+   {
+    "name": "white steel and translucent canopy",
+    "hex": "#F2F2F0",
+    "kind": "estimate from description (translucent ETFE canopy)",
+    "source": "https://thorntontomasetti.com/project/hard-rock-stadium",
+    "quote": "Inflated pillows of the translucent material block both rain and direct sunlight"
+   }
+  ],
+  "spaces": [
+   {
+    "name": "The Nine presented by Amerant",
+    "type": "club + open-air suites",
+    "side": "south (Dolphins) sideline, between the 30s",
+    "level": "100 level",
+    "look": "nine open-air suites backed by a private club designed by Rockwell Group",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Located on the 100 Level South side between the 30-yard lines comprised of exclusive open-air suites and access to a private air-conditioned club"
+   },
+   {
+    "name": "The Nine (club interior)",
+    "type": "club",
+    "side": "south sideline, 50-yard line",
+    "level": "100 level",
+    "source": "https://hardrockstadium.com/?p=14249",
+    "quote": "located at the 50-yard line, is the most luxurious indoor club space. Designed by the world-renowned Rockwell group"
+   },
+   {
+    "name": "The Nine (character)",
+    "type": "club + open-air suites",
+    "look": "open-air suites likened to the back of a yacht",
+    "source": "https://www.nbcmiami.com/news/local/new-vip-suites-restaurants-unveiled-at-renovated-hard-rock-stadium/21198/",
+    "quote": "are like sitting on the back of a yacht watching the game"
+   },
+   {
+    "name": "72 Club presented by Broxel",
+    "type": "club",
+    "side": "south (Dolphins) sideline, between the 35s",
+    "level": "ground level / field side",
+    "look": "air-conditioned lounge behind living-room boxes with recliners and TVs",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Located on the Ground Level South side between the 35-yard lines and comprised of seats and semi-private boxes that include double-padded reclining seats"
+   },
+   {
+    "name": "72 Club Living Room Boxes",
+    "type": "other (living-room boxes)",
+    "side": "south sideline, 35-yard line",
+    "level": "lower bowl, field side",
+    "look": "four-person boxes with recliners and TVs",
+    "source": "https://hok.com/projects/view/miami-dolphins-hard-rock-stadium",
+    "quote": "complete with recliners, programmable high-definition TVs and exclusive access to the premium 72 Club lounge"
+   },
+   {
+    "name": "South sideline premium zone",
+    "type": "other",
+    "side": "south sideline midfield",
+    "level": "100 level",
+    "count_living_room_boxes": 32,
+    "count_outdoor_suites": 9,
+    "source": "https://us.sodexo.com/inspired-thinking/sodexo-live/blogs/hard-rock-stadium",
+    "quote": "over 6,000 seats near midfield on the stadium's south sideline became 32 living room boxes and nine outdoor suites"
+   },
+   {
+    "name": "Lexus North Sideline Club",
+    "type": "club",
+    "side": "north (visitor) sideline, between the 30s",
+    "level": "100 level, lounge under sections 117-119",
+    "look": "double-padded seats above an air-conditioned lounge",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "provide access to an air-conditioned lounge area located under Sections 117-119 with à la carte concessions"
+   },
+   {
+    "name": "Gallagher Club (west field club)",
+    "type": "field-level club",
+    "side": "west end zone",
+    "level": "field",
+    "look": "14 four-person boxes; club looks into the Dolphins player tunnel",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Semi-private boxes located behind the West end zone on the field. Members will have access to their own private club with views of the Miami Dolphins player tunnel"
+   },
+   {
+    "name": "West end zone Living Room Boxes",
+    "type": "other (field boxes)",
+    "side": "west end zone",
+    "level": "field",
+    "count": 14,
+    "source": "https://media.hardrockstadium.com/luxury/",
+    "quote": "There are only 14 of these four-person boxes and the experience features an all-inclusive food and beverage experience"
+   },
+   {
+    "name": "Bud Light Touchdown Club (east field club)",
+    "type": "field-level club",
+    "side": "east end zone",
+    "level": "field",
+    "look": "14 four-person boxes, club reached through the field tunnel",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Semi-private boxes located behind the East end zone on the field. Members will have access to their own private club via the field tunnel"
+   },
+   {
+    "name": "Field Suites / Grover Field Club",
+    "type": "field-level suites + club",
+    "side": "next to the away team tunnel",
+    "level": "field",
+    "source": "https://hardrockstadium.com/?p=14045",
+    "quote": "strategically positioned next to the away team tunnel and offers a front-row seat"
+   },
+   {
+    "name": "Corner Clubs (x4)",
+    "type": "club",
+    "side": "four corners",
+    "level": "200 level (Empower Club and Suite Level)",
+    "look": "indoor and outdoor seating, interior bar",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Located in each of the four corners of the Empower Club and Suite Level, this exclusive space is only for guests seated in the corresponding sections"
+   },
+   {
+    "name": "Corner Terraces (x4)",
+    "type": "terrace",
+    "side": "NE, SE, NW, SW corners",
+    "level": "100 level",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Four Corner Terrace areas, including the Verizon Northeast Corner Terrace and UHealth, University of Miami Health System Southeast Corner Terrace, Autonation Northwest Corner Terrace, and Heineken Southwest Corner Terrace"
+   },
+   {
+    "name": "300-level party terraces",
+    "type": "terrace / bar",
+    "side": "corners",
+    "level": "300 level",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2020/01/27/Super-Bowl/Hard-Rock-Stadium.aspx",
+    "quote": "new party terraces on the 300 level, which are standing room spaces with double-sided bars open to the public"
+   },
+   {
+    "name": "Bodega Lounge and Bodega Suites",
+    "type": "lounge + suites",
+    "side": "east end zone",
+    "level": "200M (mezzanine)",
+    "look": "local taco/club brand Bodega; nightclub atmosphere",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "located on the east endzone of 200M with access to air-conditioned lounge, an all-inclusive food and beverage experience, and the vibrant atmosphere of a club"
+   },
+   {
+    "name": "AmEx Lounge",
+    "type": "lounge",
+    "level": "200C",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Located on the 200C Level. The AmEx lounge is a private space that is exclusive to American Express customers"
+   },
+   {
+    "name": "Theater Boxes",
+    "type": "suite level (shared boxes)",
+    "level": "200M",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Located on the 200M level. A Theater Box provides access to a shared suite experience. Theater Boxes are available as 4 or 6 person boxes"
+   },
+   {
+    "name": "Loge Boxes",
+    "type": "suite level (shared boxes)",
+    "level": "200M",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Located on the 200M Level. A Loge Box provides access to a shared suite experience. Loge Boxes are available as 6 person boxes"
+   },
+   {
+    "name": "Members Lounge (MIA Event Center)",
+    "type": "lounge",
+    "side": "north, in the adjoining event centre",
+    "level": "200 level via 8 bridges",
+    "look": "air conditioned, 50+ TVs",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "located on the 200 Level of the MIA Event Center, which is easily accessed via 8 bridges to Hard Rock Stadium"
+   },
+   {
+    "name": "Veza Sur Brewing bar",
+    "type": "bar",
+    "level": "300 level",
+    "look": "murals by Spaint; replica of the taproom's Library Wall",
+    "source": "https://us.sodexo.com/newsroom/2021/centerplate-miami-hard-rock",
+    "quote": "Wynwood's Veza Sur Brewing Co. will have a dedicated bar on the 300 level"
+   }
+  ],
+  "concessions": {
+   "operator": {
+    "value": "Centerplate (Sodexo Live!)",
+    "source": "https://us.sodexo.com/newsroom/2021/centerplate-miami-hard-rock",
+    "quote": "Throughout the pandemic, the Miami Dolphins, Hard Rock Stadium and Centerplate worked to support local minority-owned businesses"
+   },
+   "local_share": {
+    "value": "about 70% of food comes from local-vendor partnerships (2021)",
+    "source": "https://www.miaminewtimes.com/food-drink/miami-dolphins-hard-rock-stadium-what-to-eat-and-drink-12940255/",
+    "quote": "About 70 percent of food offered at the stadium is the result of a partnership with a local vendor"
+   },
+   "local_partners": {
+    "value": [
+     "Novecento",
+     "Mojo Donuts",
+     "Pastry Is Art",
+     "Pollo Tropical",
+     "Chef Jimmy Dean's BBQ",
+     "SEEDS"
+    ],
+    "source": "https://us.sodexo.com/newsroom/2021/centerplate-miami-hard-rock",
+    "quote": "Returning popular local partners include Novecento, Mojo Donuts, Pastry Is Art (a female, minority-owned bakery), Pollo Tropical, Chef Jimmy Dean's BBQ and SEEDS"
+   },
+   "more_partners": {
+    "value": [
+     "Cheeseburger Baby",
+     "Seed",
+     "Fishology",
+     "Chef Creole",
+     "Versailles",
+     "King of Racks",
+     "Ella Cafe"
+    ],
+    "source": "https://www.miaminewtimes.com/food-drink/miami-dolphins-hard-rock-stadium-what-to-eat-and-drink-12940255/",
+    "quote": "three Miami eateries that were past food truck partners at the stadium"
+   },
+   "bars": {
+    "value": "8 Heineken-branded bars; two taprooms on 100 level; craft beer bar on 300 level",
+    "source": "https://www.miaminewtimes.com/food-drink/miami-dolphins-hard-rock-stadium-what-to-eat-and-drink-12940255/",
+    "quote": "fans of craft beer can find local brews at two taprooms on the 100 level and a craft beer bar on the 300 level"
+   },
+   "allergy_friendly": {
+    "value": "4 grab-and-go and 4 allergy-friendly stands across the three levels",
+    "source": "https://us.sodexo.com/newsroom/2021/centerplate-miami-hard-rock",
+    "quote": "allergy-friendly options with four grab-and-go, and four concession stands on the 100, 200 and 300 levels"
+   },
+   "cashless": {
+    "value": "fully cashless; mobile ordering at marked stands",
+    "source": "https://hardrockstadium.com/?p=1771",
+    "quote": "Cash is no longer accepted as a form of payment at Hard Rock Stadium"
+   },
+   "mobile_order": {
+    "value": "mobile ordering at selected stands",
+    "source": "https://hardrockstadium.com/?p=1771",
+    "quote": "Items marked with an asterisk are locations that offer mobile ordering within our app"
+   }
+  },
+  "wayfinding": {
+   "levels": {
+    "value": "100 Level (lower), 200 Level split into 200C (club) and 200M (mezzanine suites), 300 Level (upper)",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "at the end of the 3rd quarter on the 100 and 300 Levels"
+   },
+   "section_examples": {
+    "value": "100s run at least 101-153; 200s at least 215-250; 300s at least 310-355 (ranges inferred from listed sections)",
+    "inferred": true,
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "General wheelchair accessible seating: Sections 101, 104, 107, 111T, 117, 118, 119 125T, 129, 132, 135, 139T, 142, 143, 144, 148, 149, 150, 153T"
+   },
+   "north_south": {
+    "value": "sections 117-119 are north sideline midfield; guest-services pairs at x15 (north) and x43 (south) on every level",
+    "inferred": true,
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "located under Sections 117-119"
+   },
+   "guest_services": {
+    "value": "same section number on each level: 115/215/315 and 143/243/343",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Guest Experience Headquarters located at Sections 115, 143, 215, 243, 315 and 343"
+   },
+   "gates": {
+    "value": "eight compass-named gates: North, South, East, West (mid-side) and NE, NW, SE, SW (corner gates at the helix ramps)",
+    "source": "https://sportsfanfocus.com/miami-dolphins-gate-guide/",
+    "quote": "Hard Rock Stadium Northwest Gate is a corner gate positioned on the same side of the stadium as NW 203rd Street"
+   },
+   "home_side": {
+    "value": "Dolphins sideline is south; visitors north",
+    "source": "https://sportsfanfocus.com/miami-dolphins-gate-guide/",
+    "quote": "When you enter the Hard Rock Stadium South Gate you are entering the same side of the stadium as the Dolphin's sideline"
+   },
+   "system": {
+    "value": "custom wayfinding and branding system by HOK (colours not described)",
+    "source": "https://hok.com/projects/view/miami-dolphins-hard-rock-stadium",
+    "quote": "a custom wayfinding and branding system"
+   }
+  },
+  "circulation": [
+   {
+    "type": "spiral (helix) ramps",
+    "count": 4,
+    "value": "circular helix ramps at each of the four corner gates",
+    "where": "NE, NW, SE, SW corners",
+    "source": "https://sportsfanfocus.com/miami-dolphins-gate-guide/",
+    "quote": "you should see the large circular walking ramps used to reach the upper levels on the stadium"
+   },
+   {
+    "type": "helix ramps",
+    "value": "operator calls the corner ramps 'helix'; murals sit on the 200-level landings of the SW, NE, NW and SE helixes",
+    "source": "https://media.hardrockstadium.com/?p=78947",
+    "quote": "Located on the 200 level SW helix"
+   },
+   {
+    "type": "escalators",
+    "value": "escalator banks in all four corners (to 200 and 300) and in the north and south lobbies (ground to 100 and 200)",
+    "source": "https://footballgroundguide.com/leagues/hard-rock-stadium-guide.html",
+    "quote": "Each corner of the stadium has escalators to access the 200 and 300 levels, while escalators in the north and south lobbies take fans from ground level"
+   },
+   {
+    "type": "lifts",
+    "value": "lifts on north, south, east and west sides, restricted use",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "Elevators are available only for guests with disabilities or suite holders with strollers on the North, South, East and West sides"
+   },
+   {
+    "type": "lifts",
+    "count": 4,
+    "value": "four public lifts at the North and South Gates (2023 guide)",
+    "source": "https://orangebowl.org/digital-books/orange-bowl-travel-guide-2023/26",
+    "quote": "There are four elevators located at the North Gate and South Gate"
+   },
+   {
+    "type": "bridges",
+    "count": 8,
+    "value": "8 bridges link the 200 level to the MIA Event Center on the north side",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "which is easily accessed via 8 bridges to Hard Rock Stadium"
+   }
+  ],
+  "press": {
+   "seats": {
+    "value": "150 working-press seats, 10 radio/TV booths (pre-renovation Wikipedia figure)",
+    "seats": 150,
+    "source": "https://en.wikipedia.org/wiki/Hard_Rock_Stadium",
+    "quote": "150 seats for working press, and 10 radio/TV booths"
+   }
+  },
+  "suites": {
+   "count_2017": {
+    "value": 147,
+    "note": "suite total cut by 25 in the renovation",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/04/Facilities/Stadium-improvements.aspx",
+    "quote": "The most recent renovations focused on upgrading 147 suites, constructing new theater boxes and creating new corner clubs for suite holders"
+   },
+   "count_wikipedia": {
+    "value": 193,
+    "note": "older figure; conflicts with 147",
+    "source": "https://en.wikipedia.org/wiki/Hard_Rock_Stadium",
+    "quote": "In the 193 executive suites with 10, 12, 16, 20, and 24 seats, there are a total of 3,198"
+   },
+   "levels": {
+    "value": "suites on the 200 Mezzanine (200M) level above the 200 Club (200C) level, between the 100 and 300 decks",
+    "source": "https://hok.com/projects/view/miami-dolphins-hard-rock-stadium",
+    "quote": "The final phase renewed all premium spaces on the 200 Club and 200 Mezzanine Suite levels"
+   },
+   "end_zone": {
+    "value": "end-zone suites and sideline clubs co-designed with Rockwell Group",
+    "source": "https://hok.com/projects/view/miami-dolphins-hard-rock-stadium",
+    "quote": "HOK collaborated with Rockwell Group to design two new types of sideline clubs and end zone suites"
+   },
+   "open_air": {
+    "value": "9 open-air suites at the 100 level, south sideline (The Nine)",
+    "source": "https://media.hardrockstadium.com/luxury/",
+    "quote": "Nine Members enjoy an exclusive open-air suite between the 30s"
+   }
+  },
+  "shop": {
+   "main": {
+    "name": "South Gate Plaza Team Store",
+    "location": "ground level, South Gate plaza",
+    "floor_area": "not stated",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "South Gate Plaza Team Store"
+   },
+   "distribution": {
+    "value": "22 merchandise points: 6 ground level, 8 on 100 level (sections 103, 110, 118, 125, 132, 138, 146, 153), 4 on 200 level, 4 on 300 level",
+    "source": "https://hardrockstadium.com/a-z-guide/",
+    "quote": "100 LEVEL LOCATIONS - 8"
+   }
+  },
+  "unverified": [
+   {
+    "item": "press box side and level",
+    "looked_for": "HOK, Thornton Tomasetti, SBJ, A-Z guide; only seat count on Wikipedia"
+   },
+   {
+    "item": "concourse floor and ceiling finishes, widths",
+    "looked_for": "HOK project page, designboom interview, trade press; only 'regional materials' and murals described"
+   },
+   {
+    "item": "full section number ranges per level",
+    "looked_for": "operator seating map is an image; ranges inferred from sections listed in the A-Z guide"
+   },
+   {
+    "item": "floor areas of The Nine and 72 Club",
+    "looked_for": "a search summary cited about 4,000 and 6,500 sq ft from a venue listing; not found on any page I read"
+   },
+   {
+    "item": "current sponsor names of the field clubs",
+    "looked_for": "names change often: Gallagher Club / Grover Field Club / Ford Field Club / Atos Field Club all appear for the end-zone field clubs"
+   },
+   {
+    "item": "number of concession stands or points of sale",
+    "looked_for": "operator concessions page is a filterable list rendered by script"
+   }
+  ]
+ },
+ "SoFi Stadium": {
+  "concourse": [
+   {
+    "level": "all levels",
+    "value": "no enclosing walls: every concourse is open to the outside air under the canopy",
+    "enclosure": "open-air, roofed by the canopy",
+    "source": "https://www.architecturalrecord.com/articles/15494-sofi-stadium-and-hollywood-park-by-hks-with-studio-mla",
+    "quote": "The building has no conventional facades or enclosing walls, though it has some vertical supports"
+   },
+   {
+    "level": "all levels",
+    "value": "breeze passes through the concourses; ceiling far above is the translucent ETFE canopy",
+    "ceiling": "open to translucent ETFE canopy high above",
+    "source": "https://businessofhome.com/articles/architecture-sofi-stadium-los-angeles-nfl-super-bowl-lvi",
+    "quote": "the roof is anchored at four different spots on the project, so fans can feel the Pacific breeze while inside the stadium"
+   },
+   {
+    "level": "east and west 'canyons' (entry sequence down to the concourses)",
+    "value": "planted terraced canyons along the inner perimeter carry stairs, escalators and dining patios",
+    "distinctive": "landscaped canyons instead of enclosed stair cores",
+    "source": "https://www.architecturalrecord.com/articles/15494-sofi-stadium-and-hollywood-park-by-hks-with-studio-mla",
+    "quote": "Covered, yet open to breezes-as is the entire arena-these lushly planted ravines integrate stairs, escalators, and dining/gathering patios"
+   },
+   {
+    "level": "entry",
+    "value": "fans walk down through canyons; bowl is 100 ft (30 m) below grade",
+    "depth_ft": 100,
+    "depth_m": 30,
+    "source": "https://www.aia.org/design-excellence/award-winners/sofi-stadium-and-hollywood-park",
+    "quote": "the team designed a series of new canyons through which fans enter the seating bowl, which sits 100 feet below grade"
+   },
+   {
+    "level": "entry / vertical circulation",
+    "value": "meandering landscaped paths replace conventional ramp and escalator towers",
+    "source": "https://www.hksinc.com/what-we-do/projects/sofi-stadium/",
+    "quote": "created an indoor/outdoor meandering series of paths that guide fans through visually rich landscaped environments replete with amenities along the way"
+   },
+   {
+    "level": "all concourses",
+    "value": "concourses are open to the bowl; the video board is visible while walking them",
+    "open_to_bowl": true,
+    "source": "https://www.architecturalrecord.com/articles/15494-sofi-stadium-and-hollywood-park-by-hks-with-studio-mla",
+    "quote": "With the field's innovative and enormous video board visible throughout the building"
+   },
+   {
+    "level": "main concourse (Level 6)",
+    "value": "main concourse is at eye level with the centre-hung video board",
+    "open_to_bowl": true,
+    "source": "https://laist.com/news/los-angeles-activities/sofi-stadium-super-bowl-infinity-screen-world-cup-olympics",
+    "quote": "On the concourse level, you're eye-level with the Infiniti screen"
+   },
+   {
+    "level": "Level 2 (Executive / Google Cloud Club level)",
+    "value": "themed bars (sushi, champagne, burgers, Mexicali tacos) strung along the Level 2 club concourse",
+    "source": "https://iida.org/articles/behind-sofi-stadium-with-amanda-trimble-of-hks",
+    "quote": "Each bar along the Level 02 Concourse highlights a different aspect of the local food scene"
+   },
+   {
+    "level": "Level 2 Executive Club level",
+    "value": "360-degree club ring with whiskey, champagne, tequila and wine bars",
+    "floor_area_sqft": 75000,
+    "floor_area_m2": 6968,
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2020/10/05/Facilities/SoFi-Stadium",
+    "quote": "whiskey, champagne, tequila and wine bars located in the stadium's 360-degree, 75,000-square-foot Executive Club level"
+   },
+   {
+    "level": "Level 2",
+    "value": "four club quadrants joined by open breezeways",
+    "source": "https://www.sofistadium.com/private-events",
+    "quote": "Made up of four separate locations connected by programmable breezeways on Level 2, each club offers unique culinary themes and luxury finishes"
+   },
+   {
+    "level": "end-zone concourses (e.g. North Level 3)",
+    "value": "wide open-air end-zone concourses used as event space",
+    "source": "https://www.sofistadium.com/host-an-event",
+    "quote": "Our end zones offer abundant open-air concourses that can be transformed to accommodate a wide range of events"
+   },
+   {
+    "level": "upper concourse (Level 8)",
+    "value": "upper concourse has long outward views to mountains, downtown LA and the Hollywood sign",
+    "open_to_outside": true,
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2020/10/05/Facilities/SoFi-Stadium",
+    "quote": "the upper concourse offers the most spectacular views"
+   },
+   {
+    "level": "all",
+    "value": "2,500 screens distributed through concourses, suites and concessions",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2020/10/05/Facilities/SoFi-Stadium",
+    "quote": "2,500 screens located across the venue's concourses, suites and concessions areas"
+   },
+   {
+    "level": "all",
+    "value": "canopy of perforated metal panels and ETFE is lit from inside at night",
+    "lighting": "daylight by day through ETFE; glowing internally lit canopy at night",
+    "source": "https://businessofhome.com/articles/architecture-sofi-stadium-los-angeles-nfl-super-bowl-lvi",
+    "quote": "the perforated metal panels and the ETFE [is] lit up from the inside as well"
+   },
+   {
+    "level": "named levels",
+    "value": "operator names include Lower Suite level, Main Concourse and Upper Concourse",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "ATMs are located on the Lower Suite, Main Concourse, and Upper Concourse levels"
+   }
+  ],
+  "palette": [
+   {
+    "name": "anodised aluminium (canopy skin)",
+    "hex": "#C9CCCF",
+    "kind": "estimate from description",
+    "source": "https://www.aia.org/design-excellence/award-winners/sofi-stadium-and-hollywood-park",
+    "quote": "porous canopy comprises more than 35,000 anodized aluminum panels"
+   },
+   {
+    "name": "fritted translucent white ETFE",
+    "hex": "#EEF1F2",
+    "kind": "estimate from description",
+    "source": "https://www.hksinc.com/what-we-do/projects/sofi-stadium/",
+    "quote": "The ETFE film features a 65% frit pattern that shelters guests from direct sun"
+   },
+   {
+    "name": "marble (Chairman's Clubs)",
+    "hex": "#E6E2DA",
+    "kind": "estimate from description; marble colour not stated",
+    "source": "https://www.sofistadium.com/private-events",
+    "quote": "an enclosed setting with stunning high-end marble finishes and breathtaking views of the stadium bowl"
+   },
+   {
+    "name": "planting green (canyons)",
+    "hex": "#5E7B4A",
+    "kind": "estimate from description (native California planting)",
+    "source": "https://www.architecturalrecord.com/articles/15494-sofi-stadium-and-hollywood-park-by-hks-with-studio-mla",
+    "quote": "these lushly planted ravines integrate stairs, escalators, and dining/gathering patios"
+   },
+   {
+    "name": "Chargers powder blue / sunshine gold",
+    "hex": [
+     "#0080C6",
+     "#FFC20E",
+     "#FFFFFF"
+    ],
+    "kind": "official brand colours of one tenant (third-party hex reference); the building is neutral so it can switch between two teams",
+    "source": "https://teamcolorcodes.com/los-angeles-chargers-color-codes/",
+    "quote": "The Los Angeles Chargers colors HEX codes are #0080C6 for powder blue, #FFC20E for sunshine gold, and #FFFFFF for white"
+   },
+   {
+    "name": "precast concrete grey (structure)",
+    "hex": "#B5B3AD",
+    "kind": "estimate from description",
+    "source": "https://www.architecturalrecord.com/articles/15494-sofi-stadium-and-hollywood-park-by-hks-with-studio-mla",
+    "quote": "Precast Concrete: Coreslab Structures, Kiewit Corporation, Structure Cast"
+   }
+  ],
+  "spaces": [
+   {
+    "name": "Google Cloud Clubs (Executive Club level)",
+    "type": "club level",
+    "side": "360 degrees, four quadrants",
+    "level": "Level 2",
+    "look": "four quads with different culinary themes and luxury finishes, linked by breezeways",
+    "floor_area_sqft": 75000,
+    "floor_area_m2": 6968,
+    "source": "https://www.sofistadium.com/host-an-event",
+    "quote": "The Google Club Level is located on the same level as our Owners Suites and is reserved on game days for our VIP guests"
+   },
+   {
+    "name": "Patio Clubs",
+    "type": "club",
+    "look": "indoor/outdoor club with scenic views and flexible floor plan",
+    "source": "https://www.sofistadium.com/host-an-event",
+    "quote": "Embrace all California weather has to offer in one of our expansive Patio Clubs. A true indoor/outdoor space"
+   },
+   {
+    "name": "Patio Club (designer's note)",
+    "type": "club",
+    "look": "HKS interior designer names it the space that best captures the project",
+    "source": "https://iida.org/articles/behind-sofi-stadium-with-amanda-trimble-of-hks",
+    "quote": "I don't think there's another space that captures the essence of the project better than Patio Club"
+   },
+   {
+    "name": "Chairman's Clubs",
+    "type": "club",
+    "side": "adjacent to Patio Clubs",
+    "look": "enclosed, marble finishes, views of the bowl",
+    "source": "https://www.sofistadium.com/private-events",
+    "quote": "Adjacent to the Patio Clubs, the Chairman's Clubs offer an enclosed setting with stunning high-end marble finishes"
+   },
+   {
+    "name": "Pechanga Founders Club",
+    "type": "field-level club",
+    "level": "field level",
+    "look": "modern, stadium views",
+    "source": "https://www.sofistadium.com/host-an-event",
+    "quote": "Located on the exclusive field level and available with an option to pair on-field activities for entertainment"
+   },
+   {
+    "name": "SoFi Social Club",
+    "type": "field-level club",
+    "level": "field level",
+    "look": "field-level social club with lower-bowl seats",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2020/10/05/Facilities/SoFi-Stadium",
+    "quote": "Premium field-level inventory includes bungalows and the SoFi Social Club (below) that are also tied to seats in the lower bowl"
+   },
+   {
+    "name": "End-zone bungalows / cabanas (Pechanga Cabanas, SoFi Cabanas)",
+    "type": "field-level suites",
+    "side": "both end zones",
+    "level": "field",
+    "look": "casual couch seating directly behind the end zone",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2020/10/05/Facilities/SoFi-Stadium",
+    "quote": "there's couches literally on the field level of the stadium"
+   },
+   {
+    "name": "ULTRA Club",
+    "type": "club",
+    "side": "serves sections 237-241 and C242-C250",
+    "level": "Level 3, with two more levels of breakout space",
+    "look": "central bar, modern industrial aesthetic",
+    "source": "https://www.sofistadium.com/private-events",
+    "quote": "Featuring a central bar and a modern industrial aesthetic, this space offers a unique setting"
+   },
+   {
+    "name": "Corona Beach House / Corona Beach Club",
+    "type": "club",
+    "side": "serves sections C215-C223 and 224-226",
+    "level": "Level 3",
+    "look": "branded beach-house club",
+    "source": "https://www.therams.com/game-day/navigating",
+    "quote": "Sections C215-C223, 224-226 only have access to the Corona Beach Club"
+   },
+   {
+    "name": "Corona Beach Club (location)",
+    "type": "club",
+    "side": "southwest",
+    "level": "Level 3",
+    "source": "https://www.sofistadium.com/guest-services/accessibility",
+    "quote": "Level 3 southwest Guest Services Center (inside the Corona Beach Club)"
+   },
+   {
+    "name": "Cantina with balconies and spiral stair",
+    "type": "club / bar",
+    "look": "multi-level cantina with balconies and a spiral stair overlooking the bowl",
+    "source": "https://www.aia.org/design-excellence/award-winners/sofi-stadium-and-hollywood-park",
+    "quote": "a turf-level club, and a cantina with balconies and a dramatic spiral stair overlooking the seating bowl"
+   },
+   {
+    "name": "Perch suites (north corners) and three-level club (south corners)",
+    "type": "suite / club",
+    "side": "north corners and south corners",
+    "look": "corner products: perch suites north, three-level club south",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2020/10/05/Facilities/SoFi-Stadium",
+    "quote": "On the north side of the stadium we have the perch suites and on the south side we have a three-level club"
+   },
+   {
+    "name": "North Level 3 Concourse",
+    "type": "terrace / open concourse",
+    "side": "north end",
+    "level": "Level 3",
+    "source": "https://www.sofistadium.com/private-events",
+    "quote": "This versatile space is a perfect combination of open-air concourse space and one-of-a-kind views of the stadium"
+   },
+   {
+    "name": "Bootsy Bellows",
+    "type": "lounge (nightclub brand)",
+    "look": "modelled on the West Hollywood nightclub",
+    "source": "https://www.sofistadium.com/suites",
+    "quote": "Bootsy Bellows at SoFi Stadium is an unparalleled, premium viewing experience, paying homage to the original West Hollywood location"
+   },
+   {
+    "name": "Verizon Lounge",
+    "type": "lounge",
+    "level": "appears on the Level 1 and Level 2 maps",
+    "look": "described by a client as a modern lounge with state-of-the-art technology",
+    "source": "https://www.sofistadium.com/private-events",
+    "quote": "The Verizon Lounge provided the perfect backdrop for our event"
+   },
+   {
+    "name": "SoFi Circle",
+    "type": "other (plaza / gathering space)",
+    "side": "south",
+    "level": "Level 4",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "on Level 4 South at SoFi Circle near Section 234"
+   },
+   {
+    "name": "premium count",
+    "type": "other",
+    "look": "12+ club spaces and 7 suite types in total",
+    "source": "https://www.hksinc.com/what-we-do/projects/sofi-stadium/",
+    "quote": "With more than 12 different club spaces and 7 suite experiences"
+   }
+  ],
+  "concessions": {
+   "programme": {
+    "value": "LA Eats: four concepts named after LA streets, by chefs Jon Shook and Vinny Dotolo",
+    "concepts": [
+     "Fairfax",
+     "Olvera Street",
+     "San Vicente",
+     "Sawtelle"
+    ],
+    "source": "https://timeout.com/los-angeles/news/jon-vinny-are-tackling-the-food-at-sofi-stadium-heres-everything-you-can-eat-051321",
+    "quote": "The four stadium concessions-collectively referred to as L.A. Eats-are all inspired by and named after notable L.A. streets"
+   },
+   "distribution": {
+    "value": "all four concepts repeat on every level",
+    "source": "https://timeout.com/los-angeles/news/jon-vinny-are-tackling-the-food-at-sofi-stadium-heres-everything-you-can-eat-051321",
+    "quote": "all will be available on every single level of the utterly massive stadium"
+   },
+   "stand_fronts": {
+    "value": "glass-fronted open kitchens with sightlines to field or video board",
+    "source": "https://www.therams.com/news/sofi-stadium-teams-award-winning-chefs-jon-shook-vinny-dotolo",
+    "quote": "Their expansive design features clear glass, with each kitchen placed in a location that always has sightlines to the field, videoboard or seating bowl"
+   },
+   "live_fire": {
+    "value": "100% live-fire kitchens; food cooked in view",
+    "source": "https://www.therams.com/news/sofi-stadium-teams-award-winning-chefs-jon-shook-vinny-dotolo",
+    "quote": "In a first for stadium design, SoFi Stadium features 100 percent live-fire kitchens"
+   },
+   "themed_bars": {
+    "value": "Level 2 bars each themed on an LA food neighbourhood",
+    "source": "https://iida.org/articles/behind-sofi-stadium-with-amanda-trimble-of-hks",
+    "quote": "There's sushi, a champagne bar, burgers or mexicali tacos"
+   },
+   "technology": {
+    "value": "mobile ordering and autonomous grab-and-go stores",
+    "source": "https://www.therams.com/stadium/sofi-stadium",
+    "quote": "New menu items, Uber Eats mobile ordering, and autonomous grab-and-go-stores have been added"
+   },
+   "kiosks": {
+    "value": "phone payment and tap-to-collect kiosks",
+    "source": "https://www.dezeen.com/2026/07/15/sofi-stadium-los-angeles-integrated-technology-case-study/",
+    "quote": "collect food and beverages from kiosks with a simple tap"
+   },
+   "cashless": {
+    "value": "cashless",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "SoFi Stadium is a cashless facility; all points of sale are credit, debit or gift card only"
+   },
+   "operator": {
+    "value": "Legends (merchandise; also catering per events page)",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "Legends is the merchandise and apparel provider for SoFi Stadium"
+   }
+  },
+  "wayfinding": {
+   "levels": {
+    "value": "numbered Levels 1-8: L1 event level, L2 executive level (both named by the operator); L6 = main concourse and L8 = upper concourse is my inference from the section lists",
+    "inferred": true,
+    "source": "https://www.sofistadium.com/guest-services/accessibility",
+    "quote": "Our elevators and escalators reach every single level of the stadium"
+   },
+   "level2_sections": {
+    "level": "Level 2",
+    "value": "100s; prefixes C (club), VIP and OWN (owners)",
+    "source": "https://www.therams.com/game-day/navigating",
+    "quote": "Level 2 Seating Sections: 100-105, 119-124, C106-C137, VIP110-VIP113, VIP130-VIP133, OWN131- OWN132"
+   },
+   "level3_sections": {
+    "level": "Level 3",
+    "value": "200-226 and 237-250",
+    "source": "https://www.therams.com/game-day/navigating",
+    "quote": "Level 3 Seating Sections: 200-214, C215-C223, VIP218-VIP220, 224-226, 237-241, C242-C250, VIP245-VIP247"
+   },
+   "level4_sections": {
+    "level": "Level 4",
+    "value": "227-236 (south end)",
+    "source": "https://www.therams.com/game-day/navigating",
+    "quote": "Level 4 Seating Sections: 227-236"
+   },
+   "level6_sections": {
+    "level": "Level 6 (main concourse)",
+    "value": "300-353",
+    "source": "https://www.therams.com/game-day/navigating",
+    "quote": "Level 6 Seating Sections: 300-353"
+   },
+   "level8_sections": {
+    "level": "Level 8 (upper concourse)",
+    "value": "400-457 with 500s (504-553) above",
+    "source": "https://www.therams.com/game-day/navigating",
+    "quote": "Level 8 Seating Sections: 400-457, 504-525, 526-553"
+   },
+   "restricted_paths": {
+    "value": "below Level 6, sections are reached only by assigned routes",
+    "source": "https://www.therams.com/game-day/navigating",
+    "quote": "Most seating sections below Level 6 can only be accessed by a specific path of travel"
+   },
+   "entries": {
+    "value": "12 numbered entries: 1-5 north, 6-7 west (VIP), 8-10 south, 11-12 east (VIP)",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "There are twelve (12) guest entries to SoFi Stadium"
+   },
+   "vip_entries": {
+    "value": "VIP entries on the west (6, 7) and east (11, 12) sides; lobbies named VIP Lobby 7, 11, 12",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "Entry 6: West Side of the Stadium; VIP and Premium Access"
+   }
+  },
+  "circulation": [
+   {
+    "type": "ramp",
+    "count": 1,
+    "where": "southeast, behind the end zone",
+    "value": "single pedestrian ramp serving all levels except Level 7",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "There is one (1) pedestrian ramp at SoFi Stadium which gives access to every level inside the stadium except Level Seven (7)"
+   },
+   {
+    "type": "canyon stairs and escalators",
+    "where": "east and west canyons",
+    "value": "stairs and escalators run through the landscaped canyons",
+    "source": "https://www.architecturalrecord.com/articles/15494-sofi-stadium-and-hollywood-park-by-hks-with-studio-mla",
+    "quote": "these lushly planted ravines integrate stairs, escalators, and dining/gathering patios"
+   },
+   {
+    "type": "lifts",
+    "count": 4,
+    "where": "NW, NE, SE, SW",
+    "value": "four corner service lifts prioritised for limited-mobility guests; other public lifts on every concourse",
+    "source": "https://www.sofistadium.com/guest-services/accessibility",
+    "quote": "The 4 (four) service elevators located in the Northwest, Northeast, Southeast and Southwest are designated as priority use"
+   },
+   {
+    "type": "lifts",
+    "value": "public lifts on all concourses; count not stated",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "Public elevators are located throughout SoFi Stadium and may be accessed on all Concourses"
+   },
+   {
+    "type": "platform lifts",
+    "count": 3,
+    "where": "west, east and south",
+    "value": "three lifts between Level 1 and Level 2 field-club platforms",
+    "source": "https://www.sofistadium.com/guest-services/accessibility",
+    "quote": "One (1) lift is located on the West side of the building and allows access between event level (Level 1) to the field club ADA pad"
+   },
+   {
+    "type": "spiral stair",
+    "value": "feature spiral stair inside the cantina club",
+    "source": "https://www.aia.org/design-excellence/award-winners/sofi-stadium-and-hollywood-park",
+    "quote": "a cantina with balconies and a dramatic spiral stair overlooking the seating bowl"
+   }
+  ],
+  "press": {
+   "media_entrance": {
+    "value": "media entrance on the southeast side; press box level not confirmed",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "The entrance for the media is located on the Southeast side of the stadium"
+   }
+  },
+  "suites": {
+   "count": {
+    "value": 260,
+    "premium_seats": 13000,
+    "source": "https://www.dezeen.com/2026/07/15/sofi-stadium-los-angeles-integrated-technology-case-study/",
+    "quote": "approximately 70,000 people with 260 luxury suites and 13,000 premium seats"
+   },
+   "count_operator": {
+    "value": "over 252",
+    "capacity_range": "14-32",
+    "source": "https://www.sofistadium.com/a-z-guide",
+    "quote": "SoFi Stadium has over 252 suites that range from 14-32 guests per room"
+   },
+   "types": {
+    "value": "7 suite types, 12 club spaces",
+    "source": "https://iida.org/articles/behind-sofi-stadium-with-amanda-trimble-of-hks",
+    "quote": "There are seven different suite experiences, 260 luxury suites, 13,000 premium seats, and 12 individual club spaces"
+   },
+   "levels": {
+    "value": "Owners Suites on Level 2; a 'Lower Suite' level is named in the A-Z guide; Levels 5 and 7 carry no public seating sections (suite levels, inferred)",
+    "inferred": true,
+    "source": "https://www.sofistadium.com/host-an-event",
+    "quote": "The Google Club Level is located on the same level as our Owners Suites"
+   },
+   "field": {
+    "value": "field-level bungalow suites in both end zones",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2020/10/05/Facilities/SoFi-Stadium",
+    "quote": "on the end zones we introduced these bungalows that are on the same level as the field"
+   }
+  },
+  "shop": {
+   "main": {
+    "name": "The Equipment Room presented by Visa",
+    "floor_area_sqft": 7000,
+    "floor_area_m2": 650,
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2020/10/05/Facilities/SoFi-Stadium",
+    "quote": "with a 7,000-square-foot retail store catering to fans of both teams"
+   },
+   "location": {
+    "location": "Level 4 South",
+    "source": "https://www.therams.com/stadium/sofi-stadium",
+    "quote": "Visit the main team store, The Equipment Room , on Level 4 South"
+   },
+   "floors": {
+    "value": "two shopping levels with an internal lift",
+    "source": "https://www.sofistadium.com/equipment-room",
+    "quote": "will have elevator access to both shopping levels"
+   },
+   "access": {
+    "value": "event-day entry from inside the stadium only",
+    "source": "https://www.discoverlosangeles.com/things-to-do/sofi-stadium-the-story-of-an-la-icon",
+    "quote": "on event days, the store is only accessible to ticketed guests from inside the stadium"
+   }
+  },
+  "unverified": [
+   {
+    "item": "press box side, level and seat count",
+    "looked_for": "operator A-Z guide, Rams level maps, Wikipedia, SBJ; only the southeast media entrance is stated"
+   },
+   {
+    "item": "floor, wall and soffit finishes of the general concourses",
+    "looked_for": "HKS project page, Architectural Record, IIDA interview, Business of Home, Dezeen; none name finishes other than marble in the Chairman's Clubs and a 'modern industrial' ULTRA Club"
+   },
+   {
+    "item": "concourse widths",
+    "looked_for": "same sources; none stated"
+   },
+   {
+    "item": "Rams brand hex colours",
+    "looked_for": "colour reference page returned 404"
+   },
+   {
+    "item": "which named club is the south 'three-level club' and which the 'cantina with spiral stair'",
+    "looked_for": "SBJ and AIA describe them without naming; likely Corona Beach House / ULTRA Club"
+   },
+   {
+    "item": "number of concession stands / points of sale",
+    "looked_for": "operator dining guide is script-rendered"
+   },
+   {
+    "item": "which levels the 260 suites sit on",
+    "looked_for": "operator suites page and level maps"
+   }
+  ]
+ },
+ "Mercedes-Benz Stadium": {
+  "concourse": [
+   {
+    "level": "names",
+    "value": "operator names: Field Level, 100 Concourse (with Suite 1 Level), 200 Concourse (with Suite 2 Level), 300 Concourse",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Field Level - Gate 1 - 100 Concourse Section C128"
+   },
+   {
+    "level": "100 Concourse (main concourse)",
+    "value": "open to the bowl: nine four-sided branded bars sit at the bowl edge with views of the game",
+    "open_to_bowl": true,
+    "enclosure": "enclosed building (retractable roof), concourse open to the seating bowl",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "It's one of nine four-sided bars in the building branded for alcoholic beverages with views to the game"
+   },
+   {
+    "level": "100 Concourse - Budweiser Biergarten",
+    "value": "wall of stacked red-painted kegs, branded bar, concession stand",
+    "distinctive": "red keg wall",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "a giant wall of stacked Bud kegs painted red, marks the brewer's real estate"
+   },
+   {
+    "level": "all concourses",
+    "value": "materials, look and lighting kept consistent across all bars",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "to make sure everything was consistent across the board, from the materials and looks to the lighting at each of the bars"
+   },
+   {
+    "level": "100 Concourse",
+    "value": "sponsor zones integrate signs, graphics, food, art and lighting as one design",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "it folds all aspects of activation into one place with directional signs, graphics, food and beverage, plus artwork and lighting"
+   },
+   {
+    "level": "300 Concourse, south side - 100 Yard Club",
+    "value": "concourse floor painted with yard lines and hash marks; overhead lights aligned to them",
+    "length_yd": 100,
+    "length_m": 91,
+    "floor": "marked as a football field",
+    "lighting": "linear overhead lights on the yard lines",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "stretches 100 yards on the south end of the 300 level concourse. The floor markings and overhead lighting correspond to the yard lines and hash marks on the field"
+   },
+   {
+    "level": "300 Concourse - 100 Yard Club",
+    "value": "structural columns wrapped with player graphics; 'red zone' bars at each end",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "structural columns are branded for individual Falcons stars"
+   },
+   {
+    "level": "200 and 300 levels, east end",
+    "value": "no middle concourse or upper bowl at the east end; full-height glazed opening to the skyline instead",
+    "source": "https://en.wikipedia.org/wiki/Mercedes-Benz_Stadium",
+    "quote": "The middle concourse and upper bowl were eliminated in the east end zone to allow for an unobstructed view of the Atlanta skyline"
+   },
+   {
+    "level": "all concourses at the 'Window to the City'",
+    "value": "16-storey clear ETFE window giving daylight and city views from the concourses",
+    "area_sqft": 22500,
+    "area_m2": 2090,
+    "lighting": "daylight",
+    "note": "HOK and Interior Design say west side; Buro Happold and Wikipedia place it on the east; treat side as disputed",
+    "source": "https://interiordesign.net/projects/super-bowl-exclusive-5-cool-design-features-of-mercedes-benz-stadium/",
+    "quote": "The ETFE on the stadium's west side spans more than 16 stories and 22,500 square feet, offering floor-to-ceiling views of the city"
+   },
+   {
+    "level": "east facade",
+    "value": "engineer places the Window to the City on the east facade",
+    "source": "https://www.burohappold.com/projects/mercedes-benz-stadium/",
+    "quote": "The eastern facade of the building is rendered in a pioneering use of single skin ETFE, creating a \"window to the city\""
+   },
+   {
+    "level": "Field Level (basement)",
+    "value": "field-level premium corridor works as a fourth concourse shared with players, media and staff",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "The stadium's basement has essentially become its own concourse"
+   },
+   {
+    "level": "all concourses",
+    "value": "SCAD-curated art collection on concourse walls",
+    "distinctive": "art collection",
+    "source": "https://www.mercedesbenzstadium.com/art",
+    "quote": "the collection features original paintings, photography, mixed-media installations, and monumental sculptures"
+   },
+   {
+    "level": "all",
+    "value": "more than 50 art pieces",
+    "count": 50,
+    "source": "https://www.wallpaper.com/architecture/mercedes-benz-stadium-hok-atlanta",
+    "quote": "an art collection of more than 50 pieces, curated by the nearby Savannah College of Art and Design (SCAD)"
+   },
+   {
+    "level": "all",
+    "value": "2,000 TVs through concourses and clubs",
+    "source": "https://hok.com/projects/view/mercedes-benz-stadium",
+    "quote": "which includes 2,000 TVs and robust Wi-Fi and cellphone service"
+   },
+   {
+    "level": "300 Concourse",
+    "value": "300 Concourse is closed for some events",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "300 Level: Sections 301 and 333 (when the 300 Concourse is open)"
+   }
+  ],
+  "palette": [
+   {
+    "name": "Falcons red / black / silver",
+    "hex": [
+     "#A71930",
+     "#000000",
+     "#A5ACAF"
+    ],
+    "kind": "official brand colours (third-party hex reference)",
+    "source": "https://teamcolorcodes.com/atlanta-falcons-color-codes/",
+    "quote": "The Atlanta Falcons colors HEX codes are #A71930 for red, #000000 for black, and #A5ACAF for silver"
+   },
+   {
+    "name": "Atlanta United dark red / black / gold",
+    "hex": [
+     "#80000A",
+     "#221F1F",
+     "#A19060",
+     "#817144"
+    ],
+    "kind": "official brand colours (third-party hex reference)",
+    "source": "https://teamcolorcodes.com/atlanta-united-fc-color-codes/",
+    "quote": "The Atlanta United FC colors HEX codes are #80000A for dark red, #221F1F for black, #A19060 for metallic gold, and #817144 for dark gold"
+   },
+   {
+    "name": "red accents on concourse bars and the Biergarten keg wall",
+    "hex": "#A71930",
+    "kind": "estimate: source says red shared by Falcons and sponsor; Falcons red assumed",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "It helps because Bud also has red in their color palette"
+   },
+   {
+    "name": "club palette: dark wood, stone, brushed metal, leather, warm grey",
+    "hex": [
+     "#3B2A20",
+     "#8C8782",
+     "#B8B9BB",
+     "#4A3528",
+     "#8E8A84"
+    ],
+    "kind": "estimate from the designer's material description",
+    "source": "https://hospitalitydesign.com/projects/mercedes-benz-stadium/73323",
+    "quote": "dark wood, stone, brushed metal, leather, and warm gray tones are the perfect backdrop to the cars on display"
+   },
+   {
+    "name": "white marble (Gullwing Club stair)",
+    "hex": "#ECEAE6",
+    "kind": "estimate from description",
+    "source": "https://hospitalitydesign.com/projects/mercedes-benz-stadium/73323",
+    "quote": "the Gullwing Club's sculptural, marble-clad staircase creates a statement-making entrance"
+   },
+   {
+    "name": "silver metal and clear ETFE envelope",
+    "hex": "#C5C8CA",
+    "kind": "estimate from description",
+    "source": "https://hok.com/projects/view/mercedes-benz-stadium",
+    "quote": "consists of alternating insulated metal and ETFE panels inspired by the shape of a falcon's wing"
+   }
+  ],
+  "spaces": [
+   {
+    "name": "Mercedes-Benz Club",
+    "type": "field-level club",
+    "side": "Falcons (home) sideline, sections 108C-112C",
+    "level": "Field Level",
+    "look": "car-showroom feel: dark wood, stone, brushed metal, leather, warm grey; cars on display; central main bar; glass wall onto the Falcons' walk to the field",
+    "floor_area_sqft": 20000,
+    "floor_area_m2": 1858,
+    "source": "https://hospitalitydesign.com/projects/mercedes-benz-stadium/73323",
+    "quote": "Consider the Mercedes-Benz Club, reserved for the first 35 stadium rows of the Falcon's home side"
+   },
+   {
+    "name": "Mercedes-Benz Club and Delta Sky360 Club (size)",
+    "type": "field-level club",
+    "side": "both sidelines between the 20s",
+    "level": "Field Level",
+    "look": "open to the field with patios and drink rails",
+    "floor_area_sqft": 20000,
+    "floor_area_m2": 1858,
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "Both sideline clubs are roomy and encompass about 20,000 square feet. They open to the field with patio and drink rail space extending between the 20-yard lines"
+   },
+   {
+    "name": "Mercedes-Benz Club (player view)",
+    "type": "field-level club",
+    "look": "glass wall onto the Falcons' route; team tunnel in the southwest corner",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "the team walks past the Mercedes-Benz Club, separated by a glass wall, and enters the field through a tunnel in the southwest corner"
+   },
+   {
+    "name": "Delta Sky360 Club",
+    "type": "field-level club",
+    "side": "visitor sideline, sections 126C-130C",
+    "level": "Field Level",
+    "look": "feathered Barrisol light sculpture like falcon wings; bar split in two so Atlanta United players walk through",
+    "floor_area_sqft": 20000,
+    "floor_area_m2": 1858,
+    "source": "https://hospitalitydesign.com/projects/mercedes-benz-stadium/73323",
+    "quote": "the Delta Sky360 Club on the opponent's side, is connected by a dramatic feathered sculpture of Barrisol panels"
+   },
+   {
+    "name": "AMG Lounge (AMG Club)",
+    "type": "club within a club",
+    "side": "home sideline, section 110, beside Mercedes-Benz Club",
+    "level": "Field Level",
+    "look": "open kitchen, 360-degree central bar, full-height windows into the team tunnel",
+    "floor_area_sqft": 10000,
+    "floor_area_m2": 929,
+    "source": "https://hospitalitydesign.com/projects/mercedes-benz-stadium/73323",
+    "quote": "boast fine dining with chefs on display, a 360-degree central bar, and floor-to-ceiling windows with views into the teams' entrance tunnels"
+   },
+   {
+    "name": "Truist Club (formerly SunTrust Club)",
+    "type": "club within a club",
+    "side": "visitor sideline, section 128C, beside Delta Sky360 Club",
+    "level": "Field Level",
+    "look": "as AMG Lounge: chefs on display, central bar, tunnel windows",
+    "floor_area_sqft": 10000,
+    "floor_area_m2": 929,
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "They're branded for AMG, Mercedes-Benz's high-performance division, and SunTrust Bank. The smaller clubs both measure about 10,000 square feet"
+   },
+   {
+    "name": "Maybach Terraces and Delta Sky360 Terraces",
+    "type": "terrace (on-field lounge seating)",
+    "side": "both sidelines",
+    "level": "Field Level",
+    "look": "lounge-style seating on the field with white-glove service",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Maybach Terraces: TRM01-TRM04"
+   },
+   {
+    "name": "Field Level Suites (East FL01-FL08, West FL09-FL16)",
+    "type": "field-level suites",
+    "side": "east and west ends",
+    "level": "Field Level",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "East Field Level Suites: FL01-FL08"
+   },
+   {
+    "name": "Gullwing Club",
+    "type": "club + suites",
+    "side": "suites GC10-GC30",
+    "level": "100 Concourse / Suite 1 Level, with a Field Level lobby",
+    "look": "marble-clad sculptural staircase entrance",
+    "source": "https://mercedesbenzstadium.com/clubs-suites/",
+    "quote": "access to the Gullwing Club featuring an upscale menu, fully stocked bar, private suite attendant and private restrooms"
+   },
+   {
+    "name": "Gallagher Club and Lounge at Molly B's",
+    "type": "club / restaurant",
+    "level": "100 Concourse and Suite 1 Level",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Gallagher Club and Lounge at Molly B's: 100 and Suite 1 Level"
+   },
+   {
+    "name": "Harrah's Cherokee Valley River Club and Harrah's Cherokee Club",
+    "type": "club",
+    "side": "210C-212C (Falcons side) and S236C-S238C (visitor side)",
+    "level": "200 Concourse",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Harrah's Cherokee Valley River Club: 210C-212C"
+   },
+   {
+    "name": "Sports Illustrated Tickets Lounge",
+    "type": "club",
+    "side": "end zone, sections 324-327",
+    "level": "300 Concourse",
+    "capacity_seats": 700,
+    "look": "social club with grab-and-go stations, several full bars, private lift",
+    "floor_area_sqft": 6500,
+    "floor_area_m2": 604,
+    "source": "https://mercedesbenzstadium.com/clubs-suites/",
+    "quote": "The 6,500 sq. ft. club space will feature a social space, 700 newly cushioned seats in the upper-level end zone"
+   },
+   {
+    "name": "100 Yard Club",
+    "type": "food hall / bar (public)",
+    "side": "south",
+    "level": "300 Concourse",
+    "look": "row of concessions the length of the field, bookended by bars; floor marked as a field",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "stretches 100 yards on the south end of the 300 level concourse"
+   },
+   {
+    "name": "Budweiser Biergarten",
+    "type": "bar (public)",
+    "level": "100 Concourse",
+    "look": "red keg wall, four-sided bar at the bowl edge",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "On the 100 level, the biergarten's centerpiece, a giant wall of stacked Bud kegs painted red"
+   },
+   {
+    "name": "AT&T Perch",
+    "type": "other (technology lounge)",
+    "look": "TVs and video walls showing other games",
+    "source": "https://en.wikipedia.org/wiki/Mercedes-Benz_Stadium",
+    "quote": "a gathering area with televisions and video walls airing other games"
+   },
+   {
+    "name": "Molly B's",
+    "type": "restaurant / concession",
+    "look": "chef-led specialty stand",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Head to Molly B's Concession Stand to try specialty food options prepared and inspired by our culinary team"
+   },
+   {
+    "name": "Loge Boxes",
+    "type": "suite level (boxes)",
+    "side": "sections 106L, 114L, 124L, 132L",
+    "level": "100 Concourse",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Loge Boxes: 106L (1-7), 114L (1-7), 124L (1-7), 132L (1-7)"
+   },
+   {
+    "name": "Front Porch (with falcon sculpture)",
+    "type": "other (entry plaza)",
+    "side": "Gates 2, 3 and 4",
+    "level": "exterior",
+    "look": "12.5 m (41 ft) steel falcon sculpture",
+    "source": "https://www.wallpaper.com/architecture/mercedes-benz-stadium-hok-atlanta",
+    "quote": "a public plaza just outside the structure highlighted by a 41ft tall, 73,000 pounds steel falcon sculpture"
+   },
+   {
+    "name": "premium total",
+    "type": "other",
+    "look": "7,500 club seats",
+    "floor_area_sqft": 100000,
+    "floor_area_m2": 9290,
+    "source": "https://mercedesbenzstadium.com/clubs-suites/",
+    "quote": "With 7,500 club seats and more than 100,000 square feet of space dedicated to climate-controlled club and premium areas"
+   },
+   {
+    "name": "club interiors (tvsdesign)",
+    "type": "other",
+    "look": "seven clubs ranging from refined elegance to an industrial loft aesthetic",
+    "source": "https://hospitalitydesign.com/projects/mercedes-benz-stadium/73323",
+    "quote": "the seven clubs are a lesson in Southern comfort, luxury, and convenience"
+   }
+  ],
+  "concessions": {
+   "points_of_sale": {
+    "value": 670,
+    "source": "https://www.atlantafalcons.com/news/mb-stadium-announces-fan-first-menu-pricing-17153775",
+    "quote": "More than 670 concession points-of-sale (65 percent more than our fans currently enjoy)"
+   },
+   "pricing": {
+    "value": "Fan First Menu Pricing: low whole-dollar prices, e.g. $2 soft drinks with free refills",
+    "source": "https://www.atlantafalcons.com/news/mb-stadium-announces-fan-first-menu-pricing-17153775",
+    "quote": "Non-alcoholic beverage products with unlimited free refills (at freestanding refill stations)"
+   },
+   "refill_stations": {
+    "value": "free-standing self-service refill stations out on the concourse",
+    "source": "https://www.atlantafalcons.com/news/mb-stadium-announces-fan-first-menu-pricing-17153775",
+    "quote": "Self-service soda refill stations away from the concession stands (to increase speed, shorten lines)"
+   },
+   "operator": {
+    "value": "Levy Restaurants",
+    "source": "https://www.mercedesbenzstadium.com/news/mercedes-benz-stadium-brings-best-of-atlantas-culinary-scene-to-fans",
+    "quote": "in conjunction with concession partner Levy Restaurants, polled over 4,000 Atlanta Falcons fans and Atlanta United supporters"
+   },
+   "local_partners": {
+    "value": [
+     "Antico",
+     "Bruster's Real Ice Cream",
+     "Chick-fil-A",
+     "Delia's Chicken Sausage",
+     "Farm Burger",
+     "Fox Bros. Bar-B-Q",
+     "Iberian Pig",
+     "Jim N Nicks",
+     "Kevin Gillespie's Gamechanger",
+     "King of Pops",
+     "Miss D's Popcorn",
+     "Snackology 101 Market",
+     "Sublime Doughnuts",
+     "The Varsity"
+    ],
+    "source": "https://www.mercedesbenzstadium.com/news/mercedes-benz-stadium-brings-best-of-atlantas-culinary-scene-to-fans",
+    "quote": "Kevin Gillespie's Gamechanger - big flavors with playful riffs on American indulgence"
+   },
+   "spread": {
+    "value": "partner stands repeat across all three concourses",
+    "source": "https://www.mercedesbenzstadium.com/news/mercedes-benz-stadium-brings-best-of-atlantas-culinary-scene-to-fans",
+    "quote": "These offerings will be widely accessible throughout the stadium with some partners having locations on all three concourses"
+   },
+   "partner_pricing": {
+    "value": "partner items at street prices",
+    "source": "https://www.atlantafalcons.com/news/mb-stadium-announces-fan-first-menu-pricing-17153775",
+    "quote": "from local and national partners throughout the stadium at the same prices as you will find in their restaurants"
+   },
+   "bars": {
+    "value": "nine four-sided branded bars at the bowl edge",
+    "source": "https://www.sportsbusinessdaily.com/Journal/Issues/2017/09/25/Facilities/Mercedes.aspx",
+    "quote": "It's one of nine four-sided bars in the building branded for alcoholic beverages with views to the game"
+   },
+   "checkout_free": {
+    "value": "checkout-free markets (MBS Express); self-checkout beverage room in clubs",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "MBS Express includes eligible biometric entry and checkout-free experiences designed to reduce wait times"
+   },
+   "cashless": {
+    "value": "cashless",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Mercedes-Benz Stadium is a cashless venue"
+   }
+  },
+  "wayfinding": {
+   "levels": {
+    "value": "Field Level; Concourse 100 + Suite 1 Level; Concourse 200 + Suite 2 Level; Concourse 300",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Concourse 100 and Suite 1 Level:"
+   },
+   "sections_100": {
+    "value": "100s run 101-136 (inferred from first and last sections cited)",
+    "inferred": true,
+    "source": "https://www.rateyourseats.com/mercedes-benz-stadium/seating",
+    "quote": "GA Includes: Sections 101, 136, and Rows 1-39 of Section 102"
+   },
+   "club_suffix": {
+    "value": "club sections carry a C suffix, loge boxes L, suites an S prefix, terraces TRM/TRD, field suites FL",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Mercedes-Benz Club: 108C, 109C, 111C, 112C"
+   },
+   "sidelines": {
+    "value": "Falcons side 108-112 / 210-212; visitor side 126-130 / 236-238",
+    "source": "https://www.rateyourseats.com/mercedes-benz-stadium/seating",
+    "quote": "200-Level Premium Midfield Seating: Sections 210-212 (Falcons side) and 236-238 (visitor side)"
+   },
+   "sections_300": {
+    "value": "300s run at least 301-346",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "300 Level: Sections 303, 318, 333, 346"
+   },
+   "gates": {
+    "value": "four numbered gates: Gate 1 (Northside Drive), Gates 2-3 (International Plaza / Front Porch), Gate 4 (MLK); plus North VIP / North Club entry and Silver Deck bridge",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Gate 2: Off International Plaza, at entrance to the Front Porch (ADA Accessible Gate)"
+   },
+   "guest_services": {
+    "value": "Guest Service Centers at Gate 1, Gate 2 and Section 116",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Guest Service Center at Gate 1, Gate 2 or Section 116"
+   }
+  },
+  "circulation": [
+   {
+    "type": "escalators, stairs, ramps",
+    "value": "escalators, stairs and ramps are the main routes; counts not stated",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Escalators, stairs, and ramps should be used to navigate the stadium whenever possible"
+   },
+   {
+    "type": "lifts",
+    "value": "public lift banks at four points on every level: 100 (104, 116, 122, 133), 200 (203, 218, 230, 243), 300 (303, 318, 333, 346)",
+    "banks_per_level": 4,
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "100 Level: Sections 104, 116, 122, 133"
+   },
+   {
+    "type": "lift lobbies",
+    "value": "lift banks have lobbies on each concourse",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Automated external defibrillators are located in elevator-bank lobbies on each concourse level"
+   },
+   {
+    "type": "bridge",
+    "value": "pedestrian bridge from Silver Deck garage Level 3 into the premium entrance",
+    "source": "https://mercedesbenzstadium.com/clubs-suites/",
+    "quote": "enter through the bridge entrance located on Level 3 of the Silver Deck parking garage"
+   },
+   {
+    "type": "feature stair",
+    "value": "marble-clad sculptural stair in the Gullwing Club",
+    "source": "https://hospitalitydesign.com/projects/mercedes-benz-stadium/73323",
+    "quote": "the Gullwing Club's sculptural, marble-clad staircase creates a statement-making entrance"
+   },
+   {
+    "type": "private lift",
+    "value": "private lift to the Sports Illustrated Lounge on the 300 level",
+    "source": "https://mercedesbenzstadium.com/clubs-suites/",
+    "quote": "A social, high-energy destination with an exclusive private elevator"
+   }
+  ],
+  "press": {
+   "location": {
+    "level": "Suite 2 Level (above the 200 Concourse)",
+    "value": "press box sits on the Suite 2 Level and has its own lift stop; side not stated",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Gallagher Suites 2 Level: Suite 201, Suite 296, Press Box, Suite 236"
+   },
+   "media_entrance": {
+    "value": "media enter at Gate 1 (Northside Drive)",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "the dedicated Media entrance is at Gate 1"
+   }
+  },
+  "suites": {
+   "suite1": {
+    "level": "Suite 1 Level (above the 100 Concourse)",
+    "value": "Global Payments Suites numbered S101-S197, on the north, west and south sides",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Global Payments Suites: S101-S197"
+   },
+   "suite2": {
+    "level": "Suite 2 Level (above the 200 Concourse)",
+    "value": "Gallagher Suites numbered S201-S297",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Gallagher Suites: S201-S297"
+   },
+   "sides": {
+    "value": "suite rings cover north, west and south; east end is open",
+    "source": "https://www.rateyourseats.com/mercedes-benz-stadium/seating",
+    "quote": "Just above the 100 Level sections on the north, west and south sides of Mercedes-Benz Stadium"
+   },
+   "gullwing": {
+    "value": "Gullwing Club suites GC10-GC30",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Gullwing Club: Suites GC10-GC30"
+   },
+   "centennial": {
+    "value": "Centennial Suites CL01-CL10 on the Suite 1 Level",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "Centennial Suites: CL01-CL10"
+   },
+   "field": {
+    "value": "16 Field Level Suites (8 east, 8 west)",
+    "count": 16,
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "West Field Level Suites: FL09-FL16"
+   },
+   "concept_count": {
+    "value": 180,
+    "note": "2013 concept figure; as-built total not confirmed",
+    "source": "https://en.wikipedia.org/wiki/Mercedes-Benz_Stadium",
+    "quote": "a proposed capacity of 70,000 spectators, 7,500 club seats, and 180 luxury suites"
+   }
+  },
+  "shop": {
+   "main": {
+    "name": "Falcons & Atlanta United Team Store",
+    "value": "two-level main store; floor area not stated",
+    "source": "https://www.mercedesbenzstadium.com/team-store",
+    "quote": "Be sure to shop both levels of this massive store!"
+   },
+   "locations": {
+    "value": "store at Section 102 between Gates 3 and 4 (which location is the two-level main store is not stated); satellites at 107, 118, 122, 128, 204, 301, 333; Gate 1 Plaza jersey customisation",
+    "source": "https://mercedesbenzstadium.com/a-to-z-guide",
+    "quote": "100 Level: Sections 102 (between Gates 3 and 4), 107, 118, 122, and near section 128"
+   }
+  },
+  "unverified": [
+   {
+    "item": "concourse widths and floor/ceiling finishes",
+    "looked_for": "HOK project page, Interior Design, Hospitality Design, SBJ, Dezeen, Wallpaper; only the 100 Yard Club floor markings are described"
+   },
+   {
+    "item": "which side the 'Window to the City' is on",
+    "looked_for": "HOK and Interior Design say west; Buro Happold says eastern facade; Wikipedia says the east end zone is open to the skyline"
+   },
+   {
+    "item": "as-built suite count",
+    "looked_for": "operator and Falcons suite pages give no total; Wikipedia gives only the 2013 concept figure of 180; suite numbers run to S197 and S297"
+   },
+   {
+    "item": "press box seat count and side",
+    "looked_for": "A-Z guide only places it on the Suite 2 Level"
+   },
+   {
+    "item": "team store floor area",
+    "looked_for": "operator team store page"
+   },
+   {
+    "item": "200-level section range",
+    "looked_for": "lift list shows 203-243; full range not confirmed"
+   },
+   {
+    "item": "escalator counts and positions",
+    "looked_for": "A-Z guide and accessibility page"
+   }
+  ]
+ }
+}

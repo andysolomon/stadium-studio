@@ -1,0 +1,2879 @@
+{
+ "Tottenham Hotspur Stadium": {
+  "concourse": [
+   {
+    "value": "General admission concourses are on Levels 1, 2, 4 and 5 of a nine-floor building",
+    "levels": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "floors_total": 9,
+    "source": "https://tottenhamhotspur.com/the-stadium/attending-matches/inside-the-stadium",
+    "quote": "The stadium has nine floors – Levels 1, 2, 4 and 5 are accessible to our general admission fans."
+   },
+   {
+    "value": "South Stand (single tier, home end): concourses on Levels 1, 2, 3 and 4, reached from the south atrium",
+    "stand": "south",
+    "levels": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "has concourses on Level 1, 2, 3 and 4 and is accessible from the south atrium"
+   },
+   {
+    "value": "North Stand (three tiers): concourses on Levels 1, 2, 4 and 5",
+    "stand": "north",
+    "levels": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "North Stand has three tiers with concourses on Level 1, 2, 4 and 5"
+   },
+   {
+    "value": "East and West Stands (four tiers, two of them premium): general concourses on Levels 1 and 5 only",
+    "stand": "east and west",
+    "levels": [
+     1,
+     5
+    ],
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "have concourses on Level 1 and 5"
+   },
+   {
+    "value": "Concourse is one continuous loop: home fans may walk its full length",
+    "continuous": true,
+    "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+    "quote": "General admission ticket holders are free to explore the full length of the stadium concourse"
+   },
+   {
+    "value": "Enclosure: indoor circulation ring around the bowl with large volumes, exposed expressive structure and daylight from glazed facades",
+    "enclosure": "enclosed, daylit",
+    "structure": "expressed",
+    "source": "https://ribaj.com/buildings/regional-awards-shortlist-2020-london-populous-jump-studios-stadium-tottenham",
+    "quote": "Huge volumes and expressive structure bring light deep into the plan, where fans can enjoy attractive bars and food outlets."
+   },
+   {
+    "value": "Character: open and relaxed circulation spaces",
+    "source": "https://ribaj.com/buildings/regional-awards-shortlist-2020-london-populous-jump-studios-stadium-tottenham",
+    "quote": "Circulation spaces encircling the bowl are open and relaxed, and have significant architectural merit."
+   },
+   {
+    "value": "Floor: polished structural concrete with exposed aggregate recycled from White Hart Lane",
+    "floor": "polished concrete, exposed aggregate",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "the polished structural floor reveals aggregates from the demolition of White Hart Lane"
+   },
+   {
+    "value": "Floor concrete contains crushed White Hart Lane foundations",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "crushed aggregate of the concrete foundation of White Hart Lane was mixed in with new concrete to create the floor of the concourse"
+   },
+   {
+    "value": "Walls: exposed concrete; club crest and Latin motto debossed into the concrete of the main stairwells",
+    "walls": "exposed concrete with debossed crest and motto",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "debossed in the concrete walls of the main stairwells"
+   },
+   {
+    "value": "Materials: natural, raw; reclaimed brick and timber",
+    "materials": [
+     "reclaimed brick",
+     "reclaimed timber",
+     "concrete"
+    ],
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "Bricks and timber have been reclaimed"
+   },
+   {
+    "value": "Design intent: authentic and raw, contemporary",
+    "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+    "quote": "we wanted to deliver a design that is authentic and raw in a contemporary and timeless way"
+   },
+   {
+    "value": "Bar tops on concourse feature bars: reclaimed oak with natural wavy edge",
+    "material": "reclaimed oak",
+    "source": "https://populous.com/article/six-questions-with-interior-architect-megan-ashfield-behind-the-design-at-tottenham-hotspur-stadium",
+    "quote": "We put in these beautiful reclaimed oak bar tops which have a wavy edge to them"
+   },
+   {
+    "value": "Lighting: bespoke light fittings designed with a Swedish company",
+    "source": "https://populous.com/article/six-questions-with-interior-architect-megan-ashfield-behind-the-design-at-tottenham-hotspur-stadium",
+    "quote": "We ended up doing bespoke designs for the light fittings with a company in Sweden"
+   },
+   {
+    "value": "Ceiling zone: drop-down signs hang overhead and hide the electrical cabling runs",
+    "source": "https://populous.com/intelligent-wayfinding-system-at-tottenham-hotspur-stadium",
+    "quote": "these drop-down signs serve a secondary purpose, concealing miles and miles of electrical cabling"
+   },
+   {
+    "value": "South Stand atrium: five storeys high behind a glass facade; every concourse level overlooks it as a balcony",
+    "storeys": 5,
+    "stand": "south",
+    "source": "https://populous.com/article/six-questions-with-interior-architect-megan-ashfield-behind-the-design-at-tottenham-hotspur-stadium",
+    "quote": "with all the levels of the concourse overlooking the main atrium space"
+   },
+   {
+    "value": "South atrium is glazed and daylit, with an open food court at its base",
+    "stand": "south",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "an open food court bathed in natural light"
+   },
+   {
+    "value": "South atrium sits behind a curved glazed facade facing the south podium square",
+    "stand": "south",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "behind which is a 5-storey atrium where fans can access the South Stand"
+   },
+   {
+    "value": "South atrium opens to the seating bowl: crowd noise from the food hall carries into the bowl",
+    "open_to_bowl": "partly (south atrium)",
+    "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+    "quote": "rising through the stunning five-storey atrium setting and spilling out into the stadium bowl"
+   },
+   {
+    "value": "South Stand has open staircases up to its concourses",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "The South Stand constructed in the second phase has open staircases to the concourses."
+   },
+   {
+    "value": "Two steel 'tree' columns carrying the South Stand are visible through the south glazing",
+    "source": "https://www.dezeen.com/?p=2346003",
+    "quote": "revealing views from the street of two large tree-like columns supporting the 17,500-capacity South Stand"
+   },
+   {
+    "value": "East and West atria (premium arrival): multi-storey, glass wall one side, wraparound screen the other",
+    "stand": "east and west",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "multi-storey atria, an endless glass wall on one side, with a wraparound screen of groundbreaking size on the other"
+   },
+   {
+    "value": "Pop-up and brand activation spaces are spread around the concourses",
+    "source": "https://tottenhamhotspur.com/the-stadium/attending-matches/inside-the-stadium",
+    "quote": "Around the concourses are areas for pop-up experiences"
+   },
+   {
+    "value": "Concourse includes a club merchandise shop and brand activation spaces",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "concourse also features a series of pop up and brand activation"
+   },
+   {
+    "value": "Heritage plaques mark points of the old ground, such as its centre spot",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "A number of heritage plaques are placed around the stadium marking points of the old stadium, such as its centre."
+   }
+  ],
+  "palette": [
+   {
+    "value": "Navy blue and white dominate the general interiors and all signs (club colours)",
+    "colours": [
+     {
+      "name": "Spurs navy blue",
+      "hex": "#132257",
+      "hex_status": "estimate (commonly cited club navy; no hex in any source read)"
+     },
+     {
+      "name": "white",
+      "hex": "#FFFFFF",
+      "hex_status": "estimate"
+     }
+    ],
+    "official_brand_colour": true,
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "The colour palette uses extensive amounts of Spurs’ signature blue and white, although the hospitality areas have a wider palette."
+   },
+   {
+    "value": "Signs: white text on navy blue background",
+    "applies_to": "wayfinding",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "The wayfinding system design sets white text against a navy blue"
+   },
+   {
+    "value": "Premium areas: bronze replaces white on signs",
+    "colours": [
+     {
+      "name": "bronze",
+      "hex": "#8C6A3F",
+      "hex_status": "estimate"
+     }
+    ],
+    "applies_to": "premium wayfinding",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "In premium areas, a bronze colour is"
+   },
+   {
+    "value": "Seats are navy blue",
+    "applies_to": "bowl seats",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "are in navy blue"
+   },
+   {
+    "value": "Polished grey concrete floors with visible aggregate",
+    "colours": [
+     {
+      "name": "polished concrete grey",
+      "hex": "#A9A9A4",
+      "hex_status": "estimate"
+     }
+    ],
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "the polished structural floor reveals aggregates from the demolition of White Hart Lane"
+   },
+   {
+    "value": "Reclaimed London stock brick (from the old East Stand) on The Shelf bar",
+    "colours": [
+     {
+      "name": "reclaimed brick",
+      "hex": "#9A5B3C",
+      "hex_status": "estimate"
+     }
+    ],
+    "source": "https://www.tottenhamhotspur.com/news/982359/new-stadium-food-and-drink-offerings",
+    "quote": "The bricks in The Shelf have been salvaged from the East Stand of White Hart Lane"
+   },
+   {
+    "value": "Reclaimed oak bar tops",
+    "colours": [
+     {
+      "name": "oak",
+      "hex": "#B08A5B",
+      "hex_status": "estimate"
+     }
+    ],
+    "source": "https://populous.com/article/six-questions-with-interior-architect-megan-ashfield-behind-the-design-at-tottenham-hotspur-stadium",
+    "quote": "reclaimed oak bar tops which have a wavy edge"
+   },
+   {
+    "value": "Beavertown taproom: neon lighting, sci-fi wall art, rustic concrete-topped bar",
+    "applies_to": "Beavertown Tottenham Taproom",
+    "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+    "quote": "a rustic concrete-topped bar, neon lighting, and sci-fi-inspired wall art"
+   },
+   {
+    "value": "H Club: textured timber, ribbed glass, brass",
+    "applies_to": "H Club",
+    "colours": [
+     {
+      "name": "brass",
+      "hex": "#B5A26A",
+      "hex_status": "estimate"
+     },
+     {
+      "name": "dark timber",
+      "hex": "#5A4030",
+      "hex_status": "estimate"
+     }
+    ],
+    "source": "https://www.designweek.co.uk/designing-the-interiors-of-tottenham-hotspurs-new-stadium/",
+    "quote": "uses textured timber and ribbed glass panelling to add a whiff of exclusivity"
+   },
+   {
+    "value": "Tunnel Club: rich, subdued interior",
+    "applies_to": "Tunnel Club",
+    "source": "https://www.designweek.co.uk/designing-the-interiors-of-tottenham-hotspurs-new-stadium/",
+    "quote": "with a rich, subdued interior"
+   },
+   {
+    "value": "Tottenham Experience facade: dark brown cast iron beside light yellow brick of Warmington House",
+    "applies_to": "club shop / museum building",
+    "colours": [
+     {
+      "name": "dark brown cast iron",
+      "hex": "#3B2A20",
+      "hex_status": "estimate"
+     },
+     {
+      "name": "light yellow brick",
+      "hex": "#D8C28A",
+      "hex_status": "estimate"
+     }
+    ],
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "it a beautiful dark brown finish which complements the light yellow"
+   }
+  ],
+  "spaces": [
+   {
+    "value": "The Market Place",
+    "type": "food hall",
+    "stand": "south",
+    "look": "Base of the five-storey glazed atrium: four street-food stalls plus a fried chicken eatery, stepped seating terraces in front",
+    "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+    "quote": "the centrepiece of a new fan zone located underneath the 17,500-seat South Stand"
+   },
+   {
+    "value": "The Market Place: level and access",
+    "type": "food hall",
+    "stand": "south",
+    "level": 1,
+    "access_blocks": [
+     101,
+     124
+    ],
+    "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+    "quote": "entry to the Marketplace can be found at entrance blocks 101 and 124"
+   },
+   {
+    "value": "The Market Place: stepped terraces for sitting",
+    "type": "food hall",
+    "stand": "south",
+    "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+    "quote": "stepped terraces inspired by the stands in historic football stadiums provide somewhere for fans to sit and enjoy their food"
+   },
+   {
+    "value": "Goal Line Bar",
+    "type": "bar",
+    "stand": "south",
+    "level": 1,
+    "bar_length_m": 65,
+    "look": "Single straight bar the width of the goal line at the back of the Market Place; high-volume centre, craft beer at each end",
+    "source": "https://www.tottenhamhotspur.com/news/982359/new-stadium-food-and-drink-offerings",
+    "quote": "At the rear of The Market Place in the South Stand is the 65-metre Goal Line Bar that runs the entire length of the goal line."
+   },
+   {
+    "value": "Market Place, Goal Line Bar and Beavertown brewery sit together on South Stand Level 1",
+    "type": "food hall / bar",
+    "stand": "south",
+    "level": 1,
+    "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+    "quote": "Located in the South Stand Level 1, home to our Goal Line Bar"
+   },
+   {
+    "value": "Market Place is a five-storey glass atrium food and drinks hall open to every ticket holder",
+    "type": "food hall",
+    "stand": "south",
+    "source": "https://www.dezeen.com/?p=2346003",
+    "quote": "a five-storey-tall glass atrium containing a large food and drinks hall"
+   },
+   {
+    "value": "Feature bars are London-pub experiences named after local buildings",
+    "type": "bar",
+    "source": "https://www.sbidawards.com/?p=42764",
+    "quote": "creating a series of authentic ‘London pub’ experiences that reinforce a strong sense of place for the fans"
+   },
+   {
+    "value": "Goal Line Bar layout",
+    "type": "bar",
+    "stand": "south",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "Bookending this on either side is a craft beer section selling local brewery Beavertown’s range."
+   },
+   {
+    "value": "Beavertown Tottenham Taproom and microbrewery",
+    "type": "microbrewery / bar",
+    "stand": "south (south-east corner)",
+    "level": 1,
+    "look": "Rustic concrete-topped bar, neon lighting, sci-fi wall art; brew tanks on show",
+    "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+    "quote": "The craft beers served in the taproom are brewed just metres away in the world’s first in-stadium microbrewery."
+   },
+   {
+    "value": "Microbrewery location",
+    "type": "microbrewery",
+    "stand": "south-east corner",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "installed the world's first stadium-located microbrewery on the south east corner of the stadium"
+   },
+   {
+    "value": "The Shelf",
+    "type": "bar (pub-style feature bar)",
+    "stand": "east",
+    "look": "Island pub bar; reclaimed East Stand brick, Archibald Leitch criss-cross metalwork, reclaimed oak top",
+    "source": "https://www.tottenhamhotspur.com/news/982359/new-stadium-food-and-drink-offerings",
+    "quote": "the metalwork on the bar is inspired by the Archibald Leitch design from the old Shelf"
+   },
+   {
+    "value": "The White Hart",
+    "type": "bar (pub-style feature bar)",
+    "stand": "east",
+    "look": "Traditional London pub look; tribute to Charrington's brewery and the old ground",
+    "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+    "quote": "Inspired by local pubs, Tottenham Hotspur fans will feel right at home at The White Hart bar"
+   },
+   {
+    "value": "The Dispensary",
+    "type": "bar (pub-style feature bar)",
+    "stand": "west",
+    "look": "Pub bar styled on the Tottenham & Edmonton Dispensary frontage",
+    "source": "https://www.tottenhamhotspur.com/news/982359/new-stadium-food-and-drink-offerings",
+    "quote": "The Dispensary takes its name and design influence from the old Dispensary on the Tottenham High Road."
+   },
+   {
+    "value": "Feature bar locations",
+    "type": "bar",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "The White Hart and The Shelf are bars in the East Stand, while The Dispensary is found in the West Stand."
+   },
+   {
+    "value": "Tunnel Club",
+    "type": "club (tunnel club)",
+    "stand": "home dugout side, pitch level",
+    "look": "Glass-walled restaurant and bar looking into the players' tunnel; guest lockers like a dressing room, tactics diagrams set in the floor; private vomitory to seats behind home dugout",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "scenes view of the players as they walk from the changing rooms"
+   },
+   {
+    "value": "Tunnel Club details",
+    "type": "club (tunnel club)",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "individual guest lockers are meant to mimic a locker room, and diagrams of player formations in the floor"
+   },
+   {
+    "value": "Tunnel Club glass",
+    "type": "club (tunnel club)",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "which is two layers thick for safety’s sake, tinted, and has blinds that can be closed"
+   },
+   {
+    "value": "Tunnel Club seats",
+    "type": "club (tunnel club)",
+    "source": "https://www.tottenhamhotspur.com/tickets/premium-experiences/seasonal-options/the-tunnel-club",
+    "quote": "seats directly behind the home team dug out"
+   },
+   {
+    "value": "The H Club",
+    "type": "club (members' fine dining)",
+    "stand": "west",
+    "level": 4,
+    "look": "Textured timber and ribbed glass panelling; Luminaire Bar; glass-fronted Vault wine room in timber and brass; Chef's Table; Player's Dining Room",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "Other exclusive areas include The H Club – up on level 4 of the west stand"
+   },
+   {
+    "value": "H Club: Luminaire Bar",
+    "type": "bar",
+    "stand": "west",
+    "level": 4,
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "from the 19th century street lights that illuminated the local area"
+   },
+   {
+    "value": "H Club: The Vault",
+    "type": "lounge (wine room)",
+    "stand": "west",
+    "level": 4,
+    "source": "https://www.designweek.co.uk/designing-the-interiors-of-tottenham-hotspurs-new-stadium/",
+    "quote": "it’s the glass-fronted Vault, hidden by further panelling, that really has an air of selectiveness"
+   },
+   {
+    "value": "H Club dining rooms",
+    "type": "club",
+    "stand": "west",
+    "level": 4,
+    "source": "https://hospitality.tottenhamhotspur.com/seasonal-memberships/the-h-club",
+    "quote": "from the Player’s Dining Room with Spurs legends to the immersive Chef’s Table and the intimate setting of The Vault"
+   },
+   {
+    "value": "Sky Lounges (Stratus East and Stratus West)",
+    "type": "lounge",
+    "stand": "east and west",
+    "level": 9,
+    "look": "Top-floor bar and dining rooms with floor-to-ceiling glass: London skyline one way, pitch the other; clean contemporary finish",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "Set at the back of the seating bowl at the top of the East and West"
+   },
+   {
+    "value": "Stratus East / Stratus West",
+    "type": "lounge",
+    "stand": "east and west",
+    "source": "https://www.designweek.co.uk/designing-the-interiors-of-tottenham-hotspurs-new-stadium/",
+    "quote": "The highest vantage points within the stadium, with floor-to-ceiling glass walls, they look far out across London"
+   },
+   {
+    "value": "Sky Lounges level",
+    "type": "lounge",
+    "level": 9,
+    "source": "https://uk.news.yahoo.com/tunnel-club-michelin-calibre-food-000900535.html",
+    "quote": "there are two \"Sky Lounges\" running nine floors above on each side of the pitch"
+   },
+   {
+    "value": "Suites On Four / Level 4 Premium Suites",
+    "type": "suite level",
+    "level": 4,
+    "capacity_per_suite": 21,
+    "look": "Private suites individually customised by owner",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "Each accommodating up to 21 people, the Premium Suites can be"
+   },
+   {
+    "value": "Sideline Suites",
+    "type": "suite",
+    "capacity_per_suite": 12,
+    "source": "https://www.tottenhamhotspurstadium.com/venue-hire/explore-our-spaces/press-auditorium/",
+    "quote": "The Sideline Suites offer an amazing experience for groups of up to 12."
+   },
+   {
+    "value": "Loges and super loges",
+    "type": "suite level",
+    "count": 70,
+    "look": "Small private dining boxes",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "70 private loges and super loges for premium members and corporate hospitality"
+   },
+   {
+    "value": "Banqueting Hall",
+    "type": "other (banquet / conference hall)",
+    "stand": "east",
+    "level": 3,
+    "capacity": 520,
+    "look": "Double-height hall",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "520-seat Banqueting Hall located on Level 3 of the East Stand"
+   },
+   {
+    "value": "Lower East Side",
+    "type": "bar (premium sports bar)",
+    "stand": "east",
+    "source": "https://www.designweek.co.uk/designing-the-interiors-of-tottenham-hotspurs-new-stadium/",
+    "quote": "Lower East Side – Premium Sports Bar"
+   },
+   {
+    "value": "Chef's Table",
+    "type": "other (premium restaurant)",
+    "source": "https://www.designweek.co.uk/designing-the-interiors-of-tottenham-hotspurs-new-stadium/",
+    "quote": "Chef’s Table – premium upgrade"
+   },
+   {
+    "value": "Galvin at Tottenham",
+    "type": "other (premium restaurant)",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "One nice touch is Galvin at Tottenham, which came about because renowned chef Chris Galvin is a lifelong Spurs fan."
+   },
+   {
+    "value": "The Residency / Stadium Social / Chef's Table Feast",
+    "type": "other (premium dining)",
+    "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+    "quote": "fine dining in The Residency, fast-casual in Stadium Social, and our brand new Chef’s Table Feast"
+   },
+   {
+    "value": "Theatre kitchens in premium areas",
+    "type": "other (premium dining)",
+    "look": "Open kitchens with counter seating; a counter section lowers for wheelchair users",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "a lowerable counter section, so that all can enjoy the theatre kitchen’s close-up view of the chefs at work"
+   },
+   {
+    "value": "West Atrium (premium entrance)",
+    "type": "other (arrival atrium)",
+    "stand": "west",
+    "source": "https://www.designweek.co.uk/designing-the-interiors-of-tottenham-hotspurs-new-stadium/",
+    "quote": "West Atrium – premium entrance"
+   },
+   {
+    "value": "East and West Atriums",
+    "type": "other (arrival atrium)",
+    "stand": "east and west",
+    "source": "https://www.designweek.co.uk/designing-the-interiors-of-tottenham-hotspurs-new-stadium/",
+    "quote": "the huge East and West Atrium arrival points"
+   },
+   {
+    "value": "Premium floor area designed by F3",
+    "type": "other",
+    "floor_area_m2": 24000,
+    "source": "https://find-an-architect.architecture.com/f3-architects-llp/london/tottenham-hotspur-stadium-premium-hospitality",
+    "quote": "totalling over 24,000 sq m of floor area"
+   },
+   {
+    "value": "Tottenham Experience (club shop, museum, archive, cafe)",
+    "type": "shop / museum",
+    "stand": "south-west corner of site, on the High Road",
+    "floor_area_m2": 3530,
+    "floor_area_original": "38,000 sq ft",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "38,000 square-foot visitors centre with"
+   },
+   {
+    "value": "Club museum in Warmington House",
+    "type": "museum",
+    "stand": "west (High Road)",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "The museum is located in the Grade II listed Warmington House"
+   },
+   {
+    "value": "OOF art gallery",
+    "type": "other (gallery)",
+    "stand": "west (High Road)",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "The gallery occupies the Grade II listed Warmington House within the stadium and is accessed through the club shop."
+   },
+   {
+    "value": "M Cafe (media cafe open to public off match days)",
+    "type": "other (media lounge / cafe)",
+    "stand": "north-west corner",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "On the northwest corner is M cafe, a media room that may be open to the public and used as a cafe on non-match days."
+   },
+   {
+    "value": "Media lounge",
+    "type": "lounge (press)",
+    "capacity": 200,
+    "source": "https://footballwriters.co.uk/uncategorized/tottenham-hotspur-stadium-media-facilities/",
+    "quote": "The media lounge has space for over 200 in a relaxed environment"
+   },
+   {
+    "value": "NFL locker rooms and event space",
+    "type": "other",
+    "source": "https://www.tottenhamhotspurstadium.com/venue-hire/explore-our-spaces/press-auditorium/",
+    "quote": "this high-end venue seamlessly connects to the NFL Locker Room"
+   },
+   {
+    "value": "NFL team areas",
+    "type": "other",
+    "look": "Oversized lockers (90 cm), wider corridors; NFL crest in floor and ceiling",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "Design details include the NFL crest in the floor and ceiling"
+   },
+   {
+    "value": "Home dressing room",
+    "type": "other",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "personalised for each game with their name via a video display"
+   },
+   {
+    "value": "Sky Bridge",
+    "type": "other",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "the Sky Bridge, which is the world's first bridge to be suspended from the roof of a stadium"
+   },
+   {
+    "value": "F1 Drive karting",
+    "type": "other",
+    "stand": "south (below)",
+    "source": "https://populous.com/project/tottenham-hotspur-stadium",
+    "quote": "which features 180 metres of track beneath the South Stand"
+   },
+   {
+    "value": "Family area",
+    "type": "supporters' area",
+    "stand": "north-west corner",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "A family area is located in the north west corner"
+   },
+   {
+    "value": "Away section",
+    "type": "supporters' area",
+    "stand": "north-east corner",
+    "blocks": "114-118",
+    "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/visiting-supporters/",
+    "quote": "Visiting supporters are accommodated in Blocks 114-118 in the North-East corner of the stadium"
+   },
+   {
+    "value": "Sensory suite",
+    "type": "other",
+    "source": "https://populous.com/project/tottenham-hotspur-stadium",
+    "quote": "a calming environment for supporters on the autistic spectrum"
+   }
+  ],
+  "concessions": {
+   "counts": [
+    {
+     "value": 58,
+     "what": "GA food and drink outlets (current, 'over')",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "With over 58 outlets across our general admission areas"
+    },
+    {
+     "value": 60,
+     "what": "GA outlets at opening",
+     "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+     "quote": "60 food and drink outlets"
+    },
+    {
+     "value": 61,
+     "what": "bars, eateries and coffee shops",
+     "source": "https://populous.com/project/tottenham-hotspur-stadium",
+     "quote": "incorporating 61 bars, eateries and coffee shops"
+    },
+    {
+     "value": "30 bars, 15 eateries, four members' clubs, three feature bars",
+     "what": "mix at opening",
+     "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+     "quote": "with its offer of 30 bars, 15 eateries and four members’ clubs, together with three pub-style feature bars"
+    },
+    {
+     "value": 29,
+     "what": "Tap Inn bars",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "There are 29 Tap Inns in the Stadium, available on every level"
+    }
+   ],
+   "concepts": [
+    {
+     "value": "Tap Inn (bars with pies and sausage rolls, every GA level)",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "Tap Inns can be found across every level of GA"
+    },
+    {
+     "value": "Touchline Grill",
+     "blocks": [
+      102,
+      107,
+      123,
+      322,
+      505,
+      525,
+      112,
+      118,
+      325
+     ],
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "At Blocks 102,107,123,322,505 and 525 you’ll find burgers, loaded waffle fries & chicken goujons."
+    },
+    {
+     "value": "Chicken House (Tottenham Fried Chicken) on Level 5",
+     "blocks": [
+      504,
+      527
+     ],
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "Found at Blocks 504 and 527."
+    },
+    {
+     "value": "Bagel Bar",
+     "blocks": [
+      101,
+      510
+     ],
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "Available at Blocks 101 and 510."
+    },
+    {
+     "value": "Smashed Olive pizza (Market Place)",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "find our signature Smashed Olive pizzas at Unit 107"
+    },
+    {
+     "value": "Shoku street food",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "Shoku means “to eat”"
+    },
+    {
+     "value": "Korean concept with chef Judy Joo",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "A collaboration with Korean-American celebrity chef Judy Joo."
+    },
+    {
+     "value": "Market Place: four street-food stalls plus fried chicken eatery",
+     "source": "https://populous.com/redefining-the-matchday-experience-for-tottenham-hotspur-fans",
+     "quote": "There is a choice of four street-style food stalls"
+    }
+   ],
+   "partners": [
+    {
+     "value": "Levy (Compass) operates food and drink",
+     "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+     "quote": "The concessions for food and drink in the stadium are run by Levy"
+    },
+    {
+     "value": "Heineken (beer partner)",
+     "source": "https://www.tottenhamhotspur.com/news/982359/new-stadium-food-and-drink-offerings",
+     "quote": "HEINEKEN, the Club’s official beer partner"
+    },
+    {
+     "value": "Beavertown Brewery (craft beer, on-site brewery)",
+     "source": "https://www.tottenhamhotspur.com/news/982359/new-stadium-food-and-drink-offerings",
+     "quote": "Local craft beer supplier Beavertown Brewery will also be providing an exciting range of craft beers"
+    },
+    {
+     "value": "NotPla plastic-free packaging",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "We have partnered with NotPla to introduce plastic free packaging on a matchday"
+    }
+   ],
+   "service": [
+    {
+     "value": "Fully cashless",
+     "cashless": true,
+     "source": "https://tottenhamhotspur.com/the-stadium/attending-matches/inside-the-stadium",
+     "quote": "We are proud to deliver a fully cashless stadium"
+    },
+    {
+     "value": "Bottom-up beer dispensing at the Goal Line Bar centre section",
+     "bottom_up_dispense": true,
+     "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+     "quote": "serving bottom-filled pints that are ready in only three seconds"
+    },
+    {
+     "value": "Beer delivery capacity",
+     "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+     "quote": "deliver up to 10,000 pints a minute"
+    },
+    {
+     "value": "Pre-order beer for half-time collection at Goal Line Bar",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "Pre-order your beer to collect at the bar at half-time!"
+    },
+    {
+     "value": "In-house bakery makes the pies",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "our unique range of pies and sausage rolls all made here in the Stadium"
+    },
+    {
+     "value": "Market Place stays open after the match",
+     "source": "https://www.tottenhamhotspur.com/news/982359/new-stadium-food-and-drink-offerings",
+     "quote": "The Market Place will stay open two hours after the final whistle"
+    }
+   ],
+   "fronts": [
+    {
+     "value": "Outlets modelled on high-street units and London street-food market stalls, not hatches",
+     "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+     "quote": "inspiration from London’s vibrant street food market scene"
+    },
+    {
+     "value": "Feature bars look like high-street pubs",
+     "source": "https://www.tottenhamhotspur.com/news/982359/new-stadium-food-and-drink-offerings",
+     "quote": "The new ‘high street pub style’ feature bars in the East and West Stands"
+    },
+    {
+     "value": "Move from hole-in-the-wall hatches to open theatre kitchens (hospitality areas)",
+     "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+     "quote": "a physical move from ‘hole-in-the-wall’ outlets to theatre kitchens"
+    },
+    {
+     "value": "Feature bars are free-standing island bars",
+     "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+     "quote": "the three ‘destination island bars’ of the GA concourses are linked to local landmarks in name and appearance"
+    }
+   ]
+  },
+  "wayfinding": {
+   "blocks": [
+    {
+     "value": "Blocks carry three-digit numbers; the first digit matches the concourse level (inference from the examples the club gives)",
+     "inference": true,
+     "examples": {
+      "level_1": [
+       101,
+       102,
+       105,
+       107,
+       112,
+       114,
+       118,
+       123,
+       124
+      ],
+      "level_2": [
+       234
+      ],
+      "level_3": [
+       322,
+       325
+      ],
+      "level_5": [
+       504,
+       505,
+       510,
+       525,
+       527
+      ]
+     },
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "At Blocks 102,107,123,322,505 and 525"
+    },
+    {
+     "value": "Level 1 lower tier runs at least 101 to 124; 101 and 124 flank the South Stand Market Place",
+     "level": 1,
+     "range_seen": "101-124",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/food-and-drink/",
+     "quote": "entry to the Marketplace can be found at entrance blocks 101 and 124"
+    },
+    {
+     "value": "Level 2 block example in the away section",
+     "level": 2,
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/visiting-supporters/",
+     "quote": "on the concourse outside Block 234"
+    },
+    {
+     "value": "Away blocks",
+     "blocks": "114-118",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/visiting-supporters/",
+     "quote": "Visiting supporters are accommodated in Blocks 114-118"
+    }
+   ],
+   "entrances": [
+    {
+     "value": "Entrances are numbered; accessible home entrances are 1, 5, 13 and 17, away accessible entrance 11a",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/accessible-information/stadium-facilities/",
+     "quote": "four dedicated accessible entrances for home fans (Entrances 1, 5, 13 and 17) and one accessible entrance for away fans (entrance 11a)"
+    },
+    {
+     "value": "Away fans use Entrances 11 and 12 from Worcester Avenue",
+     "source": "https://www.tottenhamhotspur.com/the-stadium/attending-matches/visiting-supporters/",
+     "quote": "which are accessed via Entrance 11 and 12"
+    },
+    {
+     "value": "Populous calls them gates: away allocation through Gate 7, expanding to Gate 6 for cups",
+     "source": "https://populous.com/intelligent-wayfinding-system-at-tottenham-hotspur-stadium",
+     "quote": "these will be accessed via Gate 7"
+    },
+    {
+     "value": "LED screens sit on signposts and on archways above the gate entrances",
+     "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+     "quote": "appear on signposts and on the archways above gate entrances"
+    }
+   ],
+   "signs": [
+    {
+     "value": "White text on navy blue, typeface Apex",
+     "colours": [
+      "navy blue",
+      "white"
+     ],
+     "typeface": "Apex",
+     "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+     "quote": "preferred typeface, Apex"
+    },
+    {
+     "value": "Bronze instead of white in premium areas",
+     "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+     "quote": "used in place of white to emphasise the luxury of these spaces"
+    },
+    {
+     "value": "Drop-down hanging signs on the concourses, above head height",
+     "source": "https://populous.com/intelligent-wayfinding-system-at-tottenham-hotspur-stadium",
+     "quote": "drop-down signs on the general concourses inside the stadium; both types easily readable from a distance and located well above head-height"
+    },
+    {
+     "value": "Mix of static signboards and variable LED screens",
+     "source": "https://populous.com/intelligent-wayfinding-system-at-tottenham-hotspur-stadium",
+     "quote": "eventually settled on using a mix of analogue and digital LED screens"
+    },
+    {
+     "value": "Signboards and posts are perforated to echo the facade",
+     "source": "https://populous.com/intelligent-wayfinding-system-at-tottenham-hotspur-stadium",
+     "quote": "the perforations in the signboards that echo those on the façade of the stadium"
+    },
+    {
+     "value": "No giant painted numerals on walls",
+     "source": "https://populous.com/intelligent-wayfinding-system-at-tottenham-hotspur-stadium",
+     "quote": "Just painting enormous numbers and letters onto the walls was never an option for us."
+    }
+   ]
+  },
+  "circulation": [
+   {
+    "value": "Six reinforced-concrete cores carry spectator vertical circulation in the north, east and west",
+    "count": 6,
+    "type": "stair/lift cores",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "There are only six cores in reinforced concrete for vertical circulation of spectators"
+   },
+   {
+    "value": "South Stand: open staircases rise through the atrium to its concourses",
+    "type": "open stairs",
+    "stand": "south",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "The South Stand constructed in the second phase has open staircases to the concourses."
+   },
+   {
+    "value": "West Stand main entrance: escalator inside a projecting angled glazed box on the High Road",
+    "type": "escalator",
+    "stand": "west",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "features a projecting, angled, glazed box that encases an escalator and serves as the main entrance for guests and patrons"
+   },
+   {
+    "value": "Five lifts link street level (Level 0) to podium level (Level 1) around the perimeter",
+    "count": 5,
+    "type": "lift",
+    "source": "https://www.tottenhamhotspur.com/the-stadium/accessible-information/stadium-facilities/",
+    "quote": "made accessible by five lifts that can transport supporters from street level (Level 0), to podium level (Level 1)"
+   },
+   {
+    "value": "All levels reached by stairs or lifts; lifts restricted to access-scheme and Lift Pass holders",
+    "type": "lift / stairs",
+    "source": "https://www.tottenhamhotspur.com/the-stadium/accessible-information/stadium-facilities/",
+    "quote": "All levels of the stadium are accessible by stairs or lifts"
+   },
+   {
+    "value": "Two raised podiums (north and south) bring fans to Level 1",
+    "type": "podium",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "There are two raised podiums for fans access, one to the north and one to the south."
+   },
+   {
+    "value": "Tunnel Club has its own private vomitory to the seats",
+    "type": "vomitory",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "and a private vomitory gives access to premium seats"
+   },
+   {
+    "value": "Main stairwells are exposed concrete with debossed club crest",
+    "type": "stairs",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "debossed in the concrete walls of the main stairwells"
+   },
+   {
+    "value": "Structure: basement to Level 6 concrete, three steel-framed levels above",
+    "type": "structure",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "Three further levels above are constructed in steel frame."
+   }
+  ],
+  "press": {
+   "tribune": {
+    "value": "Press tribune of about 170 seats, left of the halfway line, behind the visiting dugout",
+    "seats": 170,
+    "seats_with_desks": 118,
+    "seats_without_desks": 54,
+    "source": "https://footballwriters.co.uk/uncategorized/tottenham-hotspur-stadium-media-facilities/",
+    "quote": "an impressive press tribune with seats for around 170 journalists – 118 with desks, 54 without"
+   },
+   "position": {
+    "value": "Left of halfway line with the away dugout in front",
+    "source": "https://footballwriters.co.uk/uncategorized/tottenham-hotspur-stadium-media-facilities/",
+    "quote": "The press box is situated to the left of the halfway line with excellent views of the pitch and the visiting team’s dugout just in front."
+   },
+   "auditorium": {
+    "value": "Press conference auditorium",
+    "seats": 120,
+    "source": "https://footballwriters.co.uk/uncategorized/tottenham-hotspur-stadium-media-facilities/",
+    "quote": "the press auditorium, which has 120 seats, with pull-out desks"
+   },
+   "lounge": {
+    "value": "Media lounge / M Cafe",
+    "capacity": 200,
+    "source": "https://footballwriters.co.uk/uncategorized/tottenham-hotspur-stadium-media-facilities/",
+    "quote": "The media lounge has space for over 200 in a relaxed environment"
+   },
+   "entrance": {
+    "value": "Dedicated media entrance (FWA says north east corner; Wikipedia places the M cafe in the north-west corner on the High Road side)",
+    "conflict": "north-east vs north-west between sources",
+    "source": "https://footballwriters.co.uk/uncategorized/tottenham-hotspur-stadium-media-facilities/",
+    "quote": "Journalists and photographers have a dedicated entrance on the north east corner of the stadium, just off Tottenham High Road."
+   },
+   "interview": {
+    "value": "Ten flash interview rooms beside the tunnel, plus covered mixed zone",
+    "flash_interview_rooms": 10,
+    "source": "https://footballwriters.co.uk/uncategorized/tottenham-hotspur-stadium-media-facilities/",
+    "quote": "there are 10 flash interview rooms located next to the tunnel area"
+   },
+   "nfl": {
+    "value": "NFL home locker facility has its own media room; H Club converts to NFL broadcast space",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "with the H Club repurposed as an NFL broadcast space"
+   },
+   "designer": {
+    "value": "Press and media facilities designed by F3 Architects",
+    "source": "https://www.designweek.co.uk/designing-the-interiors-of-tottenham-hotspurs-new-stadium/",
+    "quote": "F3 also designed the manager’s office and press and media facilities"
+   }
+  },
+  "suites": {
+   "premium_suites": {
+    "value": 55,
+    "level": 4,
+    "capacity_each": 21,
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "55 Premium Suites and four"
+   },
+   "super_suites": {
+    "value": 4,
+    "floor_area_m2_each": 83.6,
+    "floor_area_original": "900 sq ft",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "900 square-foot Super Suites"
+   },
+   "boxes_f3": {
+    "value": 55,
+    "note": "individual boxes, each customisable",
+    "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+    "quote": "For the 55 individual boxes F3 created a range of bespoke options"
+   },
+   "suites_total_launch": {
+    "value": 65,
+    "note": "launch figure, includes loges",
+    "source": "https://uk.news.yahoo.com/tunnel-club-michelin-calibre-food-000900535.html",
+    "quote": "Among the 65 suites, there are \"loge\" boxes"
+   },
+   "loges": {
+    "value": 70,
+    "note": "Wikipedia gives 70 in one place and 65 in another",
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "70 private loges and super loges"
+   },
+   "level": {
+    "value": "Suites and H Club are on Level 4 ('On Four'); premium tiers are the two small middle tiers of the East and West Stands",
+    "levels": [
+     4
+    ],
+    "stands": [
+     "east",
+     "west"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Tottenham_Hotspur_Stadium",
+    "quote": "Both stands have four tiers each, two of which are smaller and intended for premium seating"
+   },
+   "sideline_suites": {
+    "value": "Sideline Suites for groups up to 12",
+    "capacity_each": 12,
+    "source": "https://www.tottenhamhotspurstadium.com/venue-hire/explore-our-spaces/press-auditorium/",
+    "quote": "The Sideline Suites offer an amazing experience for groups of up to 12."
+   },
+   "premium_capacity": {
+    "value": 8000,
+    "what": "premium guests on event days",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "price points and preferences — can accommodate 8,000 guests on"
+   }
+  },
+  "shop": {
+   "name": {
+    "value": "Spurs Shop at the Tottenham Experience",
+    "source": "https://www.tottenhamhotspur.com/news/982525/new-spurs-shop-at-the-tottenham-experience-to-open",
+    "quote": "The new Spurs Shop at the Tottenham Experience - the largest retail space of any football club in Europe"
+   },
+   "floor_area": {
+    "value": 2137,
+    "unit": "m2",
+    "original": "23,000 sq ft",
+    "source": "https://www.tottenhamhotspurstadium.com/see-do/official-tottenham-club-shop/",
+    "quote": "Measuring 23,000 square feet"
+   },
+   "location": {
+    "value": "South-west corner of the stadium site on Tottenham High Road, around Grade II listed Warmington House",
+    "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+    "quote": "Situated in the south-west corner of the stadium site"
+   },
+   "features": [
+    {
+     "value": "100-seat auditorium with 36-screen video wall",
+     "seats": 100,
+     "screens": 36,
+     "source": "https://www.tottenhamhotspur.com/news/982525/new-spurs-shop-at-the-tottenham-experience-to-open",
+     "quote": "a 100-seat auditorium area, complete with a 36-screen video wall"
+    },
+    {
+     "value": "Two retail levels with a sunken theatre",
+     "levels": 2,
+     "source": "https://old.designcurial.com/news/tottenham-hotspur-football-club-stadium-jump-studios-and-f3-architecture-interiors-7369658",
+     "quote": "with two levels to the retail space and a sunken theatre space"
+    },
+    {
+     "value": "Shirt printing behind the restored Tottenham & Edmonton Dispensary facade",
+     "source": "https://www.tottenhamhotspur.com/news/982525/new-spurs-shop-at-the-tottenham-experience-to-open",
+     "quote": "Shirt printing is carried out behind the façade of the old Tottenham & Edmonton Dispensary"
+    },
+    {
+     "value": "Cashless",
+     "source": "https://www.tottenhamhotspur.com/news/982525/new-spurs-shop-at-the-tottenham-experience-to-open",
+     "quote": "Shop is cashless and only payments via bank cards or mobile are accepted."
+    },
+    {
+     "value": "Smaller merchandise shop on the general concourse",
+     "source": "https://populous.com/wp-content/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf",
+     "quote": "spaces, including a club merchandise shop"
+    }
+   ]
+  },
+  "unverified": [
+   {
+    "item": "Concourse widths in metres",
+    "looked_for": "Populous, Jump Studios, Design Curial, RIBA Journal, club pages: none states a width"
+   },
+   {
+    "item": "Concourse ceiling finish (exposed services vs soffit)",
+    "looked_for": "Design press describes 'expressive structure' and hanging signs hiding cabling, but no ceiling specification"
+   },
+   {
+    "item": "Hex values for club navy and bronze",
+    "looked_for": "No source read gives hex codes; values in palette are estimates (teamcolorcodes page returned 404)"
+   },
+   {
+    "item": "Complete block number ranges per level (e.g. 2xx, 3xx, 4xx, 5xx start and end)",
+    "looked_for": "Club seating-plan page returned 404; only individual block numbers on food and visitor pages. Resale-site ranges conflict and were not used"
+   },
+   {
+    "item": "Total lift and escalator counts inside the stadium",
+    "looked_for": "Accessibility pages say 'multiple lifts'; only the five street-to-podium lifts are counted"
+   },
+   {
+    "item": "Which stand holds the press tribune",
+    "looked_for": "FWA gives 'left of the halfway line' and away dugout in front, but not east or west"
+   },
+   {
+    "item": "Beavertown taproom floor area (205 m2 reported by Frame)",
+    "looked_for": "Frameweb project page did not load as text; figure seen only in a search summary"
+   },
+   {
+    "item": "Tunnel Club and Sky Lounge capacities",
+    "looked_for": "Club hospitality pages and Populous media kit give none"
+   },
+   {
+    "item": "Jump Studios / WIN Awards project text on concourse materials",
+    "looked_for": "World Architecture News award pages returned 404"
+   }
+  ]
+ },
+ "Rose Bowl Stadium": {
+  "concourse": [
+   {
+    "value": "One public concourse: an open-air ring at ground level outside the seating bowl, between the perimeter fence and the concrete structure (open sky is an inference: it is an outdoor stadium and no source mentions a roof)",
+    "level": "concourse (grade, outside the bowl)",
+    "enclosure": "open to the outside, open sky (inference)",
+    "open_to_bowl": false,
+    "fence_circumference_m": 1609,
+    "fence_circumference_original": "one mile",
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "surrounded by a fence one mile in circumference"
+   },
+   {
+    "value": "Bowl is plain concrete on an elliptical plan",
+    "structure": "reinforced concrete",
+    "plan": "ellipse",
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "a concrete structure built on a purely elliptical plan"
+   },
+   {
+    "value": "Exterior wall seen from the concourse: plain columns carrying the upper seating rows that overhang the earth banks",
+    "walls": "plain concrete columns and underside of upper seating",
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "plain columns that support the upper tiers of seats"
+   },
+   {
+    "value": "Lower seating sits directly on earth banks made from the excavated field",
+    "field_depth_m": 7.6,
+    "field_depth_original": "25 feet",
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "digging out the field to a depth of 25 feet"
+   },
+   {
+    "value": "Bowl size",
+    "long_axis_m": 268.2,
+    "long_axis_original": "880 ft",
+    "short_axis_m": 211.8,
+    "short_axis_original": "695 ft",
+    "rim_circumference_m": 740.7,
+    "rim_circumference_original": "2,430 ft",
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "880 feet from its north to south rim"
+   },
+   {
+    "value": "Rose planting lines the zone between fence and structure",
+    "distinctive": true,
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "about 3,000 rose bushes"
+   },
+   {
+    "value": "No view of the field from the concourse: spectators pass through numbered tunnels that emerge part-way up the seating",
+    "tunnels_approx": 30,
+    "as_of": 1984,
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "30 tunnels that enter the field between the principal lower and upper tiers"
+   },
+   {
+    "value": "Tunnels come out at Row 28 of 77",
+    "tunnel_row": 28,
+    "rows_total": 77,
+    "source": "https://www.visitpasadena.com/rosebowlgame/",
+    "quote": "The tunnels enter the stadium at Row 28."
+   },
+   {
+    "value": "Tunnels were built with timber formwork from the old Tournament Park bleachers",
+    "source": "https://www.pasadenanow.com/weekendr/100-years-of-the-rose-bowl-a-look-at-college-footballs-most-treasured-stadium/",
+    "quote": "Hunt’s workmen used the wood as framing material for the tunnels"
+   },
+   {
+    "value": "Tunnels widened in the 2011-2016 renovation, exit time nearly halved",
+    "source": "https://enr.com/articles/10715-sports-award-of-merit-rose-bowl-stadium-improvements",
+    "quote": "Widened pedestrian access tunnels help reduce the time needed to exit the stadium by nearly half."
+   },
+   {
+    "value": "Eight end-zone tunnels doubled in width",
+    "tunnels_widened": 8,
+    "source": "https://www.si.com/college/2014/10/10/stadium-spotlight-rose-bowl-ucla-bruins",
+    "quote": "In the end zone, eight tunnels were doubled in width"
+   },
+   {
+    "value": "Concession space doubled and restrooms added along the concourse",
+    "source": "https://enr.com/articles/10715-sports-award-of-merit-rose-bowl-stadium-improvements",
+    "quote": "The project also doubled the space for concessions and increased the number of restrooms."
+   },
+   {
+    "value": "Renovation added pedestrian bridges, concession stands and restrooms",
+    "source": "https://www.thorntontomasetti.com/project/rose-bowl-stadium-renovation",
+    "quote": "widened access tunnels and added new pedestrian bridges, concession stands and restrooms"
+   },
+   {
+    "value": "Concession buildings stand on the concourse and perimeter (first five built 1972)",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/history",
+    "quote": "five concession stands are constructed and completed within the concourse and perimeter"
+   },
+   {
+    "value": "Renovations deliberately keep an old look",
+    "character": "historic, restrained",
+    "source": "https://www.sportsvideo.org/2014/01/16/extensive-renovation-project-aims-to-take-rose-bowl-through-its-next-century/",
+    "quote": "we’ve kept an old feel and look to it"
+   },
+   {
+    "value": "Historic arroyo-stone walls around the site were retained and reinforced",
+    "source": "https://www.laconservancy.org/locations/rose-bowl",
+    "quote": "Historic arroyo walls were reinforced with new foundations."
+   },
+   {
+    "value": "South main entrance: colonnade under the Rose Bowl sign (green script, rose logo)",
+    "stand": "south",
+    "source": "https://newsroom.ucla.edu/magazine/rose-bowl-100-years-old-centenary",
+    "quote": "that logo on the façade above the south colonnade, welcoming you in: the green script"
+   },
+   {
+    "value": "Court of Champions at the south end: plaques on the exterior wall and floor",
+    "stand": "south",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "are shown on the plaques attached to the exterior wall"
+   },
+   {
+    "value": "Donor brick paving in front of Gate A",
+    "stand": "south",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "The commemorative bricks are located in front of Gate A."
+   },
+   {
+    "value": "Premium levels are stacked in the Terry Donahue Pavilion on the west side, lettered D, E and F",
+    "stand": "west",
+    "levels": [
+     "D",
+     "E",
+     "F"
+    ],
+    "enclosure": "enclosed, air-conditioned lounges with outdoor covered seats",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/plan-your-visit/accessible-services",
+    "quote": "Each suite on Levels E and F contain accessible seating. There is a limited amount of accessible club seats on Levels D and E."
+   },
+   {
+    "value": "Pavilion is a freestanding addition that does not touch the historic bowl",
+    "stand": "west",
+    "source": "https://www.laconservancy.org/locations/rose-bowl",
+    "quote": "A new pavilion/press box offers premium services and broadcast facilities in a freestanding, reversible addition."
+   },
+   {
+    "value": "Hedges restored along the west sideline",
+    "source": "https://www.sportsvideo.org/2014/01/16/extensive-renovation-project-aims-to-take-rose-bowl-through-its-next-century/",
+    "quote": "removing a section of seats to add hedges along the west sideline"
+   },
+   {
+    "value": "Video board at the north end",
+    "stand": "north",
+    "size_m": "9.1 x 23.5",
+    "size_original": "30 ft x 77 ft",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "LED video display board was added to the north end of the stadium"
+   }
+  ],
+  "palette": [
+   {
+    "value": "Unpainted concrete structure",
+    "colours": [
+     {
+      "name": "weathered concrete",
+      "hex": "#C9C3B6",
+      "hex_status": "estimate"
+     }
+    ],
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "a concrete structure built on a purely elliptical plan"
+   },
+   {
+    "value": "Green script and red rose of the stadium sign",
+    "colours": [
+     {
+      "name": "sign green",
+      "hex": "#00703C",
+      "hex_status": "estimate"
+     },
+     {
+      "name": "rose red",
+      "hex": "#C8102E",
+      "hex_status": "estimate"
+     }
+    ],
+    "source": "https://newsroom.ucla.edu/magazine/rose-bowl-100-years-old-centenary",
+    "quote": "the green script, the flower tipped at the same angle"
+   },
+   {
+    "value": "Red seat backs in the bowl (installed from 1980)",
+    "colours": [
+     {
+      "name": "seat red",
+      "hex": "#B3262B",
+      "hex_status": "estimate"
+     }
+    ],
+    "applies_to": "bowl seats",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "New red seat backs were added to 22,000 seats prior to the 1980 Rose Bowl"
+   },
+   {
+    "value": "Aluminium bench seating",
+    "colours": [
+     {
+      "name": "aluminium",
+      "hex": "#B8BCC0",
+      "hex_status": "estimate"
+     }
+    ],
+    "applies_to": "bowl benches",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "The original wooden benches were replaced by aluminum benches in 1969."
+   },
+   {
+    "value": "Suites: granite counters and wood floors",
+    "colours": [
+     {
+      "name": "wood floor",
+      "hex": "#8A6642",
+      "hex_status": "estimate"
+     },
+     {
+      "name": "granite",
+      "hex": "#5A5753",
+      "hex_status": "estimate"
+     }
+    ],
+    "applies_to": "suites",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/premium-seating",
+    "quote": "Professionally finished granite countertops and wood flooring"
+   },
+   {
+    "value": "Loge Lounge: leather lounge furniture, table seating",
+    "applies_to": "Loge Lounge",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/premium-seating",
+    "quote": "featuring table seating for dining and leather lounge furniture"
+   },
+   {
+    "value": "Club lounges: floor-to-ceiling glass facing field and mountains",
+    "applies_to": "club lounges",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/premium-seating",
+    "quote": "floor to ceiling windows overlooking the action on the field and the beautiful San Gabriel Mountain vistas"
+   },
+   {
+    "value": "Pavilion press areas are glass-walled",
+    "applies_to": "pavilion",
+    "source": "https://www.sportsbusinessdaily.com/Daily/Issues/2013/04/30/Facilities/Rose-Bowl.aspx",
+    "quote": "two glass-walled press areas"
+   },
+   {
+    "value": "Green field hedges and rose bushes",
+    "colours": [
+     {
+      "name": "hedge green",
+      "hex": "#2F5D34",
+      "hex_status": "estimate"
+     }
+    ],
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "about 3,000 rose bushes"
+   }
+  ],
+  "spaces": [
+   {
+    "value": "Terry Donahue Pavilion",
+    "type": "suite level / premium building",
+    "stand": "west (press box side)",
+    "level": "seven storeys; premium Levels D, E, F",
+    "look": "Glass-fronted tower behind the west seats; replaced the old press box",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "It houses the press boxes, broadcast booths, premium seating, boxes and suites."
+   },
+   {
+    "value": "Terry Donahue Pavilion: size (Sports Business Daily, citing LA Times)",
+    "type": "suite level / premium building",
+    "floor_area_m2": 17187,
+    "floor_area_original": "185,000 sq ft",
+    "source": "https://www.sportsbusinessdaily.com/Daily/Issues/2013/04/30/Facilities/Rose-Bowl.aspx",
+    "quote": "the 185,000-square-foot, tri-level pavilion"
+   },
+   {
+    "value": "Terry Donahue Pavilion: size (UCLA)",
+    "type": "suite level / premium building",
+    "floor_area_m2": 13935,
+    "floor_area_original": "150,000 sq ft",
+    "note": "conflicts with the 185,000 sq ft figure",
+    "source": "https://newsroom.ucla.edu/magazine/rose-bowl-100-years-old-centenary",
+    "quote": "His name graces the 150,000-square-foot pavilion — the seven-tier stack"
+   },
+   {
+    "value": "Loge Lounge",
+    "type": "lounge",
+    "stand": "west, 50-yard line",
+    "level": "below the suites (lowest premium level)",
+    "floor_area_m2": 372,
+    "floor_area_original": "4,000 sq ft",
+    "capacity": 192,
+    "look": "Air-conditioned room with dining tables and leather lounge furniture, full cash bar",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/premium-seating",
+    "quote": "Exclusive access to air-conditioned, 4,000 sq. ft. Loge Lounge, located on the 50-yard line"
+   },
+   {
+    "value": "Loge Boxes",
+    "type": "suite level (open loge boxes)",
+    "stand": "west",
+    "count": 48,
+    "seats_each": 4,
+    "look": "Four-seat open boxes with a 12-inch TV each",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/premium-seating",
+    "quote": "All 48 Loge Boxes, located between the 35-yard lines"
+   },
+   {
+    "value": "Loge Lounge capacity",
+    "type": "lounge",
+    "capacity": 192,
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/premium-seating",
+    "quote": "only available to 192 guests each event, the Loge Lounge"
+   },
+   {
+    "value": "Club lounges (pair)",
+    "type": "club",
+    "stand": "west",
+    "level": "D and E",
+    "count": 2,
+    "look": "Climate-controlled, furnished lounges with floor-to-ceiling windows; covered, cushioned outdoor seats in front",
+    "source": "https://www.sportsbusinessdaily.com/Daily/Issues/2013/04/30/Facilities/Rose-Bowl.aspx",
+    "quote": "with access to a pair of club lounges"
+   },
+   {
+    "value": "Club Seats",
+    "type": "club",
+    "stand": "west",
+    "legroom_m": "0.91-1.02",
+    "legroom_original": "36-40 in",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/premium-seating",
+    "quote": "36” – 40” of legroom"
+   },
+   {
+    "value": "Suites",
+    "type": "suite level",
+    "stand": "west",
+    "level": "E and F",
+    "count": 54,
+    "look": "Indoor/outdoor suites: drink rail, bar stools, granite counters, wood floor, flat-screen TV",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/premium-seating",
+    "quote": "16-30 tickets (dependent on suite location)"
+   },
+   {
+    "value": "Press box and Keith Jackson Broadcast Center",
+    "type": "other (press / broadcast)",
+    "stand": "west",
+    "level": "in the pavilion (exact level not stated)",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "The radio and TV booths were renamed \"The Keith Jackson Broadcast Center\" in December 2015."
+   },
+   {
+    "value": "Court of Champions",
+    "type": "other (hall of fame court)",
+    "stand": "south",
+    "look": "Exterior court with game plaques on wall and paving, Hall of Fame statue",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "The Court of Champions is at the stadium's south end."
+   },
+   {
+    "value": "Court of Champions origin",
+    "type": "other (hall of fame court)",
+    "stand": "south",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/history",
+    "quote": "Designed as a monument to Rose Bowl players and coaches"
+   },
+   {
+    "value": "Original 1922 Locker Room (museum)",
+    "type": "museum",
+    "look": "Restored 1922 dressing room with exhibits on construction, Rose Bowl games, UCLA football and Super Bowls",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "The old 1922 Rose Bowl locker room was restored in 2017 and converted into a little museum."
+   },
+   {
+    "value": "California High School Hall of Fame",
+    "type": "museum",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/tours",
+    "quote": "California High School Hall of Fame"
+   },
+   {
+    "value": "UCLA and visitors' locker rooms",
+    "type": "other",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/tours",
+    "quote": "UCLA and Visitor’s Locker Room"
+   },
+   {
+    "value": "South End Zone Field Club (opened for the 2026 season)",
+    "type": "club (field level)",
+    "stand": "south end zone",
+    "level": "field",
+    "capacity": 1000,
+    "look": "Lounge at field level beside the home tunnel, plus two rows of outdoor seating: loge tables in front, theatre chairs with side tables behind",
+    "source": "https://pasadenanow.com/main/pasadenas-rose-bowl-stadium-breaks-ground-on-30-million-south-end-zone-field-club",
+    "quote": "Featuring nearly 1,000 field-level seats in premium club and loge boxes, enhanced hospitality spaces, and an outdoor patio"
+   },
+   {
+    "value": "South End Zone Field Club: layout",
+    "type": "club (field level)",
+    "stand": "south end zone",
+    "source": "https://www.sportsgrid.com/ncaaf/article/an-inside-look-at-the-rose-bowls-newest-renovation",
+    "quote": "The club will be divided into three sections with a lounge and two levels of outside seating."
+   },
+   {
+    "value": "South End Zone Field Club: glass wall into home press conference room",
+    "type": "club (field level)",
+    "source": "https://www.sportsgrid.com/ncaaf/article/an-inside-look-at-the-rose-bowls-newest-renovation",
+    "quote": "a glass wall will be installed inside the lounge to let fans see directly into the home press conference room"
+   },
+   {
+    "value": "South End Zone Field Club: next to home tunnel",
+    "type": "club (field level)",
+    "source": "https://www.sportsgrid.com/ncaaf/article/an-inside-look-at-the-rose-bowls-newest-renovation",
+    "quote": "The lounge area is built directly next to the home tunnel"
+   },
+   {
+    "value": "South End Zone Field Club: Gensler figures",
+    "type": "club (field level)",
+    "capacity": 900,
+    "note": "sources give 800, 900 and nearly 1,000",
+    "source": "https://www.gensler.com/projects/rose-bowl-stadium-upgrades",
+    "quote": "field-level premium South End Zone Field Club with room for 900 fans"
+   },
+   {
+    "value": "Student safe-standing area",
+    "type": "supporters' area",
+    "source": "https://www.gensler.com/projects/rose-bowl-stadium-upgrades",
+    "quote": "Phase one includes a student-safe standing area (completed in 2023)"
+   },
+   {
+    "value": "Rose Plaza (Keith Jackson statue)",
+    "type": "other (plaza)",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "was unveiled on December 14, 2019, at the stadium's Rose Plaza"
+   },
+   {
+    "value": "Premium Tailgate",
+    "type": "other (premium pre-game area)",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/premium-seating",
+    "quote": "VIP Parking and access to the Premium Tailgate"
+   },
+   {
+    "value": "Administration Office (guest services, assistive devices)",
+    "type": "other",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/plan-your-visit/accessible-services",
+    "quote": "at the administration office (adjacent to Tunnel 28)"
+   },
+   {
+    "value": "Public Safety Building / first aid",
+    "type": "other",
+    "stand": "south-east",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/plan-your-visit/accessible-services",
+    "quote": "The first aid station (Public Safety Building) is located adjacent to Gate B and is accessible."
+   }
+  ],
+  "concessions": {
+   "operators": [
+    {
+     "value": "Best Beverage Catering (BBC) and Levy run general concessions (since 2018)",
+     "source": "https://www.levyrestaurants.com/blog/2018-07-09-rose-bowl-stadium-announces-hospitality-partnership-with-bbc-and-levy",
+     "quote": "has selected Best Beverage Catering (BBC) and Levy as its hospitality partners for the legendary stadium campus"
+    },
+    {
+     "value": "Premium levels catered by Levy",
+     "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+     "source": "https://www.rosebowlstadium.com/premium-seating",
+     "quote": "Complimentary Levy Restaurants inspired menu and non-alcoholic beverages"
+    }
+   ],
+   "organisation": [
+    {
+     "value": "Free-standing concession stands on the outer concourse and perimeter",
+     "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+     "source": "https://www.rosebowlstadium.com/history",
+     "quote": "five concession stands are constructed and completed within the concourse and perimeter"
+    },
+    {
+     "value": "Concession space doubled in the 2011-2016 renovation",
+     "source": "https://enr.com/articles/10715-sports-award-of-merit-rose-bowl-stadium-improvements",
+     "quote": "The project also doubled the space for concessions"
+    },
+    {
+     "value": "All stands accessible",
+     "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+     "source": "https://www.rosebowlstadium.com/plan-your-visit/accessible-services",
+     "quote": "All food and beverage concession stands are accessible."
+    },
+    {
+     "value": "Premium: full cash bar in lounges, drinks allowed at seats",
+     "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+     "source": "https://www.rosebowlstadium.com/premium-seating",
+     "quote": "Option to purchase beer/wine/spirits at full cash bar with ability to enjoy drinks in your seats"
+    },
+    {
+     "value": "Field Club: all-inclusive food, full bar, make-your-own hot dog bar",
+     "source": "https://www.sportsgrid.com/ncaaf/article/an-inside-look-at-the-rose-bowls-newest-renovation",
+     "quote": "admission into the South End Zone Field Club comes with unlimited complimentary food and non-alcoholic drinks"
+    },
+    {
+     "value": "Festival-style food and drink activations intended across the campus",
+     "source": "https://www.levyrestaurants.com/blog/2018-07-09-rose-bowl-stadium-announces-hospitality-partnership-with-bbc-and-levy",
+     "quote": "bringing the energy and innovation of the food and beverage activations that are happening at festivals"
+    }
+   ]
+  },
+  "wayfinding": {
+   "gates": [
+    {
+     "value": "Entry gates are lettered; eight gates in all",
+     "count": 8,
+     "source": "https://www.visitpasadena.com/rosebowlgame/",
+     "quote": "may enter through any of the eight (8) stadium entry gates"
+    },
+    {
+     "value": "Gate A: south, main entrance under the Rose Bowl sign by the Court of Champions (third-party guide)",
+     "gate": "A",
+     "side": "south",
+     "source": "https://sportsfanfocus.com/rose-bowl-stadium-gates/",
+     "quote": "Rose Bowl Stadium Gate A is located on the south side of the stadium just off of Arroyo Boulevard."
+    },
+    {
+     "value": "Gate B: south-east",
+     "gate": "B",
+     "side": "south-east",
+     "source": "https://sportsfanfocus.com/rose-bowl-stadium-gates/",
+     "quote": "Rose Bowl Stadium Gate B is located on the southeast side of the stadium"
+    },
+    {
+     "value": "Gate C: east",
+     "gate": "C",
+     "side": "east",
+     "source": "https://sportsfanfocus.com/rose-bowl-stadium-gates/",
+     "quote": "Rose Bowl Stadium Gate C is positioned on the east side of the stadium."
+    },
+    {
+     "value": "Gate D: north-east",
+     "gate": "D",
+     "side": "north-east",
+     "source": "https://sportsfanfocus.com/rose-bowl-stadium-gates/",
+     "quote": "Rose Bowl Stadium Gate D is positioned on the northeast side of the stadium."
+    },
+    {
+     "value": "Gate E: north-west",
+     "gate": "E",
+     "side": "north-west",
+     "source": "https://sportsfanfocus.com/rose-bowl-stadium-gates/",
+     "quote": "Rose Bowl Stadium Gate E is positioned on the northwest side of the stadium."
+    },
+    {
+     "value": "Gate F: west (same side as the pavilion)",
+     "gate": "F",
+     "side": "west",
+     "source": "https://sportsfanfocus.com/rose-bowl-stadium-gates/",
+     "quote": "Rose Bowl Stadium Gate F is positioned on the west side of the stadium."
+    },
+    {
+     "value": "Extra accessible entry between Gates B and C",
+     "source": "https://www.visitpasadena.com/rosebowlgame/",
+     "quote": "an additional ADA entry between Gates B and C"
+    }
+   ],
+   "tunnels_and_sections": [
+    {
+     "value": "Tunnels are numbered around the bowl; Tunnel 28 is next to Tunnel 1 (numbering wraps), so about 28 public tunnels today",
+     "range": "1-28 (inference from wrap)",
+     "source": "https://www.visitpasadena.com/rosebowlgame/",
+     "quote": "Please visit the Rose Bowl Stadium Administrative Office between Tunnel 28 and 1 for additional information."
+    },
+    {
+     "value": "Each section is entered by its tunnel and split into low seat numbers (left) and high seat numbers from 101 (right)",
+     "source": "https://www.visitpasadena.com/rosebowlgame/",
+     "quote": "Each section is divided between low seats (1, 2, 3, etc.) and high seats (101, 102, 103, etc.)."
+    },
+    {
+     "value": "Looking at the field from the tunnel: low seats left, high seats right",
+     "source": "https://www.visitpasadena.com/rosebowlgame/",
+     "quote": "the low seats are to your left and the high seats are to your right"
+    },
+    {
+     "value": "77 numbered rows, with lettered rows below Row 1",
+     "rows": 77,
+     "source": "https://www.visitpasadena.com/rosebowlgame/",
+     "quote": "The lettered rows begin below Row 1, starting with Row A and descending down."
+    },
+    {
+     "value": "Pavilion levels are lettered D, E, F",
+     "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+     "source": "https://www.rosebowlstadium.com/plan-your-visit/accessible-services",
+     "quote": "Each suite on Levels E and F contain accessible seating."
+    }
+   ]
+  },
+  "circulation": [
+   {
+    "value": "About 30 spectator tunnels through the earth bank, entering between lower and upper rows (1984 description)",
+    "type": "tunnel",
+    "count_approx": 30,
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "30 tunnels that enter the field between the principal lower and upper tiers"
+   },
+   {
+    "value": "Large team tunnels at the corners lead from the dressing rooms to the field",
+    "type": "tunnel (team)",
+    "location": "corners",
+    "source": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+    "quote": "Access to the field for athletes is provided by large tunnels"
+   },
+   {
+    "value": "Eight end-zone tunnels doubled in width",
+    "type": "tunnel",
+    "count": 8,
+    "location": "end zones",
+    "source": "https://www.si.com/college/2014/10/10/stadium-spotlight-rose-bowl-ucla-bruins",
+    "quote": "In the end zone, eight tunnels were doubled in width"
+   },
+   {
+    "value": "Wider end tunnels and more aisles",
+    "type": "tunnel / aisle",
+    "source": "https://abc7.com/archive/8803313/",
+    "quote": "Other improvements include more aisles, wider end tunnels, and a new scoreboard."
+   },
+   {
+    "value": "New pedestrian bridges",
+    "type": "bridge",
+    "source": "https://www.thorntontomasetti.com/project/rose-bowl-stadium-renovation",
+    "quote": "added new pedestrian bridges"
+   },
+   {
+    "value": "Press box has had an elevator since 1962",
+    "type": "lift",
+    "stand": "west",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "The press box was updated before the 1962 Rose Bowl with an elevator and two rows."
+   },
+   {
+    "value": "Lower lettered rows behind the benches removed and field-level exits remade",
+    "type": "exit",
+    "source": "https://www.si.com/college/2014/10/10/stadium-spotlight-rose-bowl-ucla-bruins",
+    "quote": "Remade exits at the field level"
+   },
+   {
+    "value": "Home tunnel is at the south end beside the Field Club",
+    "type": "tunnel (team)",
+    "stand": "south",
+    "source": "https://www.sportsgrid.com/ncaaf/article/an-inside-look-at-the-rose-bowls-newest-renovation",
+    "quote": "The lounge area is built directly next to the home tunnel"
+   }
+  ],
+  "press": {
+   "location": {
+    "value": "In the Terry Donahue Pavilion on the west side (exact level not stated)",
+    "stand": "west",
+    "source": "https://www.sportsbusinessdaily.com/Daily/Issues/2013/04/30/Facilities/Rose-Bowl.aspx",
+    "quote": "Construction of pavilion and press box levels on the stadium's west side"
+   },
+   "seats": {
+    "value": 318,
+    "unit": "working press",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "capable of accommodating 318 credentialed working press"
+   },
+   "layout": {
+    "value": "Two glass-walled press areas; a separate level for game-day operations, TV/radio booths, replay and coaches",
+    "source": "https://en.wikipedia.org/wiki/Rose_Bowl_(stadium)",
+    "quote": "along with a separate level dedicated to game day operations, including TV and radio broadcasting"
+   },
+   "glass": {
+    "value": "Glass-walled",
+    "source": "https://www.sportsbusinessdaily.com/Daily/Issues/2013/04/30/Facilities/Rose-Bowl.aspx",
+    "quote": "two glass-walled press areas"
+   },
+   "broadcast": {
+    "value": "Keith Jackson Broadcast Center; video control room 25% larger than before",
+    "source": "https://www.sportsvideo.org/2014/01/16/extensive-renovation-project-aims-to-take-rose-bowl-through-its-next-century/",
+    "quote": "The video-control room, which opened in 2012, has a footprint 25% larger than its predecessor."
+   },
+   "history": {
+    "value": "First working press box built 1961; 1991 renovation raised capacity from about 330 to over 1,200",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/history",
+    "quote": "increasing its capacity from approximately 330 to more than 1,200"
+   },
+   "field_club_press_room": {
+    "value": "Home press conference room at the south end, visible through glass from the Field Club",
+    "source": "https://www.sportsgrid.com/ncaaf/article/an-inside-look-at-the-rose-bowls-newest-renovation",
+    "quote": "to let fans see directly into the home press conference room"
+   }
+  },
+  "suites": {
+   "suites": {
+    "value": 54,
+    "levels": [
+     "E",
+     "F"
+    ],
+    "stand": "west",
+    "capacity_each": "16-30",
+    "source": "https://www.sportsbusinessdaily.com/Daily/Issues/2013/04/30/Facilities/Rose-Bowl.aspx",
+    "quote": "54 indoor/outdoor luxury suites on two upper levels"
+   },
+   "suite_levels_official": {
+    "value": "Suites on Levels E and F",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/plan-your-visit/accessible-services",
+    "quote": "Each suite on Levels E and F contain accessible seating."
+   },
+   "loge_boxes": {
+    "value": 48,
+    "seats_each": 4,
+    "stand": "west",
+    "source": "https://www.sportsbusinessdaily.com/Daily/Issues/2013/04/30/Facilities/Rose-Bowl.aspx",
+    "quote": "48 midfield loge boxes with access to a shared indoor loge lounge"
+   },
+   "club_seats": {
+    "value": 1199,
+    "levels": [
+     "D",
+     "E"
+    ],
+    "stand": "west",
+    "source": "https://www.sportsbusinessdaily.com/Daily/Issues/2013/04/30/Facilities/Rose-Bowl.aspx",
+    "quote": "1,199 club seats \"on two levels with access to a pair of club lounges.”"
+   },
+   "club_levels_official": {
+    "value": "Club seats on Levels D and E",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/plan-your-visit/accessible-services",
+    "quote": "There is a limited amount of accessible club seats on Levels D and E."
+   },
+   "summary": {
+    "value": "54 suites, 48 loge boxes, 1,200 club seats",
+    "source": "https://rebusinessonline.com/?p=156762",
+    "quote": "54 luxury suites, 48 loge boxes, 1,200 club seats"
+   },
+   "premium_seats_added": {
+    "value": 1900,
+    "source": "https://www.thorntontomasetti.com/project/rose-bowl-stadium-renovation",
+    "quote": "The renovation provided an additional 1,900 premium seats"
+   },
+   "future": {
+    "value": "Planned phase two: bigger north video board, capacity cut to about 72,000, more legroom, new aisles",
+    "source": "https://www.gensler.com/projects/rose-bowl-stadium-upgrades",
+    "quote": "reduce capacity from 89,702 to approximately 72,000 seats"
+   }
+  },
+  "shop": {
+   "name": {
+    "value": "No permanent team store inside the stadium was found; Rose Bowl merchandise is sold at the Brookside Golf Course pro shop next door",
+    "note": "official site is a client-rendered app; text read from its content API at api.rosebowlstadium.com",
+    "source": "https://www.rosebowlstadium.com/tours-faq",
+    "quote": "The Golf Shop at Brookside not only stocks all of items needed for a round of golf but is also the home of Rose Bowl merchandise."
+   }
+  },
+  "unverified": [
+   {
+    "item": "Concourse width, paving and lighting",
+    "looked_for": "NHL nomination, ENR, Thornton Tomasetti, LA Conservancy, official site: none describe the concourse surface, width or lights"
+   },
+   {
+    "item": "That the concourse is open to the sky",
+    "looked_for": "Inferred from 'outdoor athletic stadium' and absence of any roof in sources; not stated in words"
+   },
+   {
+    "item": "Current exact number of public tunnels (28)",
+    "looked_for": "1984 NHL form says 'some 30'; official text mentions Tunnel 28 next to Tunnel 1. A third-party page says 28 but was only seen in a search summary"
+   },
+   {
+    "item": "Official brand colour hex values",
+    "looked_for": "Brand Book linked from the Digital Press Kit page was not readable; palette hexes are estimates"
+   },
+   {
+    "item": "Cashless payments / Tappit",
+    "looked_for": "Sports Travel Magazine article on the Tappit partnership returned 403; seen only in search summary"
+   },
+   {
+    "item": "Number of concession stands or points of sale today",
+    "looked_for": "Official site, Levy release, ENR"
+   },
+   {
+    "item": "Gate letters beyond A-F and which gate serves premium",
+    "looked_for": "Third-party guide lists A-F; official visitor text says eight gates. Gate F as premium gate seen only in a search summary"
+   },
+   {
+    "item": "Interior designer and finishes of the pavilion lounges",
+    "looked_for": "D'Agostino Izzo Quirk named only in a search summary of Thornton Tomasetti's page; no finishes description found"
+   },
+   {
+    "item": "Location of the 1922 locker room and Hall of Fame within the stadium",
+    "looked_for": "Tour pages list them without a side or gate"
+   },
+   {
+    "item": "Home and visitor sidelines (which side)",
+    "looked_for": "Not stated in sources read"
+   }
+  ]
+ },
+ "Crypto.com Arena": {
+  "concourse": [
+   {
+    "value": "Six levels: Event Level, Main Concourse, Suite Levels A, B, C, Upper Concourse",
+    "levels": [
+     "Event Level",
+     "Main Concourse (Street Level)",
+     "Suite Level A",
+     "Suite Level B",
+     "Suite Level C",
+     "Upper Concourse"
+    ],
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "Crypto.com Arena has six levels of the arena:"
+   },
+   {
+    "value": "Five concourses: two public (Main, Upper) and three private (suite levels)",
+    "public": 2,
+    "private": 3,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "5 concourses: two public, three private"
+   },
+   {
+    "value": "Main Concourse: at street level, serves the 100 and 200 sections",
+    "level": "Main Concourse",
+    "enclosure": "enclosed (indoor arena)",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "Main Concourse (Street Level) - 100/200 Level Tickets"
+   },
+   {
+    "value": "Upper Concourse: serves the 300 sections",
+    "level": "Upper Concourse",
+    "enclosure": "enclosed, with outdoor terrace at one end",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "Upper Concourse - 300 Level Tickets"
+   },
+   {
+    "value": "Suite Level A: A suites and Premier (PR) seats",
+    "level": "Suite Level A",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "Suite Level A - A Suite/PR Tickets*"
+   },
+   {
+    "value": "Suite Levels B and C: suite ticket holders only",
+    "level": "Suite Levels B and C",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "Suite Level C - C Suites Tickets*"
+   },
+   {
+    "value": "Plan: concessions and restrooms wrap the outside of the bowl; concourse runs between them and the seating",
+    "source": "https://www.johnmartin.com/project/crypto-com-arena/",
+    "quote": "Ancillary functions, including concessions and restrooms, envelope the perimeter of the bowl"
+   },
+   {
+    "value": "Lobbies project from the building behind sloped, curved glass",
+    "walls": "sloped curved glazing at lobbies",
+    "source": "https://www.johnmartin.com/project/crypto-com-arena/",
+    "quote": "lobbies are pulled out from the remainder of the building, and are highlighted by sloped, curved glazing"
+   },
+   {
+    "value": "Large glass walls show people on escalators and indoor balconies to the street",
+    "walls": "large glass windows",
+    "distinctive": "indoor balconies and escalators visible from street",
+    "source": "https://www.hollywoodreporter.com/news/staples-center-10th-anniversary-89839",
+    "quote": "incorporated large glass windows that give bystanders on the street a cinematic view of people circulating around the building, up the escalators and across the indoor balconies"
+   },
+   {
+    "value": "Floor: terrazzo tile in public areas",
+    "floor": "terrazzo tile",
+    "area_m2": 7525,
+    "area_original": "81,000 sq ft",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "81,000 square feet of Terrazzo tile"
+   },
+   {
+    "value": "Floor: carpet (premium levels and offices; location not stated)",
+    "floor": "carpet",
+    "area_m2": 27174,
+    "area_original": "32,500 sq yd",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "32,500 square yards of carpeting"
+   },
+   {
+    "value": "Screens and speakers throughout the concourses",
+    "tv_screens": 840,
+    "speakers": 675,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/about-us",
+    "quote": "675 separate speakers outside of the seating area"
+   },
+   {
+    "value": "Main Concourse given a new arrival experience in the 2022-2024 renovation",
+    "source": "https://aegworldwide.com/node/957481",
+    "quote": "Improvements to the Main Concourse marked by an entirely new arrival experience"
+   },
+   {
+    "value": "Upper Concourse and concession stands restyled in 2023",
+    "source": "https://aegworldwide.com/node/967661",
+    "quote": "a whole new look for the Upper Concourse level and concession stands throughout the venue"
+   },
+   {
+    "value": "Main Concourse has sponsor displays: Toyota vehicle display, UCLA Health activation space",
+    "source": "https://www.silicon.co.uk/press-release/crypto-com-arena-completes-phase-three-of-a-nine-figure-multi-million-dollar-renovation-project-in-time-for-arenas-25th-anniversary-in-october",
+    "quote": "the debut of a new main concourse vehicle display"
+   },
+   {
+    "value": "Terrace Suites open off the Main Concourse and are visible from the bowl",
+    "source": "https://aegworldwide.com/node/967661",
+    "quote": "the Terrace Suites are easily visible to the bowl and offer 14 guests an elevated all-access experience just off the main concourse"
+   },
+   {
+    "value": "Upper Concourse has an outdoor terrace (City View Terrace), 10,764 sq ft before its rebuild",
+    "area_m2": 1000,
+    "area_original": "10,764 sq ft",
+    "note": "Pollstar places it at the south end; the arena's own text puts the skyline view to the north and the Fuku patio at the north end",
+    "source": "https://news.pollstar.com/2020/10/22/staples-center-readies-big-round-of-renovations/",
+    "quote": "a 10,764-square-foot outdoor patio situated on the upper concourse"
+   },
+   {
+    "value": "Original design included an outdoor balcony on the upper deck level",
+    "source": "https://www.hollywoodreporter.com/news/staples-center-10th-anniversary-89839",
+    "quote": "an outdoor balcony on the upper deck level with a spectacular view of the city"
+   },
+   {
+    "value": "Aisles are labelled M (Main) and U (Upper) plus a number on the concourse side",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "located on the Main Concourse across from aisle M12 and on the Upper Concourse across from aisle U6"
+   }
+  ],
+  "palette": [
+   {
+    "value": "Terrazzo floors",
+    "colours": [
+     {
+      "name": "terrazzo (light, speckled)",
+      "hex": "#D6D1C7",
+      "hex_status": "estimate"
+     }
+    ],
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "81,000 square feet of Terrazzo tile"
+   },
+   {
+    "value": "Glass: sloped curved glazing at lobbies, large windows",
+    "source": "https://www.johnmartin.com/project/crypto-com-arena/",
+    "quote": "highlighted by sloped, curved glazing"
+   },
+   {
+    "value": "Brown doors to premium lounges",
+    "colours": [
+     {
+      "name": "brown door",
+      "hex": "#5B4636",
+      "hex_status": "estimate"
+     }
+    ],
+    "applies_to": "Suite Level B",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "through the brown double doors to your right"
+   },
+   {
+    "value": "Lakers purple (tenant brand colour; use on arena walls not confirmed by a source)",
+    "colours": [
+     {
+      "name": "Lakers purple",
+      "hex": "#552583",
+      "hex_status": "from source (team colour listing, not the arena)"
+     }
+    ],
+    "official_brand_colour": "tenant",
+    "source": "https://teamcolorcodes.com/los-angeles-lakers-color-codes/",
+    "quote": "Hex Color: #552583"
+   },
+   {
+    "value": "Lakers gold (tenant brand colour; use on arena walls not confirmed)",
+    "colours": [
+     {
+      "name": "Lakers gold",
+      "hex": "#FDB927",
+      "hex_status": "from source (team colour listing, not the arena)"
+     }
+    ],
+    "official_brand_colour": "tenant",
+    "source": "https://teamcolorcodes.com/los-angeles-lakers-color-codes/",
+    "quote": "#FDB927"
+   }
+  ],
+  "spaces": [
+   {
+    "value": "Delta SKY360° Club (formerly Chairman's Club)",
+    "type": "club",
+    "level": "Event Level",
+    "look": "Private dining club for courtside and glass seat holders",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/premiumhospitality/deltasky360club",
+    "quote": "Located on the Event Level, this private, newly renovated space is only accessible to Premium Glass and Courtside seat holders"
+   },
+   {
+    "value": "Delta SKY360° Club: origin",
+    "type": "club",
+    "level": "Event Level",
+    "source": "https://aegworldwide.com/node/967661",
+    "quote": "Located in what was previously known as the Chairman’s Club"
+   },
+   {
+    "value": "Tunnel Club / Tunnel Suites",
+    "type": "club (tunnel club)",
+    "level": "Event Level (multi-level)",
+    "side": "west sideline (planned location)",
+    "look": "Hospitality rooms hidden from the bowl, with a window onto the locker-room corridor",
+    "source": "https://aegworldwide.com/node/957481",
+    "quote": "a personal backstage window to watch players and performers as they enter and exit their locker rooms"
+   },
+   {
+    "value": "Tunnel Suites",
+    "type": "suite level",
+    "level": "Event Level",
+    "count": 4,
+    "capacity_each": 12,
+    "source": "https://aegworldwide.com/node/967661",
+    "quote": "Each with a capacity of 12 occupants, the four new Tunnel Suites offer an ultra-private luxury experience hidden away from the court"
+   },
+   {
+    "value": "Tunnel suites location",
+    "type": "suite level",
+    "side": "west sideline",
+    "source": "https://news.pollstar.com/2020/10/22/staples-center-readies-big-round-of-renovations/",
+    "quote": "The addition of the four event-level suites, typically called bunker suites, are targeted for the west sideline."
+   },
+   {
+    "value": "Terrace Suites",
+    "type": "suite level",
+    "level": "Main Concourse",
+    "count": 4,
+    "capacity_each": 14,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "4 Terrace Suites on the Main Concourse and 4 Tunnel Suites on the Event Level"
+   },
+   {
+    "value": "Yaamava' Club by San Manuel",
+    "type": "club",
+    "level": "Suite Level A (Premium Level A)",
+    "look": "In-bowl dining club with banquettes facing the arena and a full bar",
+    "source": "https://aegworldwide.com/node/967661",
+    "quote": "the Yaamava’ Club by San Manuel will provide guests with elevated dining options, a full bar and seating overlooking the arena"
+   },
+   {
+    "value": "Yaamava' Club: banquettes",
+    "type": "club",
+    "banquettes": 18,
+    "source": "https://www.gensler.com/projects/crypto-arena",
+    "quote": "the redesigned Yaamava’ Club, accommodating 18 banquettes for premium in-bowl dining"
+   },
+   {
+    "value": "Yaamava' Club: lounges and tables",
+    "type": "club",
+    "premier_lounges": 20,
+    "premier_tables": 7,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "20 Premier Lounges at Yaamava’ Club by San Manuel"
+   },
+   {
+    "value": "Lexus Club",
+    "type": "club",
+    "level": "Premium Level A",
+    "look": "Three bars, seated dining, lounge, private outdoor patio",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/premiumhospitality/champions-suite",
+    "quote": "Access to Lexus Club featuring three bars, a private patio, seated dining, a lounge, and private restrooms"
+   },
+   {
+    "value": "Lexus Club: level and access",
+    "type": "club",
+    "level": "Premium Level A",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "Lexus Club (located on Premium Level A, By Private Membership Only)"
+   },
+   {
+    "value": "Legacy Club",
+    "type": "club",
+    "look": "Three rooms: The Lounge with central bar and patio; an intimate dining room with chef's table; a room with panoramic views of L.A. LIVE",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/premiumhospitality/legacy-club",
+    "quote": "A lively central bar with first-come, first-served seating, comfortable lounges, patio access, and screens"
+   },
+   {
+    "value": "Legacy Club: view room",
+    "type": "club",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/premiumhospitality/legacy-club",
+    "quote": "Reservation dining, casual lounge seating, and a first-come, first-served bar with panoramic views of L.A. LIVE."
+   },
+   {
+    "value": "The Centurion Suite / Amex Lounge",
+    "type": "lounge",
+    "level": "Suite Level B",
+    "look": "Full-service bar, high-top tables, lounge seating, view of the game; behind brown double doors",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "The Amex Lounge is conveniently located on Suite Level B."
+   },
+   {
+    "value": "Hyde Lounge",
+    "type": "club (nightclub-style lounge)",
+    "level": "Premium Level C",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "Hyde Lounge (located on Premium Level C, Private Club)"
+   },
+   {
+    "value": "Hyde Lounge: rooms",
+    "type": "club",
+    "capacity": "2-200 per private room",
+    "source": "https://www.cryptoarena.com/premiumhospitality/hyde-lounge",
+    "quote": "Private Rooms can accommodate parties of 2 to 200 guests."
+   },
+   {
+    "value": "City View Terrace",
+    "type": "terrace",
+    "level": "Upper Concourse",
+    "side": "north end (per arena text)",
+    "look": "Indoor-outdoor deck: skyline one side, bowl the other; open to all guests",
+    "source": "https://aegworldwide.com/node/957481",
+    "quote": "overlooking the expansive downtown Los Angeles skyline to the north and the arena bowl to the south"
+   },
+   {
+    "value": "Fuku at City View Terrace",
+    "type": "other (restaurant)",
+    "level": "Upper Concourse",
+    "side": "north end",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "Fuku (Patio dining located at north end of Upper Concourse)"
+   },
+   {
+    "value": "Sky Deck",
+    "type": "terrace",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/premiumhospitality/skydeck",
+    "quote": "Overlooking L.A. LIVE, the Sky Deck offers a vibrant social atmosphere complete with a live DJ"
+   },
+   {
+    "value": "Impact Sports Bar & Grill",
+    "type": "bar",
+    "level": "Main Concourse",
+    "source": "https://access.intix.org/Full-Article/cryptocom-arena-reveals-new-food-concepts-grab-and-go-concessions-other-upgraded-amenities",
+    "quote": "the Impact Sports Bar & Grill for Kings and Lakers season ticket-holders"
+   },
+   {
+    "value": "Golden Road Brew House",
+    "type": "bar",
+    "level": "Main Concourse",
+    "near_section": 118,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "Golden Road Brew House (located on the Main Concourse)"
+   },
+   {
+    "value": "Doritos After Dark",
+    "type": "bar / restaurant",
+    "level": "Main Concourse",
+    "side": "Star Plaza entrance (11th St and Figueroa)",
+    "near_section": 116,
+    "source": "https://www.silicon.co.uk/press-release/crypto-com-arena-completes-phase-three-of-a-nine-figure-multi-million-dollar-renovation-project-in-time-for-arenas-25th-anniversary-in-october",
+    "quote": "The inventive new restaurant, located at the arena’s main Star Plaza entrance"
+   },
+   {
+    "value": "Coke Studio",
+    "type": "other (event space)",
+    "floor_area_m2": 307,
+    "floor_area_original": "3,300 sq ft",
+    "source": "https://www.silicon.co.uk/press-release/crypto-com-arena-completes-phase-three-of-a-nine-figure-multi-million-dollar-renovation-project-in-time-for-arenas-25th-anniversary-in-october",
+    "quote": "the newly unveiled Coke Studio, a 3,300-square-foot music-driven studio and event space"
+   },
+   {
+    "value": "Champions Suite",
+    "type": "suite level (shared suite)",
+    "capacity": 24,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/premiumhospitality/champions-suite",
+    "quote": "With just 24 seats available"
+   },
+   {
+    "value": "Arena Club restaurant (original 1999 design)",
+    "type": "club (restaurant)",
+    "look": "Restaurant with windows into the bowl",
+    "source": "https://www.johnmartin.com/project/crypto-com-arena/",
+    "quote": "The three-level plan allowed the Arena Club restaurant to have views into the arena bowl"
+   },
+   {
+    "value": "Buss Stop, Cooke's Corner, Spotlight Grill / Skyline Grill",
+    "type": "other (premium concessions)",
+    "level": "Premium Level A",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "Premium Level A: Buss Stop, Cooke's Corner, Spotlight Grill/Skyline Grill"
+   },
+   {
+    "value": "Chick Hearn Press Room, Bob Miller Press Box, Nick Nickson Broadcast Center",
+    "type": "other (press)",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "Bob Miller Press Box"
+   },
+   {
+    "value": "TEAM LA Store",
+    "type": "shop",
+    "level": "Main Concourse",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/about-us",
+    "quote": "The TEAM LA store located on the main concourse is a retail store featuring official merchandise"
+   },
+   {
+    "value": "Sensory Pod",
+    "type": "other",
+    "level": "Main Concourse",
+    "source": "https://aegworldwide.com/node/967661",
+    "quote": "a Sensory Pod for guests located on the Main Concourse across from Aisle 5"
+   },
+   {
+    "value": "Guest Services Centers",
+    "type": "other",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "located on the Main Concourse across from aisle M12 and on the Upper Concourse across from aisle U6"
+   },
+   {
+    "value": "Star Plaza statues (outside the main entrance)",
+    "type": "other (plaza)",
+    "source": "https://en.wikipedia.org/wiki/Crypto.com_Arena",
+    "quote": "Outside the arena at the Star Plaza are 14 statues of famous Los Angeles athletes and broadcasters."
+   },
+   {
+    "value": "Team locker rooms",
+    "type": "other",
+    "level": "Event Level",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "12 dressing/locker rooms"
+   }
+  ],
+  "concessions": {
+   "operator": [
+    {
+     "value": "Levy Restaurants",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Crypto.com Arena has partnered with Levy Restaurants, ACE Beverage Distributing, and Anheuser-Busch"
+    }
+   ],
+   "organisation": [
+    {
+     "value": "Dozens of stands along the concourses",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/arena-info/about-us",
+     "quote": "dozens of food and beverage stands offering a variety of dining choices"
+    },
+    {
+     "value": "Main Concourse stands",
+     "level": "Main Concourse",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+     "quote": "Main Concourse: Salt & Char, Dirt Dog, Fresh Brothers Pizza, EATS, Wetzel's, LudoBob/Trois Familia, Ludo Bird"
+    },
+    {
+     "value": "Upper Concourse stands",
+     "level": "Upper Concourse",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+     "quote": "Upper Concourse: EATS, Wetzel's, Salt & Char, Fuku, Coca-Cola Grab & Go, Kona Brewing"
+    },
+    {
+     "value": "Walk-in marketplaces on the Main Concourse",
+     "level": "Main Concourse",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+     "quote": "Main Concourse: Bud Light Seltzer Market, LA Cooler Market, Ultra Club Market"
+    },
+    {
+     "value": "Marketplace on the Upper Concourse",
+     "level": "Upper Concourse",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+     "quote": "Upper Concourse: South Park Market"
+    },
+    {
+     "value": "Stand positions by section (Ticketmaster guide)",
+     "positions": {
+      "Ludo Bird": 119,
+      "Ludobab": 117,
+      "Trois Familia": 117,
+      "Deli & Dash": 115,
+      "Salt & Char": 114,
+      "Fresh Brothers Pizza": 109,
+      "Dirt Dog": [
+       102,
+       112
+      ],
+      "Wetzel's": [
+       103,
+       112
+      ],
+      "Golden Road Brew House": 118,
+      "Doritos After Dark": 116,
+      "Bud Light Seltzer Market": 113,
+      "LA Cooler Market": 118
+     },
+     "source": "https://blog.ticketmaster.com/step-inside-crypto-com-arena-los-angeles-ca/",
+     "quote": "Dirt Dog hot dogs (Sections 102 and 112), Wetzel’s Pretzels (Sections 103 and 112)"
+    }
+   ],
+   "service": [
+    {
+     "value": "Fully cashless",
+     "cashless": true,
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Crypto.com Arena is a fully cash-free venue that only accepts debit and credit cards"
+    },
+    {
+     "value": "Checkout-free grab-and-go stores (Amazon Just Walk Out)",
+     "self_service": true,
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/news/detail/cryptocom-arena-opens-two-new-grab-and-go-locations-powered-by-amazons-just-walk-out-technology",
+     "quote": "located on the main concourse between sections 105 and 108"
+    },
+    {
+     "value": "How the stores work",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/news/detail/cryptocom-arena-opens-two-new-grab-and-go-locations-powered-by-amazons-just-walk-out-technology",
+     "quote": "guests simply insert their credit card at the entry gates and start shopping"
+    },
+    {
+     "value": "Grab-and-go locations added in the renovation",
+     "source": "https://aegworldwide.com/node/967661",
+     "quote": "new food and beverage offerings that incorporate grab & go locations"
+    },
+    {
+     "value": "Reusable cups replace single-use cups",
+     "source": "https://www.silicon.co.uk/press-release/crypto-com-arena-completes-phase-three-of-a-nine-figure-multi-million-dollar-renovation-project-in-time-for-arenas-25th-anniversary-in-october",
+     "quote": "to replace all single-use plastic cups in its food and beverage destinations with reusable r.Cups"
+    },
+    {
+     "value": "Local chef concepts",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/news/detail/ludo-lefebvre-set-to-expand-his-incredible-food-offerings-with-two-new-concession-stands-and-concepts-at-cryptocom-arena",
+     "quote": "Located conveniently on the Main Concourse of the arena, Ludo's concession stands"
+    },
+    {
+     "value": "Local food brands",
+     "source": "https://access.intix.org/Full-Article/cryptocom-arena-reveals-new-food-concepts-grab-and-go-concessions-other-upgraded-amenities",
+     "quote": "new local food offerings like Dirt Dog concession stands"
+    }
+   ]
+  },
+  "wayfinding": {
+   "levels_and_sections": [
+    {
+     "value": "100 and 200 sections are entered from the Main Concourse",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Main Concourse (Street Level) - 100/200 Level Tickets"
+    },
+    {
+     "value": "300 sections are entered from the Upper Concourse",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Upper Concourse - 300 Level Tickets"
+    },
+    {
+     "value": "Premier seats are prefixed PR and entered from Suite Level A",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Suite Level A - A Suite/PR Tickets*"
+    },
+    {
+     "value": "Suites are numbered with their level letter (A1, B1, C3 ...)",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Suite Levels A, B and C across from Suites A1, B1 and C3 respectively"
+    },
+    {
+     "value": "Lower-bowl sections seen in sources run 101 to 119",
+     "range_seen": "101-119",
+     "source": "https://www.tickpick.com/blog/los-angeles-lakers-and-los-angeles-kings-seating-chart-with-seat-views/",
+     "quote": "The Kings’ Bench is in front of sections 101-102, and the Visitor’s Bench is in front of sections 119-101."
+    },
+    {
+     "value": "Concourse aisle labels: M + number on Main, U + number on Upper",
+     "examples": [
+      "M3",
+      "M12",
+      "M22",
+      "U6",
+      "U22"
+     ],
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "First Aid offices are located on the Main Concourse across from aisle M3 and on the Upper Concourse across from aisle U22."
+    }
+   ],
+   "entrances": [
+    {
+     "value": "Kobe Bryant Entrance",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Kobe Bryant Entrance: Corner of Chick Hearn Ct. (11th St.) and Georgia St."
+    },
+    {
+     "value": "Star Plaza Entrance",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Star Plaza Entrance: Corner of Chick Hearn Ct. (11th St.) and Figueroa St. (between the Box Office and Team LA Store)"
+    },
+    {
+     "value": "Figueroa Entrance",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Figueroa Entrance: Corner of 12th St. and Figueroa St."
+    },
+    {
+     "value": "Star Plaza VIP Entry",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Star Plaza VIP Entry: Corner of Chick Hearn Ct. (11th St.) and Figueroa St. (next to the Team LA Store)"
+    },
+    {
+     "value": "Southwest VIP Entry",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "Southwest VIP Entry: Between 11th Street and Figueroa Entrances (next to the Los Angeles Convention Center)"
+    },
+    {
+     "value": "Suite levels are reached only through the VIP entrances",
+     "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+     "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+     "quote": "are encouraged to use the VIP Entrances as they are the only access points to their seats"
+    }
+   ]
+  },
+  "circulation": [
+   {
+    "value": "Escalators",
+    "count": 11,
+    "type": "escalator",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "11 escalators"
+   },
+   {
+    "value": "Elevators",
+    "count": 10,
+    "type": "lift",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "10 elevators"
+   },
+   {
+    "value": "Escalators run behind the glass facade, visible from the street",
+    "type": "escalator",
+    "source": "https://www.hollywoodreporter.com/news/staples-center-10th-anniversary-89839",
+    "quote": "up the escalators and across the indoor balconies"
+   },
+   {
+    "value": "Stairs and elevator from the Main Concourse to Suite Level B near aisle M22",
+    "type": "stairs / lift",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/general-info-faq/a-z-guide",
+    "quote": "simply take the stairs or the elevator to Suite Level B"
+   },
+   {
+    "value": "Tunnel Suite holders park under the arena and enter by the athletes' ramp",
+    "type": "ramp",
+    "level": "Event Level",
+    "source": "https://aegworldwide.com/node/967661",
+    "quote": "exclusive parking under the arena for sporting events using the same ramp as the athletes"
+   },
+   {
+    "value": "Restrooms",
+    "count": 55,
+    "type": "restrooms",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "55 restrooms"
+   },
+   {
+    "value": "Height from event floor to roof",
+    "height_m": 45.7,
+    "height_original": "150 ft",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "150 feet from event floor to highest point of roof"
+   }
+  ],
+  "press": {
+   "named_areas": {
+    "value": "Chick Hearn Press Room, Bob Miller Press Box, Nick Nickson Broadcast Center",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "Chick Hearn Press Room"
+   },
+   "broadcast": {
+    "value": "34 fixed broadcast camera positions, 79 media patch panels, access for eight TV trucks",
+    "camera_positions": 34,
+    "patch_panels": 79,
+    "tv_trucks": 8,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "34 fixed broadcast camera positions"
+   },
+   "control_room": {
+    "value": "In-house television control room",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "Complete television control room - including HD broadcast capabilities"
+   }
+  },
+  "suites": {
+   "private_suites": {
+    "value": 162,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "162 Private Suites on the Premium Levels which includes 4 Terrace Suites on the Main Concourse and 4 Tunnel Suites on the Event Level"
+   },
+   "event_suites": {
+    "value": 16,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "16 Event Suites (available on an event-by-event basis)"
+   },
+   "levels": {
+    "value": "Three suite levels (A, B, C) stacked between the lower and upper bowls",
+    "levels": [
+     "A",
+     "B",
+     "C"
+    ],
+    "source": "https://en.wikipedia.org/wiki/Crypto.com_Arena",
+    "quote": "on three levels between the lower and upper bowls"
+   },
+   "why_three_levels": {
+    "value": "Three levels chosen so suites do not have to ring the whole arena",
+    "source": "https://www.johnmartin.com/project/crypto-com-arena/",
+    "quote": "A two-level plan was considered, but it would have required placing suites entirely around the arena"
+   },
+   "original_count": {
+    "value": 160,
+    "source": "https://www.gensler.com/projects/crypto-arena",
+    "quote": "three private suite levels, outfitted with 160 luxury suites, 2,500 premium seats"
+   },
+   "premier_seats": {
+    "value": 2515,
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/vital-stats",
+    "quote": "2,515 Premier Seats"
+   },
+   "tunnel_suites": {
+    "value": 4,
+    "level": "Event Level",
+    "capacity_each": 12,
+    "source": "https://aegworldwide.com/node/967661",
+    "quote": "the four new Tunnel Suites offer an ultra-private luxury experience"
+   },
+   "terrace_suites": {
+    "value": 4,
+    "level": "Main Concourse",
+    "capacity_each": 14,
+    "source": "https://aegworldwide.com/node/967661",
+    "quote": "the Terrace Suites are easily visible to the bowl and offer 14 guests"
+   }
+  },
+  "shop": {
+   "name": {
+    "value": "TEAM LA Store",
+    "level": "Main Concourse",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/about-us",
+    "quote": "The TEAM LA store located on the main concourse is a retail store featuring official merchandise"
+   },
+   "location": {
+    "value": "Street side: next to the Administration Office Tower on Chick Hearn Court, beside the Star Plaza entrance",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/plan-your-visit/merchandise-shopping",
+    "quote": "TEAM LA is located next to the Crypto.com Arena Administration Office Tower on Chick Hearn Court (formerly 11th Street)."
+   },
+   "satellites": {
+    "value": "Satellite merchandise locations around the arena",
+    "note": "cryptoarena.com blocks scripted requests; page read from its web.archive.org copy",
+    "source": "https://www.cryptoarena.com/arena-info/about-us",
+    "quote": "with satellite locations throughout the facility and L.A. LIVE"
+   }
+  },
+  "unverified": [
+   {
+    "item": "Concourse widths and ceiling treatment",
+    "looked_for": "Arena vital stats, NBBJ, John A. Martin, Gensler, AEG releases: none give widths or describe ceilings"
+   },
+   {
+    "item": "Whether the bowl is visible while walking the Main or Upper Concourse",
+    "looked_for": "No source states it; only the Terrace Suites and City View Terrace are described as open to the bowl"
+   },
+   {
+    "item": "Section number ranges for the 200 and 300 levels and PR sections (e.g. 301-334, PR1-PR18)",
+    "looked_for": "Official A-Z guide gives only level-to-section-series mapping; ranges seen only in search summaries of resale sites"
+   },
+   {
+    "item": "Level and side of the Bob Miller Press Box and Chick Hearn Press Room; press seat counts",
+    "looked_for": "Vital stats lists names only; The Hockey Writers page had no location text"
+   },
+   {
+    "item": "TEAM LA Store floor area",
+    "looked_for": "Arena about, merchandise and vital stats pages"
+   },
+   {
+    "item": "Whether Legacy Club is the renamed Lexus Club, and its level",
+    "looked_for": "Arena site lists both names on different pages without linking them"
+   },
+   {
+    "item": "Interior colours of concourses after the 2022-2024 renovation",
+    "looked_for": "AEG releases and Gensler page describe scope, not colours; only team colour hexes were found"
+   },
+   {
+    "item": "City View Terrace end of building",
+    "looked_for": "Pollstar says south end; arena vital stats says Fuku patio is at the north end and AEG says skyline is to the north"
+   },
+   {
+    "item": "Total number of concession stands or points of sale",
+    "looked_for": "Arena about page says 'dozens'"
+   },
+   {
+    "item": "Sign colours and style",
+    "looked_for": "No source read describes interior signage"
+   }
+  ]
+ }
+}

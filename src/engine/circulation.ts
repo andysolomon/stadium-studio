@@ -5,17 +5,27 @@
  * that overlap.
  */
 import {type Project,type Segment,clamp,isCorner,labels,sides} from '../model/project'
-import {arc,atDistance,flat,level,sample,shifted,type Arc,type Plan,type Edge} from './plan'
+import {arc,atDistance,flat,level,sample,shifted,wallTop,type Arc,type Plan,type Edge} from './plan'
 import type {Deck,Zone} from './layout'
 import {type Interiors,type Kind,type LevelKind,modules,rampLoop} from '../interiors/modules'
 import {briefFor} from '../interiors/brief'
+import {characterOf} from '../interiors/character'
+import type {Place} from '../interiors/look'
 import {program,type Programme} from '../interiors/program'
 import {type EgressCode,escalator,flow,ibcWidth,loungeArea,nflCameraAngle,ramp,stair,uefa} from '../interiors/standards'
 
 export type Band='inner'|'outer'
 /** A module on a walkway. `from`, `at` and `to` are fractions along it, `head` the clear height it has, `rise` the storey a stair or lift in it climbs. */
-export type Bay={kind:Kind;band:Band;at:number;from:number;to:number;width:number;depth:number;head:number;units:number;rise:number}
+export type Bay={kind:Kind;band:Band;at:number;from:number;to:number;width:number;depth:number;head:number;units:number;rise:number
+ /** The named place this is, as its number in the look's list of places. */
+ place?:number}
 export type Walkway={inner:Edge;outer:Edge;floor:number;previous:number;length:number;columns:number[];portals:[number,number][];bays:Bay[];omitted:number;accessible:boolean
+ /** At the top of its tier, where the bowl is in view over the back row, and not at the level of the tier's tunnels. */
+ open:boolean
+ /** On an open walkway, whether suites stand between it and the back row, so its inner edge is their back wall and not a rail. */
+ suited:boolean
+ /** How deep each band of rooms is, the clear height at the front of each, and where the way in from outside crosses the outer band. */
+ bands:Record<Band,number>;soffit:Record<Band,number>;gates:number[]
  /** What the level is for, and whether rooms can stand on it. */
  kind:LevelKind;hosts:boolean
  /** Clear width left to walk in, how far inner rooms stand out from the inner edge (set back from it where negative), and how far rooms can reach under the seats. */
@@ -24,6 +34,8 @@ export type Walkway={inner:Edge;outer:Edge;floor:number;previous:number;length:n
  width:number}
 /** A room on the suite level, as fractions along its glazed front. */
 export type Room={kind:Kind;from:number;to:number;width:number;units:number}
+/** The module a named place is set out as. A museum is a room of its floor area, as a shop is. */
+export const placeModule:Record<Place['kind'],Kind>={bar:'bar',club:'lounge',shop:'shop',food:'stand',museum:'shop'}
 /** What the brief asked for against what was placed, in the module's own unit, and how many modules hold it. */
 export type Fit={kind:Kind;wanted:number;placed:number;modules:number}
 export type InteriorPlan={brief:Interiors;programme:Programme;fit:Fit[];rooms:Partial<Record<Segment,Room[]>>
@@ -105,6 +117,13 @@ function share(total:number,weights:number[]){
  return out
 }
 
+/** Where the ways in stand along a stand's outer wall, as fractions of its length: one about every 36 m. */
+export function gatePositions(z:Zone){
+ const n=isCorner(z.part)?0:Math.max(1,Math.round(z.length/36))
+ return Array.from({length:n},(_,i)=>(i+.5)/n)
+}
+/** Clear width kept at a way in. */
+export const gateWidth=4.4
 function gates(deck:Deck):[number,number][]{
  const row=deck.rows.find(r=>r.holes.some(h=>h.kind==='portal'))
  if(!row)return[]
@@ -114,17 +133,25 @@ type Want={kind:Kind;units:number;n:number;done:number;placed:number;extra:numbe
 type Lane={info:Walkway;deck:Deck;path:Arc;free:Record<Band,Free>;depth:Record<Band,number>;head:(band:Band,depth:number)=>number;wants:Want[];rise:number}
 /** True distance on plan between two edges, at its narrowest. A measured wall stretches what stands behind the rows. */
 const between=(plan:Plan,part:Segment,a:Edge,b:Edge)=>Math.min(...[.1,.5,.9].map(t=>{const p=sample(plan,part,t,a),q=sample(plan,part,t,b);return Math.hypot(p.x-q.x,p.z-q.z)}))
-/** The walkway behind a deck, its openings and columns, and the two bands rooms can stand in. */
-function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKind):Lane{
- const gatesAt=gates(d)
- const portal=d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))
- const floor=portal?.front.y0??Math.max(0,d.front.y0-1.5)
+/** The level of the walkway behind a tier: that of its tunnels, or a little under its front row where it has none. */
+const tunnelLevel=(d:Deck)=>d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))?.front.y0??Math.max(0,d.front.y0-1.5)
+/** The tallest a room is built. A concourse can be taller, and then has wall above its rooms. */
+export const roomHeight=3.4
+/** The walkway behind a deck, its openings and columns, and the two bands rooms can stand in. `next` is the tier above. */
+function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKind,entry:boolean,next?:Deck):Lane{
+ const gatesAt=gates(d),look=characterOf(p)
+ // Suites behind this tier stand between its back row and the concourse.
+ const suited=p.suites.enabled&&p.stands[z.side].suites&&p.suites.location===d.level&&!!next
+ const behind=Math.max(d.config.rear,suited?Math.max(.1,d.config.rear-.76)+p.suites.depth+.3:0)
+ // A main concourse that looks into the bowl is the floor at the top of the lowest tier, from behind its back row to the outer wall.
+ const open=entry&&!!look?.overlook&&!d.cut&&!!next&&z.back.d0+p.facade.offset-.54-d.back.d0-behind>8
+ const floor=open?d.back.y0:tunnelLevel(d)
  const minClear=p.concourse.height*.6
- const clear=d.rows.find(r=>r.front.y0-floor>minClear+d.config.thickness)
+ const clear=open?undefined:d.rows.find(r=>r.front.y0-floor>minClear+d.config.thickness)
  const outer=level(shifted(z.back,p.facade.offset-.54),floor)
  const innerD=Math.max(clear?.front.d0??d.back.d0,outer.d0-Math.min(d.config.concourse,p.concourse.width))
- const inner=flat(Math.min(outer.d0-1.1,innerD),floor)
- inner.d1=outer.d1-(outer.d0-inner.d0)
+ const inner=open?level(shifted(d.back,behind),floor):flat(Math.min(outer.d0-1.1,innerD),floor)
+ if(!open)inner.d1=outer.d1-(outer.d0-inner.d0)
  const path=arc(plan,z.part,outer),len=path.length
  const columns:number[]=[]
  const n=p.structure.columns?Math.max(1,Math.round(len/p.structure.bay)):-1
@@ -133,14 +160,14 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
   if(!gatesAt.some(([a,b])=>s+.38>a*len-.6&&s-.38<b*len+.6))columns.push(atDistance(path,s))
  }
  const info=plan.parts.find(a=>a.key===d.part)!
- const wide=outer.d0-inner.d0>=4.2&&len>6.5,accessible=!!clear&&wide
+ const wide=outer.d0-inner.d0>=4.2&&len>6.5,accessible=(open||!!clear)&&wide
  // Rooms follow a straight stand, a rounded corner or a cut one. A walkway with no seats over it still takes them at ground level, as pavilions.
- const hosts=wide&&(!info.corner||info.type==='Rounded'||info.type==='Diagonal')&&(!!clear||floor<=.1)
+ const hosts=wide&&(!info.corner||info.type==='Rounded'||info.type==='Diagonal')&&(open||!!clear||floor<=.1)
  const width=between(plan,z.part,inner,outer),spare=width-Math.max(1.8,.3*width)
  // Rooms need 2.6 m under the slab. Where the rake is higher than that, they stand back beneath it.
  const high=clear&&d.rows.find(r=>r.front.y0-floor>2.6+d.config.thickness)
  const under=high?clamp(between(plan,z.part,flat(Math.min(high.front.d0,inner.d0),floor),inner),0,12):0
- let outside=spare>=2.2?Math.min(4.2,spare):0,apron=outside?Math.min(Math.max(0,4-under),spare-outside):0,inside=under+apron
+ let outside=spare>=2.2?Math.min(4.2,spare):0,apron=outside&&!open?Math.min(Math.max(0,4-under),spare-outside):0,inside=under+apron
  // A measured wall can stand close behind the rows. The route then runs under the seats, 3 m wide, with rooms on both sides of it where the rake is deep enough and on the far side alone where it is not.
  const route=3
  if(width<6&&under+width>=route+2.4){
@@ -148,16 +175,27 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
   apron=width-outside-route;inside=under+apron
  }
  if(inside<2.4){inside=0;apron=0;outside=spare>=2.2?Math.min(4.6,spare):0}
- const ceiling=clear?Math.min(3.4,p.concourse.height-.45,Math.max(2.5,d.back.y0-floor-.66)):3
- const head=(band:Band,depth:number)=>{
-  if(band==='outer')return ceiling
-  const back=inner.d0+apron-depth,row=d.rows.find(r=>r.back.d0>back)
-  return clamp((row?row.front.y0:d.back.y0)-floor-d.config.thickness-.05,2.3,ceiling)
+ // Rooms are a storey tall at most. The route is as tall as the back of its tier and the floor above leave it, up to twice its rooms or the height the venue is known to have, and never so tall for its width that it is a slot.
+ const back=Math.max(2.5,d.back.y0-floor-.66),storey=next?tunnelLevel(next)-floor-.9:Infinity
+ const rooms=clear?Math.min(roomHeight,p.concourse.height-.45,back):open?Math.min(roomHeight,p.concourse.height-.45,storey):3
+ // The highest level of a venue whose concourses are open to the sky has no ceiling to raise.
+ const sky=look?.ceiling==='Open'&&!next
+ // Nothing behind a stand rises past the wall measured for it, so a ceiling stops under the lowest of that wall.
+ const rim=Math.min(...Array.from({length:24},(_,i)=>wallTop(plan,z.part,(i+.5)/24)))-floor-.1
+ const ceiling=sky||!(clear||open)?rooms:Math.max(rooms,Math.min(look?.height??rooms*2,storey,open?Infinity:back,(width-outside-apron)*1.3,rim))
+ const rake=(depth:number)=>{
+  const at=inner.d0+apron-depth,row=d.rows.find(r=>r.back.d0>at)
+  return(row?row.front.y0:d.back.y0)-floor-d.config.thickness-.05
  }
+ const head=(band:Band,depth:number)=>band==='outer'?rooms:clamp(rake(depth),2.3,rooms)
  const free:Record<Band,Free>={outer:[[.4,len-.4]],inner:inside?[[.4,len-.4]]:[]}
  for(const [a,b] of gatesAt)take(free.inner,a*len-1.5,b*len+1.5)
+ // People come in through the outer wall of the lowest level, so no room stands across a way in.
+ const ways=entry&&hosts?gatePositions(z):[]
+ for(const g of ways)take(free.outer,g*len-gateWidth/2,g*len+gateWidth/2)
  return{deck:d,path,free,depth:{inner:inside,outer:outside},head,wants:[],rise:0,
-  info:{inner,outer,floor,previous,length:len,columns,portals:gatesAt,bays:[],omitted:0,accessible,kind,hosts,aisle:width-outside-apron,apron,under,width}}
+  info:{inner,outer,floor,previous,length:len,columns,portals:gatesAt,bays:[],omitted:0,accessible,open,suited:open&&suited,kind,hosts,aisle:width-outside-apron,apron,under,width,
+   bands:{inner:inside,outer:outside},soffit:{inner:open?ceiling:clamp(rake(0),2.3,ceiling),outer:ceiling},gates:ways}}
 }
 /** Stand a module on a walkway where it fits, at full size if anywhere will take it and cut down to the widest gap if not. */
 function place(lane:Lane,kind:Kind,units:number,target:number,bands:Band[],rise=0,size?:{frontage:number;depth:number}){
@@ -190,8 +228,8 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
  const american=b.codes.egress==='IBC 2021',code=b.codes.egress
  const stands=zones.map(zone=>{
   let last=0
-  const lanes=zone.decks.map(d=>{
-   const lane=walkway(p,plan,zone,d,last,b.levels[d.level]??'Public')
+  const lanes=zone.decks.map((d,i)=>{
+   const lane=walkway(p,plan,zone,d,last,b.levels[d.level]??'Public',d===zone.decks[0],zone.decks[i+1])
    last=lane.info.floor;walks[d.key]=lane.info
    return lane
   })
@@ -274,11 +312,16 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   const order=list.map(c=>{const k=seen.get(c.kind)??0;seen.set(c.kind,k+1);return{c,key:(k+.5)/size(c.kind)}}).sort((x,y)=>x.key-y.key).map(x=>x.c)
   const len=first.info.length,shafts:Free=[[.4,len-.4]],band=cores[i].band
   if(band==='inner')for(const l of s.lanes)for(const [a,b] of l.info.portals)take(shafts,a*len-1.5,b*len+1.5)
+  // A shaft comes down to the lowest level, where it keeps clear of the ways in if it can.
+  const lowest=s.lanes[0].info,clear:Free=shafts.map(([a,b])=>[a,b])
+  if(band==='outer')for(const g of lowest.gates)take(clear,g*len-gateWidth/2,g*len+gateWidth/2)
   for(const [j,c] of order.entries()){
-   const x=slot(shafts,c.width+gap,len*(j+.5)/order.length)
+   // On a stand too short to hold both, the shaft takes the place of a way in, whose door is then the stair's own way out.
+   const x=slot(clear,c.width+gap,len*(j+.5)/order.length)??slot(shafts,c.width+gap,len*(j+.5)/order.length)
    if(x===undefined)continue
    const from=x-c.width/2,to=x+c.width/2
-   take(shafts,from-gap/2,to+gap/2)
+   take(shafts,from-gap/2,to+gap/2);take(clear,from-gap/2,to+gap/2)
+   if(band==='outer')lowest.gates=lowest.gates.filter(g=>g*len+gateWidth/2<=from||g*len-gateWidth/2>=to)
    for(const l of s.lanes){
     if(!l.info.hosts||l.depth[band]<c.depth-1e-6)continue
     take(l.free[band],from-gap/2,to+gap/2)
@@ -298,13 +341,13 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
  }
  /** A level too small for the smallest module passes its share to the others. */
  const spread=(kind:Kind,whole=false)=>{
-  const l=ask(kind),[min]=modules[kind].units
-  if(!l.count)return
+  const l=ask(kind),[min]=modules[kind].units,units=l.units-(named.get(kind)??0)
+  if(!l.count||units<min*.5)return
   let lanes=hosts.filter(h=>offered(h,kind)&&h.deck.count)
   const sum=()=>lanes.reduce((n,h)=>n+h.deck.count,0)
-  const enough=lanes.filter(h=>l.units*h.deck.count/sum()>=(whole?.5:min*.6))
+  const enough=lanes.filter(h=>units*h.deck.count/sum()>=(whole?.5:min*.6))
   lanes=enough.length?enough:lanes.sort((x,y)=>y.deck.count-x.deck.count).slice(0,1)
-  const parts=whole?share(l.units,lanes.map(h=>h.deck.count)):lanes.map(h=>l.units*h.deck.count/sum())
+  const parts=whole?share(units,lanes.map(h=>h.deck.count)):lanes.map(h=>units*h.deck.count/sum())
   for(const [i,h] of lanes.entries())want(h,kind,parts[i])
  }
  /** The largest levels of the lowest floors that will take it. */
@@ -327,7 +370,22 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
    }
   }
  }
- first('shop',pick('shop',99),30,ask('shop').count,true)
+ // Places a venue is known by come before all of them: each on the stand and level it is really on, as much of it as that wall holds.
+ const named=new Map<Kind,number>()
+ let shops=0
+ for(const [i,pl] of (characterOf(p)?.places??[]).entries()){
+  const h=hosts.find(h=>h.deck.part===pl.stand&&h.deck.level===pl.level),kind=placeModule[pl.kind]
+  if(!h)continue
+  // A wall broken up by vomitories or ways in holds less than the real room. It still gets its place, down to a quarter of the catalogue's smallest.
+  const least=Math.min(pl.units,modules[kind].units[0]/4)
+  const fits=(band:Band)=>h.depth[band]&&h.free[band].length?Math.min(pl.units,unitsIn(kind,Math.min(h.info.length*.45,widest(h.free[band])-gap),h.depth[band],least)):0
+  const band=both.reduce((best,o)=>fits(o)>fits(best)+1e-6?o:best),u=fits(band)
+  if(!u||!place(h,kind,u,h.info.length*(pl.at??.5),[band]))continue
+  h.info.bays.at(-1)!.place=i
+  // A museum is no part of the programme, so it is not counted against it.
+  if(pl.kind!=='museum'){count(kind,u);named.set(kind,(named.get(kind)??0)+u);if(kind==='shop')shops++}
+ }
+ if(ask('shop').count>shops)first('shop',pick('shop',99),30,ask('shop').count-shops,true)
  first('kitchen',pick('kitchen',99),24,1,true)
  first('firstAid',pick('firstAid',ask('firstAid').count,true),12)
  first('changingPlaces',pick('changingPlaces',99),8,ask('changingPlaces').count)

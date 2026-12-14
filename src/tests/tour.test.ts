@@ -93,9 +93,10 @@ describe('planning the route',()=>{
  it('leaves out the walk in where a surveyed open bowl gives no view along it',()=>{
  for(const [i,t] of templates.entries()){
  if(!t.survey)continue
- const p=makePreset(i),found=planTour(p,solve(p)).map(s=>s.id)
+ const p=makePreset(i),l=solve(p),found=planTour(p,l).map(s=>s.id)
  expect(found.includes('concourse'),t.name).toBe(p.roof.kind!=='None')
- expect(found.includes('tunnel'),t.name).toBe(p.roof.kind!=='None')
+ // A concourse that looks into the bowl is at the top of its tier, so no tunnel leads from it to the seats.
+ expect(found.includes('tunnel'),t.name).toBe(p.roof.kind!=='None'&&!Object.values(l.walks).some(w=>w.open))
  }
  })
  it('cuts to the tunnel when the concourse before it is hidden',()=>{
