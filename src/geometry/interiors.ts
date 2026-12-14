@@ -10,16 +10,34 @@ import type {EgressCode} from '../interiors/standards'
 import {rampLoop} from '../interiors/modules'
 import {lowCounter} from '../interiors/standards'
 import {type Sweep,type Tone,radial,shade} from './surface'
+import type {Look} from '../interiors/look'
+import type {Signs} from './signage'
 import type {Detail} from './types'
 
-/** Stone for walls and floors, glass for fronts, lamps for anything lit, steel for stairs and rails. */
-export type Pens={s:Sweep;glass:Sweep;glow:Sweep;steel:Sweep}
-export type Tones={concrete:Tone;steel:Tone;brand:Tone}
+/** Stone for walls and floors, glass for fronts, lamps for anything lit, steel for stairs and rails, and print for lettered signs where the venue's sign image is at hand. */
+export type Pens={s:Sweep;glass:Sweep;glow:Sweep;steel:Sweep;print?:Sweep;atlas?:Signs}
+export type Tones={concrete:Tone;steel:Tone;brand:Tone;look?:Look}
+/** Which way lettering runs along a front for someone facing it. */
+const reading=1
 export class Frame{
  /** `into` is +1 where going in from the front is going outward on plan, as it is for a room on the outer wall. */
  constructor(private sweep:Sweep,private edge:Edge,private from:number,private to:number,readonly width:number,private into:1|-1,private front:number,private curved:boolean){}
- at(u:number){return this.sweep.at(lerp(this.from,this.to,u/this.width+.5),this.edge)}
+ /**
+  * The place `u` along the front, facing square to the wall there. A measured outline gives each point a direction
+  * out from the middle of the ground, which can lean well away from square, so on a wall that bends the facing is
+  * taken from the wall itself.
+  */
+ at(u:number){
+  const t=lerp(this.from,this.to,u/this.width+.5),a=this.sweep.at(t,this.edge)
+  if(!this.curved)return a
+  const p=this.sweep.at(t-.002,this.edge),q=this.sweep.at(t+.002,this.edge),dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
+  if(d<1e-6)return a
+  const side=dz*a.nx-dx*a.nz<0?-1:1
+  return{...a,nx:side*dz/d,nz:-side*dx/d}
+ }
  point(u:number,v:number,y:number){return radial(this.at(u),0,this.front+this.into*v,y)}
+ /** A point `along` the wall from `u` in a straight line, as the faces of a box standing at `u` run. */
+ beside(u:number,along:number,v:number,y:number){return radial(this.at(u),along,this.front+this.into*v,y)}
  /** A box `du` long, `dv` deep and `dy` tall, standing on `y` with its middle at `u`, `v`. */
  box(on:Sweep,u:number,v:number,y:number,du:number,dv:number,dy:number,tone:Tone){
   if(du>0&&dv>0&&dy>0)on.bay(this.at(u),du,dy,dv,tone,0,this.front+this.into*v,y+dy/2)
@@ -28,6 +46,44 @@ export class Frame{
  run(on:Sweep,u0:number,u1:number,v:number,y:number,dv:number,dy:number,tone:Tone){
   const n=this.curved?Math.max(1,Math.ceil((u1-u0)/3)):1
   for(let i=0;i<n;i++)this.box(on,u0+(u1-u0)*(i+.5)/n,v,y,(u1-u0)/n+(n>1?.02:0),dv,dy,tone)
+ }
+ /** +1 where lettering on this front runs toward greater `u`, -1 where it runs the other way. */
+ get reads(){return reading*this.into}
+ /**
+  * A flat sign lettered from the venue's sign image, facing whoever stands in front: its middle at `u`, its foot at `y`.
+  * It is as wide as its lettering needs, up to `most`, and gives back the width it took, or 0 where there is no image.
+  */
+ sign(pen:Pens,id:string,u:number,v:number,y:number,height:number,most=Infinity){
+  const cell=pen.atlas?.cells[id]
+  if(!cell||!pen.print||height<=0||most<=0)return 0
+  let w=height*pen.atlas!.aspect[id],h=height
+  if(w>most){h*=most/w;w=most}
+  const half=this.reads*w/2
+  this.picture(pen.print,cell,u-half,u+half,v,y+(height-h)/2,h,0,1,1.5)
+  return w
+ }
+ /**
+  * Part of the sign image on the front, from where its left edge is to where its right edge is. On a wall that bends it
+  * is laid in strips that follow the wall, a little proud of it so no strip sinks into a straight length of wall behind.
+  */
+ private picture(on:Sweep,cell:readonly [number,number,number,number],from:number,to:number,v:number,y:number,h:number,t0:number,t1:number,strip:number){
+  const n=this.curved?Math.max(1,Math.ceil(Math.abs(to-from)/strip)):1,out=this.curved?v-.02:v
+  for(let i=0;i<n;i++){
+   const a=lerp(from,to,i/n),b=lerp(from,to,(i+1)/n),ta=lerp(cell[0],cell[2],lerp(t0,t1,i/n)),tb=lerp(cell[0],cell[2],lerp(t0,t1,(i+1)/n))
+   on.quad(this.point(a,out,y),this.point(b,out,y),this.point(b,out,y+h),this.point(a,out,y+h),'#ffffff',ta,cell[1],tb,cell[3])
+  }
+ }
+ /**
+  * A graphic over a length of the front, from `u0` to `u1` and `height` tall. It shows `span` of the picture's width
+  * starting `from` along it, so a short wall can carry part of a long mural at its true shape.
+  */
+ panel(pen:Pens,id:string,u0:number,u1:number,v:number,y:number,height:number,from=0,span=1){
+  const cell=pen.atlas?.cells[id]
+  if(!cell||!pen.print||height<=0||u1-u0<=0)return false
+  // Lettering runs with `reads`, so the picture's left edge is at whichever end that makes the start.
+  const [a,b]=this.reads>0?[u0,u1]:[u1,u0]
+  this.picture(pen.print,cell,a,b,v,y,height,from,from+span,2.5)
+  return true
  }
  /** Evenly spaced places along the front, a margin in from each end. */
  along(n:number,margin=0){const w=this.width-2*margin;return Array.from({length:Math.max(0,Math.round(n))},(_,i)=>-w/2+w*(i+.5)/Math.max(1,Math.round(n)))}
@@ -41,73 +97,130 @@ function shell(f:Frame,{s}:Pens,depth:number,h:number,wall:Tone,floor:Tone=shade
  for(const side of [-1,1])f.box(s,side*(w/2-.1),depth/2,0,.2,depth,h,wall)
  f.run(s,-w/2,w/2,depth/2,h-.15,depth,.15,shade(wall,.9))
 }
-/** A band over the opening with a lit sign in it. */
-function fascia(f:Frame,{s,glow}:Pens,h:number,tone:Tone,light:Tone,from=2.25){
- const w=f.width,y=Math.min(from,h-.35)
+/** A band over the opening, lettered where the venue's signs are at hand and lit where they are not. */
+function fascia(f:Frame,pen:Pens,h:number,tone:Tone,light:Tone,sign?:string,from=2.25){
+ const {s,glow}=pen,w=f.width,y=Math.min(from,h-.35)
  f.run(s,-w/2,w/2,.12,y,.24,h-y,tone)
- f.run(glow,-w*.3,w*.3,-.02,y+(h-y)/2-.09,.05,.18,light)
+ if(!(sign&&f.sign(pen,sign,0,-.012,y+.06,Math.min(.62,h-y-.12),w-.5)))f.run(glow,-w*.3,w*.3,-.02,y+(h-y)/2-.09,.05,.18,light)
+ // Downlights under the band wash the counter.
+ f.run(glow,-w/2+.3,w/2-.3,.3,y-.03,.12,.03,warm)
 }
 /** A serving counter with a lowered length at one end for a wheelchair user, and a staff door at the other. */
 function counter(f:Frame,{s}:Pens,front:Tone,top:Tone,height=1.02,door=.9){
  const w=f.width,a=-w/2+.2,low=Math.min(lowCounter.ada.length,w/4),b=w/2-.2-(door?door+.2:0)
  f.run(s,a+low,b,.45,0,.7,height-.05,front);f.run(s,a+low,b,.45,height-.05,.82,.05,top)
+ f.run(s,a+low,b,.085,.1,.03,.12,shade(front,.6))
  f.box(s,a+low/2,.45,0,low,.7,lowCounter.uk.height-.05,front);f.box(s,a+low/2,.45,lowCounter.uk.height-.05,low,.82,.05,top)
  if(door)f.box(s,w/2-.2-door/2,.1,0,door,.08,2.1,dark)
  return[a+low,b] as const
 }
-function stand(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
- const {s,glow,steel}=pen,d=bay.depth,kitchen=Math.min(d-.5,2.6)
- shell(f,pen,d,h,'#8f8b83');fascia(f,pen,h,shade(t.brand,.85),warm)
- const [a,b]=counter(f,pen,'#b9a48a','#e6e1d6')
- f.run(steel,a,b,kitchen,0,.75,.9,metal)
- f.run(steel,a,b,kitchen,1.95,.9,.35,'#aeb4b7')
- const n=Math.max(1,Math.round(bay.units))
- for(let i=0;i<n;i++){
-  const u=a+(b-a)*(i+.5)/n
-  f.box(glow,u,kitchen-.5,2,Math.min(1.25,(b-a)/n-.12),.06,.42,'#fff3d6')
-  if(q>1){f.box(s,u,.42,1.02,.3,.26,.3,dark);f.box(s,u+.3,.3,1.02,.16,.16,.22,'#c94f3a')}
+const grounds=(k:Look)=>[k.accent,k.sign,k.second]
+function stand(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,i:number){
+ const {s,glow,steel}=pen,d=bay.depth,back=Math.min(d-.4,2.9),k=t.look
+ shell(f,pen,d,h,'#e3e2dc','#5d6163')
+ fascia(f,pen,h,k?grounds(k)[i%k.stands.length%3]:shade(t.brand,.85),warm,k&&'stand:'+i%k.stands.length)
+ const [a,b]=counter(f,pen,k?.counter??'#b9a48a','#d9dcdc')
+ // The line cooks work behind a partition, with menu boards over the back counter. An open kitchen has a glass screen there, and the fire in view behind it.
+ if(k?.kitchens){
+  f.run(pen.glass,-f.width/2+.2,f.width/2-.2,back,.9,.04,Math.max(.2,Math.min(1.3,h-1.9)),'#a9c6cd');f.run(s,-f.width/2+.2,f.width/2-.2,back,0,.12,.9,'#3a3f43')
+  if(d-back>1)for(const u of f.along(Math.max(1,Math.round(f.width/3)),.9)){f.box(steel,u,back+.7,0,1.4,.8,.9,'#4a5055');f.box(glow,u,back+.7,.9,1.1,.5,.1,'#ff8a3c');f.box(steel,u,back+.7,h-.9,1.5,.9,.5,'#8b9296')}
+ }else f.run(s,-f.width/2+.2,f.width/2-.2,back,0,.12,h,'#cfd2cf')
+ f.run(steel,a,b,back-.45,0,.75,.9,metal);f.run(steel,a,b,back-.45,.9,.78,.04,'#c4cacd')
+ const n=Math.max(1,Math.round(bay.units)),boards=Math.max(1,Math.min(n,Math.floor((b-a)/1.55)))
+ for(let j=0;j<boards;j++){
+  const u=a+(b-a)*(j+.5)/boards
+  if(!f.sign(pen,'menu:'+(i+j)%3,u,back-.07,1.72,.78,(b-a)/boards-.12))f.box(glow,u,back-.07,1.8,Math.min(1.25,(b-a)/boards-.12),.06,.5,'#fff3d6')
+ }
+ for(let j=0;j<n;j++){
+  const u=a+(b-a)*(j+.5)/n
+  // A till at each point of sale, and what is kept hot behind it.
+  f.box(s,u,.36,1.02,.28,.22,.26,dark);f.box(glow,u,.3,1.1,.2,.02,.13,cool)
+  if(q>1){f.box(steel,u,back-.45,.94,.6,.5,.34,j%2?'#9aa1a5':'#b7bcbf');f.box(glow,u,back-.69,1,.46,.02,.2,j%2?'#ffd9a0':'#ffe9c4')}
+ }
+ if(q>1){
+  // A drinks fridge at the door end, and a rail that turns the queue along the front.
+  f.box(steel,b-.45,back-.42,0,.8,.7,1.9,'#2b3034');f.box(glow,b-.45,back-.78,.25,.66,.02,1.5,'#dff1ff')
+  for(const u of f.along(Math.max(2,(b-a)/2.4),.5)){f.box(steel,u,-1.25,0,.06,.06,.95,'#2a2f33');f.box(steel,u,-1.25,0,.3,.3,.03,'#2a2f33')}
+  f.run(s,a+.3,b-.3,-1.25,.86,.04,.06,k?.accent??t.brand)
  }
 }
-function bar(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail){
- const {s,glow,steel}=pen,d=bay.depth,w=f.width
- shell(f,pen,d,h,'#3a3431','#4a433e');fascia(f,pen,h,'#241f1d','#ffb04a')
- const [a,b]=counter(f,pen,timber,'#1f1b19',1.1,0)
+function bar(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,i:number){
+ const {s,glow,steel}=pen,d=bay.depth,w=f.width,k=t.look,place=bay.place,style=place===undefined?undefined:k?.places[place]?.style
+ const pub=style==='Pub',tap=style==='Taproom'
+ shell(f,pen,d,h,pub?'#8a4f37':tap?'#565a5d':'#3a3431',pub?'#5a4030':'#4a433e')
+ fascia(f,pen,h,pub?'#1d3329':place!==undefined||i%2===0?'#17130f':k?.accent??'#241f1d',tap?'#ff6aa9':'#ffb04a',k&&(place!==undefined?'place:'+place:'bar:'+i%k.bars.length))
+ const [a,b]=counter(f,pen,pub?'#6b4a34':tap?'#8d9195':timber,pub||tap?k?.counter??'#b08a5b':'#1f1b19',1.1,0)
+ if(style==='Kegs'&&q){
+  // A wall of kegs over the back bar, stacked to the ceiling.
+  const each=.56,rows=Math.max(1,Math.floor((h-1.3)/each)),cols=Math.min(90,Math.floor((w-.6)/each))
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)f.box(s,(c-(cols-1)/2)*each+(r%2?each*.25:0),d-.72,1+r*each,each-.1,.4,each-.1,c%7===3?'#c9ced1':'#a71930')
+ }
+ if(tap&&q){
+  // Brewing tanks stand in view behind the counter, under a line of neon.
+  for(const u of f.along(Math.max(1,Math.round(w/3.2)),1.2)){f.box(steel,u,d-1,0,1.1,1.1,Math.min(2.3,h-.5),'#c7ccd0');f.box(steel,u,d-1,Math.min(2.3,h-.5),.7,.7,.2,'#aab0b4')}
+  f.run(glow,a,b,d-.42,Math.min(2.5,h-.4),.04,.06,'#ff6aa9')
+ }
+ f.run(steel,a,b,.2,.18,.05,.05,'#b08d57')
+ // The back bar: fridges under a shelf, bottles on lit shelves over it, and screens where the room is tall enough.
  f.run(s,-w/2+.2,w/2-.2,d-.38,0,.5,h-.2,'#2a2523')
- for(const y of [1.25,1.7,2.15])if(y<h-.5){f.run(glow,a,b,d-.66,y,.05,.05,'#ffb866');if(q>1)f.run(s,a,b,d-.7,y+.05,.12,.24,'#7a5a2a')}
- for(const u of f.along((b-a)/1.6,.6)){f.box(steel,u,.5,1.1,.07,.07,.34,'#c9ced1');f.box(steel,u,.4,1.38,.07,.26,.06,'#c9ced1')}
+ f.run(steel,a,b,d-.72,0,.5,.9,'#22272a');f.run(glow,a+.1,b-.1,d-.98,.12,.02,.66,'#cfe9ff')
+ for(const [j,y] of [1.2,1.62,2.04].entries())if(y<h-.6&&style!=='Kegs'){
+  f.run(glow,a,b,d-.66,y,.05,.04,'#ffb866')
+  if(q>1)f.run(s,a+.1,b-.1,d-.72,y+.04,.12,.26,['#7a5a2a','#3f6b4a','#8a3b2e'][j])
+ }
+ const taps=Math.max(1,Math.round((b-a)/2.2))
+ for(const u of f.along(taps,.7)){f.box(steel,u,.5,1.1,.08,.08,.36,'#c9ced1');f.box(steel,u,.5,1.42,.5,.1,.08,'#c9ced1');if(q>1)for(const x of [-.16,0,.16])f.box(s,u+x,.44,1.3,.035,.035,.13,'#15181a')}
+ if(h>2.95)for(const u of f.along(Math.max(1,Math.round(w/7)),1.5))f.sign(pen,'screen:'+(i&1),u,d-.66,h-1.02,.78)
+ if(q>1){
+  // Lamps over the counter, and tables to stand at in front of it.
+  for(const u of f.along((b-a)/1.8,.5)){f.box(steel,u,.45,2.05,.02,.02,Math.max(.05,h-2.3),'#15181a');f.box(glow,u,.45,1.93,.2,.2,.14,'#ffc77a')}
+  if(w>7)for(const u of f.along(w/3.2,1.4)){f.box(steel,u,-1.5,0,.08,.08,1.04,'#2a2f33');f.box(s,u,-1.5,1.04,.62,.62,.04,timber);f.box(steel,u,-1.5,0,.4,.4,.03,'#2a2f33')}
+ }
 }
-function toilets(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail){
- const {s,glow}=pen,w=f.width,d=bay.depth,band=bay.kind==='womenWC'?'#8f4a6c':'#3d6488'
+function toilets(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
+ const {s,glow,steel}=pen,w=f.width,d=bay.depth,women=bay.kind==='womenWC',band=t.look?.accent??(women?'#8f4a6c':'#3d6488'),id=women?'women':'men'
  // A way in and a way out where the room is long enough, each hidden from the concourse by a screen.
  const doors=w>7.5?[-w/2+1.5,w/2-1.5]:[0],open=1.3
  shell(f,pen,d,h,tile,'#aab0ae')
  let x=-w/2
  for(const u of [...doors,Infinity]){
   const end=Math.min(u-open/2,w/2)
-  f.run(s,x,end,.1,0,.2,h,tile);f.run(s,x,end,-.02,2.2,.05,.3,band)
+  f.run(s,x,end,.1,0,.2,h,tile);f.run(s,x,end,-.015,0,.03,1.15,shade(band,.92));f.run(s,x,end,-.02,1.15,.04,.07,shade(band,.6))
   if(u===Infinity)break
   f.box(s,u,.1,2.15,open,.2,h-2.15,tile)
   f.box(s,u,1.35,0,open+1,.12,Math.min(2.2,h),shade(tile,.9))
-  f.box(s,u,-.32,2.2,.07,.62,.5,band);f.box(glow,u,-.32,2.3,.09,.3,.3,'#ffffff')
+  // Lettered over the doorway, with the figure at eye height beside it.
+  if(!f.sign(pen,id,u,-.012,2.22,Math.min(.34,h-2.3),open+1.2)){f.box(s,u,-.32,2.2,.07,.62,.5,band);f.box(glow,u,-.32,2.3,.09,.3,.3,'#ffffff')}
+  f.sign(pen,'mark:'+id,u+(u<0?1:-1)*(open/2+.42),-.035,1.38,.46)
   x=u+open/2
  }
- if(q>1&&h>2.6)f.run(glow,-w/2+.4,w/2-.4,-.03,h-.3,.04,.12,'#eef4f3')
+ if(q>1){
+  // Cubicles down the back, basins and a lit mirror down one side.
+  f.run(s,-w/2+.3,w/2-.3,d-1.55,0,.05,2,'#8c9aa3')
+  for(const u of f.along(Math.max(1,Math.round((w-.6)/.95)),.3))f.box(steel,u+.3,d-1.59,.95,.04,.03,.12,'#c9ced1')
+  f.box(s,w/2-.5,d*.5,.78,.55,Math.max(.6,d-3.2),.1,'#eef0ee');f.box(glow,w/2-.23,d*.5,1.2,.03,Math.max(.6,d-3.2),.7,'#eaf3f5')
+  if(h>2.6)f.run(glow,-w/2+.4,w/2-.4,-.03,h-.3,.04,.12,'#eef4f3')
+ }
 }
 /** Single rooms that open straight off the concourse: accessible toilets, Changing Places and first aid. */
 function cabins(f:Frame,pen:Pens,bay:Bay,h:number){
  const {s,glow}=pen,w=f.width,aid=bay.kind==='firstAid',n=aid?1:Math.max(1,Math.round(bay.units)),wide=aid?1.6:bay.kind==='changingPlaces'?1.2:1
- const wall=aid?'#e9ece8':tile,sign=aid?'#2f9461':'#2f62a8'
+ const wall=aid?'#e9ece8':tile,sign=aid?'#1f8552':'#2456a0',id=aid?'aid':'accessible'
  shell(f,pen,bay.depth,h,wall)
- f.run(s,-w/2,w/2,.1,0,.2,h,wall);f.run(s,-w/2,w/2,-.02,2.2,.05,.3,sign)
+ f.run(s,-w/2,w/2,.1,0,.2,h,wall);f.run(s,-w/2,w/2,-.015,0,.03,1.15,shade(sign,1.05));f.run(s,-w/2,w/2,-.02,1.15,.04,.07,shade(sign,.7))
+ const lettered=f.sign(pen,id,0,-.012,2.22,Math.min(.34,h-2.3),w-.4)
+ if(!lettered)f.run(s,-w/2,w/2,-.02,2.2,.05,.3,sign)
  for(const u of f.along(n)){
-  f.box(s,u,-.03,0,wide,.06,2.1,aid?'#f4f6f3':'#44556b')
+  f.box(s,u,-.03,0,wide,.06,2.1,aid?'#f4f6f3':'#44556b');f.box(s,u+wide/2-.12,-.07,.95,.04,.05,.22,'#c9ced1')
+  if(aid)f.box(glow,u-wide/4,-.065,1.2,.34,.02,.6,'#dfeee6')
+  if(f.sign(pen,'mark:'+(aid?'aid':'accessible'),u+wide/2+.36,-.035,1.38,.44))continue
   if(aid){f.box(glow,u+wide/2+.6,-.04,1.5,.6,.05,.2,sign);f.box(glow,u+wide/2+.6,-.04,1.3,.2,.05,.6,sign)}
   else f.box(glow,u+wide/2+.35,-.04,1.45,bay.kind==='changingPlaces'?.6:.32,.05,.32,sign)
  }
 }
 /** A glazed front with mullions and a doorway in the middle. */
-function shopfront(f:Frame,{s,glass}:Pens,h:number,frame:Tone,door=2.4){
- const w=f.width,top=Math.min(2.6,h-.4)
+function shopfront(f:Frame,pen:Pens,h:number,frame:Tone,door=2.4,sign?:string){
+ const {s,glass}=pen,w=f.width,top=Math.min(2.6,h-.4)
  for(const side of [-1,1]){
   const a=side<0?-w/2+.2:door/2,b=side<0?-door/2:w/2-.2
   if(b-a<.4)continue
@@ -115,42 +228,73 @@ function shopfront(f:Frame,{s,glass}:Pens,h:number,frame:Tone,door=2.4){
   for(let u=a;u<=b+.01;u+=(b-a)/Math.max(1,Math.round((b-a)/1.8)))f.box(s,u,.06,0,.07,.12,top,frame)
  }
  f.run(s,-w/2,w/2,.1,top,.22,h-top,frame)
+ return sign?f.sign(pen,sign,0,-.012,top+.05,Math.min(.6,h-top-.1),w-.6):0
+}
+/** A hall of the venue's history behind a glazed front: lit cases down the room and pictures along its back wall. */
+function museum(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
+ const {s,glow}=pen,w=f.width,d=bay.depth,k=t.look,brand=k?.accent??t.brand
+ shell(f,pen,d,h,'#2b2d31','#3b3d40')
+ if(!shopfront(f,pen,h,'#17191c',2.6,'place:'+bay.place))f.run(glow,-w*.25,w*.25,-.03,Math.min(2.6,h-.4)+.08,.05,.2,'#ffffff')
+ f.run(s,-w/2+.3,w/2-.3,d-.24,0,.1,Math.min(2.6,h-.2),brand)
+ for(const [i,u] of f.along(Math.max(1,Math.round((w-1)/2.6)),.9).entries())f.sign(pen,i%3===2?'poster:'+i%4:'art:'+i%4,u,d-.3,.9,Math.min(1.4,h-1.3))
+ f.run(glow,-w/2+.6,w/2-.6,d-.7,h-.22,.2,.05,'#fff3dc')
+ if(q<2)return
+ for(const u of f.along(w/3.6,1.6))for(const v of d>6?[d*.32,d*.6]:[d*.45]){
+  f.box(s,u,v,0,1.3,.7,.9,'#17191c');f.box(pen.glass,u,v,.9,1.3,.7,.7,'#bcd3d8');f.box(glow,u,v,.92,1.1,.5,.04,'#fff0c8');f.box(s,u,v,.98,.4,.3,.34,['#d9b23c','#c9ced1',brand][Math.abs(Math.round(u))%3])
+ }
 }
 function shop(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
- const {s,glow}=pen,w=f.width,d=bay.depth,kiosk=bay.kind==='merch'
+ const {s,glow,steel}=pen,w=f.width,d=bay.depth,kiosk=bay.kind==='merch',k=t.look,brand=k?.accent??t.brand,second=k?.second??'#f4f1ea',sign=k&&(bay.place!==undefined?'place:'+bay.place:'shop')
+ if(bay.place!==undefined&&k?.places[bay.place]?.kind==='museum')return museum(f,pen,bay,h,q,t)
  shell(f,pen,d,h,'#e7e3da','#c9c2b4')
- if(kiosk){fascia(f,pen,h,t.brand,'#ffffff');counter(f,pen,'#e7e3da',shade(t.brand,.7))}
- else{shopfront(f,pen,h,shade(t.brand,.75));f.run(glow,-w*.25,w*.25,-.03,Math.min(2.6,h-.4)+.08,.05,.2,'#ffffff')}
+ if(kiosk){fascia(f,pen,h,brand,'#ffffff',sign);counter(f,pen,'#e7e3da',shade(brand,.7))}
+ else if(!shopfront(f,pen,h,shade(brand,.75),2.4,sign))f.run(glow,-w*.25,w*.25,-.03,Math.min(2.6,h-.4)+.08,.05,.2,'#ffffff')
  // Shirts on the back wall, and tables of folded stock down the middle of a shop.
  const back=kiosk?Math.min(d-.3,2.8):d-.3
  f.run(s,-w/2+.3,w/2-.3,back,0,.3,Math.min(2.3,h-.3),'#f1eee7')
- for(const [i,y] of [.5,1.15,1.8].entries())if(y<h-.7)f.run(s,-w/2+.5,w/2-.5,back-.2,y,.08,.45,i===1?'#f4f1ea':t.brand)
+ for(const [i,y] of [.5,1.15,1.8].entries())if(y<h-.7)f.run(s,-w/2+.5,w/2-.5,back-.2,y,.08,.45,i===1?second:brand)
  f.run(glow,-w/2+.6,w/2-.6,back-.6,h-.25,.2,.06,'#fff8e8')
- if(!kiosk&&q>1)for(const u of f.along(w/4.5,1.5))for(const v of d>6?[d*.35,d*.65]:[d*.5]){f.box(s,u,v,0,1.7,.9,.8,'#b9a48a');f.box(s,u,v,.8,1.3,.6,.14,t.brand)}
+ if(kiosk||q<2)return
+ for(const u of f.along(w/4.5,1.5))for(const v of d>6?[d*.35,d*.65]:[d*.5]){f.box(s,u,v,0,1.7,.9,.8,'#b9a48a');f.box(s,u,v,.8,1.3,.6,.14,brand);f.box(s,u+.3,v,.94,.5,.5,.1,second)}
+ // Dressed figures in the window, rails of shirts down the sides, and a till by the door.
+ for(const u of f.along(Math.max(2,Math.round(w/5)),1.2)){
+  if(Math.abs(u)<1.9)continue
+  f.box(steel,u,.7,0,.05,.05,1,'#c9ced1');f.box(s,u,.7,1,.46,.24,.62,u>0?brand:second);f.box(s,u,.7,1.62,.2,.2,.24,'#d8c3ae')
+ }
+ for(const side of [-1,1]){f.box(steel,side*(w/2-.55),d*.5,1.55,.04,Math.max(1,d-2.4),.04,'#c9ced1');f.box(s,side*(w/2-.55),d*.5,.85,.5,Math.max(1,d-2.6),.68,side>0?brand:second)}
+ f.box(s,1.9,1.4,0,1.6,.6,1,'#2b3034');f.box(glow,1.9,1.4,1.02,.3,.3,.24,cool)
 }
-function lounge(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail){
+function lounge(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
  const {s,glow}=pen,w=f.width,d=bay.depth
- shell(f,pen,d,h,'#4a3f38','#5d4a3a');shopfront(f,pen,h,'#3a2f29',2)
+ shell(f,pen,d,h,'#4a3f38','#5d4a3a');shopfront(f,pen,h,'#17130f',2,t.look&&(bay.place!==undefined?'place:'+bay.place:'club'))
  f.run(s,-w/2+1,w/2-1,d-1.3,0,.7,1.1,timber);f.run(s,-w/2+1,w/2-1,d-1.3,1.1,.82,.05,'#1f1b19')
  f.run(glow,-w/2+1,w/2-1,d-.4,1.6,.05,.5,'#ffb866');f.run(glow,-w/2+.6,w/2-.6,d*.4,h-.24,.25,.06,warm)
+ // A host's desk at the door.
+ f.box(s,-1.9,-.7,0,.7,.5,1.1,'#17130f');f.box(glow,-1.9,-.96,.5,.5,.02,.3,'#ffb866')
  if(q>1)for(const u of f.along(w/3.4,1.2)){f.box(s,u,d*.38,0,1.6,.8,.42,'#8a6f58');f.box(s,u,d*.38-.5,.42,1.6,.2,.4,'#7b6250');f.box(s,u+1.1,d*.38,0,.5,.5,.5,'#2a2523')}
 }
 /** Rooms the public does not enter: a blank wall, a service door and a louvre where the room needs air. */
 function service(f:Frame,pen:Pens,bay:Bay,h:number){
- const {s,steel}=pen,w=f.width,kitchen=bay.kind==='kitchen',door=kitchen?1.8:2.4
+ const {s,steel}=pen,w=f.width,kitchen=bay.kind==='kitchen',door=kitchen?1.8:2.4,top=Math.min(2.4,h-.3)
  shell(f,pen,bay.depth,h,'#a9aca8')
- f.run(s,-w/2,w/2,.1,0,.2,h,'#a9aca8')
- f.box(steel,0,-.03,0,door,.06,Math.min(2.4,h-.3),'#6f777c')
+ f.run(s,-w/2,w/2,.1,0,.2,h,'#a9aca8');f.run(s,-w/2,w/2,-.015,0,.03,1.15,'#8f9391')
+ f.box(steel,0,-.03,0,door,.06,top,'#6f777c')
  for(let y=.3;y<Math.min(2.3,h-.4);y+=.3)f.box(steel,0,-.07,y,door-.1,.03,.04,'#8d9499')
+ f.sign(pen,'staff',door/2+.9,-.035,1.5,.2,w/2-door/2-.3)
  if(kitchen)for(const side of [-1,1])if(w>door+4)f.run(steel,side>0?door/2+.6:-w/2+.6,side>0?w/2-.6:-door/2-.6,-.03,h-.9,.06,.5,'#565d62')
 }
-function lift(f:Frame,{s,glow,steel}:Pens,bay:Bay,h:number){
- const w=f.width,d=bay.depth,n=Math.max(1,Math.round(bay.units))
+function lift(f:Frame,pen:Pens,bay:Bay,h:number){
+ const {s,glow,steel}=pen,w=f.width,d=bay.depth,n=Math.max(1,Math.round(bay.units))
  // The shaft runs from the floor below to a little over this one.
  f.run(s,-w/2,w/2,d/2+.1,-bay.rise,d-.2,bay.rise+h,'#4b5964')
- for(const u of f.along(n))for(const y of [0,-bay.rise]){
-  for(const side of [-1,1])f.box(steel,u+side*.28,-.02,y,.54,.06,2.15,'#aab2b7')
-  f.box(s,u,-.03,y+2.15,1.3,.08,.3,'#2f3a43');f.box(glow,u,-.08,y+2.24,.4,.04,.1,'#fff5cc')
+ for(const y of [0,-bay.rise]){
+  for(const u of f.along(n)){
+   for(const side of [-1,1])f.box(steel,u+side*.28,-.02,y,.54,.06,2.15,'#aab2b7')
+   f.box(steel,u,-.03,y+2.15,1.3,.08,.12,'#7d868c');f.box(glow,u,-.08,y+2.3,.3,.04,.1,'#fff5cc')
+   // The call buttons, on the wall beside each car.
+   f.box(steel,u+.82,-.03,y+.95,.12,.04,.3,'#c9ced1');f.box(glow,u+.82,-.055,y+1.04,.05,.02,.12,'#ffd27a')
+  }
+  if(h>2.75)f.sign(pen,'lifts',0,-.012,y+2.42,Math.min(.3,h-2.5),w-.3)
  }
 }
 /**
@@ -215,15 +359,16 @@ export function well(bay:Bay):[number,number]|undefined{
  const landing=bay.kind==='escalator'?(bay.width-escalatorPlan(bay.rise).run)/2:flight.landing
  return[bay.from,lerp(bay.from,bay.to,1-landing/bay.width)]
 }
-export function drawBay(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:EgressCode){
+/** Draws a module. `i` counts the modules along its concourse, so neighbours take different names and colours. */
+export function drawBay(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:EgressCode,i=0){
  const h=bay.head
  switch(bay.kind){
-  case'stand':return stand(f,pen,bay,h,q,t)
-  case'bar':return bar(f,pen,bay,h,q)
-  case'womenWC':case'menWC':return toilets(f,pen,bay,h,q)
+  case'stand':return stand(f,pen,bay,h,q,t,i)
+  case'bar':return bar(f,pen,bay,h,q,t,i)
+  case'womenWC':case'menWC':return toilets(f,pen,bay,h,q,t)
   case'accessibleWC':case'changingPlaces':case'firstAid':return cabins(f,pen,bay,h)
   case'shop':case'merch':return shop(f,pen,bay,h,q,t)
-  case'lounge':return lounge(f,pen,bay,h,q)
+  case'lounge':return lounge(f,pen,bay,h,q,t)
   case'kitchen':case'cellar':case'pantry':return service(f,pen,bay,h)
   case'lift':return lift(f,pen,bay,h)
   case'stair':return switchback(f,pen,bay,q,t,code,false)

@@ -215,9 +215,81 @@ All 25 pre-built stadiums solve with no warning, the same seats and the same sui
 
 `src/geometry/interiors.ts` draws each module in its own frame, so one drawing serves a straight stand and a curved corner. Concession stands and bars have counters with a lowered length for a wheelchair user, toilets and service rooms have doors and signs, shops have glazed fronts, stairs and ramps hang below the floor they leave, and lifts and escalators stand in their shafts. On the suite level and in the cabin, lounges, commentary desks, the control room, studios and the press box's stepped desks are drawn behind the glass.
 
+`src/geometry/concourse.ts` draws the walkway itself as a room. The lengths of wall between rooms are built with a dado, pour joints or murals; the floor has a border, joints, terrazzo strips or paving; the ceiling carries beams at the columns, a duct, a cable tray, a sprinkler main and lights, or a grid of tiles; and signs hang over the route every 24 m or so. Each vomitory has its section number over it and each way in has its gate's name.
+
+Everything lettered is one image. `src/geometry/signage.ts` lays out every sign, menu board, mural, poster and map a venue needs on one sheet (`signLayout`, which needs no canvas and is what the tests use) and paints it (`signAtlas`). The model draws the lot as a single part, so a concourse with two hundred signs costs one draw call.
+
+A concourse is taller than its rooms. Rooms are 3.4 m at most. The route is as tall as the back of its tier and the floor above leave it, up to twice the height of its rooms or the height a brief gives, and never more than 1.3 times its own width, which would make it a slot. The wall over the rooms has a strip of window on the outer side and banners under the seats, a way in has glass over its doors, and lights hang down to a storey above the floor. Main concourses of the larger grounds come out at 4.5 to 6.8 m.
+
+Nothing behind a surveyed stand rises past the wall measured for it, so a ceiling there stops under the lowest point of that wall.
+
+Where a walkway runs under the back rows of a deep tier, as it does behind the one-tier stand at Tottenham, the tier's tunnels end at the walkway. They used to run on to the back of the tier, which put their side walls across the route.
+
+A surveyed outline stores a direction at each point that can lean up to 20° from square to the wall. A frame on such an outline takes its facing from the wall itself, or boxes turn against the wall and signs sink into it.
+
+The ceiling is drawn at its lit colour on a part the scene's lights do not touch. The sky light reaches a surface that faces down at about a quarter of its colour, which turned every ceiling black.
+
 ### Tests
 
 `src/tests/fitout.test.ts` checks every pre-built stadium: no warnings, rooms inside their walkway and clear of each other and of the vomitories, a route at least 1.8 m wide, the same shafts on every raised level, press and broadcast on the halfway line, the cabin where there is no suite level, the briefs of the built venues, a project saved before it had a brief, and that the drawings build finite geometry inside the building.
+
+`src/tests/character.test.ts` checks the looks: each of the seven parses as something a project can save, each named place is on the stand and level it is given, no room or shaft covers a way in, every name has a sign inside the sheet and no two signs share part of it, vomitories number by the hundred or in one run, and the concourse draws its walls, ceiling and signs as finite geometry at both levels of detail. It also checks heights (rooms a storey tall, the route no lower than a room and clear of the floor above) and the open concourses: at the top of the lowest tier on every stand, one level all the way round, nothing but suites between the route and the bowl, and walked along the rail on the tour.
+
+## The character of a venue
+
+The generator gives a ground the right rooms. What makes Hard Rock Stadium look like itself and not like Arrowhead is a `Look` (`src/interiors/look.ts`): ten colours, the kind of ceiling, wall, floor and wall graphics, how the ways in are named, what a block of seats is called and how it is numbered, the names over the stands and bars, and up to 24 named places.
+
+Two parts of a look change the building and not only its finishes. `height` is the height of the main concourse where the building has room for it. `overlook` puts the main concourse at the top of the lowest tier, open to the bowl over the back row.
+
+A look is optional at every point. `lookFor` fills what is missing from the tradition (American or European wording and prices) and the venue's colour, so a new project has a full look without setting anything.
+
+### The seven surveyed venues
+
+`src/interiors/character.ts` holds a look for each venue built from a survey. It is found from the survey a project was built from and not stored in the project, so a project saved before this existed gets it too. A project that sets `interiors.look` uses its own.
+
+| Venue | Walls, floor and ceiling | Named places |
+| --- | --- | --- |
+| Arrowhead Stadium | Bare concrete, framed art, open to the sky on the top level | Hall of Honor, Kingdom Club, Founder's Club, North Club, Tower Club, Foolish Club, The Huddle |
+| Hard Rock Stadium | Painted, street-art murals, gates named by the compass | The Nine, 72 Club, North Sideline Club, four Corner Terraces, four Corner Clubs, four Party Terraces |
+| Tottenham Hotspur Stadium | Bare concrete, polished floor, timber counters, numbered entrances | Goal Line Bar, The Market Place, Taproom, The Shelf, The White Hart, The Dispensary, The H Club |
+| SoFi Stadium | Open to the bowl, glass guards and no outer wall, open kitchens, numbered entries | Two Executive Clubs, Beach House, The Equipment Room |
+| Rose Bowl | Bare concrete, paving, open sky, tunnels numbered in one run, lettered gates | Field Club, Loge Lounge |
+| Mercedes-Benz Stadium | Open to the bowl at the ends and corners, painted, framed art, dark ceiling, fan-first prices | Biergarten, 100 Yard Club, two Red Zone Bars |
+| Crypto.com Arena | Terrazzo, finished ceiling, aisles numbered with a letter for the level | City View Terrace |
+
+A named place goes in before the programme is spread, on the stand and level it has in the building, and counts toward the programme (a museum does not). Where the wall is broken up by vomitories or ways in it is built smaller than the real room, down to a quarter of the module's smallest size. The Goal Line Bar is 32 m long here and 65 m in the building.
+
+### A concourse open to the bowl
+
+At SoFi Stadium and Mercedes-Benz Stadium the main concourse looks into the bowl. The generator builds that as a floor at the top of the lowest tier, from behind its back row to the outer wall, and not as a walled route at the level of the tier's tunnels.
+
+- The inner edge is a glass guard with a ledge for a drink, standing tables behind it, and a board over the head of each block of seats with its number.
+- Rooms stand on the outer wall only. The floor above covers the route in front of them, and that strip has the ceiling, lights and hung signs. The rest of the floor is under the tiers above, with their columns coming down through it.
+- Carts stand out on the floor. They are furniture and the programme does not count them.
+- Where a stand has suites behind its lowest tier, as the two long sides of Mercedes-Benz Stadium do here, the suites stand between the concourse and the bowl and the inner edge is their back wall.
+- The tier keeps its tunnels, which now come out below the concourse and lead nowhere. The tour has no tunnel stop at these two venues.
+
+The seats, the rooms that fit and the warnings are the same as with a walled concourse.
+
+### Where the looks come from
+
+Two files hold what was found, each fact with its page and the words it rests on: `docs/research/interiors/character-a.json` (Arrowhead, Hard Rock, SoFi, Mercedes-Benz; 287 facts) and `character-b.json` (Tottenham, Rose Bowl, Crypto.com; 365 facts).
+
+| | |
+| --- | --- |
+| From a source | The names of clubs, bars and stands; which side and level most of them are on; how gates and sections are named and numbered; team colours; the materials named in architects' and builders' accounts |
+| Estimates | Every colour that is not a team colour; the sizes of named places, which sources give in guests or square metres and seldom both |
+| Not sourced | The side of the Biergarten at Mercedes-Benz; the Mercedes-Benz menu beyond the $2 soft drink, which is from memory of the 2017 announcement |
+| Left out | Sponsors' names. A stand is named for what it sells and a club for its own name, with the sponsor dropped |
+
+### What it does not do
+
+1. No source gave a concourse height for any of the seven, so each is as tall as the model's own structure leaves it. The floors of the model are 7 to 17 m apart, further than in the buildings, which have levels between that the model does not.
+2. An open concourse is 27 to 47 m from the back row to the outer wall, because the model keeps its rooms on the outer wall. The real ones are not that deep.
+3. Nothing below the lowest tier is drawn, so field-level clubs (The Nine, the 72 Club, the Field Club) sit on the lowest concourse. At Mercedes-Benz Stadium the suites behind the lowest tier are where the preset has always had them, and the building has its suites higher up.
+4. Tottenham's south atrium, the spiral ramps at Hard Rock and Arrowhead, and SoFi's canopy over the concourse are missing.
+5. No source gave a concourse width or a ceiling finish for any of the seven. Those come from the generator and the look's best reading of photographs described in the sources.
+6. The suite level and the press cabin still use one look for every venue.
 
 ## What comes next
 

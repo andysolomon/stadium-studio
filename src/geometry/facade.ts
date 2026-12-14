@@ -1,6 +1,7 @@
 import {arc,gradeOf,level,point,shifted,sample,wallTop,type Sample} from '../engine/plan'
 import {hasRoof,type Zone} from '../engine/layout'
-import {isCorner,randomAt,segments} from '../model/project'
+import {gatePositions} from '../engine/circulation'
+import {randomAt,segments} from '../model/project'
 import {Parts,type Context} from './types'
 import {blend,Sweep,shade,radial,mix,up,type Tone} from './surface'
 
@@ -20,10 +21,7 @@ export function facadeSample(ctx:Context,z:Zone,t:number,y:number){
  }
  return sample(l.plan,z.part,t,level(edge,y))
 }
-export function doorPositions(z:Zone){
- const n=isCorner(z.part)?0:Math.max(1,Math.round(z.length/36))
- return Array.from({length:n},(_,i)=>(i+.5)/n)
-}
+export const doorPositions=gatePositions
 function arch(s:Sweep,a:Sample,b:Sample,h:number,color:Tone){
  const half=Math.hypot(a.x-b.x,a.z-b.z)*.5
  const path=(f:number)=>up(mix(a,b,(1-Math.cos(f*Math.PI))*.5),Math.sin(Math.PI*f)*Math.min(half,h*.65)+h*.36)

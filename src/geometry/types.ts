@@ -2,6 +2,7 @@ import type {BufferGeometry,Texture} from 'three'
 import type {Layer,Project,Segment,Target} from '../model/project'
 import type {Layout} from '../engine/layout'
 import type {Surface} from './surface'
+import type {Signs} from './signage'
 
 export type Detail=0|1|2
 export type Finish='stone'|'metal'|'glass'|'facade'|'roof'|'lamp'|'graphic'|'field'|'fabric'|'plastic'|'asphalt'|'plants'|'window'|'water'|'context'|'crowd'
@@ -10,9 +11,11 @@ export type Batch={
 }
 export type Part=Batch & {
  name:string;geometry:BufferGeometry;finish:Finish;map?:Texture
+ /** The map belongs to the whole model, not to this part, and outlives it. */
+ lent?:boolean
  cast?:boolean;receive?:boolean
 }
-export type Context={p:Project;l:Layout;q:Detail;image:(url?:string)=>CanvasImageSource|undefined}
+export type Context={p:Project;l:Layout;q:Detail;image:(url?:string)=>CanvasImageSource|undefined;signs?:Signs}
 export class Parts{
  list:Part[]=[]
  constructor(private batch:Batch){}

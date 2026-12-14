@@ -2,6 +2,7 @@ import {CatmullRomCurve3,Vector3} from 'three'
 import {enclosed,findDeck,getSeat,middleSeat,zoneFor,type Deck,type Layout,type SeatAddress,type Zone} from '../engine/layout'
 import {flat,sample,shifted} from '../engine/plan'
 import {clamp,isCorner,labels,scopedName,segments,sides,tierKey,type Project,type Segment,type Side,type Target} from '../model/project'
+import {hungSigns} from '../geometry/concourse'
 import {radial} from '../geometry/surface'
 import {framed,gateView,route,seatPose,vec} from './cameras'
 import type {Kind} from '../interiors/modules'
@@ -95,7 +96,10 @@ export function planTour(p:Project,l:Layout):Stop[]{
  })
  }
  // The surveyed open bowls are dug into the ground, and their walkways run too tight under the seating to see along.
- const approach=l.plan.survey&&p.roof.kind==='None'?undefined:inside(p,l,zone)
+ // Where suites stand between this stand's concourse and the bowl, walk the concourse of a stand that has the bowl in view.
+ const lowest=(z:Zone)=>z.decks[0]&&l.walks[z.decks[0].key]
+ const walked=lowest(zone)?.suited?open.map(s=>zoneFor(l,s)).find(z=>lowest(z)?.open&&!lowest(z)!.suited)??zone:zone
+ const approach=l.plan.survey&&p.roof.kind==='None'?undefined:inside(p,l,walked)
  if(approach&&shown('concourse'))stops.push(approach.concourse)
  if(approach?.tunnel)stops.push({...approach.tunnel,joins:shown('concourse')})
 
@@ -142,22 +146,29 @@ export function planTour(p:Project,l:Layout):Stop[]{
 function inside(p:Project,l:Layout,zone:Zone):{concourse:Stop;tunnel?:Stop}|undefined{
  const deck=zone.decks.find(d=>d.count&&l.walks[d.key]?.accessible)
  if(!deck)return
- const walk=l.walks[deck.key],lane=shifted(route(walk),0,1.66)
- const at=(t:number)=>vec(sample(l.plan,zone.part,t,lane))
+ const walk=l.walks[deck.key]
+ const at=(t:number)=>route(l,zone.part,walk,t,1.66)
  const stop=deck.rows.findLast(r=>r.holes.some(h=>h.kind==='portal'))
  const middle=(a:[number,number])=>(a[0]+a[1])/2
- const portal=stop&&[...walk.portals].sort((a,b)=>Math.abs(middle(a)-.45)-Math.abs(middle(b)-.45))[0]
+ const portal=stop&&!walk.open&&[...walk.portals].sort((a,b)=>Math.abs(middle(a)-.45)-Math.abs(middle(b)-.45))[0]
  const to=portal?middle(portal):.5,reach=Math.min(.34,26/walk.length)
- const from=to-reach>.04?to-reach:Math.min(.96,to+reach)
+ const far=to-reach>.04?to-reach:Math.min(.96,to+reach),way=Math.sign(to-far)||1
+ // Start a few paces past a hung sign, not under one, or the first thing in view is the back of a board.
+ const near=hungSigns(walk.length).find(t=>(t-far)*way*walk.length>-1&&(t-far)*way*walk.length<8)
+ const past=near===undefined?far:near+way*3/walk.length
+ const from=(to-past)*way*walk.length>8?past:far
  const bays=(...kinds:Kind[])=>walk.bays.filter(b=>kinds.includes(b.kind)).length
  const program=[[bays('shop','merch'),'shop'],[bays('stand'),'food stand'],[bays('bar'),'bar'],[bays('womenWC','menWC','accessibleWC'),'restroom']] as const
  const offer=program.filter(([n])=>n).map(([n,name])=>count(n,name)).join(', ')
  const door=at(to),mouth=sample(l.plan,zone.part,to,flat(stop?.front.d0??0,walk.floor+1.66))
  const inward=vec(radial(mouth,0,-14,-.5))
- const along=at(from+(to-from)*.96).add(at(to).sub(at(from)).normalize().multiplyScalar(14))
+ // Look a little below the horizon: there is more to see on the walls and at the counters than on the ceiling.
+ const along=at(from+(to-from)*.96).add(at(to).sub(at(from)).normalize().multiplyScalar(14)).setY(walk.floor+.7)
+ // From a concourse that looks into the bowl, the walk is along the rail with the field in view.
+ if(walk.open&&!walk.suited)along.copy(route(l,zone.part,walk,Math.min(.98,to+14/walk.length),-4,-12))
  const halfway=at(from+(to-from)*.62)
  const concourse:Stop={
- id:'concourse',title:'Concourse',place:deckName(p,deck),line:offer?'Shops and food on the way round to your section.':'The walk round to your section.',
+ id:'concourse',title:'Concourse',place:deckName(p,deck),line:walk.open&&!walk.suited?'The field in view all the way round to your section.':offer?'Shops and food on the way round to your section.':'The walk round to your section.',
  facts:[['Width',walk.width],...(offer?[['On this side',offer] as Fact]:[])],target:'concourse',edit:'Edit concourses',
  shots:portal?[{position:at(from),target:along},{position:halfway,target:along},{position:door,target:inward}]:[{position:at(from),target:along},{position:door,target:along}],
  fov:74,hold:.12,light:'Daylight',

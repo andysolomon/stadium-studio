@@ -1,8 +1,8 @@
 import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Sample} from '../engine/plan'
-import type {Zone,Deck} from '../engine/layout'
+import type {Deck,Layout,Zone} from '../engine/layout'
 import {builtRoof,hasRoof,topEdge} from '../engine/layout'
-import {Frame,drawBay,drawRoom,well} from './interiors'
-import {isCorner} from '../model/project'
+import {Frame,drawRoom} from './interiors'
+import {isCorner,type Project} from '../model/project'
 import {radial,shade,Sweep,up,mix} from './surface'
 import {Parts,tierLift,type Context} from './types'
 
@@ -37,18 +37,15 @@ export function frame(ctx:Context,z:Zone){
  if(hasRoof(p,z.side)&&!l.plan.survey)cols.trim(level(shifted(outer,Math.min(0,p.facade.taper*height*.64)),height),width*1.55,width,main)
  for(const d of z.decks){
  const beams=new Sweep(l.plan,part),w=l.walks[d.key],t=d.config
- const a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24)
+ const {a,b,at}=frames(l,p,d)
  const rear=shifted(b,t.rear)
- const n=Math.max(1,Math.round(arc(l.plan,part,b).length/k.bay))
  const gate=(u:number)=>w.portals.some(([from,to])=>u>from-.005&&u<to+.005)
- for(let i=0;i<=n;i++){
- const f=(.06+(n-.12)*i/n)
- const u=f/n
+ for(const u of at){
  if(gate(u))continue
  if(d.cut&&rowLimit(l.plan,part,u)<d.front.d0+1.5)continue
  const front=beams.at(u,a),back=d.cut?up(topEdge(l.plan,d,u),-t.thickness-.24):beams.at(u,b),end=beams.at(u,rear)
  const abut=beams.at(u,level(outer,Math.max(.2,back.y-.28)))
- const mid=mix(front,back,d.level?.52:.68)
+ const mid=mix(front,back,columnAt(d))
  beams.beam(front,back,width*1.04,width*1.54,main)
  if(!d.cut)beams.beam(back,end,width*1.04,width*1.49,main)
  if(k.columns){
@@ -71,60 +68,14 @@ export function frame(ctx:Context,z:Zone){
  return parts.list
 }
 
-export function concourse(ctx:Context,d:Deck){
- const {p,l,q}=ctx,part=d.part,w=l.walks[d.key],s=new Sweep(l.plan,part),glow=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),metal=new Sweep(l.plan,part)
- const parts=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22})
- const concrete=p.structure.concrete,steel=p.structure.steel,floor=shade(concrete,.86)
- // Stairs, ramps and escalators on the outer wall open the floor they leave.
- const wells=q?w.bays.filter(b=>b.band==='outer'&&well(b)):[]
- if(w.floor>.05||w.accessible){
- if(wells.length){
- const lip=edgeLerp(w.outer,w.inner,Math.min(.9,Math.max(...wells.map(b=>b.depth))/w.width))
- s.slab(w.inner,lip,.28,floor)
- let t=0
- for(const [from,to] of wells.map(b=>well(b)!).sort((a,b)=>a[0]-b[0])){
- if(from>t)s.slab(lip,w.outer,.28,floor,t,from)
- t=Math.max(t,to)
- }
- if(t<1)s.slab(lip,w.outer,.28,floor,t,1)
- }else s.slab(w.inner,w.outer,.28,floor)
- // Where the route runs under the seats, the floor goes in with it.
- if(w.apron<0)s.slab(shifted(w.inner,w.apron),shifted(w.inner,Math.min(0,w.apron+w.aisle)),.28,floor)
- s.trim(shifted(w.outer,0,-.27),.42,.46,concrete)
- if(w.floor>.1){
- s.trim(shifted(w.outer,0,.94),.08,.07,steel)
- s.band(w.outer,shifted(w.outer,0,.59),shade(concrete,.91))
- }
- }
- if(w.hosts&&q){
- const info=l.plan.parts.find(a=>a.key===part)!,curved=l.plan.ellipse||info.corner&&info.type==='Rounded'
- const pens={s,glass,glow,steel:metal},tones={concrete,steel,brand:p.equipment.brand},code=l.interiors?.brief.codes.egress??'Green Guide'
- for(const bay of w.bays){
- // A low measured wall leaves no height for a room against it.
- if(bay.band==='outer'&&wallTop(l.plan,part,bay.at)-w.floor<2.2)continue
- const frame=bay.band==='outer'?new Frame(s,w.outer,bay.from,bay.to,bay.width,1,-bay.depth,curved):new Frame(s,w.inner,bay.from,bay.to,bay.width,-1,w.apron,curved)
- drawBay(frame,pens,bay,q,tones,code)
- }
- }
- if(w.accessible&&q){
- const ceiling=Math.min(p.concourse.height-.45,Math.max(2.5,d.back.y0-w.floor-.66)),out=w.apron+w.aisle/2
- // Lights and signs hang over the middle of the walking route.
- for(const [i,t] of w.columns.entries()){
- const m=s.at(t,w.inner)
- glow.bay(m,1.9,.08,.23,'#ffe7bb',0,out,ceiling-.22)
- if(p.concourse.signs&&i%3===0){
- s.bay(m,1.95,.55,.08,'#394853',0,out,ceiling-.65)
- glow.bay(m,1.12,.08,.11,'#fff6db',-.07,out,ceiling-.65)
- }
- if(p.concourse.furniture&&q===2&&i%2&&w.aisle>3)metal.bay(m,.44,.85,.44,'#343c41',1.2,out+w.aisle/2-.4,.425)
- }
- }
- parts.emit(s,'Public concourse')
- parts.emit(glass,'Concourse glazing','glass',{cast:false})
- parts.emit(metal,'Stairs, rails and counters','metal')
- parts.emit(glow,'Concourse lighting and wayfinding','lamp',{cast:false})
- return parts.list
+export {concourse} from './concourse'
+/** The frames that carry a tier: the two lines each raker runs between, and where along the tier the frames stand, as fractions. */
+export function frames(l:Layout,p:Project,d:Deck){
+ const t=d.config,a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24),n=Math.max(1,Math.round(arc(l.plan,d.part,b).length/p.structure.bay))
+ return{a,b,at:Array.from({length:n+1},(_,i)=>(.06+(n-.12)*i/n)/n)}
 }
+/** How far along its raker a tier's column meets it. */
+export const columnAt=(d:Deck)=>d.level?.52:.68
 export function suites(ctx:Context,z:Zone){
  const {l,p,q}=ctx,part=z.part,a=p.suites
  const deck=z.decks[a.location],next=z.decks[a.location+1]

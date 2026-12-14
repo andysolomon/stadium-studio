@@ -4,7 +4,7 @@ import {type Layer,type Project,type VisualMode,isCorner,isSide,tierKey,type Tar
 import {findDeck,type Layout} from '../engine/layout'
 
 export type Paint=MeshBasicMaterial|MeshStandardMaterial
-export type Tag=Batch & {finish:Finish;name:string;map?:Texture}
+export type Tag=Batch & {finish:Finish;name:string;map?:Texture;lent?:boolean}
 const idColors:Record<Layer,string>={
  stands:'#b27553',corners:'#c3915a',pitch:'#66a977',roof:'#f2df9d',crowd:'#c35977',seats:'#3984b9',suites:'#8e6bb9',concourse:'#cfcbd9',equipment:'#ac4a5f',facade:'#4aa59f',lighting:'#e9b761',site:'#708988',structure:'#657384'
 }

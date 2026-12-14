@@ -153,6 +153,20 @@ export class Sweep extends Surface{
  this.quad(this.at(from,a),this.at(from,b),this.at(from,c),this.at(from,d),color)
  this.quad(this.at(to,d),this.at(to,c),this.at(to,b),this.at(to,a),color)
  }
+ /**
+  * A sheet between two lines, each a true distance out from its edge and a height above it. `band` stretches with a
+  * measured wall; this does not, so it stays in step with rooms set out in metres.
+  */
+ ribbon(a:Edge,outA:number,yA:number,b:Edge,outB:number,yB:number,color:Tone,from=0,to=1){
+ if(to-from<1e-8)return
+ const n=subdivisions(this.plan,this.part),at=(t:number,e:Edge,out:number,y:number)=>radial(this.at(t,e),0,out,y)
+ let t=from,p=at(t,a,outA,yA),q=at(t,b,outB,yB)
+ for(let i=Math.floor(from*n+.000001)+1;t<to-1e-9;i++){
+ const next=Math.min(to,i/n),r=at(next,a,outA,yA),s=at(next,b,outB,yB)
+ this.quad(p,r,s,q,color,(t-from)/(to-from),0,(next-from)/(to-from),1)
+ t=next;p=r;q=s
+ }
+ }
  trim(edge:Edge,w:number,h:number,color:Tone,from=0,to=1){
  const a=shifted(edge,-w/2,h/2),b=shifted(edge,w/2,h/2)
  this.slab(a,b,h,color,from,to)

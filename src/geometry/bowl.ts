@@ -25,7 +25,8 @@ function guard(s:Sweep,edge:Edge,color:Tone,step:number,from=0,to=1,height=.94){
  s.beam(a,up(a,height),.064,.064,color)
  }
 }
-function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number){
+/** The tunnels through a tier, each from its opening in the seats back to the walkway. `walkway` is how far out the walkway begins, where that is short of the back of the tier. */
+function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,walkway=Infinity){
  const {config:t}=d
  const stop=Math.min(t.rows-1,t.portalRow-1),row=d.rows[stop]
  for(const h of row.holes){
@@ -33,7 +34,9 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number){
  const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end)
  let start=stop
  while(start>0&&d.rows[start-1].holes.some(a=>a.kind==='portal'&&a.section===h.section))start--
- const begin=d.rows[start],floor=begin.front,exit=shifted(level(d.back,floor.y0),Math.max(1,t.rear))
+ const begin=d.rows[start],floor=begin.front,far=shifted(level(d.back,floor.y0),Math.max(1,t.rear))
+ // A walkway that runs under the back rows is where the tunnel comes out. Its walls must not go on across it.
+ const exit=walkway<far.d0?shifted(far,Math.max(floor.d0+1,walkway)-far.d0):far
  const ceiling=shifted(level(row.back,Math.max(floor.y0+1.9,row.front.y0-t.thickness+.06)),.04)
  const wall=shade(concrete,.67),length=exit.d0-floor.d0
  s.slab(shifted(floor,-.045),exit,.21,wall,from,to)
@@ -156,7 +159,8 @@ export function bowl(ctx:Context,d:Deck){
  guard(trim,shifted(d.front,-.12),steel,q===2?1.5:2.4)
  if(!d.cut)guard(trim,shifted(d.back,t.rear),steel,2.7)
  }
- portals(shell,trim,d,concrete,steel,q)
+ const walk=l.walks[d.key]
+ portals(shell,trim,d,concrete,steel,q,walk?.hosts&&!walk.open?walk.inner.d0+Math.min(0,walk.apron):Infinity)
  parts.emit(shell,'Stepped deck')
  parts.emit(trim,'Rails and portals','metal',{cast:false})
  return parts.list
