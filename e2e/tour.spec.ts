@@ -11,6 +11,8 @@ async function openTour(page:Page){
  await expect(page.getByRole('group',{name:'Tour route'})).toBeVisible()
 }
 async function pause(page:Page){await button(page,'Pause').click();await expect(button(page,'Play')).toBeVisible()}
+/** The name of the stop on the card. */
+const stopName=(page:Page)=>title(page).innerText()
 /** The picture on screen, small enough to compare. */
 const frame=(page:Page)=>page.locator('.scene canvas').first().screenshot()
 
@@ -21,7 +23,7 @@ test('a visitor can follow, stop, look round and leave the tour without changing
  await expect(undo).toBeDisabled()
  const before=await saved.innerText()
  await openTour(page)
- await expect(page.getByText('8 stops, about 1 min 20 s')).toBeVisible()
+ await expect(page.getByRole('group',{name:'Tours'}).getByRole('button',{name:/^The visit/})).toContainText('8 stops, about 1 min 20 s')
  await button(page,'Start tour').first().click()
  await expect(title(page)).toHaveText('Gates')
  await expect(button(page,'Pause')).toBeFocused()
@@ -57,6 +59,30 @@ test('a visitor can follow, stop, look round and leave the tour without changing
  await expect(page.locator('.topbar')).toBeVisible()
  await expect(undo).toBeDisabled()
  expect(await saved.innerText()).toBe(before)
+ expect(errors).toEqual([])
+})
+
+test('each tour shows one part of the building, and another can be chosen on the way',async({page})=>{
+ test.setTimeout(170000)
+ const errors=await start(page)
+ await openTour(page)
+ const tours=page.getByRole('group',{name:'Tours'})
+ await expect(tours.getByRole('button',{name:/^The visit/})).toHaveAttribute('aria-pressed','true')
+ await tours.getByRole('button',{name:/^Food and drink/}).click()
+ await expect(tours.getByRole('button',{name:/^Food and drink/})).toHaveAttribute('aria-pressed','true')
+ await button(page,'Start tour').first().click()
+ await pause(page)
+ const pick=page.getByRole('combobox',{name:'Choose a tour'}),names=await pick.locator('option').allInnerTexts()
+ expect(names.length).toBeGreaterThanOrEqual(4)
+ const first:string[]=[]
+ for(const name of names){
+ await pick.selectOption({label:name})
+ await expect(stop(page,await stopName(page))).toHaveAttribute('aria-current','step')
+ first.push(await stopName(page))
+ }
+ expect(new Set(first).size).toBe(names.length)
+ await page.keyboard.press('Escape')
+ await expect(tour(page)).toHaveCount(0)
  expect(errors).toEqual([])
 })
 

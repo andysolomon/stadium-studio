@@ -32,7 +32,7 @@ export function intensity(l:Layout,tag:Tag,sightline:boolean){
 /** Share programs and untextured materials, with a separate owner for every uploaded map. */
 export class Materials{
  pool=new Map<string,Paint>()
- textured=new Map<Texture,Paint>()
+ textured=new Map<Texture,Map<Finish,Paint>>()
  private tableMaps=new Map<Texture,Paint>()
  maquette(tag:Tag,level:number){
  const {layer,finish,map}=tag
@@ -66,7 +66,8 @@ export class Materials{
  const flat=mode==='White model'||mode==='Clay'||mode==='Structure'||mode==='Material ID'||mode==='Capacity'||mode==='Sightlines'||wire
  const night=isNight(p)
  const useMap=map&&!flat
- if(useMap&&this.textured.has(map))return this.textured.get(map)!
+ const worn=useMap&&this.textured.get(map)?.get(finish)
+ if(worn)return worn
  const glass=finish==='glass',lamp=finish==='lamp',graphic=finish==='graphic',fabric=finish==='fabric'
  const fixed=mode==='Material ID'?idColors[layer]:mode==='Clay'?'#bc825d':mode==='Capacity'||mode==='Sightlines'?intensity(l,m,mode==='Sightlines'):wire?'#596e74':glass?'#a5aca9':layer==='pitch'?'#b5baaa':'#f2eee4'
  const col=flat?fixed:'#ffffff'
@@ -76,7 +77,7 @@ export class Materials{
  let mat=this.pool.get(id)
  if(!mat||useMap){
  const opacity=transparent?.19:flat?1:glass?(layer==='suites'?.215:layer==='facade'?.65:.48):finish==='roof'?p.roof.opacity:1
- const painted=graphic||lamp
+ const painted=graphic||lamp||finish==='interior'
  const opts={color:col,vertexColors:!flat,transparent:opacity<1,opacity,depthWrite:opacity>=1,side:DoubleSide,map:useMap?map:null,wireframe:wire,forceSinglePass:true}
  if((painted&&!flat)||wire){
  mat=new MeshBasicMaterial({...opts,toneMapped:false})
@@ -89,7 +90,7 @@ export class Materials{
  mat=new MeshStandardMaterial({...opts,roughness,metalness,alphaTest:finish==='field'?.25:0,envMapIntensity:glass?.75:metal?.57:.33,emissive:glow?'#ffb769':'#000000',emissiveIntensity:lit*glow})
  }
  mat.name=flat?mode+' '+layer:finish
- if(useMap)this.textured.set(map,mat);else this.pool.set(id,mat)
+ if(useMap)this.textured.set(map,(this.textured.get(map)??new Map<Finish,Paint>()).set(finish,mat));else this.pool.set(id,mat)
  }
  return mat
  }
@@ -103,7 +104,7 @@ export class Materials{
  release(tex?:Texture){
  if(!tex)return
  this.tableMaps.get(tex)?.dispose();this.tableMaps.delete(tex)
- this.textured.get(tex)?.dispose();this.textured.delete(tex);tex.dispose()
+ this.textured.get(tex)?.forEach(m=>m.dispose());this.textured.delete(tex);tex.dispose()
  }
  dispose(){this.pool.forEach(m=>m.dispose());this.pool.clear();for(const tex of new Set([...this.textured.keys(),...this.tableMaps.keys()]))this.release(tex)}
 }

@@ -7,7 +7,8 @@ import {radial} from '../geometry/surface'
 import {framed,gateView,route,seatPose,vec} from './cameras'
 import type {Kind} from '../interiors/modules'
 
-export type StopId='gate'|'concourse'|'tunnel'|'end'|'suite'|'farthest'|'field'|'house'
+/** The visit has the stops gate, concourse, tunnel, end, suite, farthest, field and house. The other tours name theirs after the room. */
+export type StopId=string
 export type Shot={position:Vector3;target:Vector3}
 /** A number is a length in meters, shown in the reader's units. */
 export type Fact=[label:string,value:string|number]
@@ -17,6 +18,8 @@ export type Stop={
  target:Target;edit:string
  /** The camera moves through these while the stop plays. `hold` is the share of the move that makes the best still. */
  shots:Shot[];fov:number;hold:number
+ /** The same stop on a tall, narrow screen, where looking straight at a wide front shows only the middle of it. */
+ narrow?:Shot[]
  light:Project['lighting']['preset']
  /** A spectator would block this view. */
  seated?:boolean
@@ -30,7 +33,7 @@ const ring:Side[]=['south','east','north','west']
 const opposite:Record<Side,Side>={north:'south',south:'north',east:'west',west:'east'}
 const count=(n:number,one:string,many=one+'s')=>n+' '+(n===1?one:many)
 const partName=(p:Project,part:Segment)=>isCorner(part)?labels[part]+' corner':scopedName(p,part)
-const deckName=(p:Project,d:Deck)=>partName(p,d.part)+', '+scopedName(p,d.key).toLowerCase()
+export const deckName=(p:Project,d:Deck)=>partName(p,d.part)+', '+scopedName(p,d.key).toLowerCase()
 
 /** The seat with the longest view to the center of the field. Equal corners go to the first in `order`. */
 export function farthestSeat(p:Project,l:Layout,order:readonly Segment[]=segments){
@@ -202,5 +205,6 @@ export function tourPose(stop:Stop,share:number,aspect:number){
  const on=(points:Vector3[])=>points.every(v=>v.distanceTo(points[0])<.001)?points[0].clone():new CatmullRomCurve3(points).getPoint(eased)
  const half=Math.PI/360,across=Math.tan(50*half)
  const fov=clamp(Math.atan(across/aspect)/half,stop.fov,Math.max(stop.fov,84))
- return{position:on(stop.shots.map(s=>s.position)),target:on(stop.shots.map(s=>s.target)),fov,orthographic:false,zoom:1}
+ const shots=aspect<.8&&stop.narrow||stop.shots
+ return{position:on(shots.map(s=>s.position)),target:on(shots.map(s=>s.target)),fov,orthographic:false,zoom:1}
 }

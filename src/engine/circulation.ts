@@ -34,8 +34,8 @@ export type Walkway={inner:Edge;outer:Edge;floor:number;previous:number;length:n
  width:number}
 /** A room on the suite level, as fractions along its glazed front. */
 export type Room={kind:Kind;from:number;to:number;width:number;units:number}
-/** The module a named place is set out as. A museum is a room of its floor area, as a shop is. */
-export const placeModule:Record<Place['kind'],Kind>={bar:'bar',club:'lounge',shop:'shop',food:'stand',museum:'shop'}
+/** The module a named place is set out as. A museum, a dressing room and a press room are rooms of their floor area, as a shop is. */
+export const placeModule:Record<Place['kind'],Kind>={bar:'bar',club:'lounge',shop:'shop',food:'stand',museum:'shop',dressing:'shop',press:'shop'}
 /** What the brief asked for against what was placed, in the module's own unit, and how many modules hold it. */
 export type Fit={kind:Kind;wanted:number;placed:number;modules:number}
 export type InteriorPlan={brief:Interiors;programme:Programme;fit:Fit[];rooms:Partial<Record<Segment,Room[]>>
@@ -189,7 +189,13 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
  }
  const head=(band:Band,depth:number)=>band==='outer'?rooms:clamp(rake(depth),2.3,rooms)
  const free:Record<Band,Free>={outer:[[.4,len-.4]],inner:inside?[[.4,len-.4]]:[]}
- for(const [a,b] of gatesAt)take(free.inner,a*len-1.5,b*len+1.5)
+ // Rooms stand square to the wall and tunnels run out from the middle of the ground. On a measured outline the two lean apart, so the rooms beside a tunnel stand further from it the deeper they are.
+ const lean=(t:number)=>{
+  if(!plan.ellipse)return 0
+  const p=sample(plan,z.part,t-.002,inner),q=sample(plan,z.part,t+.002,inner),n=sample(plan,z.part,t,inner),d=Math.hypot(q.x-p.x,q.z-p.z)
+  return d<1e-6?0:inside*Math.min(.5,Math.abs((q.x-p.x)*n.nx+(q.z-p.z)*n.nz)/d)
+ }
+ for(const [a,b] of gatesAt){const more=1.5+lean((a+b)/2);take(free.inner,a*len-more,b*len+more)}
  // People come in through the outer wall of the lowest level, so no room stands across a way in.
  const ways=entry&&hosts?gatePositions(z):[]
  for(const g of ways)take(free.outer,g*len-gateWidth/2,g*len+gateWidth/2)
@@ -374,16 +380,19 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
  const named=new Map<Kind,number>()
  let shops=0
  for(const [i,pl] of (characterOf(p)?.places??[]).entries()){
-  const h=hosts.find(h=>h.deck.part===pl.stand&&h.deck.level===pl.level),kind=placeModule[pl.kind]
-  if(!h)continue
+  const given=hosts.find(h=>h.deck.part===pl.stand&&h.deck.level===pl.level),kind=placeModule[pl.kind],team=pl.kind==='dressing'||pl.kind==='press'
+  // The team's rooms may be on any stand, so where the first has no room for one the next longest takes it. Neither works as a corridor.
+  for(const h of team?[...given?[given]:[],...hosts.filter(h=>h!==given&&h.deck.level===pl.level).sort((a,b)=>b.info.length-a.info.length)]:given?[given]:[]){
   // A wall broken up by vomitories or ways in holds less than the real room. It still gets its place, down to a quarter of the catalogue's smallest.
   const least=Math.min(pl.units,modules[kind].units[0]/4)
   const fits=(band:Band)=>h.depth[band]&&h.free[band].length?Math.min(pl.units,unitsIn(kind,Math.min(h.info.length*.45,widest(h.free[band])-gap),h.depth[band],least)):0
   const band=both.reduce((best,o)=>fits(o)>fits(best)+1e-6?o:best),u=fits(band)
-  if(!u||!place(h,kind,u,h.info.length*(pl.at??.5),[band]))continue
+  if(!u||team&&h.depth[band]<4||!place(h,kind,u,h.info.length*(pl.at??.5),[band]))continue
   h.info.bays.at(-1)!.place=i
-  // A museum is no part of the programme, so it is not counted against it.
-  if(pl.kind!=='museum'){count(kind,u);named.set(kind,(named.get(kind)??0)+u);if(kind==='shop')shops++}
+  // A museum and the players' rooms are no part of the programme, so they are not counted against it.
+  if(pl.kind!=='museum'&&pl.kind!=='dressing'&&pl.kind!=='press'){count(kind,u);named.set(kind,(named.get(kind)??0)+u);if(kind==='shop')shops++}
+  break
+  }
  }
  if(ask('shop').count>shops)first('shop',pick('shop',99),30,ask('shop').count-shops,true)
  first('kitchen',pick('kitchen',99),24,1,true)

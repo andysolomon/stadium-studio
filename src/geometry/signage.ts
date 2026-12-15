@@ -68,7 +68,7 @@ function placard(look:Look,p:Place,i:number):Draw{
  if(p.style==='Pub')return fascia(text,'#1d3329','#d9b871')
  if(p.style==='Taproom')return fascia(text,'#121417','#ff6aa9')
  if(p.kind==='club')return fascia(text,'#17130f',look.premium)
- if(p.kind==='museum')return fascia(text,look.sign)
+ if(p.kind==='museum'||p.kind==='dressing'||p.kind==='press')return fascia(text,look.sign)
  return fascia(text,p.kind==='bar'&&i%2?'#17130f':look.accent)
 }
 /** A wayfinding sign: pictograms, then the word. */
@@ -189,7 +189,7 @@ function entries(look:Look,title:string):Entry[]{
  add('shop',768,128,fascia(look.shop,look.accent));add('club',640,112,fascia(look.club,'#17130f',look.premium));add('title',1024,128,fascia(title.toUpperCase(),look.sign))
  add('toilets',560,96,way(w.toilets,look.sign,['women','men']));add('women',400,96,way(w.women,look.sign,['women']));add('men',320,96,way(w.men,look.sign,['men']))
  add('accessible',480,96,way(w.accessible,'#2456a0',['accessible']));add('aid',400,96,way(w.firstAid,'#1f8552',['aid']));add('lifts',440,96,way(w.lifts,look.sign,['lift']))
- add('stairs',360,96,way(w.stairs,look.sign,['stairs']));add('exit',260,96,way(w.exit,'#1f8552'));add('guest',520,96,way(w.guest,look.sign));add('staff',360,96,way(w.staff,'#4a5257'))
+ add('stairs',360,96,way(w.stairs,look.sign,['stairs']));add('escalator',520,96,way('ESCALATORS',look.sign,['escalator']));add('exit',260,96,way(w.exit,'#1f8552'));add('guest',520,96,way(w.guest,look.sign));add('staff',360,96,way(w.staff,'#4a5257'))
  add('section',330,96,way(w.section,look.sign))
  // The ways in, as the venue names them, and the letter a level's numbers start with.
  if(look.gates==='Compass')for(const [side,word] of [['north','NORTH'],['east','EAST'],['south','SOUTH'],['west','WEST']])add('gate:'+side,460,96,way(word+' '+w.gate,look.sign))

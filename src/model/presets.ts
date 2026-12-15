@@ -1,4 +1,6 @@
 import { type Project,type Stand,type Tier,type Sport,type Pattern,type EventConfig,type BowlFloor,readProject,sports,sides,corners,labels,newId,randomAt,facadeStyles,neighborhoods,clamp,isFieldSport } from './project'
+import {houses} from '../interiors/houses'
+import {finishes,type LookBrief} from '../interiors/look'
 import {bowlFloor,floorForSport} from '../engine/plan'
 import type {SurveyId} from '../survey/rings'
 import {briefFor} from '../interiors/brief'
@@ -321,6 +323,7 @@ export function makePreset(i=0):Project{
  t.elevation=.6;t.depth=.82;t.rise=.335;t.sections=5;t.rear=2;t.portals=0;t.accessible=1
  }
  }
+ if(houses[i])p.concourse.look={...houses[i]}
  recipe.customize?.(p)
  // A built venue carries its own brief. The others read theirs from the building, so it follows every later change.
  if(recipe.famous)p.interiors=builtBrief(p,recipe.name)
@@ -352,6 +355,8 @@ export function vary(p:Project,scope:Variation,seed:number){
  p.equipment.brand=palette[0]
  }
  if(applies('Architecture')||scope==='Facade'){
+ // The rooms inside take up the new architecture, and keep the names they were given.
+ if(p.concourse.look)for(const key of [...Object.keys(finishes),'wall','floor','soffit'] as const)delete p.concourse.look[key as keyof LookBrief]
  p.facade.style=choose(facadeStyles);p.facade.angle=choose([0,15,32,48]);p.facade.spacing=choose([1.8,2,2.4,3.1]);p.facade.accent=palette[0]
  }
  if(applies('Architecture')||scope==='Roof'){

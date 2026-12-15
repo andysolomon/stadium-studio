@@ -1,6 +1,7 @@
 import {z} from 'zod'
 import {surveyIds} from '../survey/rings'
 import {interiorsSchema} from '../interiors/modules'
+import {lookSchema} from '../interiors/look'
 
 // Compiled validators need eval, which the content security policy in public/_headers forbids.
 z.config({jitless:true})
@@ -117,7 +118,9 @@ export const scheme=z.object({
  roof:z.object({kind:z.enum(roofTypes),depth:n(0,80),clearance:n(2,40),thickness:n(.1,5),pitch:n(-15,35),trussDepth:n(.5,15),bay:n(2,20),dome:n(5,100),opacity:n(.02,1),opening:n(0,1),color,steel:color}),
  facade:z.object({style:z.enum(facadeStyles),offset:n(.1,24),taper:n(-.2,.3),width:n(.3,12),height:n(1,12),depth:n(.05,4),spacing:n(.3,10),angle:n(-65,65),wave:n(0,10),frequency:integer(1,20),opening:n(.1,.98),color,accent:color,roughness:n(0,1),metalness:n(0,1)}),
  structure:z.object({style:z.enum(frameTypes),bay:n(3,15),concrete:color,steel:color,bracing:flag,columns:flag}),
- concourse:z.object({width:n(3,30),height:n(2.4,12),shops:integer(0,60),restrooms:integer(0,30),food:integer(0,80),circulation:z.enum(['Stairs','Escalators','Ramps','Lifts']),signs:flag,furniture:flag}),
+ concourse:z.object({width:n(3,30),height:n(2.4,12),shops:integer(0,60),restrooms:integer(0,30),food:integer(0,80),circulation:z.enum(['Stairs','Escalators','Ramps','Lifts']),signs:flag,furniture:flag,
+ /** Finishes and names chosen for this design. They come before the ones its architecture suggests. */
+ look:lookSchema.optional()}),
  suites:z.object({enabled:flag,count:integer(0,100),width:n(3,26),depth:n(3,16),height:n(3,8),glass:n(.1,1),balcony:n(0,4),seats:integer(0,24),detail:flag,location:integer(0,3)}),
  equipment:z.object({board:z.enum(['None','End board','Corner','Center hung','Cylinder','Halo','Traditional','Freestanding']),ribbon:flag,lights:flag,signs:flag,benches:flag,flags:flag,name:z.string().max(34),brand:color,screen:raster.optional(),sponsor:raster.optional(),logo:raster.optional()}),
  crowd:z.object({enabled:flag,attendance:n(0,1),home:n(0,1),away:n(0,1),intensity:n(0,1),standing:n(0,1),flags:flag,scarves:flag,variation:n(0,1),seed:integer(1,2147483646),detail:z.enum(['Low','Medium','High'])}),

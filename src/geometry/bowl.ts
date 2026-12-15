@@ -4,11 +4,12 @@ import {isCorner} from '../model/project'
 import {Parts,tierLift,type Context} from './types'
 import {blend,radial,shade,Sweep,up,type Tone} from './surface'
 
-function intervals(row:Row){
+/** The lengths of a row left between the openings cut through it. Only those `of` the sections named count, if any are. */
+export function intervals(row:Row,of?:(h:Row['holes'][number])=>boolean){
  const ranges:[number,number][]=[]
  let start=0
  for(const h of [...row.holes].sort((a,b)=>a.start-b.start)){
- if(h.kind!=='portal'&&h.kind!=='cut')continue
+ if(h.kind!=='portal'&&h.kind!=='cut'||of&&!of(h))continue
  const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end)
  if(from>start)ranges.push([start,from])
  start=to
@@ -25,8 +26,11 @@ function guard(s:Sweep,edge:Edge,color:Tone,step:number,from=0,to=1,height=.94){
  s.beam(a,up(a,height),.064,.064,color)
  }
 }
-/** The tunnels through a tier, each from its opening in the seats back to the walkway. `walkway` is how far out the walkway begins, where that is short of the back of the tier. */
-function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,walkway=Infinity){
+/**
+ * The openings in the seats that a tier's tunnels come out of: a floor between two walls, with a rail along the top of
+ * each. What runs on from there under the rake is drawn with the tunnels, except where `alone` says nothing does.
+ */
+function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alone:boolean){
  const {config:t}=d
  const stop=Math.min(t.rows-1,t.portalRow-1),row=d.rows[stop]
  for(const h of row.holes){
@@ -34,17 +38,15 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,wal
  const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end)
  let start=stop
  while(start>0&&d.rows[start-1].holes.some(a=>a.kind==='portal'&&a.section===h.section))start--
- const begin=d.rows[start],floor=begin.front,far=shifted(level(d.back,floor.y0),Math.max(1,t.rear))
- // A walkway that runs under the back rows is where the tunnel comes out. Its walls must not go on across it.
- const exit=walkway<far.d0?shifted(far,Math.max(floor.d0+1,walkway)-far.d0):far
+ const begin=d.rows[start],floor=begin.front
  const ceiling=shifted(level(row.back,Math.max(floor.y0+1.9,row.front.y0-t.thickness+.06)),.04)
- const wall=shade(concrete,.67),length=exit.d0-floor.d0
+ const exit=alone?shifted(level(d.back,floor.y0),Math.max(1,t.rear)):shifted(level(ceiling,floor.y0),.02)
+ const wall=shade(concrete,.67)
  s.slab(shifted(floor,-.045),exit,.21,wall,from,to)
- // Leave a clear path under the remaining rake all the way to the rear walk.
  for(const [j,k] of [from,to].entries()){
  const a=s.at(k,floor),b=s.at(k,exit),c=s.at(k,ceiling),m=s.at(k,level(ceiling,a.y))
  s.quad(a,m,c,up(a,.35),concrete)
- s.quad(m,b,up(b,c.y-b.y),c,wall)
+ if(alone)s.quad(m,b,up(b,c.y-b.y),c,wall)
  if(q){
  const x=j?.075:-.075
  trim.beam(radial(a,x,0,.9),radial(c,x,0,1.16),.075,.075,steel)
@@ -53,14 +55,8 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,wal
  trim.beam(radial(a,x,0,.38),radial(c,x,0,.7),.05,.05,steel)
  }
  }
- s.band(shifted(level(exit,ceiling.y0),0,.03),ceiling,shade(concrete,.42),from,to)
+ if(alone)s.band(shifted(level(exit,ceiling.y0),0,.03),ceiling,shade(concrete,.42),from,to)
  s.band(ceiling,shifted(row.back,.04,.18),wall,from,to)
- if(q){
- const c=s.at((from+to)/2,ceiling)
- trim.bay(c,t.portalWidth,.35,.1,'#344045',0,-.07,.38)
- trim.bay(c,.6,.19,.03,'#dfece4',0,-.14,.38)
- trim.bay(c,t.portalWidth*.74,.06,.28,'#fff1b9',0,Math.min(1,length/2),-.1)
- }
  }
 }
 function aisle(s:Sweep,trim:Sweep,d:Deck,r:Row,concrete:Tone,steel:Tone,q:number){
@@ -103,7 +99,8 @@ export function bowl(ctx:Context,d:Deck){
  const a=shifted(row.front,-row.landing)
  // Use identical knots across the top, end reveals and underside so a cut is a real hole.
  const below=shifted(a,0,-t.thickness-(row.index?row.front.y0-prior.y0:0)),under=shifted(row.back,0,-t.thickness)
- if(row.landing)shell.band(a,row.front,concrete)
+ // A walkway across the stand stops at each side of an opening that runs on through it.
+ if(row.landing)for(const [u,v] of intervals(row,h=>h.kind==='portal'&&!!d.rows[row.index-1]?.holes.some(x=>x.kind==='portal'&&x.section===h.section)))shell.band(a,row.front,concrete,u,v)
  for(const [u,v] of intervals(row)){
  shell.band(prior,a,riser,u,v)
  shell.band(row.front,row.back,shade(top,1-.56*Math.pow(row.index/t.rows,3)),u,v)
@@ -160,7 +157,7 @@ export function bowl(ctx:Context,d:Deck){
  if(!d.cut)guard(trim,shifted(d.back,t.rear),steel,2.7)
  }
  const walk=l.walks[d.key]
- portals(shell,trim,d,concrete,steel,q,walk?.hosts&&!walk.open?walk.inner.d0+Math.min(0,walk.apron):Infinity)
+ portals(shell,trim,d,concrete,steel,q,!walk||!!d.cut&&!walk.hosts)
  parts.emit(shell,'Stepped deck')
  parts.emit(trim,'Rails and portals','metal',{cast:false})
  return parts.list

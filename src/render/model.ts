@@ -1,4 +1,4 @@
-import {BufferGeometry,Group,InstancedBufferAttribute,InstancedMesh,Mesh,type Camera,Vector3} from 'three'
+import {BufferGeometry,Group,InstancedBufferAttribute,InstancedMesh,Mesh,PerspectiveCamera,type Camera,Vector3} from 'three'
 import {type Project,type Target,type VisualMode,isCorner,patternFor} from '../model/project'
 import {type Layout,type Deck} from '../engine/layout'
 import {paintInstances,seatPaint,seatTable,type SeatTable} from '../engine/artwork'
@@ -12,7 +12,11 @@ import {roof} from '../geometry/roof'
 import {sculptedRoof} from '../geometry/sculpt'
 import {ringKey} from '../engine/form'
 import {cornerFeature,frame,gantry,suites} from '../geometry/structure'
-import {concourse,lookOf} from '../geometry/concourse'
+import {concourse} from '../geometry/concourse'
+import {lookOf} from '../geometry/naming'
+import {farOff} from '../geometry/surface'
+import {tunnels} from '../geometry/tunnels'
+import {skinMap} from '../geometry/skins'
 import {signAtlas,signKey,type Signs} from '../geometry/signage'
 import {platform,equipment} from '../geometry/equipment'
 import {audience,chair,spectatorModel,releaseSpectators} from '../geometry/seats'
@@ -20,7 +24,7 @@ import {Materials,type Paint,type Tag,visible} from './appearance'
 import {lookup} from './images'
 
 export type ModelMesh=Mesh<BufferGeometry,Paint>|InstancedMesh<BufferGeometry,Paint>
-export type Item={mesh:ModelMesh;tag:Tag;shared?:boolean;table?:SeatTable;style?:Project['seating']['style'];paintKey?:string;colors?:Float32Array;attribute?:InstancedBufferAttribute}
+export type Item={mesh:ModelMesh;tag:Tag;shared?:boolean;broad?:number;table?:SeatTable;style?:Project['seating']['style'];paintKey?:string;colors?:Float32Array;attribute?:InstancedBufferAttribute}
 type Slot={id:string;items:Item[]}
 const vector=new Vector3()
 export function geometryKey(d:Deck){
@@ -52,11 +56,11 @@ export class StadiumModel{
  return{mesh,tag,shared}
  }
  private create(part:Part){
- const {geometry,cast,receive,...tag}=part
+ const {geometry,cast,receive,broad,...tag}=part
  const mat=this.materials.get(tag,this.p,this.l,this.mode)
  const mesh=new Mesh(geometry,mat)
  mesh.castShadow=(cast??!['concourse','suites'].includes(tag.layer))&&!(tag.finish==='roof'&&this.p.roof.opacity<.65);mesh.receiveShadow=receive??true
- return this.put(mesh,tag)
+ return{...this.put(mesh,tag),broad}
  }
  private instances(tag:Tag,model:BufferGeometry,matrices:Float32Array,colors:Float32Array){
  const mesh=new InstancedMesh(model,this.materials.get(tag,this.p,this.l,this.mode),matrices.length/16)
@@ -129,7 +133,7 @@ export class StadiumModel{
  this.signs={key:lettering,atlas:signAtlas(look,p.equipment.name||p.name,q===2)}
  this.materials.release(old)
  }
- const c={p,l,q,image:lookup,signs:this.signs.atlas}
+ const c={p,l,q,image:lookup,signs:this.signs.atlas,skins:skinMap}
  const {plan}=l
  const a=p.facade,e=p.equipment
  const stadium=[plan,l.zones.map(z=>[z.part,z.back,z.extra]),a.offset]
@@ -167,7 +171,7 @@ export class StadiumModel{
  const decks=z.decks.map(geometryKey)
  const zone=[local,z.back,q]
  const stand=p.stands[z.side]
- this.parts(key+'support',[zone,decks,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth],()=>frame(c,z))
+ this.parts(key+'support',[zone,decks,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.bays.map(b=>[b.from,b.to])])],()=>frame(c,z))
  this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,decks,l.interiors?.rooms[part]],()=>suites(c,z))
  this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
  const {opacity:ignored,...roofForm}=p.roof
@@ -177,6 +181,7 @@ export class StadiumModel{
  for(const d of z.decks){
  const shape=signature([local,decks[d.level]])
  this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open],()=>bowl(c,d))
+ {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.portals,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))}
  this.parts(d.key+' walk',[q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,l.zones.find(v=>v.part===part)!.decks.map(x=>l.walks[x.key]?.bays.length)],()=>concourse(c,d))
  this.seating(c,d,shape,asset)
  }
@@ -211,7 +216,14 @@ export class StadiumModel{
  this.group.updateMatrixWorld(true)
  }
  lod(camera:Camera,moving:boolean,auto:boolean){
+ // A long lens brings what is far away closer. A drawing to scale has no distance, and shows everything.
+ const reach=camera instanceof PerspectiveCamera?farOff*.4663/Math.tan(camera.fov*Math.PI/360):Infinity
  for(const item of this.items){
+ if(item.broad!==undefined){
+ const {geometry,position}=item.mesh,sphere=geometry.boundingSphere!
+ geometry.setDrawRange(0,camera.position.distanceTo(vector.copy(sphere.center).add(position))-sphere.radius>reach?item.broad:Infinity)
+ continue
+ }
  if(!item.style||!item.mesh.visible)continue
  const mesh=item.mesh as InstancedMesh
  const sphere=mesh.boundingSphere!

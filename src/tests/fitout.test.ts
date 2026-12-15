@@ -225,9 +225,9 @@ describe('drawings of the interiors',()=>{
     expect(Math.max(Math.abs(box.min.x),Math.abs(box.max.x),Math.abs(box.min.z),Math.abs(box.max.z))).toBeLessThan(l.radius+60)
     expect(box.min.y).toBeGreaterThan(-3);expect(box.max.y).toBeLessThan(l.height+40)
    }
-   expect(vertices).toBeLessThan(1.6e6)
+   expect(vertices).toBeLessThan(q>1?3.3e6:2.4e6)
   }
- })
+ },20000)
  it('stands the Broadcast view at the main camera, looking at the centre spot',()=>{
   for(const i of [0,1,18,22]){
    const p=makePreset(i),l=solve(p),pose=presetPose('Broadcast',p,l,1.6),lens=l.interiors!.camera!

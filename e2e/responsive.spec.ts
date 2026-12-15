@@ -117,7 +117,7 @@ test('the phone summary reports the selected tier, not the whole venue',async({p
  const errors=await start(page)
  const chip=page.locator('.selection-phone')
  await expect(chip).toContainText('Upper tier')
- await expect(chip).toContainText('4,960 seats')
+ await expect(chip).toContainText('4,928 seats')
  await expect(page.locator('.seat-float')).toHaveCount(0)
  expect(errors).toEqual([])
 })
