@@ -1,4 +1,4 @@
-import {BufferGeometry,Group,InstancedBufferAttribute,InstancedMesh,Mesh,type Camera,Vector3} from 'three'
+import {BufferGeometry,Group,InstancedBufferAttribute,InstancedMesh,Mesh,type Camera,type OrthographicCamera,type PerspectiveCamera,Vector3} from 'three'
 import {type Project,type Target,type VisualMode,isCorner,patternFor} from '../model/project'
 import {type Layout,type Deck} from '../engine/layout'
 import {paintInstances,seatPaint,seatTable,type SeatTable} from '../engine/artwork'
@@ -11,8 +11,10 @@ import {landmark} from '../geometry/landmarks'
 import {roof} from '../geometry/roof'
 import {sculptedRoof} from '../geometry/sculpt'
 import {ringKey} from '../engine/form'
+import {edgeLerp,sample} from '../engine/plan'
 import {cornerFeature,frame,gantry,suites} from '../geometry/structure'
 import {concourse,lookOf} from '../geometry/concourse'
+import {massing} from '../geometry/massing'
 import {signAtlas,signKey,type Signs} from '../geometry/signage'
 import {platform,equipment} from '../geometry/equipment'
 import {audience,chair,spectatorModel,releaseSpectators} from '../geometry/seats'
@@ -22,12 +24,29 @@ import {lookup} from './images'
 export type ModelMesh=Mesh<BufferGeometry,Paint>|InstancedMesh<BufferGeometry,Paint>
 export type Item={mesh:ModelMesh;tag:Tag;shared?:boolean;table?:SeatTable;style?:Project['seating']['style'];paintKey?:string;colors?:Float32Array;attribute?:InstancedBufferAttribute}
 type Slot={id:string;items:Item[]}
+type Walk={d:Deck;c:Context;id:string;/** Places along its middle, about 10 m apart, as x, y, z. */line:number[]}
+/** A concourse can come into view sharper than this, in screen pixels to a metre, before its rooms are drawn in full, and they stay until it falls below `keep`. */
+export const detailAt={load:9,keep:6}
 const vector=new Vector3()
 export function geometryKey(d:Deck){
  const {name,locked,paint,seatStyle,...dimensions}=d.config
  return [dimensions,d.front,d.back,d.count,d.rows.map(r=>[r.front.d1,r.front.y1,r.mid.d0,r.front.y0])]
 }
 function signature(data:unknown){return JSON.stringify(data)}
+/** How large a concourse shows at its nearest: screen pixels to a metre, for a view this many pixels tall. 0 where a flat projection leaves it out of the picture. */
+export function sharpness(camera:PerspectiveCamera|OrthographicCamera,height:number,line:number[]){
+ const flat=(camera as OrthographicCamera).isOrthographicCamera
+ let best=Infinity
+ for(let i=0;i<line.length;i+=3){
+ vector.set(line[i],line[i+1],line[i+2])
+ if(flat){vector.project(camera);best=Math.min(best,Math.max(Math.abs(vector.x),Math.abs(vector.y)))}
+ else best=Math.min(best,camera.position.distanceTo(vector))
+ }
+ if(flat){const c=camera as OrthographicCamera;return best>1.3?0:height*c.zoom/(c.top-c.bottom)}
+ // The places are 10 m apart and the concourse reaches some way to each side of them.
+ const c=camera as PerspectiveCamera
+ return height/(2*Math.tan(c.fov*Math.PI/360)*Math.max(1,best-6))
+}
 
 export class StadiumModel{
  group=new Group()
@@ -39,6 +58,10 @@ export class StadiumModel{
  private p!:Project;private l!:Layout;private q:Detail=1;private mode:VisualMode='Realistic'
  private current=new Set<string>()
  private signs?:{key:string;atlas:Signs}
+ /** The concourses drawn in full. The rest are only their outlines. Left undefined every one is full, as an export needs. */
+ fitted?:Set<string>
+ private walks=new Map<string,Walk>()
+ private worn?:[mode:VisualMode,isolate:Target[],explosion:number,tableLevel?:number]
  private getChair(style:Project['seating']['style'],q:Detail){
  const key=style+q;let model=this.chairs.get(key)
  if(!model){model=chair(style,q);this.chairs.set(key,model)}
@@ -87,6 +110,37 @@ export class StadiumModel{
  private parts(key:string,id:unknown,builder:()=>Part[]){
  this.slot(key,signature(id),()=>builder().map(x=>this.create(x)))
  }
+ private walk(key:string){
+ const {d,c,id}=this.walks.get(key)!,full=!this.fitted||this.fitted.has(key)
+ this.parts(key+' walk',[id,full],()=>full?concourse(c,d):massing(c,d))
+ }
+ /**
+  * Draw in full the concourses the camera is close enough to see into, nearest first, and go back to the outline of
+  * those it has left. `everywhere` asks for all that show. Stops once `budget` milliseconds are spent, but always draws
+  * at least one, and returns whether there are more to do.
+  */
+ stream(camera:PerspectiveCamera|OrthographicCamera,height:number,everywhere:boolean,budget=Infinity){
+ const fitted=this.fitted
+ if(!fitted||!this.q)return false
+ const start=performance.now(),want:{key:string;scale:number}[]=[],drop:string[]=[]
+ for(const [key,{line}] of this.walks){
+ const shown=this.slots.get(key+' walk')!.items.some(i=>i.mesh.visible)
+ const scale=!shown?0:everywhere?Infinity:sharpness(camera,height,line)
+ if(fitted.has(key)){if(scale<detailAt.keep)drop.push(key)}
+ else if(scale>=detailAt.load)want.push({key,scale})
+ }
+ if(!drop.length&&!want.length)return false
+ for(const key of drop){fitted.delete(key);this.walk(key)}
+ let n=0
+ for(const {key} of want.sort((a,b)=>b.scale-a.scale)){
+ if(n&&performance.now()-start>budget)break
+ fitted.add(key);this.walk(key);n++
+ }
+ this.collect()
+ if(this.worn)for(const key of [...drop,...want.slice(0,n).map(v=>v.key)])for(const item of this.slots.get(key+' walk')!.items)this.dress(item,...this.worn)
+ this.group.updateMatrixWorld(true)
+ return n<want.length
+ }
  private seating(ctx:Context,d:Deck,shape:string,asset:number){
  const {p,l,q}=ctx
  const {part,level}=d
@@ -119,7 +173,7 @@ export class StadiumModel{
  }
  }
  update(p:Project,l:Layout,q:Detail,asset=0,table=false){
- this.fresh=0;this.revision++;this.current.clear()
+ this.fresh=0;this.revision++;this.current.clear();this.walks.clear()
  this.p=p;this.l=l;this.q=q
  this.group.name=p.name
  // One image holds every sign in the building. It is painted again only when the look or the name changes.
@@ -177,10 +231,13 @@ export class StadiumModel{
  for(const d of z.decks){
  const shape=signature([local,decks[d.level]])
  this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open],()=>bowl(c,d))
- this.parts(d.key+' walk',[q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,l.zones.find(v=>v.part===part)!.decks.map(x=>l.walks[x.key]?.bays.length)],()=>concourse(c,d))
+ const walk=l.walks[d.key],n=Math.max(1,Math.ceil(walk.length/10)),middle=edgeLerp(walk.inner,walk.outer,.5)
+ this.walks.set(d.key,{d,c,id:signature([q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,l.zones.find(v=>v.part===part)!.decks.map(x=>l.walks[x.key]?.bays.length)]),line:Array.from({length:n},(_,i)=>{const v=sample(plan,part,(i+.5)/n,middle);return[v.x,v.y+1.5,v.z]}).flat()})
+ this.walk(d.key)
  this.seating(c,d,shape,asset)
  }
  }
+ if(this.fitted)for(const key of this.fitted)if(!this.walks.has(key))this.fitted.delete(key)
  for(const [key,slot] of this.slots)if(!this.current.has(key)&&key!=='surroundings'){this.clear(slot);this.slots.delete(key)}
  this.collect()
  this.materials.update(p)
@@ -194,10 +251,13 @@ export class StadiumModel{
  this.collect()
  }
  style(mode:VisualMode,isolate:Target[],explosion:number,tableLevel?:number){
+ this.mode=mode;this.worn=[mode,isolate,explosion,tableLevel]
+ for(const item of this.items)this.dress(item,mode,isolate,explosion,tableLevel)
+ this.group.updateMatrixWorld(true)
+ }
+ private dress(item:Item,mode:VisualMode,isolate:Target[],explosion:number,tableLevel?:number){
  const table=tableLevel!==undefined,ceramic=table&&mode==='Realistic'
- this.mode=mode
  const mono=['White model','Material ID','Clay','Capacity','Sightlines','Wireframe'].includes(mode)
- for(const item of this.items){
  const {mesh,tag}=item
  mesh.material=ceramic?this.materials.maquette(tag,tableLevel):this.materials.get(tag,this.p,this.l,mode)
  mesh.visible=visible(tag,this.p,mode,isolate)
@@ -207,8 +267,6 @@ export class StadiumModel{
  if(item.attribute&&mesh instanceof InstancedMesh)mesh.instanceColor=mono||ceramic?null:item.attribute
  const extra=!table&&tag.level!==undefined&&tag.layer!=='roof'?.195:0
  mesh.position.y=explosion*((tag.lift||0)+extra)
- }
- this.group.updateMatrixWorld(true)
  }
  lod(camera:Camera,moving:boolean,auto:boolean){
  for(const item of this.items){
@@ -222,6 +280,6 @@ export class StadiumModel{
  }
  dispose(){
  this.slots.forEach(slot=>this.clear(slot));this.slots.clear();this.chairs.forEach(g=>g.dispose());this.chairs.clear()
- releaseSpectators();this.materials.release(this.signs?.atlas.map);this.signs=undefined;this.materials.dispose();this.group.clear();this.items=[]
+ releaseSpectators();this.materials.release(this.signs?.atlas.map);this.signs=undefined;this.materials.dispose();this.group.clear();this.items=[];this.walks.clear()
  }
 }
