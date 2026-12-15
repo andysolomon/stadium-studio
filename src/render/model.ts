@@ -18,17 +18,25 @@ import {lookOf} from '../geometry/naming'
 import {farOff} from '../geometry/surface'
 import {tunnels} from '../geometry/tunnels'
 import {walkout} from '../geometry/walkout'
-import {skinMap} from '../geometry/skins'
+import {skinMap,type Skin} from '../geometry/skins'
 import {signAtlas,signKey,type Signs} from '../geometry/signage'
 import {platform,equipment} from '../geometry/equipment'
 import {audience,chair,spectatorModel,releaseSpectators} from '../geometry/seats'
 import {Materials,type Paint,type Tag,visible} from './appearance'
 import {lookup} from './images'
+import {unpack} from '../geometry/transfer'
+import type {Venue} from '../survey/rings'
+import type {Answer,Ask} from '../workers/rooms'
 
 export type ModelMesh=Mesh<BufferGeometry,Paint>|InstancedMesh<BufferGeometry,Paint>
 export type Item={mesh:ModelMesh;tag:Tag;shared?:boolean;broad?:number;table?:SeatTable;style?:Project['seating']['style'];paintKey?:string;colors?:Float32Array;attribute?:InstancedBufferAttribute}
 type Slot={id:string;items:Item[]}
 type Walk={d:Deck;c:Context;id:string;/** Places along its middle, about 10 m apart, as x, y, z. */line:number[]}
+/** Somewhere away from the page to draw concourses in: a worker in a browser. */
+export type Helper={postMessage(ask:Ask):void;onmessage:((e:{data:Answer})=>void)|null;onerror:(()=>void)|null;terminate():void}
+const helper=():Helper|undefined=>typeof Worker==='undefined'?undefined:new Worker(new URL('../workers/rooms.worker.ts',import.meta.url),{type:'module',name:'Concourses'}) as unknown as Helper
+/** How many concourses are given to the helper at once. More would wait their turn there, and an edit can make them out of date. */
+const inHand=2
 /**
  * How large a concourse shows, in screen pixels to a metre, when its rooms are drawn in full. They stay until it falls
  * below `keep`. Where the camera lands somewhere new, those over `wait`, some 15 m off on foot, are drawn before anything is shown.
@@ -70,6 +78,17 @@ export class StadiumModel{
  private walks=new Map<string,Walk>()
  /** Concourses that are part way through being drawn. */
  private drafts=new Map<string,{id:string;full:boolean;steps:Generator<void,Part[]>}>()
+ /** The concourses the helper is drawing, by what was asked for each, and how many answers are still to come. */
+ private asked=new Map<string,{id:string;full:boolean}>()
+ private waiting=0
+ /** The concourses right round the camera when it last looked: an edit draws these in full at once. */
+ private near=new Set<string>()
+ /** null where there is no helper, or it has failed. */
+ private help?:Helper|null
+ private told=-1
+ /** Called when the helper has drawn a concourse, so that the view can show it. */
+ onDrawn?:()=>void
+ constructor(private spawn:()=>Helper|undefined=helper){}
  private worn?:[mode:VisualMode,isolate:Target[],explosion:number,tableLevel?:number]
  private getChair(style:Project['seating']['style'],q:Detail){
  const key=style+q;let model=this.chairs.get(key)
@@ -123,27 +142,85 @@ export class StadiumModel{
  const {d,c,id}=this.walks.get(key)!,full=!this.fitted||this.fitted.has(key)
  this.parts(key+' walk',[id,full],()=>made??concourse(c,d,!full))
  }
+ /** Put a concourse that is now drawn in place of the one shown. */
+ private place(key:string,full:boolean,made:Part[]){
+ if(full)this.fitted!.add(key);else this.fitted!.delete(key)
+ this.walk(key,made)
+ if(this.worn)for(const item of this.slots.get(key+' walk')!.items)this.dress(item,...this.worn)
+ }
+ private helper(){
+ if(this.help===undefined){
+  let h:Helper|undefined
+  try{h=this.spawn()}catch{h=undefined}
+  this.help=h??null
+  if(h){h.onmessage=({data})=>this.receive(data);h.onerror=()=>this.fail()}
+ }
+ return this.help??undefined
+ }
+ /** Without a helper, every concourse is drawn on the page as before. */
+ private fail(){
+ this.help?.terminate();this.help=null;this.asked.clear();this.waiting=0
+ this.onDrawn?.()
+ }
+ /** Give a concourse to the helper. False where the design cannot be sent, and it must be drawn here. */
+ private ask(help:Helper,key:string,id:string,full:boolean){
+ try{
+  if(this.told!==this.revision){
+   // A measured venue names itself in a function, which cannot be sent. The drawing does not use it.
+   const l=this.l,{toJSON:_,...venue}=l.plan.venue??{}
+   help.postMessage({scene:{p:this.p,q:this.q,l:l.plan.venue?{...l,plan:{...l.plan,venue:venue as Venue}}:l}})
+   this.told=this.revision
+  }
+  help.postMessage({key,id,full})
+ }catch(e){console.error('Concourse helper',e);this.fail();return false}
+ this.asked.set(key,{id,full});this.waiting++
+ return true
+ }
+ private receive(answer:Answer){
+ if(!this.help)return
+ this.waiting=Math.max(0,this.waiting-1)
+ const {key,id,full}=answer,asked=this.asked.get(key)
+ // Something else has been asked of it since, or it has been drawn here.
+ if(asked?.id!==id||asked.full!==full){this.onDrawn?.();return}
+ this.asked.delete(key)
+ if('error' in answer){console.error('Concourse helper',answer.error);this.fail();return}
+ if(this.fitted&&this.walks.get(key)?.id===id){
+  this.place(key,full,unpack(answer.parts,name=>name==='signs'?this.signs?.atlas.map:skinMap(name.slice(5) as Skin)))
+  this.collect();this.group.updateMatrixWorld(true)
+ }
+ this.onDrawn?.()
+ }
  /**
   * Draw in full the concourses the camera is close enough to see into, nearest first, and then go back to the outline
   * of those it has left. Stops once `budget` milliseconds are spent, part way through a concourse if need be, and takes
   * it up again in the next frame. A camera that has `landed` somewhere new gets the rooms right round it whatever they
-  * take. Returns whether there is more to do.
+  * take. Where there is a helper, the rest are drawn there instead, and `onDrawn` says when each is ready. Returns
+  * whether there is more to do here.
   */
  stream(camera:PerspectiveCamera|OrthographicCamera,height:number,budget=Infinity,landed=false){
  const fitted=this.fitted
  if(!fitted||!this.q)return false
  const start=performance.now(),jobs:{key:string;full:boolean;scale:number}[]=[]
+ this.near.clear()
  for(const [key,{line}] of this.walks){
  const shown=this.slots.get(key+' walk')!.items.find(i=>i.mesh.visible),scale=shown?sharpness(camera,height,line,shown.mesh.position.y):0
+ if(scale>=detailAt.wait)this.near.add(key)
  if(fitted.has(key)){if(scale<detailAt.keep)jobs.push({key,full:false,scale:-1})}
  else if(scale>=detailAt.load)jobs.push({key,full:true,scale})
  }
  for(const [key,draft] of this.drafts)if(draft.id!==this.walks.get(key)?.id||!jobs.some(j=>j.key===key&&j.full===draft.full))this.drafts.delete(key)
  if(!jobs.length)return false
+ // A picture is taken at once, with every room it shows, so it draws them all here.
+ const help=budget<Infinity?this.helper():undefined
  const first=(j:typeof jobs[number])=>landed&&j.scale>=detailAt.wait?2:this.drafts.has(j.key)?1:0
  let changed=false,over=false,left=jobs.length
  for(const job of jobs.sort((a,b)=>first(b)-first(a)||b.scale-a.scale)){
  const {d,c,id}=this.walks.get(job.key)!,must=first(job)===2
+ if(help&&!must){
+  const asked=this.asked.get(job.key)
+  if(asked?.id===id&&asked.full===job.full||this.waiting>=inHand||this.ask(help,job.key,id,job.full)){left--;continue}
+ }
+ this.asked.delete(job.key)
  if(over&&!must)break
  const draft=this.drafts.get(job.key)??{id,full:job.full,steps:drawing(c,d,!job.full)}
  this.drafts.set(job.key,draft)
@@ -151,9 +228,7 @@ export class StadiumModel{
  while(!step.done&&(must||!(over=performance.now()-start>budget)))step=draft.steps.next()
  if(!step.done)break
  this.drafts.delete(job.key)
- if(job.full)fitted.add(job.key);else fitted.delete(job.key)
- this.walk(job.key,step.value);changed=true;left--
- if(this.worn)for(const item of this.slots.get(job.key+' walk')!.items)this.dress(item,...this.worn)
+ this.place(job.key,job.full,step.value);changed=true;left--
  over=performance.now()-start>budget
  }
  if(changed){this.collect();this.group.updateMatrixWorld(true)}
@@ -253,6 +328,8 @@ export class StadiumModel{
  if(w?.players)this.parts(d.key+' players',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))}
  const walk=l.walks[d.key],n=Math.max(1,Math.ceil(walk.length/10)),middle=edgeLerp(walk.inner,walk.outer,.5)
  this.walks.set(d.key,{d,c,id:signature([q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,l.zones.find(v=>v.part===part)!.decks.map(x=>l.walks[x.key]?.bays.length)]),line:Array.from({length:n},(_,i)=>{const v=sample(plan,part,(i+.5)/n,middle);return[v.x,v.y+1.5,v.z]}).flat()})
+ // An edit draws again in full only the concourses right round the camera. The others show their outlines until the helper is done.
+ if(this.fitted?.has(d.key)&&!this.near.has(d.key)&&this.slots.get(d.key+' walk')?.id!==signature([this.walks.get(d.key)!.id,true])&&this.helper())this.fitted.delete(d.key)
  this.walk(d.key)
  this.seating(c,d,shape,asset)
  }
@@ -308,5 +385,6 @@ export class StadiumModel{
  dispose(){
  this.slots.forEach(slot=>this.clear(slot));this.slots.clear();this.chairs.forEach(g=>g.dispose());this.chairs.clear()
  releaseSpectators();this.materials.release(this.signs?.atlas.map);this.signs=undefined;this.materials.dispose();this.group.clear();this.items=[];this.walks.clear();this.drafts.clear()
+ this.help?.terminate();this.help=undefined;this.asked.clear();this.waiting=0;this.told=-1;this.near.clear()
  }
 }

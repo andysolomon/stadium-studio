@@ -54,6 +54,7 @@ export class Stage{
  this.model.fitted=new Set()
  this.lights=new Lighting(this.scene,r)
  this.nav=new Navigation(canvas,this.model,this.drawSoon)
+ this.model.onDrawn=this.drawSoon
  this.un.push(inputs(canvas,this.nav,this.model,this.drawSoon,()=>r.clippingPlanes,(k)=>this.over(k)))
  const observer=new ResizeObserver(()=>this.drawSoon());observer.observe(canvas)
  this.un.push(()=>observer.disconnect())
@@ -194,7 +195,7 @@ export class Stage{
  return true
  }
  /**
-  * Draw the rooms of the concourses near the camera, a few milliseconds' worth to a frame and more while nothing moves.
+  * Draw the rooms of the concourses near the camera: in a worker, or else a few milliseconds' worth to a frame and more while nothing moves.
   * Where the camera jumps, those right round it are drawn at once, so a scene never opens half drawn. A picture, given
   * its scale, waits for everything. Returns whether more are to come.
   */
