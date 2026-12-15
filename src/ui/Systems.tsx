@@ -2,6 +2,8 @@ import {Paintbrush,PenTool} from 'lucide-react'
 import {type Target,roofTypes,facadeStyles,frameTypes,isSide,lights,seatStyles,patternTypes,sides} from '../model/project'
 import {type Interiors,type Kind,archetypes,modules,usualCodes} from '../interiors/modules'
 import {briefFor} from '../interiors/brief'
+import {facings,finishes,type Finishing} from '../interiors/look'
+import {lookOf} from '../geometry/naming'
 import {accessCodes,egressCodes,saleCodes,sanitaryCodes} from '../interiors/standards'
 import {edit,goView,select,set,useEditor} from '../app/store'
 import {builtRoof,enclosed} from '../engine/layout'
@@ -92,6 +94,21 @@ export function StructureEditor(){
 }
 /** Units a module is counted in, where the catalogue's own wording does not read well after a number. */
 const counted:Partial<Record<Kind,string>>={bar:'m of counter',shop:'m²',kitchen:'m²',cellar:'m²',ramp:'lanes',menWC:'urinals and closets',womenWC:'closets',stair:'channels of 1.8 m'}
+const finishNames:[Finishing,string][]=[['tunnels','Tunnels'],['stairs','Stairs and lifts'],['walls','Walls'],['flooring','Floor'],['ceiling','Ceiling'],['lamps','Lights'],['ribs','Frames'],['lounge','Clubs and bars'],['graphics','Wall graphics']]
+/** Every finish of the concourses and what opens off them. Each follows the building's architecture until it is chosen here. */
+function Finishes(){
+ const p=useEditor(e=>e.project),l=useEditor(e=>e.layout),look=lookOf(p,l)
+ const choose=(key:Finishing,name:string,v:string)=>edit(name,p=>{
+  const next={...p.concourse.look,[key]:v}
+  // New walls come in their own usual colour. Brick painted in the last wall's white is not what anyone means by brick.
+  if(key==='walls'){const usual=facings[v as keyof typeof facings];if(usual)next.wall=usual;else delete next.wall}
+  p.concourse.look=next
+ })
+ return <PanelGroup title="Finishes">
+ {finishNames.map(([key,name])=><Select key={key} label={name} value={look[key] as string} items={finishes[key]} onChange={v=>choose(key,name,v)}/>)}
+ <p className="help">Walk the Tunnels and stairs tour in Explore to see them.</p>
+ </PanelGroup>
+}
 export function ConcourseEditor(){
  const {choice,length,toggle}=useFields('concourse')
  const p=useEditor(e=>e.project),l=useEditor(e=>e.layout)
@@ -103,6 +120,7 @@ export function ConcourseEditor(){
  const camera=plan?.camera,american=b.codes.egress==='IBC 2021'
  return <>
  <PanelGroup title="Circulation">{length('width','Public width',3,30)}{length('height','Floor height',2.4,12)}{choice('circulation','Connections',['Stairs','Escalators','Ramps','Lifts'])}</PanelGroup>
+ <Finishes/>
  <PanelGroup title="Interior brief">
  <Select label="Tradition" value={b.archetype} items={archetypes} onChange={v=>brief('Tradition',n=>{n.archetype=v;n.codes={...usualCodes[v]}})}/>
  <Select label="Toilets" value={b.codes.sanitary} items={sanitaryCodes} onChange={v=>brief('Toilet code',n=>{n.codes.sanitary=v})}/>

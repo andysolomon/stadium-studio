@@ -16,7 +16,14 @@
 .tour-fade{position:absolute;inset:0}
 .tour-fade canvas{position:absolute;inset:0;width:100%;height:100%;animation:tour-fade .7s ease both}
 @keyframes tour-fade{to{opacity:0}}
-.tour-end{position:absolute;left:var(--edge);top:var(--edge);min-height:var(--float-height);padding:0 14px 0 11px;font-size:.96rem}
+.tour-choice{display:grid;gap:6px;padding:12px 15px 4px}
+.tour-choice button{display:block;text-align:left;padding:8px 11px;min-height:var(--hit);border:1px solid var(--stroke);border-radius:9px;background:none}
+.tour-choice [aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tour-choice b{display:block;font-weight:600;font-size:.97rem}
+.tour-choice small{display:block;color:var(--quiet);font-size:.87rem}
+.tour-top{position:absolute;left:var(--edge);top:var(--edge);display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 240px)}
+.tour-pick{pointer-events:auto;min-height:var(--float-height);padding:0 10px;font:inherit;font-size:.96rem;color:inherit}
+.tour-end{min-height:var(--float-height);padding:0 14px 0 11px;font-size:.96rem}
 .tour-map{position:absolute;right:var(--edge);top:var(--edge);width:190px;padding:6px}
 .tour-map svg{width:100%;height:auto}
 .tour-map .bowl{fill:var(--panel-2);stroke:var(--stroke)}
@@ -63,6 +70,7 @@
  .tour-free{left:calc(var(--edge) + 3*var(--hit) + 24px);right:var(--edge);transform:none;width:auto;max-width:none;justify-content:space-between}
 }
 @container viewport (max-width:610px){
+ .tour-top{max-width:calc(100% - 130px)}
  .tour{--edge:11px}
  .tour-map{width:112px;padding:4px}
  .tour-card{width:auto;right:var(--edge);padding:13px 15px 14px;bottom:calc(var(--edge) + 69px)}

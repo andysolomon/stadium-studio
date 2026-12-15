@@ -3,8 +3,9 @@ import {makePreset,setShape,setTierCount,templates} from '../model/presets'
 import {shapes,sides,type Project} from '../model/project'
 import {getSeat,solve} from '../engine/layout'
 import {farthestSeat,planTour,stopSeconds,tourPose} from '../render/tour'
-import {changeTool,current,edit,goView,history,replace,set,setSeat,tourStops,useEditor,useMetrics,workspace,type Editor} from '../app/store'
-import {editStop,endTour,finishStop,goToStop,lookAround,startTour,stepTour,tourLength,tourProject,toggleTour} from '../app/tour'
+import {changeTool,current,edit,goView,history,replace,set,setSeat,tourPlan,tourStops,useEditor,useMetrics,workspace,type Editor} from '../app/store'
+import {chooseTour,editStop,endTour,finishStop,goToStop,lookAround,startTour,stepTour,tourLength,tourProject,toggleTour} from '../app/tour'
+import {planTours} from '../render/tours'
 import {usePrefs} from '../ui/preferences'
 
 const ids=(p:Project)=>planTour(p,solve(p)).map(s=>s.id)
@@ -114,6 +115,43 @@ describe('planning the route',()=>{
  const stops=planTour(current().project,current().layout)
  expect(stopSeconds).toBe(10);expect(tourLength(stops)).toBe('about 1 min 20 s')
  expect(tourLength(stops.slice(0,6))).toBe('about 1 min');expect(tourLength(stops.slice(0,5))).toBe('about 50 s')
+ })
+})
+
+describe('the tours of one part of the building',()=>{
+ it.each(templates.map((t,i)=>[t.name,i] as const))('%s: every stop has a usable camera inside the room it names',(_,i)=>{
+ const p=makePreset(i),l=solve(p),tours=planTours(p,l)
+ expect(tours[0]).toMatchObject({id:'visit'});expect(tours[0].stops.map(s=>s.id)).toEqual(ids(p))
+ for(const t of tours){
+ expect(new Set(t.stops.map(s=>s.id)).size,t.id).toBe(t.stops.length)
+ expect(t.stops.length,t.id).toBeGreaterThan(1)
+ if(t.id==='visit')continue
+ for(const stop of t.stops)for(const share of [0,.5,1]){
+ const {position,target}=tourPose(stop,share,.46)
+ for(const v of [...position.toArray(),...target.toArray()])expect(Number.isFinite(v),stop.id).toBe(true)
+ expect(position.distanceTo(target),stop.id).toBeGreaterThan(.8)
+ // Eye height over the floor of one of the levels, which on a measured corner follows the seats up or down a little.
+ if(stop.target==='concourse')expect(Math.min(...Object.values(l.walks).map(w=>Math.abs(position.y-w.floor-1.66))),stop.id).toBeLessThan(.6)
+ }
+ }
+ })
+ it('finds food, ways up, clubs and the dressing room at a large ground, and only the visit at a school field',()=>{
+ const p=makePreset(0),tours=planTours(p,solve(p))
+ expect(tours.map(t=>t.id)).toEqual(['visit','food','ways','rooms','team'])
+ const food=tours[1].stops.map(s=>s.title)
+ expect(food).toContain('Quayside Market');expect(food).toContain('The Galley')
+ const track=makePreset(templates.findIndex(t=>t.name==='Willow Track'))
+ expect(planTours(track,solve(track)).map(t=>t.id)).toEqual(['visit'])
+ const hidden=makePreset();hidden.hidden=['concourse'];expect(planTours(hidden,solve(hidden)).map(t=>t.id)).toEqual(['visit'])
+ })
+ it('switches tours, starting the new one only where the old one was playing',()=>{
+ chooseTour('food');expect(current().tour).toBeUndefined();expect(tourPlan(current()).id).toBe('food')
+ startTour();expect(current().tour!.stop).toBe(tourStops(current())[0].id)
+ chooseTour('team');expect(current().tour).toMatchObject({stop:'dressing',phase:'playing'})
+ endTour();expect(current().route).toBe('team')
+ // A design that loses its concourses falls back to the visit.
+ edit('Hide',p=>{p.hidden=['concourse']},false);expect(tourPlan(current()).id).toBe('visit')
+ chooseTour('visit')
  })
 })
 

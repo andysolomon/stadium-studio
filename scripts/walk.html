@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#111}canvas{display:block}</style><script type="module">
+// Contact sheets of the tours, and of any view by hand, for checking interiors. Driven by scripts/walk.mjs.
+import {WebGLRenderer,Scene,PerspectiveCamera,Raycaster,Vector3} from 'three'
+import {StadiumModel} from '../src/render/model.ts'
+import {Lighting} from '../src/render/lighting.ts'
+import {makePreset,templates} from '../src/model/presets.ts'
+import {solve} from '../src/engine/layout.ts'
+import * as tours from '../src/render/tour.ts'
+import {planTours} from '../src/render/tours.ts'
+import {sample} from '../src/engine/plan.ts'
+import {presetPose,route} from '../src/render/cameras.ts'
+await document.fonts.ready
+const r=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true}),s=new Scene(),m=new StadiumModel(),lights=new Lighting(s,r)
+s.add(m.group)
+let now
+window.names=templates.map(t=>t.name)
+window.load=(i,q=1)=>{
+ const p=makePreset(i),start=performance.now(),l=solve(p)
+ const solved=performance.now()-start
+ m.update(p,l,q);lights.environment();now={p,l,q}
+ return{name:p.name,solve:Math.round(solved),ms:Math.round(performance.now()-start),triangles:m.items.reduce((n,x)=>n+(x.mesh.isInstancedMesh?0:(x.mesh.geometry.index?.count??0)/3),0)}
+}
+const out=document.createElement('canvas'),c=out.getContext('2d');document.body.append(out)
+const draw=(shots,w,h,cols)=>{
+ r.setSize(w,h,false);out.width=w*cols;out.height=h*Math.ceil(shots.length/cols);c.fillStyle='#111';c.fillRect(0,0,out.width,out.height)
+ const {p,l,q}=now
+ for(const [i,x] of shots.entries()){
+  p.lighting.preset=x.light??'Daylight'
+  m.style('Realistic',[],0);lights.update(p,l,false,false,q,false);r.shadowMap.needsUpdate=true
+  const cam=new PerspectiveCamera(x.fov??74,w/h,.048,6000);cam.position.copy(x.position);cam.lookAt(x.target);m.lod(cam,false,false)
+  // `whole` draws even what is too small to see from far off, to check that nothing is missed.
+  if(x.whole)for(const v of m.items)if(v.broad!==undefined)v.mesh.geometry.setDrawRange(0,Infinity)
+  r.render(s,cam)
+  const at=[i%cols*w,Math.floor(i/cols)*h];c.drawImage(r.domElement,...at,w,h)
+  c.fillStyle='#000a';c.fillRect(at[0],at[1],w,22);c.fillStyle='#fff';c.font='14px sans-serif';c.fillText(x.label??'',at[0]+6,at[1]+16)
+ }
+ return [out.width,out.height]
+}
+/** Every stop of a tour, or the ones named, at each share of its move. */
+window.tour=({kind,stops,shares=[.1,.5,.9],w=480,h=300,cols=shares.length})=>{
+ const all=planTours(now.p,now.l).find(t=>t.id===(kind??'visit'))?.stops??[]
+ const list=all.filter(x=>!stops||stops.some(k=>x.id.startsWith(k)))
+ return draw(list.flatMap(x=>shares.map(k=>({...tours.tourPose(x,k,w/h),light:x.light,label:now.p.name+' · '+x.title+' · '+k}))),w,h,cols)
+}
+/** Along a walkway: `views` are [part, level, t, metres ahead, eye out from the inner edge, target out, target height]. */
+window.views=({views,w=640,h=400,cols=2})=>draw(views.map(([part,level,t,ahead=12,out,to,drop=1.4,light])=>{
+ const walk=now.l.walks[part+':'+level]
+ return{position:route(now.l,part,walk,t,1.66,out),target:route(now.l,part,walk,t+ahead/walk.length,drop,to),fov:70,light,label:now.p.name+' '+[part,level,t,ahead]}
+}),w,h,cols)
+/** Rooms face on, from the far side of the route: the first few of each kind named. `low` stands on the floor below, for stairs. */
+window.bays=({kinds,each=1,w=480,h=300,cols=4,side=.35,low=false,level,fov=78,place,inside,from=[0,.9],look=[0,5]})=>{
+ const shots=[],count={}
+ for(const d of now.l.decks){
+  if(level!==undefined&&d.level!==level)continue
+  const walk=now.l.walks[d.key]
+  for(const b of walk?.hosts&&walk.accessible?walk.bays:[]){
+   const key=b.kind;if(!kinds.includes(key)||place&&b.place===undefined||(count[key]??0)>=each||low&&!b.rise)continue
+   count[key]=(count[key]??0)+1
+   const outer=b.band==='outer',edge=outer?walk.outer:walk.inner,front=outer?-walk.bands.outer:walk.apron,sign=outer?-1:1,far=Math.min(walk.aisle-.5,Math.max(3,Math.min(7,b.width*.6)))
+   const at=t=>{const a=sample(now.l.plan,d.part,t,edge);return{a,p:(out,y)=>new Vector3(a.x+a.nx*out,a.y+y,a.z+a.nz*out)}}
+   const y=low?-b.rise:0,eye=at(b.at+side*Math.min(b.width,10)/walk.length),to=at(b.at)
+   if(inside){const w=b.width/2-.6,spot=([u,v])=>at(b.at+Math.max(-1,Math.min(1,u))*w/walk.length).p(front-sign*Math.min(v,b.depth-.6),y+1.6);shots.push({position:spot(from),target:spot(look).add(new Vector3(0,-.45,0)),fov,label:now.p.name+' '+d.key+' '+b.kind+' '+b.width.toFixed(1)+'x'+b.depth.toFixed(1)+' h'+b.head.toFixed(1)});continue}
+   shots.push({position:eye.p(front+sign*far,y+1.66),target:to.p(front-sign*1.2,y+1.45),fov,label:now.p.name+' '+d.key+' '+b.kind+(b.place!==undefined?' #'+b.place:'')})
+  }
+ }
+ return draw(shots,w,h,cols)
+}
+window.free=({shots,w=640,h=400,cols=2})=>draw(shots.map(x=>({...x,position:new Vector3(...x.position),target:new Vector3(...x.target)})),w,h,cols)
+window.state=()=>now
+/** The names of what a stop's camera sees across its middle, for finding out what is in the way. */
+window.probe=(kind,id,share)=>{const x=tours.tourPose(planTours(now.p,now.l).find(t=>t.id===kind).stops.find(x=>x.id===id),share,1.6),cam=new PerspectiveCamera(x.fov,1.6,.05,500);cam.position.copy(x.position);cam.lookAt(x.target);cam.updateMatrixWorld();m.group.updateMatrixWorld(true)
+ const ray=new Raycaster();return[-.8,-.4,0,.4,.8].map(u=>{ray.setFromCamera({x:u,y:0},cam);return ray.intersectObject(m.group,true).slice(0,3).map(h=>h.object.name+' '+h.distance.toFixed(1)).join(' | ')})}
+window.ready=true
+</script>

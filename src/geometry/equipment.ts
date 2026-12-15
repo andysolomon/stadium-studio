@@ -25,8 +25,10 @@ export function platform(ctx:Context,table=false){
  }
  for(const z of l.zones){
  const at=(t:number,out:number)=>radial({...facadeBase(l.plan,z.part,t),y:g},0,out)
+ // It reaches a little way in under the building, but not where rooms below street level stand against the outer wall.
+ const dug=z.decks.some(d=>{const w=l.walks[d.key];return w?.hosts&&w.accessible&&w.floor<g}),inset=dug?-.05:-1.4
  for(let j=0;j<32;j++){
- const a=j/32,b=(j+1)/32,i0=at(a,-1.4),i1=at(b,-1.4),o0=at(a,apron),o1=at(b,apron)
+ const a=j/32,b=(j+1)/32,i0=at(a,inset),i1=at(b,inset),o0=at(a,apron),o1=at(b,apron)
  if(!ground){s.quad(i0,o0,o1,i1,top);s.quad(o0,{...o0,y:-.67},{...o1,y:-.67},o1,shade(top,.74))}
  s.quad(i1,{...i1,y:-.2},{...i0,y:-.2},i0,shade(top,.6))
  s.tri(V(0,-.119,0),{...i1,y:-.119},{...i0,y:-.119},top)

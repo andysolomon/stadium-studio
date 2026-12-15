@@ -1,11 +1,12 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Vector3} from 'three'
 import {ChevronDown,ChevronLeft,ChevronRight,ChevronUp,Move,Pause,Pencil,Play,RotateCcw,X} from 'lucide-react'
-import {tourStops,useEditor,useMetrics} from '../app/store'
-import {editStop,endTour,goToStop,lookAround,startTour,stepTour,stopTitle,toggleTour,tourLength,useTourClock} from '../app/tour'
+import {tourPlan,toursFor,tourStops,useEditor,useMetrics} from '../app/store'
+import {chooseTour,editStop,endTour,goToStop,lookAround,startTour,stepTour,stopTitle,toggleTour,tourLength,useTourClock} from '../app/tour'
 import {segments} from '../model/project'
 import {point,type Plan} from '../engine/plan'
 import {tourPose,type Stop} from '../render/tour'
+import type {TourId} from '../render/tours'
 import {runtime} from '../render/stage'
 import {lengthText,usePrefs} from './preferences'
 import {IconButton,PanelGroup,Toggle} from './controls'
@@ -16,10 +17,12 @@ export function TourSummary(){
  const {stops}=useStops()
  return <p>{stops.length?stops.length+' stops, '+tourLength(stops):'No stops yet'}</p>
 }
+const about=(stops:Stop[])=>stops.length+' stops, '+tourLength(stops)
 export function TourPanel(){
- const {stops,filled}=useStops(),prefs=usePrefs()
+ const {e,stops,filled}=useStops(),prefs=usePrefs(),tours=toursFor(e),chosen=tourPlan(e).id
  if(!stops.length)return <p className="panel-note">Add a stand with seats to take a tour.</p>
  return <>
+ {tours.length>1&&<div className="tour-choice" role="group" aria-label="Tours">{tours.map(t=><button type="button" key={t.id} aria-pressed={t.id===chosen} onClick={()=>chooseTour(t.id)}><b>{t.title}</b><small>{t.about}</small><small>{about(t.stops)}</small></button>)}</div>}
  <div className="inspector-group"><button type="button" className="button primary wide tour-start" onClick={()=>startTour()}><Play size={16}/>Start tour</button></div>
  <details className="panel-group" open><summary><ChevronDown size={15}/>Route</summary>
  <ol className="tour-route">{stops.map((s,i)=><li key={s.id}><button type="button" onClick={()=>startTour(s.id)}>
@@ -111,7 +114,8 @@ export function TourPlayer(){
  const [label,icon]=phase==='playing'?['Pause',<Pause key="pause" size={17}/>]:done?['Play again',<RotateCcw key="again" size={17}/>]:['Play',<Play key="play" size={17}/>]
  return <section className="tour" aria-label="Stadium tour">
  <div className="tour-fade" ref={fade} aria-hidden/>
- <button type="button" className="float tour-end" onClick={endTour}><X size={17}/>End tour</button>
+ <div className="tour-top"><button type="button" className="float tour-end" onClick={endTour}><X size={17}/>End tour</button>
+ {toursFor(e).length>1&&<select className="float tour-pick" aria-label="Choose a tour" value={tourPlan(e).id} onChange={v=>chooseTour(v.target.value as TourId)}>{toursFor(e).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select>}</div>
  <TourMap/>
  {looking?<>
  <MovePad/>

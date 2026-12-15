@@ -8,7 +8,8 @@ import {followRows} from '../engine/form'
 import type {ShapeLayer} from '../engine/reshape'
 import {siteWith,type SiteConfig} from '../site/data'
 import type {SiteStats} from '../site/map'
-import {planTour,type Stop,type StopId} from '../render/tour'
+import type {Stop,StopId} from '../render/tour'
+import {planTours,type TourId,type TourPlan} from '../render/tours'
 
 export const workspaces=['Design','Explore','Site preview'] as const
 export type Workspace=typeof workspaces[number]
@@ -45,6 +46,8 @@ export type Editor={
  /** What the Shape view is editing. `inside` takes the roof off the model there. */
  shape:{layer:ShapeLayer;point:number;inside:boolean}
  tour?:Tour
+ /** Which of the tours is chosen, playing or not. */
+ route:TourId
  exportSelection?:boolean;busy:string;seatHeight:number;siteMood:Project['lighting']['preset']
 }
 const initial=makePreset()
@@ -55,11 +58,14 @@ const chooseStart=(p:Project):Target=>{
 function previewFor(p:Project){
  return p.site.kind==='Studio'?siteWith('Seattle',p.site):{...p.site}
 }
-let planned:{project:Project;layout:Layout;stops:Stop[]}|undefined
-export function tourStops({project,layout}:{project:Project;layout:Layout}):Stop[]{
- if(!planned||planned.project!==project||planned.layout!==layout)planned={project,layout,stops:planTour(project,layout)}
- return planned.stops
+let planned:{project:Project;layout:Layout;tours:TourPlan[]}|undefined
+export function toursFor({project,layout}:{project:Project;layout:Layout}):TourPlan[]{
+ if(!planned||planned.project!==project||planned.layout!==layout)planned={project,layout,tours:planTours(project,layout)}
+ return planned.tours
 }
+/** The chosen tour, or the visit where a changed design no longer offers it. */
+export const tourPlan=(e:{project:Project;layout:Layout;route?:TourId}):TourPlan=>{const tours=toursFor(e);return tours.find(t=>t.id===e.route)??tours[0]}
+export const tourStops=(e:{project:Project;layout:Layout;route?:TourId}):Stop[]=>tourPlan(e).stops
 /** A tour runs only over the visible model, in Explore, at a stop the design still has. */
 const canTour=(e:Editor)=>!e.full&&e.workspace==='Explore'&&e.tool==='Tour'&&e.view==='Model'&&tourStops(e).some(s=>s.id===e.tour?.stop)
 export const useEditor=create<Editor>((_set,_get,api)=>{
@@ -75,7 +81,7 @@ export const useEditor=create<Editor>((_set,_get,api)=>{
  workspace:'Design',view:'Model',tool:'Orbit',visual:'Realistic',filter:'Component',
  panels:{project:true,properties:true},mode:'desktop',full:false,selecting:false,
  site:previewFor(initial),fadeCity:false,exploded:false,explodeBy:50,assembly:'Model table',labels:true,cut:{type:'Vertical',angle:0,offset:0,invert:false},
- shape:{layer:'edge',point:0,inside:false},speed:8,eye:1.68,projection:false,status:'Local',dirty:false,revision:0,busy:'',seatHeight:1.15,siteMood:'Daylight'
+ shape:{layer:'edge',point:0,inside:false},route:'visit',speed:8,eye:1.68,projection:false,status:'Local',dirty:false,revision:0,busy:'',seatHeight:1.15,siteMood:'Daylight'
  })
 })
 export const current=useEditor.getState

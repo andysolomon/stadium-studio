@@ -5,6 +5,9 @@ import {Frame,drawRoom} from './interiors'
 import {isCorner,type Project} from '../model/project'
 import {radial,shade,Sweep,up,mix} from './surface'
 import {Parts,tierLift,type Context} from './types'
+import {lookOf} from './naming'
+import {flareOf} from './tunnels'
+import {intervals} from './bowl'
 
 export function frame(ctx:Context,z:Zone){
  const {p,l,q}=ctx,k=p.structure,part=z.part
@@ -35,13 +38,13 @@ export function frame(ctx:Context,z:Zone){
  }
  }
  if(hasRoof(p,z.side)&&!l.plan.survey)cols.trim(level(shifted(outer,Math.min(0,p.facade.taper*height*.64)),height),width*1.55,width,main)
+ // A frame that stands in a room under the seats has no struts, which would cross the room at head height.
+ const rooms=z.decks.flatMap(d=>l.walks[d.key]?.bays.filter(b=>b.band==='inner').map(b=>[b.from-.5/l.walks[d.key].length,b.to+.5/l.walks[d.key].length])??[])
  for(const d of z.decks){
- const beams=new Sweep(l.plan,part),w=l.walks[d.key],t=d.config
+ const beams=new Sweep(l.plan,part),t=d.config
  const {a,b,at}=frames(l,p,d)
  const rear=shifted(b,t.rear)
- const gate=(u:number)=>w.portals.some(([from,to])=>u>from-.005&&u<to+.005)
  for(const u of at){
- if(gate(u))continue
  if(d.cut&&rowLimit(l.plan,part,u)<d.front.d0+1.5)continue
  const front=beams.at(u,a),back=d.cut?up(topEdge(l.plan,d,u),-t.thickness-.24):beams.at(u,b),end=beams.at(u,rear)
  const abut=beams.at(u,level(outer,Math.max(.2,back.y-.28)))
@@ -52,7 +55,7 @@ export function frame(ctx:Context,z:Zone){
  const legs=d.level?cols:beams
  const start={...mid,y:.08}
  legs.beam(start,mid,width,width,main)
- if(q&&k.bracing&&mid.y>4){
+ if(q&&k.bracing&&mid.y>4&&!rooms.some(([x,y])=>u>x&&u<y)){
  const node=mix(start,mid,.68)
  legs.beam(node,mix(front,back,.27),width*.66,width*.76,secondary)
  legs.beam(node,back,width*.66,width*.76,secondary)
@@ -60,7 +63,9 @@ export function frame(ctx:Context,z:Zone){
  }
  if(q&&!d.cut&&!l.plan.survey)cols.beam(end,abut,width,width,main)
  }
- beams.trim(edgeLerp(a,b,.68),.5,width,secondary)
+ // The beam along under the tier stops at each side of the tunnels that come out in front of it.
+ const spine=edgeLerp(a,b,.68),over=d.rows.find(r=>spine.d0>=r.front.d0-r.landing&&spine.d0<r.back.d0)
+ for(const [u,v] of over?intervals(over):[[0,1]])beams.trim(spine,.5,width,secondary,u,v)
  if(t.rear>.05&&!d.cut)beams.slab(d.back,shifted(d.back,t.rear),t.thickness,k.concrete)
  parts.emit(beams,`Tier ${d.level+1} rakers and landing`,'stone',{level:d.level,lift:tierLift(d.level)})
  }
@@ -69,10 +74,21 @@ export function frame(ctx:Context,z:Zone){
 }
 
 export {concourse} from './concourse'
-/** The frames that carry a tier: the two lines each raker runs between, and where along the tier the frames stand, as fractions. */
+/**
+ * The frames that carry a tier: the two lines each raker runs between, and where along the tier the frames stand, as
+ * fractions. A frame that would come down in a tunnel, of this tier or of one under it, stands beside it instead.
+ */
 export function frames(l:Layout,p:Project,d:Deck){
- const t=d.config,a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24),n=Math.max(1,Math.round(arc(l.plan,d.part,b).length/p.structure.bay))
- return{a,b,at:Array.from({length:n+1},(_,i)=>(.06+(n-.12)*i/n)/n)}
+ const t=d.config,a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24),long=arc(l.plan,d.part,b).length,n=Math.max(1,Math.round(long/p.structure.bay))
+ const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];return(w?.portals??[]).map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const)}).sort((x,y)=>x[0]-y[0])
+ const runs:[number,number][]=[]
+ for(const [from,to] of taken){const last=runs.at(-1);if(last&&from<last[1]+.6/long)last[1]=Math.max(last[1],to);else runs.push([from,to])}
+ const at:number[]=[]
+ for(let i=0;i<=n;i++){
+ const u=(.06+(n-.12)*i/n)/n,run=runs.find(([from,to])=>u>from&&u<to),end=run&&(u-run[0]<run[1]-u?run[0]:run[1]),x=end===undefined?u:end<.002||end>.998?(end<.5?run![1]:run![0]):end
+ if(x>0&&x<1&&!at.some(v=>Math.abs(v-x)*long<1.2))at.push(x)
+ }
+ return{a,b,at}
 }
 /** How far along its raker a tier's column meets it. */
 export const columnAt=(d:Deck)=>d.level?.52:.68

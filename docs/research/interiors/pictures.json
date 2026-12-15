@@ -1,0 +1,753 @@
+{
+ "about": "Photographs on Wikimedia Commons that show the inside of a stadium or arena away from the pitch. Each was looked at before it was listed. The pictures themselves are not kept here: follow the page, and credit the author under the licence given when using one.",
+ "checked": "2026-12-15",
+ "pictures": [
+  {
+   "venue": "Poljud Stadium (Gradski stadion u Poljudu)",
+   "shows": "broadcast",
+   "title": "Poljud - inside the commentary cabin",
+   "page": "https://commons.wikimedia.org/wiki/File:Poljud_-_inside_the_commentary_cabin.JPG",
+   "author": "Ballota",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "BMO Field",
+   "shows": "concourse",
+   "title": "West-stand-concourse-bmo-field",
+   "page": "https://commons.wikimedia.org/wiki/File:West-stand-concourse-bmo-field.jpg",
+   "author": "Dkoerber at English Wikipedia",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+   "venue": "Beijing National Stadium",
+   "shows": "concourse",
+   "title": "Birdsnest Concourse Beijing (6805969893)",
+   "page": "https://commons.wikimedia.org/wiki/File:Birdsnest_Concourse_Beijing_(6805969893).jpg",
+   "author": "Rob Deutscher from Melbourne, Australia",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "CommBank Stadium (Western Sydney Stadium), Parramatta",
+   "shows": "concourse",
+   "title": "WesternSydneyStadiumConcourseApr19",
+   "page": "https://commons.wikimedia.org/wiki/File:WesternSydneyStadiumConcourseApr19.jpg",
+   "author": "Macktheknifeau",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Estadio Azteca",
+   "shows": "concourse",
+   "title": "Estadio Azteca1706 intp3",
+   "page": "https://commons.wikimedia.org/wiki/File:Estadio_Azteca1706_intp3.jpg",
+   "author": "Cvmontuy",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Gainbridge Fieldhouse",
+   "shows": "concourse",
+   "title": "ConsecoFieldhouseLobby",
+   "page": "https://commons.wikimedia.org/wiki/File:ConsecoFieldhouseLobby.jpg",
+   "author": "Durin at English Wikipedia",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+   "venue": "Nokia Arena",
+   "shows": "concourse",
+   "title": "Interior of Nokia Arena",
+   "page": "https://commons.wikimedia.org/wiki/File:Interior_of_Nokia_Arena.jpg",
+   "author": "JIP",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Nokia Arena",
+   "shows": "concourse",
+   "title": "Stairs at Nokia Arena on an evening in June 2022",
+   "page": "https://commons.wikimedia.org/wiki/File:Stairs_at_Nokia_Arena_on_an_evening_in_June_2022.jpg",
+   "author": "JIP",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Poljud Stadium (Gradski stadion u Poljudu)",
+   "shows": "concourse",
+   "title": "Poljud - main lobby",
+   "page": "https://commons.wikimedia.org/wiki/File:Poljud_-_main_lobby.JPG",
+   "author": "Ballota",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  {
+   "venue": "Prudential Center",
+   "shows": "concourse",
+   "title": "Prudential-center-lower-concourse",
+   "page": "https://commons.wikimedia.org/wiki/File:Prudential-center-lower-concourse.jpg",
+   "author": "Y2kcrazyjoker4 (talk)",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  {
+   "venue": "Rogers Place",
+   "shows": "concourse",
+   "title": "Rogers Place Edmonton (30820230553)",
+   "page": "https://commons.wikimedia.org/wiki/File:Rogers_Place_Edmonton_(30820230553).jpg",
+   "author": "Jason Woodhead",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Sapporo Dome",
+   "shows": "concourse",
+   "title": "North corridor of Sapporo Dome",
+   "page": "https://commons.wikimedia.org/wiki/File:North_corridor_of_Sapporo_Dome.jpg",
+   "author": "掬茶",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Scotiabank Arena",
+   "shows": "concourse",
+   "title": "Day150accb",
+   "page": "https://commons.wikimedia.org/wiki/File:Day150accb.JPG",
+   "author": "Chensiyuan at English Wikipedia",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  {
+   "venue": "SoFi Stadium",
+   "shows": "concourse",
+   "title": "SoFi Stadium 2022",
+   "page": "https://commons.wikimedia.org/wiki/File:SoFi_Stadium_2022.jpg",
+   "author": "PontiacAurora",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "United Center",
+   "shows": "concourse",
+   "title": "Chicago Bulls (35483174620)",
+   "page": "https://commons.wikimedia.org/wiki/File:Chicago_Bulls_(35483174620).jpg",
+   "author": "Mack Male from Edmonton, AB, Canada",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "venue": "Wembley Stadium",
+   "shows": "concourse",
+   "title": "2023 Challenge Cup Final Wembley Concourses 01",
+   "page": "https://commons.wikimedia.org/wiki/File:2023_Challenge_Cup_Final_Wembley_Concourses_01.jpg",
+   "author": "Hullian111",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Wembley Stadium",
+   "shows": "concourse",
+   "title": "2023 Challenge Cup Final Wembley Concourses 02",
+   "page": "https://commons.wikimedia.org/wiki/File:2023_Challenge_Cup_Final_Wembley_Concourses_02.jpg",
+   "author": "Hullian111",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Wembley Stadium",
+   "shows": "concourse",
+   "title": "Concourse and comestible bars inside Wembley Stadium - geograph.org.uk - 2952337",
+   "page": "https://commons.wikimedia.org/wiki/File:Concourse_and_comestible_bars_inside_Wembley_Stadium_-_geograph.org.uk_-_2952337.jpg",
+   "author": "Stanley Howe",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "venue": "AT&T Stadium",
+   "shows": "food",
+   "title": "Cowboys Stadium food prices",
+   "page": "https://commons.wikimedia.org/wiki/File:Cowboys_Stadium_food_prices.jpg",
+   "author": "Mahanga",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "Acrisure Stadium (Pittsburgh Steelers)",
+   "shows": "food",
+   "title": "GreatHallPittmurals",
+   "page": "https://commons.wikimedia.org/wiki/File:GreatHallPittmurals.jpg",
+   "author": "Crazypaco",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "Fenway Park",
+   "shows": "food",
+   "title": "Bleacher Bar (4446877338)",
+   "page": "https://commons.wikimedia.org/wiki/File:Bleacher_Bar_(4446877338).jpg",
+   "author": "Marc Choquette from San Diego, Calif.",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "La Bombonera",
+   "shows": "food",
+   "title": "Buffet, Buenos Aires ARG",
+   "page": "https://commons.wikimedia.org/wiki/File:Buffet,_Buenos_Aires_ARG.jpg",
+   "author": "Stefano Vigorelli",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Nationals Park",
+   "shows": "food",
+   "title": "Nationals Park Tour (3880374018)",
+   "page": "https://commons.wikimedia.org/wiki/File:Nationals_Park_Tour_(3880374018).jpg",
+   "author": "The SABR Office",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "venue": "Progressive Field",
+   "shows": "food",
+   "title": "2023 Cleveland Guardians Home Opener - 52849294572",
+   "page": "https://commons.wikimedia.org/wiki/File:2023_Cleveland_Guardians_Home_Opener_-_52849294572.jpg",
+   "author": "Erik Drost",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Providence Park",
+   "shows": "food",
+   "title": "PGE Park concession stand",
+   "page": "https://commons.wikimedia.org/wiki/File:PGE_Park_concession_stand.JPG",
+   "author": "Halvorsen brian",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "The Gabba",
+   "shows": "food",
+   "title": "Brisbane Cricket Ground DSC00041 lower-bar (5205777227)",
+   "page": "https://commons.wikimedia.org/wiki/File:Brisbane_Cricket_Ground_DSC00041_lower-bar_(5205777227).jpg",
+   "author": "Rae Allen from Brisbane, Australia",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Tottenham Hotspur Stadium",
+   "shows": "food",
+   "title": "Bar in hospitality area at Tottenham Hotspur Stadium",
+   "page": "https://commons.wikimedia.org/wiki/File:Bar_in_hospitality_area_at_Tottenham_Hotspur_Stadium.jpg",
+   "author": "Hzh",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Tottenham Hotspur Stadium",
+   "shows": "food",
+   "title": "Concourse inside the Tottenham Hotspur Stadium",
+   "page": "https://commons.wikimedia.org/wiki/File:Concourse_inside_the_Tottenham_Hotspur_Stadium.jpg",
+   "author": "Daniel (photos · photo sets)",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "U.S. Bank Stadium",
+   "shows": "food",
+   "title": "Food stand-US Bank Stadium",
+   "page": "https://commons.wikimedia.org/wiki/File:Food_stand-US_Bank_Stadium.jpg",
+   "author": "Myotus",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+   "venue": "Yankee Stadium",
+   "shows": "food",
+   "title": "Hot dog stand in Yankee Stadium 2017",
+   "page": "https://commons.wikimedia.org/wiki/File:Hot_dog_stand_in_Yankee_Stadium_2017.jpg",
+   "author": "Dquai",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Acrisure Stadium (Pittsburgh Steelers)",
+   "shows": "museum",
+   "title": "Display Hall of Fame Lockers",
+   "page": "https://commons.wikimedia.org/wiki/File:Display_Hall_of_Fame_Lockers.jpg",
+   "author": "daveynin from United States",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Citi Field",
+   "shows": "museum",
+   "title": "08.14 「副總統特使團出席巴拉圭共和國新任總統貝尼亞就職典禮」參訪大都會球場Jackie Robinson大廳及名人館",
+   "page": "https://commons.wikimedia.org/wiki/File:08.14_%E3%80%8C%E5%89%AF%E7%B8%BD%E7%B5%B1%E7%89%B9%E4%BD%BF%E5%9C%98%E5%87%BA%E5%B8%AD%E5%B7%B4%E6%8B%89%E5%9C%AD%E5%85%B1%E5%92%8C%E5%9C%8B%E6%96%B0%E4%BB%BB%E7%B8%BD%E7%B5%B1%E8%B2%9D%E5%B0%BC%E4%BA%9E%E5%B0%B1%E8%81%B7%E5%85%B8%E7%A6%AE%E3%80%8D%E5%8F%83%E8%A8%AA%E5%A4%A7%E9%83%BD%E6%9C%83%E7%90%83%E5%A0%B4Jackie_Robinson%E5%A4%A7%E5%BB%B3%E5%8F%8A%E5%90%8D%E4%BA%BA%E9%A4%A8.jpg",
+   "author": "總統府",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Panathenaic Stadium",
+   "shows": "museum",
+   "title": "Athens, Panathenaic Stadium, museum 05",
+   "page": "https://commons.wikimedia.org/wiki/File:Athens,_Panathenaic_Stadium,_museum_05.JPG",
+   "author": "Palickap",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Panathenaic Stadium",
+   "shows": "museum",
+   "title": "Athens, Panathenaic Stadium, museum 10",
+   "page": "https://commons.wikimedia.org/wiki/File:Athens,_Panathenaic_Stadium,_museum_10.JPG",
+   "author": "Palickap",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Panathenaic Stadium",
+   "shows": "museum",
+   "title": "Athens, Panathenaic Stadium, museum 12",
+   "page": "https://commons.wikimedia.org/wiki/File:Athens,_Panathenaic_Stadium,_museum_12.JPG",
+   "author": "Palickap",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Rogers Place",
+   "shows": "museum",
+   "title": "Edmonton Oilers 1987-1988 Stanley Cup Champions trophy (36833872410)",
+   "page": "https://commons.wikimedia.org/wiki/File:Edmonton_Oilers_1987-1988_Stanley_Cup_Champions_trophy_(36833872410).jpg",
+   "author": "daveynin from United States",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Sapporo Dome",
+   "shows": "museum",
+   "title": "Hokkaido Nippon Ham Fighters uniforms exhibited in Sapporo Dome",
+   "page": "https://commons.wikimedia.org/wiki/File:Hokkaido_Nippon_Ham_Fighters_uniforms_exhibited_in_Sapporo_Dome.jpg",
+   "author": "掬茶",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Truist Park",
+   "shows": "museum",
+   "title": "Boston Braves uniforms at SunTrust Park, May 2017",
+   "page": "https://commons.wikimedia.org/wiki/File:Boston_Braves_uniforms_at_SunTrust_Park,_May_2017.jpg",
+   "author": "Thomson200",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+   "venue": "United Center",
+   "shows": "museum",
+   "title": "Chicago Bulls (35483178640)",
+   "page": "https://commons.wikimedia.org/wiki/File:Chicago_Bulls_(35483178640).jpg",
+   "author": "Mack Male from Edmonton, AB, Canada",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "venue": "Hill Dickinson Stadium (Everton Stadium)",
+   "shows": "press",
+   "title": "Hill Dickinson Stadium press room 2026",
+   "page": "https://commons.wikimedia.org/wiki/File:Hill_Dickinson_Stadium_press_room_2026.jpg",
+   "author": "Tomsk Toffee",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+   "venue": "Beijing National Stadium",
+   "shows": "rooms",
+   "title": "Auspicious Cloud Golden Hall, Beijing National Stadium (20220905110652)",
+   "page": "https://commons.wikimedia.org/wiki/File:Auspicious_Cloud_Golden_Hall,_Beijing_National_Stadium_(20220905110652).jpg",
+   "author": "N509FZ",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Beijing National Stadium",
+   "shows": "rooms",
+   "title": "Auspicious Cloud Golden Hall, Beijing National Stadium (20220905110704)",
+   "page": "https://commons.wikimedia.org/wiki/File:Auspicious_Cloud_Golden_Hall,_Beijing_National_Stadium_(20220905110704).jpg",
+   "author": "N509FZ",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Beijing National Stadium",
+   "shows": "rooms",
+   "title": "Running Water Silver Hall, Beijing National Stadium (20220905110124)",
+   "page": "https://commons.wikimedia.org/wiki/File:Running_Water_Silver_Hall,_Beijing_National_Stadium_(20220905110124).jpg",
+   "author": "N509FZ",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Beijing National Stadium",
+   "shows": "rooms",
+   "title": "Running Water Silver Hall, Beijing National Stadium (20220905110138)",
+   "page": "https://commons.wikimedia.org/wiki/File:Running_Water_Silver_Hall,_Beijing_National_Stadium_(20220905110138).jpg",
+   "author": "N509FZ",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Chase Center",
+   "shows": "rooms",
+   "title": "Indiana Fever at Golden State Valkyries - August 2025 - Sarah Stierch 02",
+   "page": "https://commons.wikimedia.org/wiki/File:Indiana_Fever_at_Golden_State_Valkyries_-_August_2025_-_Sarah_Stierch_02.jpg",
+   "author": "Missvain",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+   "venue": "Fenway Park",
+   "shows": "rooms",
+   "title": "Bleacher Bar view (4446103711)",
+   "page": "https://commons.wikimedia.org/wiki/File:Bleacher_Bar_view_(4446103711).jpg",
+   "author": "Marc Choquette from San Diego, Calif.",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Lower.com Field (ScottsMiracle-Gro Field)",
+   "shows": "rooms",
+   "title": "Lower.com Field - Field Club",
+   "page": "https://commons.wikimedia.org/wiki/File:Lower.com_Field_-_Field_Club.jpg",
+   "author": "Nova Crystallis",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+   "venue": "Lower.com Field (ScottsMiracle-Gro Field)",
+   "shows": "rooms",
+   "title": "Lower.com Field Suite Level",
+   "page": "https://commons.wikimedia.org/wiki/File:Lower.com_Field_Suite_Level.jpg",
+   "author": "Nova Crystallis",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+   "venue": "Prudential Center",
+   "shows": "rooms",
+   "title": "Prucentersuite",
+   "page": "https://commons.wikimedia.org/wiki/File:Prucentersuite.jpg",
+   "author": "FutureNJGov",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "Rogers Arena",
+   "shows": "rooms",
+   "title": "Roger's Arena - new bar space (30401551534)",
+   "page": "https://commons.wikimedia.org/wiki/File:Roger%27s_Arena_-_new_bar_space_(30401551534).jpg",
+   "author": "University of the Fraser Valley",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Rogers Arena",
+   "shows": "rooms",
+   "title": "Rogers Arena - private suite (30401551334)",
+   "page": "https://commons.wikimedia.org/wiki/File:Rogers_Arena_-_private_suite_(30401551334).jpg",
+   "author": "University of the Fraser Valley",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Veltins-Arena",
+   "shows": "rooms",
+   "title": "Laola-Club Veltins-Arena",
+   "page": "https://commons.wikimedia.org/wiki/File:Laola-Club_Veltins-Arena.jpg",
+   "author": "DerHans04",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "Rams Park",
+   "shows": "shop",
+   "title": "Ali Sami Yen Spor Kompleksi Galatasaray Store",
+   "page": "https://commons.wikimedia.org/wiki/File:Ali_Sami_Yen_Spor_Kompleksi_Galatasaray_Store.JPG",
+   "author": "LardoBalsamico",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "Rams Park",
+   "shows": "shop",
+   "title": "Ali Sami Yen Spor Kompleksi Galatasaray Store Interior view 1",
+   "page": "https://commons.wikimedia.org/wiki/File:Ali_Sami_Yen_Spor_Kompleksi_Galatasaray_Store_Interior_view_1.JPG",
+   "author": "LardoBalsamico",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "Beijing National Stadium",
+   "shows": "stairs",
+   "title": "Beijing National Stadium Stairs Night",
+   "page": "https://commons.wikimedia.org/wiki/File:Beijing_National_Stadium_Stairs_Night.jpg",
+   "author": "WiNG",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  {
+   "venue": "Gelora Bung Karno Stadium",
+   "shows": "stairs",
+   "title": "Gelora Bung Karno Stadium, Interior",
+   "page": "https://commons.wikimedia.org/wiki/File:Gelora_Bung_Karno_Stadium,_Interior.jpg",
+   "author": "Gunawan Kartapranata",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Johan Cruijff ArenA",
+   "shows": "stairs",
+   "title": "Amsterdam Arena (3200233370)",
+   "page": "https://commons.wikimedia.org/wiki/File:Amsterdam_Arena_(3200233370).jpg",
+   "author": "Bjørn Giesenbauer from Randers, Denmark",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "venue": "Rogers Centre",
+   "shows": "stairs",
+   "title": "Cage-skydome",
+   "page": "https://commons.wikimedia.org/wiki/File:Cage-skydome.jpg",
+   "author": "Nicodech",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Scotiabank Arena",
+   "shows": "stairs",
+   "title": "PATH Escalators Construction Scotiabank Arena",
+   "page": "https://commons.wikimedia.org/wiki/File:PATH_Escalators_Construction_Scotiabank_Arena.jpg",
+   "author": "Transportfan70",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+   "venue": "Bell Centre",
+   "shows": "team",
+   "title": "MCLockerRoom",
+   "page": "https://commons.wikimedia.org/wiki/File:MCLockerRoom.jpg",
+   "author": "Greenwood714",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "Emirates Stadium",
+   "shows": "team",
+   "title": "Arsenal dressing room Emirates Stadium 2024-04-26",
+   "page": "https://commons.wikimedia.org/wiki/File:Arsenal_dressing_room_Emirates_Stadium_2024-04-26.jpg",
+   "author": "Matt Brown",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Gainbridge Fieldhouse",
+   "shows": "team",
+   "title": "Pacers Locker Room at Conseco Fieldhouse",
+   "page": "https://commons.wikimedia.org/wiki/File:Pacers_Locker_Room_at_Conseco_Fieldhouse.jpg",
+   "author": "Josh Hallett",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "venue": "Globe Life Field",
+   "shows": "team",
+   "title": "Globe Life Field Visitor Locker Room (2023)",
+   "page": "https://commons.wikimedia.org/wiki/File:Globe_Life_Field_Visitor_Locker_Room_(2023).jpg",
+   "author": "Chew",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+   "venue": "Hill Dickinson Stadium (Everton Stadium)",
+   "shows": "team",
+   "title": "Hill Dickinson Stadium Everton dressing room 2026",
+   "page": "https://commons.wikimedia.org/wiki/File:Hill_Dickinson_Stadium_Everton_dressing_room_2026.jpg",
+   "author": "Tomsk Toffee",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+   "venue": "Lower.com Field (ScottsMiracle-Gro Field)",
+   "shows": "team",
+   "title": "Lower.com Field Home Locker Room Warmup Area",
+   "page": "https://commons.wikimedia.org/wiki/File:Lower.com_Field_Home_Locker_Room_Warmup_Area.jpg",
+   "author": "Nova Crystallis",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+   "venue": "Lower.com Field (ScottsMiracle-Gro Field)",
+   "shows": "team",
+   "title": "Lower.com Field Visitors Locker Room",
+   "page": "https://commons.wikimedia.org/wiki/File:Lower.com_Field_Visitors_Locker_Room.jpg",
+   "author": "Nova Crystallis",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  {
+   "venue": "Melbourne Cricket Ground",
+   "shows": "team",
+   "title": "MCG locker room 01",
+   "page": "https://commons.wikimedia.org/wiki/File:MCG_locker_room_01.jpg",
+   "author": "SuperJew",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Melbourne Cricket Ground",
+   "shows": "team",
+   "title": "MCG locker room 02",
+   "page": "https://commons.wikimedia.org/wiki/File:MCG_locker_room_02.jpg",
+   "author": "SuperJew",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Nationwide Arena",
+   "shows": "team",
+   "title": "Blue Jackets Locker",
+   "page": "https://commons.wikimedia.org/wiki/File:Blue_Jackets_Locker.jpg",
+   "author": "TastyPoutine",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "venue": "Santiago Bernabéu Stadium",
+   "shows": "team",
+   "title": "Away dressing room (611711133)",
+   "page": "https://commons.wikimedia.org/wiki/File:Away_dressing_room_(611711133).jpg",
+   "author": "Ian Dick from Glasgow, UK",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Tottenham Hotspur Stadium",
+   "shows": "team",
+   "title": "Home dressing room at Tottenham Hotspur Stadium",
+   "page": "https://commons.wikimedia.org/wiki/File:Home_dressing_room_at_Tottenham_Hotspur_Stadium.jpg",
+   "author": "Daniel",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "Tottenham Hotspur Stadium",
+   "shows": "team",
+   "title": "Home dressing room of Tottenham Hotspur Stadium",
+   "page": "https://commons.wikimedia.org/wiki/File:Home_dressing_room_of_Tottenham_Hotspur_Stadium.jpg",
+   "author": "Hzh",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Tottenham Hotspur Stadium",
+   "shows": "team",
+   "title": "Home dressing room of Tottenham Hotspur Stadium 2 in 2020",
+   "page": "https://commons.wikimedia.org/wiki/File:Home_dressing_room_of_Tottenham_Hotspur_Stadium_2_in_2020.jpg",
+   "author": "Hzh",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Wembley Stadium",
+   "shows": "team",
+   "title": "Inside the England changing room - Wembley - geograph.org.uk - 4624471",
+   "page": "https://commons.wikimedia.org/wiki/File:Inside_the_England_changing_room_-_Wembley_-_geograph.org.uk_-_4624471.jpg",
+   "author": "Paul Gillett",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "venue": "Yankee Stadium",
+   "shows": "team",
+   "title": "Locker room under construction, Yankee Stadium, New York City - 20090218",
+   "page": "https://commons.wikimedia.org/wiki/File:Locker_room_under_construction,_Yankee_Stadium,_New_York_City_-_20090218.jpg",
+   "author": "Johnnyh24.",
+   "licence": "CC BY 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  {
+   "venue": "Rogers Place",
+   "shows": "toilets",
+   "title": "Rogers place Edmonton June 2018 (42499442952)",
+   "page": "https://commons.wikimedia.org/wiki/File:Rogers_place_Edmonton_June_2018_(42499442952).jpg",
+   "author": "Jason Woodhead",
+   "licence": "CC BY 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/2.0"
+  },
+  {
+   "venue": "La Bombonera",
+   "shows": "tunnel",
+   "title": "Túnel de La Bombonera",
+   "page": "https://commons.wikimedia.org/wiki/File:T%C3%BAnel_de_La_Bombonera.JPG",
+   "author": "Nandofer18",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Murrayfield Stadium",
+   "shows": "tunnel",
+   "title": "As One. Looking back up the players' tunnel in Murrayfield Stadium - geograph.org.uk - 8355555",
+   "page": "https://commons.wikimedia.org/wiki/File:As_One._Looking_back_up_the_players%27_tunnel_in_Murrayfield_Stadium_-_geograph.org.uk_-_8355555.jpg",
+   "author": "Iain Lees",
+   "licence": "CC BY-SA 2.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "venue": "Panathenaic Stadium",
+   "shows": "tunnel",
+   "title": "Corridor Panathinaic",
+   "page": "https://commons.wikimedia.org/wiki/File:Corridor_Panathinaic.jpg",
+   "author": "Dionysisa303",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Panathenaic Stadium",
+   "shows": "tunnel",
+   "title": "Tunnel at Panathenaic Stadium, Athens, 20240601 1024 0063",
+   "page": "https://commons.wikimedia.org/wiki/File:Tunnel_at_Panathenaic_Stadium,_Athens,_20240601_1024_0063.jpg",
+   "author": "Jakub Hałun",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+   "venue": "Tottenham Hotspur Stadium",
+   "shows": "tunnel",
+   "title": "Players' tunnel at Tottenham Hotspur Stadium - view from pitchside",
+   "page": "https://commons.wikimedia.org/wiki/File:Players%27_tunnel_at_Tottenham_Hotspur_Stadium_-_view_from_pitchside.jpg",
+   "author": "Hzh",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Tottenham Hotspur Stadium",
+   "shows": "tunnel",
+   "title": "Players' tunnel at Tottenham Hotspur Stadium, view towards pitch",
+   "page": "https://commons.wikimedia.org/wiki/File:Players%27_tunnel_at_Tottenham_Hotspur_Stadium,_view_towards_pitch.jpg",
+   "author": "Hzh",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "venue": "Veltins-Arena",
+   "shows": "tunnel",
+   "title": "Veltins-Arena Spielertunnel 2011-08-03",
+   "page": "https://commons.wikimedia.org/wiki/File:Veltins-Arena_Spielertunnel_2011-08-03.JPG",
+   "author": "DerHans04",
+   "licence": "CC BY-SA 3.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  }
+ ]
+}

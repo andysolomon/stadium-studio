@@ -11,6 +11,8 @@ The first part of this page is the survey and the data model. The second is the 
 | `docs/research/interiors/standards.json` | 353 design rules from codes, regulations and design guides. Each has its clause, a statement, the numbers, a quotation and a link. 44 more claims that could not be confirmed are listed under `unverified`. |
 | `docs/research/interiors/venues.json` | 160 venues read one at a time, with 1,291 facts as their sources published them. Each fact has its unit, a quotation and a link. |
 | `docs/research/interiors/wikipedia.json` | A harvest of every sports venue of 15,000 or more on Wikidata that has an English Wikipedia article: 3,171 venues read, 539 with at least one interior fact, and the full list. |
+| `docs/research/interiors/survey.json` | 412 venues in 66 countries, with 2,094 facts about their concourses, tunnels, stairs, food, bars, clubs and team rooms. Each has a quotation and a link. 42 venues are listed with nothing found. |
+| `docs/research/interiors/pictures.json` | 83 photographs of the inside of 44 of those venues on Wikimedia Commons: concourses, tunnels, stairs, food, bars, team rooms and clubs, each with its author and licence. Links only; no picture is kept in this repository. |
 
 Rules by subject: 105 on toilets and accessible seating, 115 on movement (exits, stairs, ramps, escalators, lifts, concourses), 133 on rooms (concessions, hospitality, press and broadcast, shops, first aid, control). By origin: 114 from the United States, 94 from the United Kingdom, 29 UEFA, 26 FIFA, 16 Premier League, and the rest from Germany, Australia, Ireland, Spain, Concacaf and European standards.
 
@@ -27,6 +29,8 @@ Wikipedia text is CC BY-SA 4.0 and Wikidata is CC0. Codes and guides are quoted 
 - **Editions.** The Green Guide was read in full in its fifth edition (2008). The sixth (2018) is not free to read; its flow rates, egress times and entry rate were confirmed from the Sports Grounds Safety Authority's worked example, and its other clauses were not.
 - **Venue facts.** 211 of the 1,291 were read from an archived copy of a page that has since changed or gone. Some were added up from parts by the researcher and say so in their note. Sources are operators, architects, engineers, leagues and press; a marketing page that says "over 60 outlets" is recorded as 60.
 - **Capacities.** 23 venues had no capacity among their facts. Theirs come from the current figure in the venue's Wikipedia infobox, read on 13 December 2026, and are listed in `scripts/interiors_survey.py`. Wikidata's own capacity is not used, because it often keeps a historic maximum (it gives Cairo International Stadium 100,500 where the infobox says 75,000).
+- **The wide survey.** `survey.json` was gathered by some eighty small research agents on 14 December 2026, five venues to an agent, and then checked by a script. The script fetched every source again and looked for each quotation word for word; 2,094 of 2,103 were there and the other nine facts were left out. 310 facts carry a number, most often a year or a section, that their quotation does not, and `notInQuote` lists it. 291 names of stands and bars were dropped because no page read for that venue had them. That a quotation is on a page does not prove what was concluded from it, and the facts were sampled by hand, not read through. `look` is an agent's opinion of the finishes and says what it rests on. About 40% of the sources are Wikipedia articles.
+- **The pictures.** Commons had pictures in a category for 184 of the 412 venues, and nearly all of them show the pitch or the outside. 2,485 pictures were listed, 281 had a title or description that named an indoor place, and 83 of those proved to show one when looked at. A picture with no such words in its title will have been missed.
 - **The Wikipedia harvest.** Sentences matched by pattern are leads, not data: "20 new suites" may be an addition, not a total. Only one field from it reaches the app, the suite count in the infobox, for 128 venues outside the hand-read set.
 
 ### Not found
@@ -201,7 +205,7 @@ The main camera's angle is checked against the rule it is built for: 12 to 15 de
 
 Nothing is squeezed in and nothing overlaps. `Layout.interiors.fit` lists every kind of module with what the brief wanted and what was placed, and the Concourses panel shows the ones that fall short. The only warning the generator raises is a stand whose raised levels cannot hold one shaft.
 
-All 25 pre-built stadiums solve with no warning, the same seats and the same suites as before. Each has concession stands, bars, women's and men's toilets, accessible toilets, first aid, a fan shop, a kitchen, commentary positions and a camera platform. What they are short of, as of this version:
+All 25 pre-built stadiums solve with no warning and the same suites as before. They have the same seats less those over the mouths of some tunnels, which were opened up until a person can stand in them (see [Tunnels](#tunnels)). Each has concession stands, bars, women's and men's toilets, accessible toilets, first aid, a fan shop, a kitchen, commentary positions and a camera platform. What they are short of, as of this version:
 
 - **Concessions and bars.** Most hold 70 to 90% of the points of sale and bar counter the brief asks for. The Rose Bowl, Exchange Hall and Liberty Bowl hold a third to 60%.
 - **Fan shops.** The larger stadiums have one shop of up to 360 m² where the brief asks for 500 to 2,200 m²; the small grounds have the shop they ask for. The benchmark comes from six venues.
@@ -291,9 +295,48 @@ Two files hold what was found, each fact with its page and the words it rests on
 5. No source gave a concourse width or a ceiling finish for any of the seven. Those come from the generator and the look's best reading of photographs described in the sources.
 6. The suite level and the press cabin still use one look for every venue.
 
+## How the interiors differ from one venue to the next
+
+Every venue used to share one tunnel, one stair, one counter and one lounge. A look now also picks how these are built.
+
+| Part | Kinds |
+| --- | --- |
+| Tunnels | Precast, Arched, Canted, Hoops, Timber, Tiled, Steel, Mural |
+| Stairs, escalators and lifts | Concrete, Core, Steel, Glass, Curved, Brick |
+| Walls | Painted, Concrete, Open, Brick, Tile, Timber, Metal |
+| Floors | Concrete, Polished, Terrazzo, Paving, Checker, Timber, Lanes, Route |
+| Ceilings | Exposed, Finished, Open, Baffles, Vaulted, Panels |
+| Lights | Linear, Pendants, Rings, Zigzag, Bulkheads |
+| Frames | None, Portals, Arches, Fins, Struts |
+| Clubs, bars and suites | Classic, Modern, Loft, Coastal |
+
+`characterOf` in `src/interiors/character.ts` decides, from the general to the particular: what suits the architecture (`suited` in `src/interiors/houses.ts`), then what is known of a surveyed venue, then what the designer chose under **Concourses, Finishes**. The 18 invented venues each have a set of their own, and a test holds them to it. These sets are design choices and not research. So are the finishes of the tunnels and stairs of the seven real venues, apart from what the table above credits to a source.
+
+### Tunnels
+
+`src/geometry/tunnels.ts` draws each passage in one piece from its doorway in the concourse wall to its mouth among the seats: lining, floor, lights, pictures, and the number of its block at both ends. Its ceiling follows the underside of the rows and comes down under any beam that crosses it.
+
+An opening runs down as many rows as it takes to leave 1.9 m under the rows behind it. It used to be set from the nominal rise of a row, which left as little as 1.5 m where the rake came out shallow. The rows given up are 0.1 to 0.5% of the seats, so a project saved earlier opens with slightly fewer. The 1.9 m is a working figure, a little under the 2.03 m (80 in) the International Building Code asks for. A walkway across a stand, and the beam under it, stop at each side of an opening.
+
+### Food, drink and shops
+
+`src/geometry/food.ts` fits out a stand from the name over its counter. `cuisineOf` finds one of fourteen kitchens in the name, and each has its own counter, wall, fascia and equipment: a brick oven, a smoker, a flat-top, an espresso bar, ice, steamers. A named place can also be a **Market**, which people walk through, or a **Carvery**, a buffet with tables round it. Clubs have a buffet on one side of the door and a bar on the other.
+
+### The team's rooms
+
+`src/geometry/players.ts` draws a home dressing room and a press conference room. Every venue is given both on its ground floor where there is space. No source gives their place or size for any of these venues, so 100 and 80 m² and their places at the ends of the longest stand are assumed. The passage from the dressing room to the field is not drawn: it would need a hole through the lowest tier.
+
+### Tours
+
+`planTours` in `src/render/tours.ts` offers the visit and up to four shorter tours: **Food and drink**, **Tunnels and stairs**, **Clubs and suites**, and **With the team**. Stops come from the rooms the design has, so a venue with no club has no club stop, and a ground with no enclosed concourse has only the visit. On a tall, narrow screen a stop before a counter walks up to it from one end, because looking straight at it would show only the middle.
+
+### What it costs to draw
+
+The rooms hold about three times the triangles they did, 0.1 to 1.2 million a venue. Half of those faces are under 12 cm across. `Surface.finish(true)` puts them last in each mesh and `StadiumModel.lod` leaves them out beyond 90 m, where one is about a pixel wide. Exports and scale drawings keep them all.
+
 ## What comes next
 
 1. More than one suite level, so the built venues can hold the suites they have.
 2. A press tribune in the seating bowl, which is where most European stadiums seat the written press.
 3. Plan and section drawings of the fitted levels.
-4. Loge boxes, walk-through markets, kiosks and island bars, which are in the catalogue and not yet placed.
+4. Loge boxes, kiosks and island bars, which are in the catalogue and not yet placed.
