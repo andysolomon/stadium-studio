@@ -30,7 +30,9 @@ export const flareOf=(k:Look)=>form[k.tunnels].flare+.1
 export class Passage{
  readonly length:number
  private along:V
- constructor(private door:V,mouth:V,private acrossDoor:V,private acrossMouth:V,private halfDoor:number,private halfMouth:number,private flare:number,readonly height:(d:number)=>number){
+ constructor(private door:V,mouth:V,private acrossDoor:V,private acrossMouth:V,private halfDoor:number,private halfMouth:number,private flare:number,readonly height:(d:number)=>number,
+  /** How far the floor stands over or under that of the doorway, and where it changes. */
+  readonly floor:(d:number)=>number=()=>0,readonly marks:readonly number[]=[]){
   const line=diff(mouth,door);this.length=length(line);this.along=unit(line)
  }
  half(d:number){const f=d/this.length,near=Math.max(0,1-d/Math.min(3.2,this.length*.6));return this.halfDoor+(this.halfMouth-this.halfDoor)*f+this.flare*near*near}
@@ -39,9 +41,12 @@ export class Passage{
  /** Where the lining is cut across: every metre and a half, and closer together near the seats, where the ceiling comes down. */
  get cuts(){
   const near=Math.max(0,this.length-5.2),a=Math.ceil(near/1.5),b=Math.max(1,Math.ceil((this.length-near)/.45))
-  return[...Array.from({length:a},(_,i)=>near*i/a),...Array.from({length:b+1},(_,i)=>near+(this.length-near)*i/b)]
+  const even=[...Array.from({length:a},(_,i)=>near*i/a),...Array.from({length:b+1},(_,i)=>near+(this.length-near)*i/b)]
+  return this.marks.length?[...even.filter(d=>!this.marks.some(m=>Math.abs(m-d)<.05)),...this.marks].sort((x,y)=>x-y):even
  }
- at(d:number,x:number,y:number){const a=this.across(d),c=add(this.door,mul(this.along,d));return V(c.x+a.x*x,c.y+y,c.z+a.z*x)}
+ at(d:number,x:number,y:number){return this.level(d,x,y+this.floor(d))}
+ /** The same, with the height taken from the floor at the doorway. */
+ level(d:number,x:number,y:number){const a=this.across(d),c=add(this.door,mul(this.along,d));return V(c.x+a.x*x,c.y+y,c.z+a.z*x)}
 }
 /** Everything a passage is drawn with. */
 export type PassagePens={s:Sweep;skins:Cladding;glow:Surface;steel:Surface;print:Surface;lights:Lights;atlas?:Signs;q:Detail}
@@ -60,7 +65,7 @@ function profile(style:Look['tunnels'],w:number,h:number):Point[]{
  return[[-w,0],[-w,h],[w,h],[w,0]]
 }
 /** A flat bar laid along a line of the lining, `wide` along the passage and `deep` off the wall. */
-function strut(on:Surface,a:V,b:V,along:V,inside:V,wide:number,deep:number,tone:Tone,over=deep*.5){
+export function strut(on:Surface,a:V,b:V,along:V,inside:V,wide:number,deep:number,tone:Tone,over=deep*.5){
  const axis=diff(b,a),l=length(axis)
  if(l<1e-4)return
  const dir=mul(axis,1/l);let n=unit(cross(dir,along))
@@ -187,12 +192,13 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
    wash(2.2,.72,5,'#ffffff')
    for(const side of both){
     // One picture down each wall, at its true shape.
-    const look=mul(p.across(L/2),side),count=Math.ceil(L/1.5),h=(d:number)=>p.height(d)-.04,aspect=4,run=(d:number)=>(d/(2.6*aspect)+n*.31)%1
+    const look=mul(p.across(L/2),side),h=(d:number)=>p.height(d)-.04,aspect=4,run=(d:number)=>(d/(2.6*aspect)+n*.31)%1
     const cell=pen.atlas?.cells['mural:'+(n+(side>0?1:0))%3]
     if(!cell)continue
     const onward=unit(cross(look,upward)),forward=onward.x*along.x+onward.z*along.z>0
-    for(let i=0;i<count;i++){
-     const a=L*i/count,b=L*(i+1)/count,u0=run(a);let u1=u0+(b-a)/(2.6*aspect);if(u1>1)u1=1
+    // It is cut where the lining is, so that it follows the splay at the doorway and no wall stands through it.
+    for(let i=0;i<steps;i++){
+     const a=ds[i],b=ds[i+1],u0=run(a);let u1=u0+(b-a)/(2.6*aspect);if(u1>1)u1=1
      const U=(u:number)=>cell[0]+(cell[2]-cell[0])*(forward?u:1-u),x=(d:number)=>side*(p.half(d)-.012),v=(d:number)=>cell[1]+(cell[3]-cell[1])*Math.min(1,h(d)/2.95)
      // The picture is cut by the ceiling where the passage is lower, not squeezed under it.
      const top=Math.min(h(a),h(b)),V1=v(a)
@@ -297,7 +303,7 @@ function endWall(pen:PassagePens,p:Passage,k:Look){
  lights.add(face(0,2.2,.9),4.4,.7,lamp)
 }
 /** The clear height under a tier at a depth, over its tunnels' floor. */
-function headroom(d:Deck,floor:number){
+export function headroom(d:Deck,floor:number){
  const spine=d.front.d0+(d.back.d0-d.front.d0)*.68,beam=d.front.y0+(d.back.y0-d.front.y0)*.68-d.config.thickness-.92-floor
  return(depth:number)=>{
   if(depth>=d.back.d0)return Infinity

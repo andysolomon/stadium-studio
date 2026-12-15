@@ -16,6 +16,7 @@ import {concourse} from '../geometry/concourse'
 import {lookOf} from '../geometry/naming'
 import {farOff} from '../geometry/surface'
 import {tunnels} from '../geometry/tunnels'
+import {walkout} from '../geometry/walkout'
 import {skinMap} from '../geometry/skins'
 import {signAtlas,signKey,type Signs} from '../geometry/signage'
 import {platform,equipment} from '../geometry/equipment'
@@ -138,7 +139,7 @@ export class StadiumModel{
  const a=p.facade,e=p.equipment
  const stadium=[plan,l.zones.map(z=>[z.part,z.back,z.extra]),a.offset]
  this.parts('foundation',[stadium,q,table,table&&l.zones.map(z=>z.decks[0]?.back)],()=>platform(c,table))
- this.parts('pitch',[q,plan,p.sport,l.event,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset],()=>field(c))
+ this.parts('pitch',[q,plan,p.sport,l.event,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset,l.decks.filter(d=>d.players).map(d=>[d.key,l.walks[d.key]?.players,d.front])],()=>field(c))
  if(l.event.active){
   this.parts('event',[q,l.event,e.brand,e.name,e.screen,p.roof.kind,l.roofY,asset],()=>eventGeometry(c))
   if(l.event.floorSeats>0){
@@ -171,7 +172,7 @@ export class StadiumModel{
  const decks=z.decks.map(geometryKey)
  const zone=[local,z.back,q]
  const stand=p.stands[z.side]
- this.parts(key+'support',[zone,decks,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.bays.map(b=>[b.from,b.to])])],()=>frame(c,z))
+ this.parts(key+'support',[zone,decks,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.depth,b.head]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open]])],()=>frame(c,z))
  this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,decks,l.interiors?.rooms[part]],()=>suites(c,z))
  this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
  const {opacity:ignored,...roofForm}=p.roof
@@ -180,8 +181,9 @@ export class StadiumModel{
  this.parts(key+'facade',[zone,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,roofY,p.seed,e.lights],()=>facade(c,z))
  for(const d of z.decks){
  const shape=signature([local,decks[d.level]])
- this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open],()=>bowl(c,d))
- {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.portals,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))}
+ this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open,d.cut&&l.walks[d.key]?.soffit,d.players],()=>bowl(c,d))
+ {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.portals,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))
+ if(w?.players)this.parts(d.key+' players',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))}
  this.parts(d.key+' walk',[q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,l.zones.find(v=>v.part===part)!.decks.map(x=>l.walks[x.key]?.bays.length)],()=>concourse(c,d))
  this.seating(c,d,shape,asset)
  }

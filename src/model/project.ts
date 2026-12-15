@@ -119,6 +119,8 @@ export const scheme=z.object({
  facade:z.object({style:z.enum(facadeStyles),offset:n(.1,24),taper:n(-.2,.3),width:n(.3,12),height:n(1,12),depth:n(.05,4),spacing:n(.3,10),angle:n(-65,65),wave:n(0,10),frequency:integer(1,20),opening:n(.1,.98),color,accent:color,roughness:n(0,1),metalness:n(0,1)}),
  structure:z.object({style:z.enum(frameTypes),bay:n(3,15),concrete:color,steel:color,bracing:flag,columns:flag}),
  concourse:z.object({width:n(3,30),height:n(2.4,12),shops:integer(0,60),restrooms:integer(0,30),food:integer(0,80),circulation:z.enum(['Stairs','Escalators','Ramps','Lifts']),signs:flag,furniture:flag,
+ /** Whether the teams have a way of their own out to the field. Left out, they do. */
+ players:flag.optional(),
  /** Finishes and names chosen for this design. They come before the ones its architecture suggests. */
  look:lookSchema.optional()}),
  suites:z.object({enabled:flag,count:integer(0,100),width:n(3,26),depth:n(3,16),height:n(3,8),glass:n(.1,1),balcony:n(0,4),seats:integer(0,24),detail:flag,location:integer(0,3)}),

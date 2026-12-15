@@ -13,6 +13,7 @@ import {bowl} from '../geometry/bowl'
 import {frame,frames} from '../geometry/structure'
 import {Sweep} from '../geometry/surface'
 import {passages,tunnels} from '../geometry/tunnels'
+import {walkout,walkoutOf} from '../geometry/walkout'
 
 const built=templates.map((t,i)=>{const p=makePreset(i),l=solve(p);return{name:t.name,p,l,look:lookOf(p,l)}})
 describe('how the venues differ inside',()=>{
@@ -31,8 +32,6 @@ describe('how the venues differ inside',()=>{
   expect(['WOOD-FIRED PIZZA','BBQ PIT','FRIED CHICKEN','ESPRESSO','BOULANGERIE','TACOS','RAMEN','FISH & CHIPS','GELATO','BURGERS'].map(cuisineOf)).toEqual(['pizza','smokehouse','chicken','coffee','bakery','tacos','noodles','seafood','sweets','grill'])
  })
 })
-/** Upper concourses whose wall stands at the very row the openings reach, so a doorway is all there is. */
-const flush=['Hard Rock Stadium east:2','Hard Rock Stadium west:2']
 describe('the passages to the seats',()=>{
  it.each(built)('$name: nothing lies across the way out to the seats',({p,l,look})=>{
   const ctx={p,l,q:1 as const,image:()=>undefined},mat=new MeshBasicMaterial({side:DoubleSide}),v=(a:{x:number;y:number;z:number})=>new Vector3(a.x,a.y,a.z)
@@ -53,14 +52,55 @@ describe('the passages to the seats',()=>{
    for(const [a,b] of w?.portals??[])expect(u>a+.2/w.length&&u<b-.2/w.length,d.key+' at '+u.toFixed(3)).toBe(false)
   }
  })
- it.each(built)('$name: every passage is drawn, and drawn soundly',({name,p,l,look})=>{
+ it.each(built)('$name: every passage is drawn, and drawn soundly',({p,l,look})=>{
   const c={p,l,q:1 as const,image:()=>undefined,signs:signLayout(look,p.name)}
   for(const d of l.decks){
    const w=l.walks[d.key],parts=tunnels(c,d)
-   if(w?.portals.length&&!w.open&&d.rows.some(r=>r.holes.some(h=>h.kind==='portal'))&&!flush.includes(name+' '+d.key))expect(parts.length,d.key).toBeGreaterThan(0)
+   if(w?.portals.length&&!w.open&&d.rows.some(r=>r.holes.some(h=>h.kind==='portal')))expect(parts.length,d.key).toBeGreaterThan(0)
    for(const x of parts)expect(Number.isFinite(x.geometry.boundingSphere!.radius),x.name).toBe(true)
   }
  },20000)
+})
+describe('the teams\u2019 way out',()=>{
+ const way=(l:typeof built[number]['l'])=>l.decks.flatMap(d=>{const x=walkoutOf(l.plan,d,l.walks[d.key]);return x?[{d,x}]:[]})
+ it('gives a tunnel to every venue with the depth and a concourse for one',()=>{
+  const without=built.filter(b=>!way(b.l).length).map(b=>b.name)
+  expect(without).toEqual(['Cedar Green','Ridge High','Willow Track','Rose Bowl'])
+  for(const b of built)expect(way(b.l).length,b.name).toBeLessThanOrEqual(1)
+ })
+ it.each(built)('$name: nothing lies across the teams\u2019 way',({p,l})=>{
+  const ctx={p,l,q:1 as const,image:()=>undefined},mat=new MeshBasicMaterial({side:DoubleSide}),v=(a:{x:number;y:number;z:number})=>new Vector3(a.x,a.y,a.z)
+  for(const {d,x} of way(l)){
+   const z=l.zones.find(z=>z.decks.includes(d))!,solid=[...bowl(ctx,d),...frame(ctx,z)].map(x=>{const m=new Mesh(x.geometry,mat);m.name=x.name;return m}),t=x.passage
+   // In short steps that follow the floor down the stairs and out under the seats.
+   const n=Math.ceil(t.length+.3),at=(i:number)=>.6+(t.length-.3)*i/n
+   for(const y of [.5,1.2,1.9])for(const across of [-1,0,1])for(let i=0;i<n;i++){
+    const from=v(t.at(at(i),across,y)),to=v(t.at(at(i+1),across,y)),ray=to.clone().sub(from),hit=new Raycaster(from,ray.clone().normalize(),0,ray.length()).intersectObjects(solid)[0]
+    expect(hit&&hit.object.name+' '+at(i).toFixed(1)+' m along',d.key+' at '+y+' m, '+across+' m across').toBeUndefined()
+   }
+  }
+ },20000)
+ it.each(built)('$name: no frame of the building stands in the teams\u2019 way',({p,l})=>{
+  for(const d of l.decks)for(const u of frames(l,p,d).at)for(const e of l.decks.filter(e=>e.part===d.part&&e.level<=d.level)){
+   const w=l.walks[e.key]
+   if(w?.players)expect(u>w.players[0]&&u<w.players[1],d.key+' at '+u.toFixed(3)).toBe(false)
+  }
+ })
+ it.each(built)('$name: the tunnel is drawn, and drawn soundly',({p,l})=>{
+  const c={p,l,q:1 as const,image:()=>undefined}
+  for(const {d} of way(l)){
+   const parts=walkout(c,d)
+   expect(parts.length,d.key).toBeGreaterThan(0)
+   for(const x of parts)expect(Number.isFinite(x.geometry.boundingSphere!.radius),x.name).toBe(true)
+  }
+ })
+ it.each(built.filter(b=>way(b.l).length))('$name: turning the tunnel off gives its seats back and keeps every wheelchair space',({p,l})=>{
+  const off=solve({...p,concourse:{...p.concourse,players:false}}),spaces=(x:typeof l)=>x.decks.reduce((n,d)=>n+d.rows.reduce((m,r)=>m+r.holes.filter(h=>h.kind==='accessible').length,0),0)
+  expect(way(off)).toHaveLength(0)
+  expect(off.total-l.total).toBeGreaterThan(20)
+  expect(off.total-l.total).toBeLessThan(120)
+  expect(spaces(l)).toBe(spaces(off))
+ })
 })
 describe('the rooms',()=>{
  it('leaves only small faces for last, so they can go undrawn from far off',()=>{

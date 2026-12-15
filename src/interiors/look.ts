@@ -74,12 +74,14 @@ export const lookSchema=z.object({
 }).partial()
 export type LookBrief=z.infer<typeof lookSchema>
 /** Words on the signs that differ between an American venue and one anywhere else. */
-export type Words={toilets:string;women:string;men:string;lifts:string;section:string;firstAid:string;exit:string;guest:string;stairs:string;accessible:string;staff:string;gate:string;day:string;menu:[string,string][];currency:string}
+export type Words={toilets:string;women:string;men:string;lifts:string;section:string;firstAid:string;exit:string;guest:string;stairs:string;accessible:string;staff:string;gate:string;day:string;menu:[string,string][];currency:string
+ /** What is written over the doors on the players' side. */
+ teams:{way:string;home:string;away:string;officials:string}}
 export type Look=Required<Omit<LookBrief,'places'|'section'|'gateWord'|'menu'|'height'>>&{places:Place[];words:Words;height?:number}
 
-const american:Words={toilets:'RESTROOMS',women:'WOMEN',men:'MEN',lifts:'ELEVATORS',section:'SECTION',firstAid:'FIRST AID',exit:'EXIT',guest:'GUEST SERVICES',stairs:'STAIRS',accessible:'ACCESSIBLE',staff:'STAFF ONLY',gate:'GATE',day:'GAME DAY',currency:'$',
+const american:Words={toilets:'RESTROOMS',women:'WOMEN',men:'MEN',lifts:'ELEVATORS',section:'SECTION',firstAid:'FIRST AID',exit:'EXIT',guest:'GUEST SERVICES',stairs:'STAIRS',accessible:'ACCESSIBLE',staff:'STAFF ONLY',gate:'GATE',day:'GAME DAY',currency:'$',teams:{way:'TEAMS ONLY',home:'HOME TEAM',away:'VISITING TEAM',officials:'OFFICIALS'},
  menu:[['HOT DOG','7'],['CHEESEBURGER','12'],['CHICKEN TENDERS','13'],['NACHOS','9'],['FRIES','6'],['PRETZEL','7'],['POPCORN','6'],['SODA','6'],['WATER','5'],['DRAFT BEER','13']]}
-const european:Words={toilets:'TOILETS',women:'WOMEN',men:'MEN',lifts:'LIFTS',section:'BLOCK',firstAid:'FIRST AID',exit:'EXIT',guest:'INFORMATION',stairs:'STAIRS',accessible:'ACCESSIBLE',staff:'STAFF ONLY',gate:'ENTRANCE',day:'MATCH DAY',currency:'£',
+const european:Words={toilets:'TOILETS',women:'WOMEN',men:'MEN',lifts:'LIFTS',section:'BLOCK',firstAid:'FIRST AID',exit:'EXIT',guest:'INFORMATION',stairs:'STAIRS',accessible:'ACCESSIBLE',staff:'STAFF ONLY',gate:'ENTRANCE',day:'MATCH DAY',currency:'£',teams:{way:'PLAYERS ONLY',home:'HOME TEAM',away:'AWAY TEAM',officials:'MATCH OFFICIALS'},
  menu:[['STEAK PIE','5'],['FISH & CHIPS','11'],['BURGER','9'],['CHIPS','4'],['SAUSAGE ROLL','5'],['HOT DOG','7'],['COFFEE','3'],['TEA','3'],['SOFT DRINK','3'],['PINT','6']]}
 const names={
  american:{stands:['GRILL','PIZZA','TACOS','BBQ','CHICKEN','HOT DOGS','NACHOS','BURGERS'],bars:['CRAFT BEER','BAR','COCKTAILS','DRAFT HOUSE'],shop:'TEAM STORE',club:'CLUB'},

@@ -1,13 +1,16 @@
 import {planWalks,type InteriorPlan,type Walkway} from './circulation'
 import {planEvent,type EventPlan} from './event'
 import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isFieldSport,isSide,labels,tierKey} from '../model/project'
+import {characterOf} from '../interiors/character'
 import {around} from '../survey/rings'
 import {headroom,rayPoint} from './form'
 import {arc,atDistance,bowlFloor,distanceAt,edgeLerp,flat,lerp,makePlan,rowLimit,sample,shifted,type Arc,type Plan,type Edge,type Sample} from './plan'
 export type Span={start:number;end:number;section:number;count:number;first:number;seatOffset:number}
-export type Gap={start:number;end:number;section:number;kind:'portal'|'accessible'|'closed'|'cut'}
+export type Gap={start:number;end:number;section:number;kind:'portal'|'accessible'|'closed'|'cut'|'players'}
 export type Row={index:number;front:Edge;back:Edge;mid:Edge;path:Arc;spans:Span[];holes:Gap[];count:number;first:number;clearance:number;landing:number}
-export type Deck={key:Target;part:Segment;side:Side;level:number;config:Tier;rows:Row[];front:Edge;back:Edge;count:number;bySection:number[];reserved:number;aisleWidth:number;minC:number;maxRake:number;cut:boolean}
+export type Deck={key:Target;part:Segment;side:Side;level:number;config:Tier;rows:Row[];front:Edge;back:Edge;count:number;bySection:number[];reserved:number;aisleWidth:number;minC:number;maxRake:number;cut:boolean
+ /** Where the teams come out: how far along the front row, and the last row cut away over them. */
+ players?:{at:number;section:number;stop:number}}
 export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string}
 export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;interiors?:InteriorPlan;event:EventPlan;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number;clash?:Clash}
 /** Where a drawn roof comes too close to the seats, and how high it would have to be there. */
@@ -56,6 +59,25 @@ function profileAt(prof:Profile,f:number){
 }
 /** The least height of a tunnel, in metres, where it comes out between the rows. The passages are drawn no lower than this anywhere. */
 export const tunnelHeight=1.9
+/** The way the teams come out, in metres: how wide it is, and how high it is under the first row that crosses it. */
+export const playersWay={width:3.4,height:2.35}
+/** The stand the teams come out of: the one their dressing room is on. */
+function teamStand(p:Project):Side|undefined{
+ const room=p.concourse.players===false?undefined:characterOf(p).places?.find(x=>x.kind==='dressing')
+ return room&&sides.find(s=>s===room.stand)
+}
+/**
+ * Where the teams come out of a tier, as near its middle as they can: in a block with no tunnel of its own, or to one
+ * side of that tunnel where every block has one. A tier too shallow to walk under has no such place.
+ */
+function teamsOut(rows:Profile['rows'],config:Tier,length:number,aisle:number,portal:(k:number)=>boolean,lowest:number):Deck['players']{
+ const stop=rows.findIndex(r=>r.y-config.thickness-.03>=playersWay.height),n=config.sections,cell=length/n,half=playersWay.width/2
+ if(stop<0||stop>rows.length-5)return
+ const room=cell/4-half,beside=room-aisle/2>=.3&&cell/4-half-config.portalWidth/2>=1.2&&stop<lowest
+ const places=Array.from({length:n},(_,k)=>k).filter(k=>!config.disabledSections.includes(k)).flatMap(k=>portal(k)?beside?[-.25,.25].map(o=>({section:k,at:(k+.5+o)/n,cost:1})):[]:cell-aisle>=playersWay.width+.6?[{section:k,at:(k+.5)/n,cost:0}]:[])
+ const best=places.sort((a,b)=>a.cost-b.cost||Math.abs(a.at-.5)-Math.abs(b.at-.5)||b.at-a.at)[0]
+ return best&&{at:best.at,section:best.section,stop}
+}
 function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undefined,level:number,p:Project,issues:Set<string>):Deck{
  const part=zone.key,spec=a.config,corner=isCorner(part)
  const rows:Row[]=[],config=corner?{...spec,sections:p.corners[part].sections,portals:0,disabledSections:[],accessible:0,rows:Math.min(spec.rows,b!.config.rows)}:spec
@@ -78,22 +100,30 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  // A tunnel's opening runs far enough down the rows to stand up in, however shallow the rake came out.
  const stop=Math.min(config.rows-1,Math.max(0,config.portalRow-1)),steep=Math.max(0,stop-Math.max(1,Math.ceil(config.portalHeight/Math.max(config.rise,.25)))+1)
  const clear=a.rows.findLastIndex((r,j)=>j<=stop&&a.rows[stop].y-r.y-config.thickness-.03>=tunnelHeight),standing=clear<0?steep:clear
- for(let j=0;j<config.rows;j++){
+ const lowest=Math.min(steep,standing)
+ const line=(j:number)=>{
  const r=a.rows[j]
  let front=flat(r.d,r.y),back=flat(r.end,r.y)
  if(b){
  const f=j/config.rows,g=(j+1)/config.rows,l=profileAt(a,f),ll=profileAt(a,g),q=profileAt(b,f),qq=profileAt(b,g)
  front={d0:l.d,d1:q.d,y0:l.y,y1:q.y};back={...front,d0:ll.d,d1:qq.d}
  }
- const mid=edgeLerp(front,back,.5),path=arc(plan,part,mid),cell=path.length/config.sections
+ const mid=edgeLerp(front,back,.5),path=arc(plan,part,mid)
+ return{front,back,mid,path,gone:beyond(t=>lerp(back.d0,back.d1,t),path)}
+ }
+ // A tier cut down by the rim takes a tunnel only where it still reaches the row the tunnel comes in under.
+ const under=line(stop),short=(k:number)=>under.gone.some(([from,to])=>from<(k+1)*under.path.length/config.sections&&to>k*under.path.length/config.sections)
+ let players:Deck['players']
+ for(let j=0;j<config.rows;j++){
+ const r=a.rows[j],{front,back,mid,path,gone}=line(j),cell=path.length/config.sections
  const aisle=Math.min(config.aisle,cell*.64)
  const spans:Span[]=[],holes:Gap[]=[];let seats=0
  let len=path.length
- const gone=beyond(t=>lerp(back.d0,back.d1,t),path)
  if(gone.length)cut=true
  if(j===0&&aisle<config.aisle-.001)issues.add(labels[part]+' has narrow sections. Reduce section count or widen the stand.')
  if(j===0)aisleWidth=aisle
- const start=Math.min(steep,standing)
+ if(j===0&&!corner&&level===0&&teamStand(p)===part&&!gone.length)players=teamsOut(a.rows,config,path.length,aisle,k=>config.rows>=6&&sectionHasPortal(k),lowest)
+ const start=lowest
  for(let k=0;k<config.sections;k++){
  const lo=k*cell+aisle/2,hi=Math.min(len,(k+1)*cell-aisle/2)
  const span=(l:number,h:number):void=>{
@@ -106,7 +136,17 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  }
  if(config.disabledSections.includes(k)){
  holes.push({start:lo,end:hi,section:k,kind:'closed'})
- }else if(j>=start&&j<=stop&&sectionHasPortal(k)&&cell-aisle>=config.portalWidth+.4&&config.rows>=6&&!gone.some(([a,b])=>a<hi&&b>lo)){
+ }else if(players?.section===k&&j<=players.stop){
+ const m=players.at*path.length,w=playersWay.width/2
+ // The spaces kept in the front row stand on both sides of the opening, as many as there were.
+ let spaces=j?0:config.accessible
+ for(const [from,to] of [[lo,m-w],[m+w,hi]]){
+ const n=Math.min(spaces,Math.max(0,Math.floor((to-from)/1.1))),last=from+n*1.1
+ if(n){holes.push({start:from,end:last,section:k,kind:'accessible'});reserved+=n;spaces-=n}
+ span(last,to)
+ if(to===m-w)holes.push({start:m-w,end:m+w,section:k,kind:'players'})
+ }
+ }else if(j>=start&&j<=stop&&sectionHasPortal(k)&&cell-aisle>=config.portalWidth+.4&&config.rows>=6&&!short(k)){
  const m=(k+.5)*cell,w=config.portalWidth/2
  span(lo,m-w);holes.push({start:m-w,end:m+w,section:k,kind:'portal'});span(m+w,hi)
  }else if(j===0&&config.accessible>0){
@@ -126,7 +166,7 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  if(maxRake>config.maxRake+.01&&!corner)issues.add(labels[part]+' exceeds the configured rake limit.')
  if(config.portals>config.sections)issues.add(labels[part]+' is limited to one portal per section.')
  if(count===0&&!(corner&&plan.venue?.drawn))issues.add(labels[part]+' has an empty tier.')
- return {part,level,side:zone.left,key:tierKey(part,level),config,rows,front:rows[0].front,back:rows[rows.length-1].back,count,bySection,aisleWidth,minC,maxRake,reserved,cut}
+ return {part,level,side:zone.left,key:tierKey(part,level),config,rows,front:rows[0].front,back:rows[rows.length-1].back,count,bySection,aisleWidth,minC,maxRake,reserved,cut,players}
 }
 /** Roofs that follow the building's own outline rather than the canopy settings. */
 export const builtRoof=(kind:Project['roof']['kind'])=>kind==='Surveyed'||kind==='Freeform'

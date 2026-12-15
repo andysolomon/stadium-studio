@@ -19,7 +19,10 @@ export type Band='inner'|'outer'
 export type Bay={kind:Kind;band:Band;at:number;from:number;to:number;width:number;depth:number;head:number;units:number;rise:number
  /** The named place this is, as its number in the look's list of places. */
  place?:number}
-export type Walkway={inner:Edge;outer:Edge;floor:number;previous:number;length:number;columns:number[];portals:[number,number][];bays:Bay[];omitted:number;accessible:boolean
+export type Walkway={inner:Edge;outer:Edge;floor:number;previous:number;length:number;columns:number[];portals:[number,number][]
+ /** The way down to the field from here for the teams. */
+ players?:[number,number]
+ bays:Bay[];omitted:number;accessible:boolean
  /** At the top of its tier, where the bowl is in view over the back row, and not at the level of the tier's tunnels. */
  open:boolean
  /** On an open walkway, whether suites stand between it and the back row, so its inner edge is their back wall and not a rail. */
@@ -129,6 +132,11 @@ function gates(deck:Deck):[number,number][]{
  if(!row)return[]
  return row.holes.filter(h=>h.kind==='portal').map(h=>[atDistance(row.path,h.start),atDistance(row.path,h.end)])
 }
+/** Where the teams' way to the field leaves a walkway. */
+function teams(deck:Deck):[number,number]|undefined{
+ const row=deck.players&&deck.rows[deck.players.stop],h=row?.holes.find(h=>h.kind==='players')
+ return row&&h&&[atDistance(row.path,h.start),atDistance(row.path,h.end)]
+}
 type Want={kind:Kind;units:number;n:number;done:number;placed:number;extra:number}
 type Lane={info:Walkway;deck:Deck;path:Arc;free:Record<Band,Free>;depth:Record<Band,number>;head:(band:Band,depth:number)=>number;wants:Want[];rise:number}
 /** True distance on plan between two edges, at its narrowest. A measured wall stretches what stands behind the rows. */
@@ -139,7 +147,7 @@ const tunnelLevel=(d:Deck)=>d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))?.
 export const roomHeight=3.4
 /** The walkway behind a deck, its openings and columns, and the two bands rooms can stand in. `next` is the tier above. */
 function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKind,entry:boolean,next?:Deck):Lane{
- const gatesAt=gates(d),look=characterOf(p)
+ const gatesAt=gates(d),players=teams(d),look=characterOf(p)
  // Suites behind this tier stand between its back row and the concourse.
  const suited=p.suites.enabled&&p.stands[z.side].suites&&p.suites.location===d.level&&!!next
  const behind=Math.max(d.config.rear,suited?Math.max(.1,d.config.rear-.76)+p.suites.depth+.3:0)
@@ -149,7 +157,9 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
  const minClear=p.concourse.height*.6
  const clear=open?undefined:d.rows.find(r=>r.front.y0-floor>minClear+d.config.thickness)
  const outer=level(shifted(z.back,p.facade.offset-.54),floor)
- const innerD=Math.max(clear?.front.d0??d.back.d0,outer.d0-Math.min(d.config.concourse,p.concourse.width))
+ // Its wall stands far enough behind the openings between the rows for each to have a passage of its own, not a bare doorway.
+ const reach=d.rows.findLast(r=>r.holes.some(h=>h.kind==='portal'))?.back.d0??-Infinity
+ const innerD=Math.max(clear?.front.d0??d.back.d0,reach+1.2,outer.d0-Math.min(d.config.concourse,p.concourse.width))
  const inner=open?level(shifted(d.back,behind),floor):flat(Math.min(outer.d0-1.1,innerD),floor)
  if(!open)inner.d1=outer.d1-(outer.d0-inner.d0)
  const path=arc(plan,z.part,outer),len=path.length
@@ -164,9 +174,17 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
  // Rooms follow a straight stand, a rounded corner or a cut one. A walkway with no seats over it still takes them at ground level, as pavilions.
  const hosts=wide&&(!info.corner||info.type==='Rounded'||info.type==='Diagonal')&&(open||!!clear||floor<=.1)
  const width=between(plan,z.part,inner,outer),spare=width-Math.max(1.8,.3*width)
- // Rooms need 2.6 m under the slab. Where the rake is higher than that, they stand back beneath it.
- const high=clear&&d.rows.find(r=>r.front.y0-floor>2.6+d.config.thickness)
- const under=high?clamp(between(plan,z.part,flat(Math.min(high.front.d0,inner.d0),floor),inner),0,12):0
+ /** The clear height under the tier at a depth. Its underside climbs from one row to the next, so it is lowest at the front of each. */
+ const rake=(at:number)=>{
+  const i=d.rows.findIndex(r=>r.back.d0>at),row=d.rows[i],from=row&&(d.rows[i-1]??row).front.y0,start=row&&row.front.d0-row.landing
+  return(row?from+(row.front.y0-from)*clamp((at-start)/Math.max(.1,row.back.d0-start),0,1):d.back.y0)-floor-d.config.thickness-.05
+ }
+ // Rooms need 2.5 m under the slab. Where the rake is higher than that, they stand back beneath it.
+ let far=inner.d0
+ if(clear)while(far-.1>d.front.d0&&rake(far-.1)>=2.5)far-=.1
+ const under=clamp(between(plan,z.part,flat(far,floor),inner),0,12)
+ // How much of the plan's depth a metre of floor takes up there. A measured wall draws the two apart.
+ const scale=plan.ellipse&&inner.d0-far>.5?Math.max(1,(inner.d0-far)/between(plan,z.part,flat(far,floor),inner)):1
  let outside=spare>=2.2?Math.min(4.2,spare):0,apron=outside&&!open?Math.min(Math.max(0,4-under),spare-outside):0,inside=under+apron
  // A measured wall can stand close behind the rows. The route then runs under the seats, 3 m wide, with rooms on both sides of it where the rake is deep enough and on the far side alone where it is not.
  const route=3
@@ -183,11 +201,7 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
  // Nothing behind a stand rises past the wall measured for it, so a ceiling stops under the lowest of that wall.
  const rim=Math.min(...Array.from({length:24},(_,i)=>wallTop(plan,z.part,(i+.5)/24)))-floor-.1
  const ceiling=sky||!(clear||open)?rooms:Math.max(rooms,Math.min(look?.height??rooms*2,storey,open?Infinity:back,(width-outside-apron)*1.3,rim))
- const rake=(depth:number)=>{
-  const at=inner.d0+apron-depth,row=d.rows.find(r=>r.back.d0>at)
-  return(row?row.front.y0:d.back.y0)-floor-d.config.thickness-.05
- }
- const head=(band:Band,depth:number)=>band==='outer'?rooms:clamp(rake(depth),2.3,rooms)
+ const head=(band:Band,depth:number)=>band==='outer'?rooms:clamp(rake(inner.d0+(apron-depth)*scale),2.3,rooms)
  const free:Record<Band,Free>={outer:[[.4,len-.4]],inner:inside?[[.4,len-.4]]:[]}
  // Rooms stand square to the wall and tunnels run out from the middle of the ground. On a measured outline the two lean apart, so the rooms beside a tunnel stand further from it the deeper they are.
  const lean=(t:number)=>{
@@ -195,13 +209,13 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
   const p=sample(plan,z.part,t-.002,inner),q=sample(plan,z.part,t+.002,inner),n=sample(plan,z.part,t,inner),d=Math.hypot(q.x-p.x,q.z-p.z)
   return d<1e-6?0:inside*Math.min(.5,Math.abs((q.x-p.x)*n.nx+(q.z-p.z)*n.nz)/d)
  }
- for(const [a,b] of gatesAt){const more=1.5+lean((a+b)/2);take(free.inner,a*len-more,b*len+more)}
+ for(const [a,b] of players?[...gatesAt,players]:gatesAt){const more=1.5+lean((a+b)/2);take(free.inner,a*len-more,b*len+more)}
  // People come in through the outer wall of the lowest level, so no room stands across a way in.
  const ways=entry&&hosts?gatePositions(z):[]
  for(const g of ways)take(free.outer,g*len-gateWidth/2,g*len+gateWidth/2)
  return{deck:d,path,free,depth:{inner:inside,outer:outside},head,wants:[],rise:0,
-  info:{inner,outer,floor,previous,length:len,columns,portals:gatesAt,bays:[],omitted:0,accessible,open,suited:open&&suited,kind,hosts,aisle:width-outside-apron,apron,under,width,
-   bands:{inner:inside,outer:outside},soffit:{inner:open?ceiling:clamp(rake(0),2.3,ceiling),outer:ceiling},gates:ways}}
+  info:{inner,outer,floor,previous,length:len,columns,portals:gatesAt,players,bays:[],omitted:0,accessible,open,suited:open&&suited,kind,hosts,aisle:width-outside-apron,apron,under,width,
+   bands:{inner:inside,outer:outside},soffit:{inner:open?ceiling:clamp(rake(inner.d0+apron*scale),2.3,ceiling),outer:ceiling},gates:ways}}
 }
 /** Stand a module on a walkway where it fits, at full size if anywhere will take it and cut down to the widest gap if not. */
 function place(lane:Lane,kind:Kind,units:number,target:number,bands:Band[],rise=0,size?:{frontage:number;depth:number}){
@@ -317,7 +331,7 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   const seen=new Map<Kind,number>(),size=(k:Kind)=>list.filter(c=>c.kind===k).length
   const order=list.map(c=>{const k=seen.get(c.kind)??0;seen.set(c.kind,k+1);return{c,key:(k+.5)/size(c.kind)}}).sort((x,y)=>x.key-y.key).map(x=>x.c)
   const len=first.info.length,shafts:Free=[[.4,len-.4]],band=cores[i].band
-  if(band==='inner')for(const l of s.lanes)for(const [a,b] of l.info.portals)take(shafts,a*len-1.5,b*len+1.5)
+  if(band==='inner')for(const l of s.lanes)for(const [a,b] of l.info.players?[...l.info.portals,l.info.players]:l.info.portals)take(shafts,a*len-1.5,b*len+1.5)
   // A shaft comes down to the lowest level, where it keeps clear of the ways in if it can.
   const lowest=s.lanes[0].info,clear:Free=shafts.map(([a,b])=>[a,b])
   if(band==='outer')for(const g of lowest.gates)take(clear,g*len-gateWidth/2,g*len+gateWidth/2)
@@ -387,7 +401,7 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   const least=Math.min(pl.units,modules[kind].units[0]/4)
   const fits=(band:Band)=>h.depth[band]&&h.free[band].length?Math.min(pl.units,unitsIn(kind,Math.min(h.info.length*.45,widest(h.free[band])-gap),h.depth[band],least)):0
   const band=both.reduce((best,o)=>fits(o)>fits(best)+1e-6?o:best),u=fits(band)
-  if(!u||team&&h.depth[band]<4||!place(h,kind,u,h.info.length*(pl.at??.5),[band]))continue
+  if(!u||team&&h.depth[band]<4||!place(h,kind,u,h.info.length*(pl.kind==='dressing'&&h.info.players?(h.info.players[0]+h.info.players[1])/2:pl.at??.5),[band]))continue
   h.info.bays.at(-1)!.place=i
   // A museum and the players' rooms are no part of the programme, so they are not counted against it.
   if(pl.kind!=='museum'&&pl.kind!=='dressing'&&pl.kind!=='press'){count(kind,u);named.set(kind,(named.get(kind)??0)+u);if(kind==='shop')shops++}
