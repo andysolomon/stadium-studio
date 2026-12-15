@@ -45,7 +45,7 @@ export class Frame{
  beside(u:number,along:number,v:number,y:number){return radial(this.at(u),along,this.front+this.into*v,y)}
  /** A box `du` long, `dv` deep and `dy` tall, standing on `y` with its middle at `u`, `v`. */
  box(on:Sweep,u:number,v:number,y:number,du:number,dv:number,dy:number,tone:Tone){
-  if(du<=0||dv<=0||dy<=0)return
+  if(du<=0||dv<=0||dy<=0||on.coarse&&on.slight(du+dv+dy-Math.max(du,dv,dy)-Math.min(du,dv,dy),Math.max(du,dv,dy)))return
   // Nothing set down at or a little over the floor shows its underside, and there are a great many such things.
   on.standing=y>=0&&y<1.2&&dy>.02;on.bay(this.at(u),du,dy,dv,tone,0,this.front+this.into*v,y+dy/2);on.standing=false
  }

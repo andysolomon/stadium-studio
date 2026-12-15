@@ -18,7 +18,7 @@ import {flareOf} from './tunnels'
 import {wayMargin} from './walkout'
 import {gateSigns} from './signage'
 import {Lights,Sweep,blend,shade,type Tone} from './surface'
-import {Parts,tierLift,type Context,type Detail} from './types'
+import {Parts,tierLift,type Context,type Detail,type Part} from './types'
 
 const timber='#6d4c34',steelDark='#2a2f33',rail='#8b9296'
 /** The stretches of a walkway, as fractions, that nothing in `taken` covers and that are long enough to wall. */
@@ -177,13 +177,24 @@ function markings(lane:Frame,pen:Pens,k:Look,len:number,aisle:number){
  }
 }
 
-export function concourse(ctx:Context,d:Deck){
- const {p,l,q}=ctx,part=d.part,w=l.walks[d.key]
+/**
+ * A concourse and the rooms along it. `far` is how it looks from outside: the same drawing at its lowest detail, without
+ * what is too small to see from there. The model holds that of every concourse the camera is not near, at a small part
+ * of the memory. A draft has nothing to leave out.
+ */
+export function concourse(ctx:Context,d:Deck,far=false){
+ const steps=drawing(ctx,d,far)
+ for(;;){const step=steps.next();if(step.done)return step.value}
+}
+/** The same a few milliseconds at a time, so a concourse can be drawn over several frames without holding any of them up. */
+export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
+ const {p,l,q}=ctx,coarse=far&&q>0,fine:Detail=coarse?0:q,part=d.part,w=l.walks[d.key]
  const s=new Sweep(l.plan,part),lit=new Sweep(l.plan,part),glow=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),metal=new Sweep(l.plan,part),print=new Sweep(l.plan,part)
  const parts=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22},true)
  const concrete=p.structure.concrete,steel=p.structure.steel,k=lookOf(p,l),floor=q?k.floor:shade(concrete,.86)
+ if(coarse)for(const x of [s,lit,glow,glass,metal,print])x.coarse=true
  let baked=false,grain=Infinity
- const make=()=>{const x=new Sweep(l.plan,part);x.grain=grain;return x},skins=new Cladding(make),lights=new Lights('#78787a')
+ const make=()=>{const x=new Sweep(l.plan,part);x.grain=grain;x.coarse=coarse;return x},skins=new Cladding(make),lights=new Lights('#78787a')
  // Stairs, ramps and escalators on the outer wall open the floor they leave.
  const wells=q?w.bays.filter(b=>b.band==='outer'&&well(b)):[]
  if(w.floor>.05||w.accessible){
@@ -213,7 +224,7 @@ export function concourse(ctx:Context,d:Deck){
   const covered=w.accessible,roofed=covered&&!(k.ceiling==='Open'&&!over),finished=k.ceiling==='Finished',soffit=finished?'#e6e3db':k.soffit
   // A roofed concourse is drawn as its own lights show it, in panels small enough to carry their fall-off.
   baked=roofed&&q>0
-  if(baked){for(const x of [s,lit,print])x.grain=2.2;grain=2.2}
+  if(baked){grain=coarse?6:2.2;for(const x of [s,lit,print])x.grain=grain}
   const near=w.apron,deep=w.bands.outer,hIn=w.soffit.inner,hOut=w.soffit.outer,len=w.length,furnish=p.concourse.furniture
   // A measured wall too low for a room leaves the outer band empty.
   const low=(t:number)=>wallTop(l.plan,part,t)-w.floor<2.2
@@ -222,15 +233,16 @@ export function concourse(ctx:Context,d:Deck){
    if(bay.band==='outer'&&low(bay.at))continue
    // A room follows its wall, in short straight lengths where a measured or curved wall bends.
    const frame=front(bay.band,bay.from,bay.to)
-   drawBay(frame,pens,bay,q,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from))
+   drawBay(frame,pens,bay,fine,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from))
    // A room is lower than the route in front of it, under the seats and wherever the concourse is tall. Wall closes the difference.
    const over=(bay.band==='inner'?hIn:hOut)-bay.head
    if((!vertical(bay)||bay.kind==='lift')&&over>.05){
     frame.run(s,-bay.width/2,bay.width/2,.12,bay.head,.24,over,over>.6?k.wall:k.soffit)
     if(over>.6)frame.run(s,-bay.width/2,bay.width/2,-.006,bay.head,.012,.1,k.accent)
-    if(over>=1.7)upper(frame,pens,bay.head,over,q,i,bay.band==='outer'&&k.walls!=='Open')
+    if(over>=1.7)upper(frame,pens,bay.head,over,fine,i,bay.band==='outer'&&k.walls!=='Open')
    }
    if(well(bay))frame.run(s,-bay.width/2,bay.width/2,-.3,.008,.3,.006,'#d9b23c')
+   yield
   }
   // Seen from an open concourse below, the rooms this level has under its seats need a floor of their own.
   const lower=zone.decks[zone.decks.indexOf(d)-1]
@@ -247,7 +259,7 @@ export function concourse(ctx:Context,d:Deck){
    if(deep&&!low(.5)){
     const ways=w.gates.map(g=>pad(g,g,gateWidth/2)),first=gatesBefore(l,part)
     for(const [a,b] of gaps([...taken('outer'),...landing('outer'),...ways],len)){
-     if(k.walls!=='Open'){wall(front('outer',a,b),pens,hOut,k,q,n++,bendy,furnish);continue}
+     if(k.walls!=='Open'){wall(front('outer',a,b),pens,hOut,k,fine,n++,bendy,furnish);continue}
      guard(front('outer',a,b),pens,deep,k)
      if(roofed)lit.ribbon(w.outer,-deep,hOut,w.outer,0,hOut,shade(soffit,.9),a,b)
     }
@@ -260,9 +272,9 @@ export function concourse(ctx:Context,d:Deck){
    if(w.open){
     // Open to the bowl: a rail to lean on behind the back row, and each block of seats named over the head of its aisle.
     const sections=d.config.sections
-    if(w.suited)wall(front('inner',0,1),pens,Math.min(hIn,p.suites.height),k,q,n++,bendy,false)
+    if(w.suited)wall(front('inner',0,1),pens,Math.min(hIn,p.suites.height),k,fine,n++,bendy,false)
     else{
-     overlook(new Frame(s,w.inner,0,1,len,1,0,bendy),pens,k,q,furnish)
+     overlook(new Frame(s,w.inner,0,1,len,1,0,bendy),pens,k,fine,furnish)
      const clear=w.aisle-Math.max(3,(above?.width??0)-deep)
      if(furnish&&clear>12)for(const [i,t] of hungSigns(len).entries()){
       const half=1.6/len,v=clear*.5
@@ -275,9 +287,10 @@ export function concourse(ctx:Context,d:Deck){
      }
     }
    }else{
-    for(const [a,b] of gaps([...taken('inner'),...landing('inner'),...mouths],len))wall(front('inner',a,b),pens,hIn,k,q,n++,bendy,furnish)
+    for(const [a,b] of gaps([...taken('inner'),...landing('inner'),...mouths],len))wall(front('inner',a,b),pens,hIn,k,fine,n++,bendy,furnish)
    }
   }
+  yield
   const aisle=w.aisle,lane=new Frame(s,w.inner,0,1,len,1,near,bendy)
   // An open concourse has a ceiling only where the level above is over it, along the rooms. What hangs from a ceiling is set out across that.
   const span=w.open?Math.min(aisle,Math.max(3,(above?.width??0)-deep)):aisle
@@ -316,7 +329,8 @@ export function concourse(ctx:Context,d:Deck){
      if(w.open)lit.ribbon(w.outer,-deep-v0,y0,w.outer,-deep-v1,y1,tone)
      else if(v1>=span-1e-6)lit.ribbon(w.inner,near+v0,y0,w.outer,-deep,y1,tone)
      else lit.ribbon(w.inner,near+v0,y0,w.inner,near+v1,y1,tone)
-    }},k,q)
+    }},k,fine)
+   yield
    if(signs){
     // Signs hung across the route say what lies each way. They read from both sides.
     // They hang at head clearance, under the line of lights, so the lights never stand in front of them.
@@ -340,13 +354,14 @@ export function concourse(ctx:Context,d:Deck){
    for(const u of lane.along(Math.max(1,Math.round(len/12)),3)){lane.box(metal,u,.3,0,.12,.12,4.3,steelDark);lane.box(metal,u,.9,4.3,.1,1.3,.08,steelDark);lane.box(glow,u,1.4,4.22,.5,.3,.07,'#fff1d2')}
   }
  }
- if(baked)for(const x of [s,lit,print,...skins.all.map(x=>x[1])])x.bake(lights)
+ if(baked)for(const x of [s,lit,print,...skins.all.map(x=>x[1])])for(let i=0;i<x.size;i+=4096){x.bake(lights,i,i+4096);yield}
  const finish=baked?'interior' as const:'stone' as const
- parts.emit(s,'Public concourse',finish)
- for(const [kind,sheet] of skins.all)parts.emit(sheet,'Concourse '+kind,finish,{map:ctx.skins?.(kind),lent:true})
+ parts.emit(s,'Public concourse',finish);yield
+ for(const [kind,sheet] of skins.all){parts.emit(sheet,'Concourse '+kind,finish,{map:ctx.skins?.(kind),lent:true});yield}
  parts.emit(lit,'Concourse ceiling','interior')
  parts.emit(glass,'Concourse glazing','glass',{cast:false})
- parts.emit(metal,'Stairs, rails and counters','metal')
+ yield
+ parts.emit(metal,'Stairs, rails and counters','metal');yield
  parts.emit(glow,'Concourse lighting and wayfinding','lamp',{cast:false})
  parts.emit(print,'Concourse signs and graphics','graphic',{cast:false,map:ctx.signs?.map,lent:true})
  return parts.list

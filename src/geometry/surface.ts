@@ -66,6 +66,8 @@ export class Surface{
  grain=Infinity
  /** Where this is set, pictures lie over the ground at this many metres each, whatever the shape of the panel. */
  world=0
+ /** Leaves out small faces altogether, for a concourse that is drawn only to be seen from outside. */
+ coarse=false
  private capacity=128
  private vertices=new Float32Array(this.capacity*3)
  private normals=new Float32Array(this.capacity*3)
@@ -93,12 +95,14 @@ export class Surface{
  tri(a:V,b:V,c:V,color:Tone){
  const n=cross(diff(b,a),diff(c,a)),r=length(n)
  if(r<1e-9)return
+ if(this.coarse){const [,y,z]=[length(diff(b,a)),length(diff(c,b)),length(diff(a,c))].sort((a,b)=>a-b);if(this.slight(y,z))return}
  this.space()
  const normal=mul(n,1/r),paint=rgb(color),i=this.size
  this.vertex(a,normal,paint,0,0);this.vertex(b,normal,paint,1,0);this.vertex(c,normal,paint,.5,1)
  this.indices[this.index++]=i;this.indices[this.index++]=i+1;this.indices[this.index++]=i+2
  }
  quad(a:V,b:V,c:V,d:V,color:Tone,u0=0,v0=0,u1=1,v1=1){
+ if(this.coarse&&this.slight(Math.max(length(diff(b,a)),length(diff(c,d))),Math.max(length(diff(d,a)),length(diff(c,b)))))return
  if(this.grain<Infinity){
  const along=Math.max(length(diff(b,a)),length(diff(c,d))),up=Math.max(length(diff(d,a)),length(diff(c,b)))
  // A thin strip shows little of how light falls on it, so it is divided less.
@@ -111,6 +115,8 @@ export class Surface{
  }
  this.panel(a,b,c,d,color,u0,v0,u1,v1)
  }
+ /** Whether a face this long and this wide is left out. At its sharpest, a concourse seen from outside shows 20 cm in about two pixels. */
+ slight(a:number,b:number){return Math.min(a,b)<.2||Math.max(a,b)<1.2}
  private panel(a:V,b:V,c:V,d:V,color:Tone,u0:number,v0:number,u1:number,v1:number){
  const n=cross(diff(c,a),diff(d,b)),r=length(n)
  if(r<1e-9)return
@@ -122,6 +128,7 @@ export class Surface{
  }
  /** Oriented cuboid with right-handed local axes. x, y, z are full extents. */
  prism(center:V,x:V,y:V,z:V,color:Tone){
+ if(this.coarse){const [,b,c]=[length(x),length(y),length(z)].sort((a,b)=>a-b);if(this.slight(b,c))return}
  const a=diff(center,mul(add(add(x,y),z),.5)),b=add(a,x),c=add(b,z),d=add(a,z)
  const e=add(a,y),f=add(b,y),g=add(c,y),h=add(d,y)
  // A wire is two strips crossed, seen from either side. No one can tell it from a square bar.
@@ -160,7 +167,9 @@ export class Surface{
  this.quad(A,B,C,D,color);this.quad(E,H,G,F,color);this.quad(A,E,F,B,color);this.quad(C,G,H,D,color);this.quad(B,F,G,C,color);this.quad(D,H,E,A,color)
  }
  rod(a:V,b:V,r:number,color:Tone,facets=6,r2=r){
- const axis=diff(b,a),x=unit(cross(Math.abs(axis.y)>.9999*length(axis)?V(0,0,1):V(0,1,0),axis)),y=unit(cross(axis,x))
+ const axis=diff(b,a)
+ if(this.coarse&&this.slight(2*Math.max(r,r2),length(axis)))return
+ const x=unit(cross(Math.abs(axis.y)>.9999*length(axis)?V(0,0,1):V(0,1,0),axis)),y=unit(cross(axis,x))
  let p=add(a,mul(x,r)),q=add(b,mul(x,r2))
  for(let i=1;i<=facets;i++){
  const t=i*Math.PI*2/facets,dir=add(mul(x,Math.cos(t)),mul(y,Math.sin(t)))
@@ -192,9 +201,9 @@ export class Surface{
   * Work the light of a set of lamps into the colours, for rooms that are drawn as lit and not lit by the scene. Nothing
   * casts a shadow here: a lamp reaches as far as it is given, and surfaces facing it take more than those side on.
   */
- bake(lights:Lights){
+ bake(lights:Lights,from=0,to=this.size){
  const out=[0,0,0]
- for(let i=0,j=0;i<this.size;i++,j+=3){
+ for(let i=from,j=from*3,end=Math.min(to,this.size);i<end;i++,j+=3){
  lights.at(this.vertices[j],this.vertices[j+1],this.vertices[j+2],this.normals[j],this.normals[j+1],this.normals[j+2],out)
  this.colors[j]*=out[0];this.colors[j+1]*=out[1];this.colors[j+2]*=out[2]
  }
@@ -219,7 +228,8 @@ export class Surface{
  this.broad=first
  }
  finish(sorted=false){
- if(sorted)this.sort()
+ if(this.coarse)this.broad=this.index
+ else if(sorted)this.sort()
  const g=new BufferGeometry()
  const n=this.size
  g.setAttribute('position',new BufferAttribute(this.vertices.slice(0,n*3),3))

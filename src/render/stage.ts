@@ -44,12 +44,14 @@ export class Stage{
  private time=0;private frames=0;private lastMeter=0;private fps=0;private generation=0;private measured=0
  private siteId='';private site?:MapData;private mapKey=''
  private point=new Vector3();private hoverKey='';private scenery='';private ratio=1
+ private at=new Vector3(Infinity);private loading=0
  constructor(public canvas:HTMLCanvasElement){
  const context=canvas.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:false})
  if(!context)throw new Error('WebGL 2 is unavailable.')
  const r=this.renderer=new WebGLRenderer({canvas,context,antialias:true,alpha:true})
  r.setClearAlpha(1)
  this.scene.add(this.model.group,this.selected,this.hover)
+ this.model.fitted=new Set()
  this.lights=new Lighting(this.scene,r)
  this.nav=new Navigation(canvas,this.model,this.drawSoon)
  this.un.push(inputs(canvas,this.nav,this.model,this.drawSoon,()=>r.clippingPlanes,(k)=>this.over(k)))
@@ -153,6 +155,7 @@ export class Stage{
  const art=loadProjectArt(p)
  if(art)art.then(()=>{if(this.alive){this.art++;this.force=true;this.drawSoon()}}).catch(()=>notify('An uploaded graphic could not be decoded.',true))
  }
+ if(prev?.project.id!==e.project.id)this.model.fitted!.clear()
  this.model.update(p,e.layout,q,this.art,isTable(e))
  if(q)this.lights.environment()
  if(generate&&this.model.fresh)this.generation=performance.now()-before
@@ -176,6 +179,7 @@ export class Stage{
  const near=Math.max(this.nav.camera.position.length()+e.layout.radius*.4,220)
  this.scene.fog.near=near;this.scene.fog.far=near+Math.max(850,e.layout.radius*9)
  }
+ if(this.rooms(moving)){this.loading=performance.now();this.drawSoon()}else this.loading=0
  this.model.lod(this.nav.camera,moving,automatic)
  const base=Math.min(window.devicePixelRatio||1,quality==='Fine'?2.3:q?1.8:1)
  const ratio=automatic&&moving&&this.fps>0&&this.fps<32?Math.max(.75,base*.7):base
@@ -188,6 +192,18 @@ export class Stage{
  if(this.wasMoving&&!moving)this.drawSoon()
  this.wasMoving=moving
  return true
+ }
+ /**
+  * Draw the rooms of the concourses near the camera, a few milliseconds' worth to a frame and more while nothing moves.
+  * Where the camera jumps, those right round it are drawn at once, so a scene never opens half drawn. A picture, given
+  * its scale, waits for everything. Returns whether more are to come.
+  */
+ private rooms(moving:boolean,picture=0){
+ const {camera}=this.nav,jumped=this.at.distanceTo(camera.position)>20
+ // Where a frame takes long to draw, fewer frames with more in each are done sooner.
+ const budget=Math.max(moving?6:16,this.loading?(performance.now()-this.loading)/2:0)
+ this.at.copy(camera.position)
+ return this.model.stream(camera,this.height*Math.max(1,picture),picture?Infinity:budget,jumped)
  }
  private meter(now:number){
  const r=this.renderer,nav=this.nav,prev=useMetrics.getState().stats
@@ -243,6 +259,8 @@ export class Stage{
  const visibility=helpers.map(v=>v.visible)
  try{
  for(const h of helpers)h.visible=false
+ // A larger picture shows more of the rooms than the screen does.
+ this.rooms(false,scale)
  if(transparent){this.scene.background=null;r.setClearColor(0,0)}
  r.setPixelRatio(Math.min(4096/Math.max(priorSize.width,priorSize.height),scale))
  r.render(this.scene,this.nav.camera)
