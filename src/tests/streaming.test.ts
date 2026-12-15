@@ -4,7 +4,6 @@ import {makePreset,templates} from '../model/presets'
 import type {Project} from '../model/project'
 import {solve} from '../engine/layout'
 import {concourse} from '../geometry/concourse'
-import {massing} from '../geometry/massing'
 import type {Context,Part} from '../geometry/types'
 import {StadiumModel,detailAt,sharpness} from '../render/model'
 import {framed,route} from '../render/cameras'
@@ -16,8 +15,9 @@ describe('a concourse seen from far off',()=>{
  it.each(templates.map((t,i)=>[t.name,i] as const))('%s keeps its outline at a small part of the size',(_,i)=>{
   const p=makePreset(i),l=solve(p),c:Context={p,l,q:1,image:()=>undefined}
   let full=0,small=0
-  for(const d of l.decks){
-   const a=concourse(c,d),b=massing(c,d)
+  // Two sides and a corner stand for the rest, which are drawn the same way.
+  for(const d of l.decks.filter(d=>['north','ne','west'].includes(d.part))){
+   const a=concourse(c,d),b=concourse(c,d,true)
    full+=vertices(a);small+=vertices(b)
    for(const part of b){expect(part.layer).toBe('concourse');expect(part.target).toBe('concourse');expect(part.level).toBe(d.level)}
    if(!a.length){expect(b).toHaveLength(0);continue}
@@ -27,11 +27,11 @@ describe('a concourse seen from far off',()=>{
    expect(box.containsBox(rough),d.key).toBe(true)
    if(l.walks[d.key].hosts)for(const axis of ['x','y','z'] as const)expect(rough.max[axis]-rough.min[axis],d.key+axis).toBeGreaterThan((box.max[axis]-box.min[axis])*.6)
   }
-  expect(small).toBeLessThan(full*.35)
+  expect(small).toBeLessThan(full*.3)
  })
  it('is the slab itself in a draft, which has nothing to leave out',()=>{
   const p=makePreset(0),l=solve(p),c:Context={p,l,q:0,image:()=>undefined}
-  expect(vertices(massing(c,l.decks[0]))).toBe(vertices(concourse(c,l.decks[0])))
+  expect(vertices(concourse(c,l.decks[0],true))).toBe(vertices(concourse(c,l.decks[0])))
  })
 })
 
@@ -72,13 +72,13 @@ describe('drawing the rooms near the camera',()=>{
   const p=project(),l=solve(p),m=new StadiumModel(),c:Context={p,l,q:1,image:()=>undefined}
   m.update(p,l,1)
   expect(size(m)).toBeGreaterThan(l.decks.reduce((n,d)=>n+vertices(concourse(c,d)),0)*.9)
-  expect(m.stream(new PerspectiveCamera(),height,true)).toBe(false)
+  expect(m.stream(new PerspectiveCamera(),height)).toBe(false)
   m.dispose()
  })
  it('holds outlines from outside, rooms from inside, and frees them on the way out',()=>{
   const {m,l,camera,outside,inside}=open(),start=size(m)
-  expect(m.stream(camera,height,false)).toBe(false);expect(m.fitted!.size).toBe(0)
-  inside();m.stream(camera,height,false)
+  expect(m.stream(camera,height)).toBe(false);expect(m.fitted!.size).toBe(0)
+  inside();m.stream(camera,height)
   expect(m.fitted!.has('north:0')).toBe(true);expect(m.fitted!.has('south:0')).toBe(false)
   expect(m.fitted!.size).toBeLessThan(l.decks.length/2)
   expect(size(m,'north:0')).toBeGreaterThan(8000)
@@ -86,36 +86,53 @@ describe('drawing the rooms near the camera',()=>{
   for(const i of m.items.filter(i=>i.tag.layer==='concourse')){expect(i.mesh.visible).toBe(true);expect(i.mesh.parent).toBe(m.group)}
   const freed=new Set<string>()
   for(const i of m.items)if(i.tag.part==='north'&&i.tag.layer==='concourse')i.mesh.geometry.addEventListener('dispose',()=>freed.add(i.mesh.uuid))
-  const held=m.group.children.length
-  outside();m.stream(camera,height,false)
-  expect(m.fitted!.size).toBe(0);expect(size(m)).toBe(start);expect(freed.size).toBeGreaterThan(3);expect(m.group.children.length).toBeLessThan(held)
+  outside();m.stream(camera,height)
+  expect(m.fitted!.size).toBe(0);expect(size(m)).toBe(start);expect(freed.size).toBeGreaterThan(3);expect(m.group.children).toHaveLength(m.items.length)
   m.dispose()
  })
  it('keeps a concourse until the camera is well clear of where it loaded',()=>{
   const {m,camera,inside}=open()
   inside();const from=camera.position.clone(),away=new Vector3(from.x,0,from.z).normalize()
-  const at=(d:number)=>{camera.position.copy(from).addScaledVector(away,d);m.stream(camera,height,false);return m.fitted!.has('north:0')}
+  const at=(d:number)=>{camera.position.copy(from).addScaledVector(away,d);m.stream(camera,height);return m.fitted!.has('north:0')}
   const walk=(m as unknown as {walks:Map<string,{line:number[]}>}).walks.get('north:0')!.line
   let edge=0;while(sharpness(camera,height,walk)>=detailAt.load){edge+=2;camera.position.copy(from).addScaledVector(away,edge)}
   expect(at(edge+2)).toBe(false);expect(at(edge-4)).toBe(true);expect(at(edge+2)).toBe(true);expect(at(edge*2.5)).toBe(false)
   m.dispose()
  })
- it('spreads a view that lays everything open over many frames, and always moves on',()=>{
-  const {m,l,camera}=open(),rooms=l.decks.length
-  let frames=1
-  while(m.stream(camera,height,true,0)){expect(m.fitted!.size).toBe(frames);frames++;if(frames>rooms+1)break}
-  expect(frames).toBe(rooms);expect(m.fitted!.size).toBe(rooms)
+ it('spreads the drawing over many frames, and always moves on',()=>{
+  const {p,l,m,camera,inside}=open(),c:Context={p,l,q:1,image:()=>undefined}
+  let frames=1,done=0
+  inside()
+  while(m.stream(camera,height,0)){expect(m.fitted!.size-done).toBeLessThan(2);done=m.fitted!.size;frames++;if(frames>9999)break}
+  expect(m.fitted!.size).toBeGreaterThan(1);expect(frames).toBeGreaterThan(m.fitted!.size*5);expect(frames).toBeLessThan(9999)
+  // Drawn a step at a time, the rooms come out as they do in one go.
+  expect(size(m,'north:0')).toBeGreaterThan(vertices(concourse(c,l.decks.find(d=>d.key==='north:0')!))*.9)
   m.dispose()
+ })
+ it('waits for the rooms it lands among, and for no others',()=>{
+  const {m,camera,inside}=open()
+  inside();expect(m.stream(camera,height,0,true)).toBe(true)
+  expect(m.fitted!.has('north:0')).toBe(true);expect(m.fitted!.size).toBeLessThan(4)
+  m.dispose()
+ })
+ it('starts a concourse again where an edit changes it part way through',()=>{
+  const {p,m,camera,inside}=open()
+  inside();m.stream(camera,height,0);m.stream(camera,height,0)
+  const edited=structuredClone(p);edited.concourse.furniture=!p.concourse.furniture
+  const l=solve(edited);m.update(edited,l,1);m.style('Realistic',[],0);m.stream(camera,height)
+  const whole=new StadiumModel();whole.update(edited,l,1)
+  expect(size(m,'north:0')).toBe(size(whole,'north:0'))
+  m.dispose();whole.dispose()
  })
  it('draws no rooms in a concourse that is hidden',()=>{
   const {m,camera,inside}=open({...project(),hidden:['concourse']})
-  inside();m.stream(camera,height,false)
+  inside();m.stream(camera,height)
   expect(m.fitted!.size).toBe(0)
   m.dispose()
  })
  it('keeps what is loaded through an edit, and drops a tier that is taken away',()=>{
   const {p,m,camera,inside}=open()
-  inside('north:1');m.stream(camera,height,false)
+  inside('north:1');m.stream(camera,height)
   expect(m.fitted!.has('north:1')).toBe(true)
   const before=m.items.filter(i=>i.tag.layer==='concourse').map(i=>i.mesh.uuid)
   const color=structuredClone(p);color.seating.pattern.primary='#336699'

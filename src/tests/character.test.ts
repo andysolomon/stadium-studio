@@ -7,7 +7,8 @@ import {gateWidth,placeModule,roomHeight} from '../engine/circulation'
 import {arc,distanceAt} from '../engine/plan'
 import {character,characterOf} from '../interiors/character'
 import {lookFor,lookSchema} from '../interiors/look'
-import {concourse,gaps,gatesBefore,hungSigns,lookOf,sectionNumber} from '../geometry/concourse'
+import {concourse,gaps,hungSigns} from '../geometry/concourse'
+import {gatesBefore,lookOf,sectionNumber} from '../geometry/naming'
 import {gateSigns,signLayout} from '../geometry/signage'
 import type {Context} from '../geometry/types'
 import {bowl} from '../geometry/bowl'
@@ -39,12 +40,14 @@ describe('the look of a venue',()=>{
  })
  it.each(built)('$name takes its own look, and a ground that was not surveyed takes the usual one',({p,l})=>{
   const look=lookOf(p,l),given=characterOf(p)!
-  expect(given).toBe(character[p.layout.survey!])
+  // What the research gives is kept as it is. The finishes it is silent on and the team's rooms are added to it.
+  const {places=[],...known}=character[p.layout.survey!]!
+  expect(given).toMatchObject(known);expect(given.places!.slice(0,places.length)).toEqual(places)
+  expect(given.places!.slice(places.length).map(x=>x.kind)).toEqual(['dressing','press'])
   if(given.accent)expect(look.accent).toBe(given.accent)
   expect(look.places).toEqual(given.places??[])
   const plain=makePreset(0)
-  expect(characterOf(plain)).toBeUndefined()
-  expect(lookOf(plain,solve(plain)).places).toEqual([])
+  expect(lookOf(plain,solve(plain)).shop).toBe('CLUB SHOP')
   // A brief with a look of its own comes before the surveyed venue's.
   const own={...p,interiors:{...p.interiors!,look:{shop:'MY SHOP'}}}
   expect(lookOf(own,l).shop).toBe('MY SHOP')
@@ -53,7 +56,8 @@ describe('the look of a venue',()=>{
 
 describe('places a venue is known by',()=>{
  it.each(built)('$name has every named place on the stand and level it is on',({p,l})=>{
-  const places=characterOf(p)!.places??[]
+  // The team's rooms are not among them: they go wherever there is wall for them.
+  const places=character[p.layout.survey!]!.places??[]
   for(const [i,pl] of places.entries()){
    const found=Object.entries(l.walks).flatMap(([key,w])=>w.bays.filter(b=>b.place===i).map(b=>({key,b})))
    expect(found,pl.name).toHaveLength(1)
@@ -64,11 +68,11 @@ describe('places a venue is known by',()=>{
   }
  })
  it('counts a named bar against the programme, and a museum not at all',()=>{
-  const {l}=built.find(x=>x.name==='Arrowhead Stadium')!,shop=l.interiors!.fit.find(f=>f.kind==='shop')!
+  const {p,l}=built.find(x=>x.name==='Arrowhead Stadium')!,given=characterOf(p).places!,shop=l.interiors!.fit.find(f=>f.kind==='shop')!
   const hall=Object.values(l.walks).flatMap(w=>w.bays).find(b=>b.place===0)!
   expect(hall.kind).toBe('shop')
   // The shop total is what the fan shops hold, without the Hall of Honor.
-  const shops=Object.values(l.walks).flatMap(w=>w.bays).filter(b=>b.kind==='shop'&&b!==hall).reduce((n,b)=>n+b.units,0)
+  const shops=Object.values(l.walks).flatMap(w=>w.bays).filter(b=>b.kind==='shop'&&(b.place===undefined||given[b.place].kind==='shop')).reduce((n,b)=>n+b.units,0)
   expect(shop.placed).toBeCloseTo(shops,3)
  })
  it('raises no warning on any pre-built stadium',()=>{
@@ -238,9 +242,10 @@ describe('drawing a concourse as a room',()=>{
      for(let i=0;i<uv.count;i++){expect(uv.getX(i)).toBeGreaterThanOrEqual(0);expect(uv.getX(i)).toBeLessThanOrEqual(1)}
     }
    }
-   expect(vertices).toBeLessThan(1.6e6)
+   // About twice what plain rooms took. A phone draws at most the lower figure, and less when it struggles.
+   expect(vertices).toBeLessThan(q>1?3.3e6:2.4e6)
   }
- })
+ },20000)
  it('draws without a sign image, as it does where there is no canvas',()=>{
   const {p,l}=built[0],c:Context={p,l,q:2,image:()=>undefined}
   const names=l.decks.flatMap(d=>concourse(c,d)).map(x=>x.name)

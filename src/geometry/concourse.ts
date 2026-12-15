@@ -6,23 +6,20 @@
  * Rooms are set out in metres from the walkway's two edges, so everything here is too. `near` is the line of room
  * fronts on the pitch side of the route and `deep` the depth of the band of rooms against the outer wall.
  */
-import {type Deck,type Layout} from '../engine/layout'
-import {type Band,type Bay,type Walkway,gateWidth,roomHeight} from '../engine/circulation'
+import type {Deck} from '../engine/layout'
+import {type Band,type Bay,gateWidth,roomHeight} from '../engine/circulation'
 import {edgeLerp,shifted,wallTop} from '../engine/plan'
-import {characterOf} from '../interiors/character'
-import {type Look,lookFor} from '../interiors/look'
-import type {Project,Segment} from '../model/project'
+import type {Look} from '../interiors/look'
+import {gatesBefore,lookOf,sectionNumber} from './naming'
+import {ceiling} from './ceiling'
 import {Frame,drawBay,well,type Pens,type Tones} from './interiors'
+import {Cladding,floorSkin,wallSkin} from './skins'
+import {flareOf} from './tunnels'
 import {gateSigns} from './signage'
-import {Sweep,shade,type Tone} from './surface'
-import {Parts,tierLift,type Context,type Detail} from './types'
+import {Lights,Sweep,blend,shade,type Tone} from './surface'
+import {Parts,tierLift,type Context,type Detail,type Part} from './types'
 
 const timber='#6d4c34',steelDark='#2a2f33',rail='#8b9296'
-/** The look of a project's interiors: its brief's, filled in from its tradition and colour. */
-export function lookOf(p:Project,l:Layout):Look{
- const b=l.interiors?.brief
- return lookFor(b?b.archetype!=='European football'&&b.archetype!=='World football':p.sport.kind==='American football',p.equipment.brand,characterOf(p))
-}
 /** The stretches of a walkway, as fractions, that nothing in `taken` covers and that are long enough to wall. */
 export function gaps(taken:[number,number][],length:number,least=.6){
  const out:[number,number][]=[]
@@ -34,41 +31,27 @@ export function gaps(taken:[number,number][],length:number,least=.6){
  if((1-t)*length>=least)out.push([t,1])
  return out
 }
-/** The number on a vomitory: the hundred of its level and then its place round the bowl, or its place alone where the venue numbers them in one run. */
-export function sectionNumber(l:Layout,d:Deck,section:number,plain=false){
- let before=0
- for(const z of l.zones){
-  if(z.part===d.part)break
-  before+=z.decks.find(x=>x.level===d.level)?.config.sections??0
- }
- return plain?before+section+1:(d.level+1)*100+(before+section)%99+1
-}
-/** How many ways in come before a stand's own, going round the bowl. */
-export function gatesBefore(l:Layout,part:Segment){
- let n=0
- for(const z of l.zones){
-  if(z.part===part)break
-  n+=l.walks[z.decks[0]?.key]?.gates.length??0
- }
- return n
-}
 /** Where signs hang across a route of this length, as fractions along it: one about every 24 m. */
 export function hungSigns(length:number){
  const n=Math.max(1,Math.round(length/24)),w=length-12
  return Array.from({length:n},(_,i)=>.5+(-w/2+w*(i+.5)/n)/length)
 }
-export const vertical=(b:Bay)=>b.kind==='stair'||b.kind==='ramp'||b.kind==='escalator'||b.kind==='lift'
+const vertical=(b:Bay)=>b.kind==='stair'||b.kind==='ramp'||b.kind==='escalator'||b.kind==='lift'
 
-/** A blank length of wall between two rooms: bare concrete or paint with a dado, and what a concourse keeps on its walls. */
+/** A blank length of wall between two rooms, faced as the venue's walls are, and what a concourse keeps on its walls. */
 function wall(f:Frame,pen:Pens,h:number,k:Look,q:Detail,n:number,bendy:boolean,furnish:boolean){
- const {s,steel}=pen,w=f.width,bare=k.walls!=='Painted',art=k.graphics==='Street art'
- f.run(s,-w/2,w/2,.1,0,.2,h,art?'#ecebe6':k.wall)
- if(bare&&!art){
-  // Bare concrete shows how it was poured: a joint at each lift, and one down the wall every few metres.
-  const joint=shade(k.wall,.8)
-  for(let y=1.25;y<h-.3;y+=1.25)f.run(s,-w/2,w/2,-.004,y,.012,.022,joint)
-  if(q>1)for(const u of f.along(Math.floor(w/3.6)))f.box(s,u,-.004,0,.022,.012,h,joint)
- }else if(!art){f.run(s,-w/2,w/2,-.012,.12,.03,.98,k.dado);f.run(s,-w/2,w/2,-.016,1.1,.035,.08,k.accent)}
+ const {s,steel}=pen,w=f.width,art=k.graphics==='Street art',skin=wallSkin[k.walls],pale=blend(k.wall,'#f3efe6',.55)
+ f.run(s,-w/2,w/2,.12,0,.2,h,art?'#ecebe6':k.wall)
+ if(art)f.clad(pen,'paint',-w/2,w/2,-.002,0,h,'#ecebe6')
+ else if(k.walls==='Timber'||k.walls==='Metal'){
+  // Slats and sheet stop a little over the rooms, under plain wall.
+  const stop=Math.min(h,roomHeight+.1)
+  f.clad(pen,skin,-w/2,w/2,-.004,.12,stop,k.wall);if(h>stop)f.clad(pen,'paint',-w/2,w/2,-.002,stop,h,k.walls==='Metal'?'#4a5055':'#ece6da')
+  f.run(s,-w/2,w/2,-.014,stop-.05,.035,.06,k.walls==='Metal'?k.accent:'#5d4330')
+ }else f.clad(pen,skin,-w/2,w/2,-.002,0,h,k.wall)
+ if(k.walls==='Painted'&&!art){f.run(s,-w/2,w/2,-.012,.12,.03,.98,k.dado);f.run(s,-w/2,w/2,-.016,1.1,.035,.08,k.accent)}
+ else if(k.walls==='Tile'&&!art){f.clad(pen,'tile',-w/2,w/2,-.008,.12,.9,shade(k.accent,.85));f.run(s,-w/2,w/2,-.014,.9,.03,.05,k.second);f.run(s,-w/2,w/2,-.014,2.2,.03,.12,k.accent)}
+ else if(k.walls==='Brick'&&!art){f.run(s,-w/2,w/2,-.016,1.05,.04,.09,pale);if(h>3)f.run(s,-w/2,w/2,-.016,2.7,.04,.09,pale)}
  f.run(s,-w/2,w/2,-.02,0,.04,.12,'#3a3f43')
  if(!q)return
  const top=Math.min(1.75,h-1.5)
@@ -109,13 +92,6 @@ function guard(f:Frame,pen:Pens,depth:number,k:Look){
  f.run(s,-w/2,w/2,v,0,.2,.12,k.inlay);f.run(glass,-w/2,w/2,v,.12,.03,1,'#a9c6cd');f.run(steel,-w/2,w/2,v,1.12,.07,.05,rail)
  for(const u of f.along(Math.max(2,Math.round(w/2.4))))f.box(steel,u,v,0,.05,.06,1.12,rail)
 }
-/** The way through to the seats: jambs in the venue's colour, a head over the opening, and its number lit above it. */
-function vomitory(f:Frame,pen:Pens,h:number,k:Look,number:number,prefix?:string){
- const {s}=pen,w=f.width,head=Math.min(2.45,h-.3)
- for(const side of [-1,1])f.box(s,side*(w/2+.02),.1,0,.26,.24,h,k.accent)
- if(h-head>.05)f.run(s,-w/2,w/2,.1,head,.2,h-head,k.wall)
- numbered(f,pen,Math.max(2.1,Math.min(head+.05,h-.5)),k,number,prefix)
-}
 /** A board with the word for a block of seats and its number side by side, lit where the venue's signs are not at hand. */
 function numbered(f:Frame,pen:Pens,y:number,k:Look,number:number,prefix?:string){
  const {s,glow}=pen,a=pen.atlas?.aspect
@@ -131,6 +107,7 @@ function numbered(f:Frame,pen:Pens,y:number,k:Look,number:number,prefix?:string)
 /** A way in from outside: the band of rooms parts to make a lobby, with the way out and the gate's own name over it. */
 function gate(f:Frame,pen:Pens,h:number,depth:number,k:Look,name?:string){
  const {s,glow,glass,steel}=pen,w=f.width,a=pen.atlas?.aspect,top=Math.min(h,roomHeight+.1),y=Math.max(2.34,top-.44),tall=.34
+ for(const u of f.along(2))f.lamp(pen,u,depth*.45,Math.min(h,3),5,.6,'#eef4ff')
  for(const side of [-1,1]){f.box(s,side*(w/2+.1),depth/2,0,.2,depth,h,k.wall);f.box(s,side*(w/2+.1),-.02,0,.3,.06,h,k.accent)}
  f.box(s,0,.1,Math.max(2.3,top-.5),w,.2,Math.min(.5,top-2.3),k.sign)
  // In a tall concourse there is glass over the doors, up to the ceiling.
@@ -183,123 +160,123 @@ function cart(f:Frame,back:Frame,pen:Pens,k:Look,i:number){
  f.box(glow,0,1,2.52,2.6,1.6,.03,'#fff1d2')
  for(const u of [-.8,.8]){f.box(s,u,.3,1.07,.28,.22,.26,'#1b1e21');f.box(steel,u*1.2,1.6,1.07,.5,.4,.5,'#9aa1a5')}
 }
-/** How a floor is jointed: the tone of its joints, how far apart they are across the route, and along it where it has any. */
-function jointing(k:Look,floor:ReturnType<typeof shade>|string):[ReturnType<typeof shade>|string,number,number]{
- switch(k.flooring){
-  case'Terrazzo':return['#c2b48e',1.8,1.8]
-  case'Polished':return[shade(floor,.9),6,0]
-  case'Paving':return[shade(floor,.84),1.2,1.2]
-  default:return[shade(floor,.8),4.5,0]
+/** What is laid over a floor beside its finish: a running track, or a painted way with arrows, both leading along the route. */
+function markings(lane:Frame,pen:Pens,k:Look,len:number,aisle:number){
+ const {s}=pen,y=.012,at=(u0:number,u1:number,v:number,w:number,tone:Tone)=>lane.run(s,u0,u1,v,y-.004,w,.006,tone)
+ if(k.flooring==='Lanes'){
+  const n=Math.max(2,Math.min(4,Math.floor((aisle-1.4)/1.05))),each=1.05,a=aisle/2-n*each/2
+  at(-len/2+.4,len/2-.4,aisle/2,n*each,blend(k.accent,'#a8452f',.45))
+  for(let i=0;i<=n;i++)lane.run(s,-len/2+.4,len/2-.4,a+i*each,y,.05,.004,'#f4f1e8')
+  // A start line every so often, with the lanes stepped as they are on a bend.
+  for(const u of lane.along(Math.max(1,Math.round(len/20)),4))for(let i=0;i<n;i++)lane.box(s,u+i*.7,a+(i+.5)*each,y,.07,each,.006,'#f4f1e8')
+ }else if(k.flooring==='Route'){
+  const v=aisle*.5,w=Math.min(1.3,aisle*.28)
+  at(-len/2+.4,len/2-.4,v,w,k.accent);for(const side of [-1,1])at(-len/2+.4,len/2-.4,v+side*(w/2+.09),.06,k.second)
+  for(const u of lane.along(Math.max(1,Math.round(len/3.2)),1.5))for(const side of [-1,1])s.beam(lane.point(u-.22,v+side*w*.3,y+.006),lane.point(u+.22,v,y+.006),.14,.006,k.second)
  }
 }
 
-/** The slab of a concourse, its edge beam and the parapet where no room stands. Stairs, ramps and escalators on the outer wall open the floor they leave. */
-export function deckFloor(s:Sweep,w:Walkway,floor:Tone,p:Project,wells:Bay[]=[]){
- const {concrete,steel}=p.structure
- if(w.floor<=.05&&!w.accessible)return
- if(wells.length){
-  const lip=edgeLerp(w.outer,w.inner,Math.min(.9,Math.max(...wells.map(b=>b.depth))/w.width))
-  s.slab(w.inner,lip,.28,floor)
-  let t=0
-  for(const [from,to] of wells.map(b=>well(b)!).sort((a,b)=>a[0]-b[0])){
-   if(from>t)s.slab(lip,w.outer,.28,floor,t,from)
-   t=Math.max(t,to)
-  }
-  if(t<1)s.slab(lip,w.outer,.28,floor,t,1)
- }else s.slab(w.inner,w.outer,.28,floor)
- // Where the route runs under the seats, the floor goes in with it.
- if(w.apron<0)s.slab(shifted(w.inner,w.apron),shifted(w.inner,Math.min(0,w.apron+w.aisle)),.28,floor)
- s.trim(shifted(w.outer,0,-.27),.42,.46,concrete)
- if(w.floor>.1&&!w.bands.outer){
-  s.trim(shifted(w.outer,0,.94),.08,.07,steel)
-  s.band(w.outer,shifted(w.outer,0,.59),shade(concrete,.91))
- }
+/**
+ * A concourse and the rooms along it. `far` is how it looks from outside: the same drawing at its lowest detail, without
+ * what is too small to see from there. The model holds that of every concourse the camera is not near, at a small part
+ * of the memory. A draft has nothing to leave out.
+ */
+export function concourse(ctx:Context,d:Deck,far=false){
+ const steps=drawing(ctx,d,far)
+ for(;;){const step=steps.next();if(step.done)return step.value}
 }
-/** A measured wall too low for a room leaves the outer band empty. */
-export const tooLow=(l:Layout,d:Deck,t:number)=>wallTop(l.plan,d.part,t)-l.walks[d.key].floor<2.2
-/** The deck over this one in the same stand, and its walkway. */
-export function levelAbove(l:Layout,d:Deck){
- const {decks}=l.zones.find(z=>z.part===d.part)!,over=decks[decks.indexOf(d)+1]
- return{over,above:over&&l.walks[over.key] as Walkway|undefined}
-}
-/** Where the walls of a covered concourse stop and start, as fractions along it: the blank lengths on each side, the ways in and the ways through to the seats. */
-export function wallsOf(l:Layout,d:Deck,above?:Walkway){
- const w=l.walks[d.key],len=w.length
- const pad=(a:number,b:number,m=0):[number,number]=>[a-m/len,b+m/len]
- const taken=(band:Band)=>w.bays.filter(b=>b.band===band).map(b=>pad(b.from,b.to))
- // What comes down from the level above lands in the band below it, and is left open to the route.
- const landing=(band:Band)=>(above?.bays??[]).filter(b=>b.band===band&&vertical(b)).map(b=>pad(b.from,b.to,.2))
- const ways=w.gates.map(g=>pad(g,g,gateWidth/2)),mouths=w.portals.map(([a,b])=>pad(a,b,.13))
- return{ways,outer:gaps([...taken('outer'),...landing('outer'),...ways],len),inner:w.open?[]:gaps([...taken('inner'),...landing('inner'),...mouths],len)}
-}
-/** Where carts stand out on the floor of an open concourse that is wide enough: the fraction along it and the distance in from its open edge. */
-export function carts(p:Project,w:Walkway,above?:Walkway):[number,number][]{
- const clear=w.aisle-Math.max(3,(above?.width??0)-w.bands.outer)
- return w.open&&!w.suited&&p.concourse.furniture&&clear>12?hungSigns(w.length).map(t=>[t,clear*.5]):[]
-}
-/** How wide a ceiling an open concourse has: only where the level above is over it, along the rooms. */
-export const ceilingSpan=(w:Walkway,above?:Walkway)=>w.open?Math.min(w.aisle,Math.max(3,(above?.width??0)-w.bands.outer)):w.aisle
-
-export function concourse(ctx:Context,d:Deck){
- const {p,l,q}=ctx,part=d.part,w=l.walks[d.key]
+/** The same a few milliseconds at a time, so a concourse can be drawn over several frames without holding any of them up. */
+export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
+ const {p,l,q}=ctx,coarse=far&&q>0,fine:Detail=coarse?0:q,part=d.part,w=l.walks[d.key]
  const s=new Sweep(l.plan,part),lit=new Sweep(l.plan,part),glow=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),metal=new Sweep(l.plan,part),print=new Sweep(l.plan,part)
- const parts=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22})
+ const parts=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22},true)
  const concrete=p.structure.concrete,steel=p.structure.steel,k=lookOf(p,l),floor=q?k.floor:shade(concrete,.86)
- deckFloor(s,w,floor,p,q?w.bays.filter(b=>b.band==='outer'&&well(b)):[])
+ if(coarse)for(const x of [s,lit,glow,glass,metal,print])x.coarse=true
+ let baked=false,grain=Infinity
+ const make=()=>{const x=new Sweep(l.plan,part);x.grain=grain;x.coarse=coarse;return x},skins=new Cladding(make),lights=new Lights('#78787a')
+ // Stairs, ramps and escalators on the outer wall open the floor they leave.
+ const wells=q?w.bays.filter(b=>b.band==='outer'&&well(b)):[]
+ if(w.floor>.05||w.accessible){
+  if(wells.length){
+   const lip=edgeLerp(w.outer,w.inner,Math.min(.9,Math.max(...wells.map(b=>b.depth))/w.width))
+   s.slab(w.inner,lip,.28,floor)
+   let t=0
+   for(const [from,to] of wells.map(b=>well(b)!).sort((a,b)=>a[0]-b[0])){
+    if(from>t)s.slab(lip,w.outer,.28,floor,t,from)
+    t=Math.max(t,to)
+   }
+   if(t<1)s.slab(lip,w.outer,.28,floor,t,1)
+  }else s.slab(w.inner,w.outer,.28,floor)
+  // Where the route runs under the seats, the floor goes in with it.
+  if(w.apron<0)s.slab(shifted(w.inner,w.apron),shifted(w.inner,Math.min(0,w.apron+w.aisle)),.28,floor)
+  s.trim(shifted(w.outer,0,-.27),.42,.46,concrete)
+  if(w.floor>.1&&!w.bands.outer){
+   s.trim(shifted(w.outer,0,.94),.08,.07,steel)
+   s.band(w.outer,shifted(w.outer,0,.59),shade(concrete,.91))
+  }
+ }
  if(w.hosts&&q){
   const info=l.plan.parts.find(a=>a.key===part)!,bendy=!!(l.plan.ellipse||l.plan.venue||info.corner&&info.type==='Rounded')
-  const pens:Pens={s,glass,glow,steel:metal,print,atlas:ctx.signs},tones:Tones={concrete,steel,brand:p.equipment.brand,look:k},code=l.interiors?.brief.codes.egress??'Green Guide'
+  const pens:Pens={s,glass,glow,steel:metal,print,atlas:ctx.signs,skins,lights},tones:Tones={concrete,steel,brand:p.equipment.brand,look:k},code=l.interiors?.brief.codes.egress??'Green Guide'
+  // A covered concourse is a room: walls between the rooms, a ceiling over the route. An open one is rooms standing on a deck.
+  const zone=l.zones.find(z=>z.part===part)!,over=zone.decks[zone.decks.indexOf(d)+1],above=over&&l.walks[over.key]
+  const covered=w.accessible,roofed=covered&&!(k.ceiling==='Open'&&!over),finished=k.ceiling==='Finished',soffit=finished?'#e6e3db':k.soffit
+  // A roofed concourse is drawn as its own lights show it, in panels small enough to carry their fall-off.
+  baked=roofed&&q>0
+  if(baked){grain=coarse?6:2.2;for(const x of [s,lit,print])x.grain=grain}
   const near=w.apron,deep=w.bands.outer,hIn=w.soffit.inner,hOut=w.soffit.outer,len=w.length,furnish=p.concourse.furniture
-  const low=(t:number)=>tooLow(l,d,t)
+  // A measured wall too low for a room leaves the outer band empty.
+  const low=(t:number)=>wallTop(l.plan,part,t)-w.floor<2.2
   const front=(band:Band,from:number,to:number)=>band==='outer'?new Frame(s,w.outer,from,to,(to-from)*len,1,-deep,bendy):new Frame(s,w.inner,from,to,(to-from)*len,-1,near,bendy)
   for(const [i,bay] of w.bays.entries()){
    if(bay.band==='outer'&&low(bay.at))continue
    // A room follows its wall, in short straight lengths where a measured or curved wall bends.
    const frame=front(bay.band,bay.from,bay.to)
-   drawBay(frame,pens,bay,q,tones,code,i+d.level*3)
+   drawBay(frame,pens,bay,fine,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from))
    // A room is lower than the route in front of it, under the seats and wherever the concourse is tall. Wall closes the difference.
    const over=(bay.band==='inner'?hIn:hOut)-bay.head
-   if(!vertical(bay)&&over>.05){
+   if((!vertical(bay)||bay.kind==='lift')&&over>.05){
     frame.run(s,-bay.width/2,bay.width/2,.12,bay.head,.24,over,over>.6?k.wall:k.soffit)
     if(over>.6)frame.run(s,-bay.width/2,bay.width/2,-.006,bay.head,.012,.1,k.accent)
-    if(over>=1.7)upper(frame,pens,bay.head,over,q,i,bay.band==='outer'&&k.walls!=='Open')
+    if(over>=1.7)upper(frame,pens,bay.head,over,fine,i,bay.band==='outer'&&k.walls!=='Open')
    }
    if(well(bay))frame.run(s,-bay.width/2,bay.width/2,-.3,.008,.3,.006,'#d9b23c')
+   yield
   }
-  // A covered concourse is a room: walls between the rooms, a ceiling over the route. An open one is rooms standing on a deck.
-  const zone=l.zones.find(z=>z.part===part)!,{over,above}=levelAbove(l,d)
   // Seen from an open concourse below, the rooms this level has under its seats need a floor of their own.
   const lower=zone.decks[zone.decks.indexOf(d)-1]
   if(lower&&l.walks[lower.key]?.open&&w.bands.inner>0){
    const edge=near-w.bands.inner-.2
-   s.ribbon(w.inner,edge,-.01,w.inner,near,-.01,floor);s.ribbon(w.inner,near,-.34,w.inner,edge,-.34,shade(concrete,.72));s.ribbon(w.inner,edge,-.34,w.inner,edge,.5,shade(concrete,.9))
+   s.ribbon(w.inner,edge,-.01,w.inner,near,-.01,floor);s.ribbon(w.inner,near,-.34,w.inner,edge,-.34,shade(concrete,.72));for(const [a,b] of gaps(w.portals.map(([a,b]):[number,number]=>[a-1/len,b+1/len]),len))s.ribbon(w.inner,edge,-.34,w.inner,edge,.5,shade(concrete,.9),a,b)
   }
-  const covered=w.accessible,roofed=covered&&!(k.ceiling==='Open'&&!over),finished=k.ceiling==='Finished',soffit=finished?'#e6e3db':k.soffit
   if(covered){
-   const walls=wallsOf(l,d,above)
+   const pad=(a:number,b:number,m=0):[number,number]=>[a-m/len,b+m/len]
+   const taken=(band:Band)=>w.bays.filter(b=>b.band===band).map(b=>pad(b.from,b.to))
+   // What comes down from the level above lands in the band below it, and is left open to the route.
+   const landing=(band:Band)=>(above?.bays??[]).filter(b=>b.band===band&&vertical(b)).map(b=>pad(b.from,b.to,.2))
    let n=d.level
    if(deep&&!low(.5)){
-    const first=gatesBefore(l,part)
-    for(const [a,b] of walls.outer){
-     if(k.walls!=='Open'){wall(front('outer',a,b),pens,hOut,k,q,n++,bendy,furnish);continue}
+    const ways=w.gates.map(g=>pad(g,g,gateWidth/2)),first=gatesBefore(l,part)
+    for(const [a,b] of gaps([...taken('outer'),...landing('outer'),...ways],len)){
+     if(k.walls!=='Open'){wall(front('outer',a,b),pens,hOut,k,fine,n++,bendy,furnish);continue}
      guard(front('outer',a,b),pens,deep,k)
      if(roofed)lit.ribbon(w.outer,-deep,hOut,w.outer,0,hOut,shade(soffit,.9),a,b)
     }
-    for(const [i,[a,b]] of walls.ways.entries()){
+    for(const [i,[a,b]] of ways.entries()){
      gate(front('outer',a,b),pens,hOut,deep,k,k.gates==='Plain'?undefined:k.gates==='Compass'?'gate:'+part:'gate:'+(first+i)%gateSigns)
      if(roofed)lit.ribbon(w.outer,-deep,hOut,w.outer,0,hOut,shade(soffit,.9),a,b)
     }
    }
-   const row=d.rows.find(r=>r.holes.some(h=>h.kind==='portal')),holes=row?.holes.filter(h=>h.kind==='portal')??[]
-   const prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
+   const mouths=w.portals.map(([a,b])=>pad(a,b,flareOf(k))),prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
    if(w.open){
     // Open to the bowl: a rail to lean on behind the back row, and each block of seats named over the head of its aisle.
     const sections=d.config.sections
-    if(w.suited)wall(front('inner',0,1),pens,Math.min(hIn,p.suites.height),k,q,n++,bendy,false)
+    if(w.suited)wall(front('inner',0,1),pens,Math.min(hIn,p.suites.height),k,fine,n++,bendy,false)
     else{
-     overlook(new Frame(s,w.inner,0,1,len,1,0,bendy),pens,k,q,furnish)
-     for(const [i,[t,v]] of carts(p,w,above).entries()){
-      const half=1.6/len
+     overlook(new Frame(s,w.inner,0,1,len,1,0,bendy),pens,k,fine,furnish)
+     const clear=w.aisle-Math.max(3,(above?.width??0)-deep)
+     if(furnish&&clear>12)for(const [i,t] of hungSigns(len).entries()){
+      const half=1.6/len,v=clear*.5
       cart(new Frame(s,w.inner,t-half,t+half,3.2,1,v,bendy),new Frame(s,w.inner,t-half,t+half,3.2,-1,v+2,bendy),pens,k,i+d.level)
      }
      if(p.concourse.signs&&len/sections>3)for(let i=0;i<sections;i++){
@@ -309,17 +286,18 @@ export function concourse(ctx:Context,d:Deck){
      }
     }
    }else{
-    for(const [a,b] of walls.inner)wall(front('inner',a,b),pens,hIn,k,q,n++,bendy,furnish)
-    for(const [i,[a,b]] of w.portals.entries())vomitory(front('inner',a,b),pens,hIn,k,sectionNumber(l,d,holes[i]?.section??i,k.numbering==='Plain'),prefix)
+    for(const [a,b] of gaps([...taken('inner'),...landing('inner'),...mouths],len))wall(front('inner',a,b),pens,hIn,k,fine,n++,bendy,furnish)
    }
   }
+  yield
   const aisle=w.aisle,lane=new Frame(s,w.inner,0,1,len,1,near,bendy)
-  // What hangs from a ceiling is set out across its span.
-  const span=ceilingSpan(w,above)
+  // An open concourse has a ceiling only where the level above is over it, along the rooms. What hangs from a ceiling is set out across that.
+  const span=w.open?Math.min(aisle,Math.max(3,(above?.width??0)-deep)):aisle
   const route=w.open?new Frame(s,w.outer,0,1,len,-1,-deep,bendy):lane,height=(v:number)=>w.open?hOut:hIn+(hOut-hIn)*v/Math.max(.1,aisle)
   if(aisle>2.4){
    // The floor: a dark border and a line of the venue's colour along each wall, and joints as its finish is laid.
-   const inlay=k.inlay,y=.008,[joint,across,along]=jointing(k,floor)
+   const inlay=k.inlay,y=.008,sheet=q?skins.floor(floorSkin[k.flooring]):s
+   if(q)sheet.ribbon(w.inner,w.open?.2:near,.004,w.outer,-deep,.004,floor)
    if(w.open)s.ribbon(w.inner,1.5,y,w.inner,1.62,y,k.accent)
    else{s.ribbon(w.inner,near,y,w.inner,near+.45,y,inlay);s.ribbon(w.inner,near+.45,y,w.inner,near+.57,y,k.accent)}
    if(deep){s.ribbon(w.outer,-deep-.45,y,w.outer,-deep,y,inlay);s.ribbon(w.outer,-deep-.57,y,w.outer,-deep-.45,y,k.accent)}
@@ -330,60 +308,35 @@ export function concourse(ctx:Context,d:Deck){
     s.ribbon(w.inner,a,y+.002,w.inner,b,y+.002,'#3f7d49',t(-half),t(half))
     for(const side of [-1,1])s.ribbon(w.inner,a,y+.002,w.inner,b,y+.002,k.accent,t(side<0?-half-10*yard:half),t(side<0?-half:half+10*yard))
     for(let i=-10;i<=10;i++)lane.box(s,i*5*yard,aisle/2,.006,i%2?.08:.13,aisle-1.3,.008,'#f4f1e8')
-   }else if(w.open){
-    // The floor is wider at some places than at others, so its joints run from one edge to the other.
-    const count=Math.min(180,Math.round(len/across))
-    for(let i=0;i<count;i++){const t=(i+.5)/count;s.ribbon(w.inner,.3,y,w.outer,-deep-.6,y,joint,t-.018/len,t+.018/len)}
-   }else{
-    const thin=along?.016:.035
-    for(const u of lane.along(Math.min(180,Math.round(len/across))))lane.box(s,u,aisle/2,.002,thin,aisle-1.2,.006,joint)
-    if(along)for(let v=.6+along;v<aisle-.7;v+=along)s.ribbon(w.inner,near+v-thin/2,y,w.inner,near+v+thin/2,y,joint)
-   }
+   }else if(q)markings(w.open?route:lane,pens,k,len,w.open?span:aisle)
   }
   if(roofed){
-   // The ceiling is lit from below by the concourse's own lights, which the sun and sky never reach, so it is drawn at its lit colour.
-   const under=shade(soffit,.9)
-   if(w.open){
-    lit.ribbon(w.outer,-deep-span,hOut,w.outer,-deep,hOut,under)
-    // The edge of the floor above shows as a beam along the open side.
-    route.run(lit,-len/2,len/2,span+.2,hOut-.55,.4,.9,shade(soffit,.7))
-   }else lit.ribbon(w.inner,near,hIn,w.outer,-deep,hOut,under)
-   if(finished&&q>1){
-    // A finished ceiling is laid in tiles on a grid.
-    const grid=shade(soffit,.78)
-    for(const u of route.along(Math.min(160,Math.round(len/1.2))))lit.beam(route.point(u,.05,hIn-.006),route.point(u,span-.05,hOut-.006),.03,.012,grid)
-   }
+   if(w.open)route.run(lit,-len/2,len/2,span+.2,hOut-.55,.4,.9,shade(soffit,.8))
    // What hangs from the ceiling stays clear of people's heads, so a low concourse carries less.
-   const mid=span*.5,top=height(mid),room=top-2.25
+   const mid=span*.5
    // A hung sign needs the ceiling clear of it from end to end. Under a ceiling that slopes it is shorter and hangs to the high side.
    const fit=(c:number,b:number)=>Math.min(.56,Math.min(height(c-b/2),height(c+b/2))-2.39)
    let board=Math.min(4.4,span-.8),centre=mid,tall=fit(centre,board)
    if(tall<.3){board=Math.min(board,Math.max(2,span*.45));centre=hOut>hIn?span-.4-board/2:.4+board/2;tall=fit(centre,board)}
    tall=Math.min(tall,board/6.7);board=tall*6.7
    const signs=p.concourse.signs&&span>3.2&&tall>=.26
-   if(!finished&&span>3){
-    // A beam across the route at every column, no deeper than leaves the hung signs in view, and under them an air duct, a cable tray and the sprinkler main.
-    const drop=Math.min(top>4.4?.8:.48,room-(signs?tall+.06:0))
-    if(drop>=.15)for(const t of w.columns){const u=(t-.5)*len;lit.beam(route.point(u,.2,hIn-drop/2),route.point(u,span-.2,hOut-drop/2),.4,drop,shade(soffit,.7))}
-    if(room>=1)route.run(metal,-len/2+.8,len/2-.8,span*.27,height(span*.27)-.95,.62,.36,'#b9bec1')
-    if(room>=.4){
-     route.run(metal,-len/2+.8,len/2-.8,span*.74,height(span*.74)-Math.min(.62,room-.1),.32,.06,'#7d858a')
-     route.run(metal,-len/2+.8,len/2-.8,span*.6,height(span*.6)-Math.min(.58,room-.12),.07,.07,'#a8382c')
-    }
-   }
-   // A line of lights down the middle of the route: hung where the services show, set in where the ceiling is finished.
-   // In a tall concourse they come down to a storey and a bit above the floor.
-   const hang=finished||room<.35?0:Math.min(Math.max(.3,top-roomHeight-.4),room-.1)
-   for(const u of route.along(Math.max(1,Math.round(len/4.6)),.8)){
-    if(!hang){route.box(glow,u,mid,top-.03,2.3,.22,.025,'#fff4dc');continue}
-    route.box(glow,u,mid,top-hang,2.3,.11,.05,'#ffeccb');route.box(metal,u,mid,top-hang+.05,2.34,.15,.05,steelDark)
-    if(q>1)for(const x of [-1,1])route.box(metal,u+x,mid,top-hang+.1,.015,.015,hang-.1,steelDark)
-   }
+   // Posts keep off the doorways, the ways in and the fronts of the rooms.
+   const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(band==='inner'?w.portals.map(([a,b])=>[a-1/len,b+1/len]):w.gates.map(g=>[g-gateWidth/2/len,g+gateWidth/2/len]))]
+   const inner=spots('inner'),outer=spots('outer'),post=(u:number,side:-1|1)=>{const t=.5+u/len,pads=.3/len,far=w.open?side<0:side>0;if(w.open&&!far)return false;return!(far?outer:inner).some(([a,b])=>t>a-pads&&t<b+pads)}
+   ceiling(pens,lit,{route,length:len,span,height,columns:w.columns,post,signs,tall,
+    strip:(v0,y0,v1,y1,tone)=>{
+     if(w.open)lit.ribbon(w.outer,-deep-v0,y0,w.outer,-deep-v1,y1,tone)
+     else if(v1>=span-1e-6)lit.ribbon(w.inner,near+v0,y0,w.outer,-deep,y1,tone)
+     else lit.ribbon(w.inner,near+v0,y0,w.inner,near+v1,y1,tone)
+    }},k,fine)
+   yield
    if(signs){
     // Signs hung across the route say what lies each way. They read from both sides.
     // They hang at head clearance, under the line of lights, so the lights never stand in front of them.
     const y=2.25,R=route.reads
-    for(const [i,u] of hungSigns(len).map(t=>(t-.5)*len).entries()){
+    // A sign that would hang before a named room, or the stairs and lifts, moves to its nearer end.
+    const aside=(t:number)=>{const b=w.bays.find(b=>(b.place!==undefined||vertical(b))&&t>b.from&&t<b.to),ends=b&&[b.from-.6/len,b.to+.6/len].filter(x=>x>.03&&x<.97);return ends?.length?ends.reduce((x,y)=>Math.abs(y-t)<Math.abs(x-t)?y:x):t}
+    for(const [i,u] of hungSigns(len).map(t=>(aside(t)-.5)*len).entries()){
      route.box(s,u,centre,y-.04,.09,board+.16,tall+.08,k.sign)
      for(const x of [-1,1])route.box(metal,u,centre+x*board*.4,y+tall,.02,.02,Math.max(.02,height(centre+x*board*.4)-y-tall),steelDark)
      const cell=ctx.signs?.cells['ahead:'+i%2]
@@ -400,10 +353,14 @@ export function concourse(ctx:Context,d:Deck){
    for(const u of lane.along(Math.max(1,Math.round(len/12)),3)){lane.box(metal,u,.3,0,.12,.12,4.3,steelDark);lane.box(metal,u,.9,4.3,.1,1.3,.08,steelDark);lane.box(glow,u,1.4,4.22,.5,.3,.07,'#fff1d2')}
   }
  }
- parts.emit(s,'Public concourse')
- parts.emit(lit,'Concourse ceiling','lamp')
+ if(baked)for(const x of [s,lit,print,...skins.all.map(x=>x[1])])for(let i=0;i<x.size;i+=4096){x.bake(lights,i,i+4096);yield}
+ const finish=baked?'interior' as const:'stone' as const
+ parts.emit(s,'Public concourse',finish);yield
+ for(const [kind,sheet] of skins.all){parts.emit(sheet,'Concourse '+kind,finish,{map:ctx.skins?.(kind),lent:true});yield}
+ parts.emit(lit,'Concourse ceiling','interior')
  parts.emit(glass,'Concourse glazing','glass',{cast:false})
- parts.emit(metal,'Stairs, rails and counters','metal')
+ yield
+ parts.emit(metal,'Stairs, rails and counters','metal');yield
  parts.emit(glow,'Concourse lighting and wayfinding','lamp',{cast:false})
  parts.emit(print,'Concourse signs and graphics','graphic',{cast:false,map:ctx.signs?.map,lent:true})
  return parts.list

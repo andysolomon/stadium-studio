@@ -2,6 +2,7 @@ import {create} from 'zustand'
 import type {Project} from '../model/project'
 import {stopSeconds,type Stop,type StopId} from '../render/tour'
 import {usePrefs} from '../ui/preferences'
+import type {TourId} from '../render/tours'
 import {current,notify,openPanel,select,set,tourStops,useMetrics,workspace,type Editor,type Tour} from './store'
 
 /** Moves every frame, so it lives outside the editor state. */
@@ -15,6 +16,12 @@ export function tourLength(stops:Stop[]){
 }
 const cut=(tour:Tour,change:Partial<Tour>)=>set({tour:{...tour,take:tour.take+1,joined:false,...change}})
 
+/** Choose a tour. One that is playing gives way to the new one from its first stop. */
+export function chooseTour(route:TourId){
+ const playing=!!current().tour
+ set({route,tour:undefined})
+ if(playing)startTour()
+}
 export function startTour(stop?:StopId){
  if(useMetrics.getState().webgl!=='available'){notify('The tour needs WebGL 2.');return}
  const first=stop??tourStops(current())[0]?.id

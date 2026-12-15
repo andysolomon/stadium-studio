@@ -54,6 +54,8 @@ function profileAt(prof:Profile,f:number){
  const r=rows[j]
  return {d:lerp(r.d,r.end,at-j),y:r.y}
 }
+/** The least height of a tunnel, in metres, where it comes out between the rows. The passages are drawn no lower than this anywhere. */
+export const tunnelHeight=1.9
 function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undefined,level:number,p:Project,issues:Set<string>):Deck{
  const part=zone.key,spec=a.config,corner=isCorner(part)
  const rows:Row[]=[],config=corner?{...spec,sections:p.corners[part].sections,portals:0,disabledSections:[],accessible:0,rows:Math.min(spec.rows,b!.config.rows)}:spec
@@ -73,6 +75,9 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  return out.filter(([a,b])=>b>a)
  }
  const sectionHasPortal=(k:number)=>Math.floor((k+1)*config.portals/config.sections)>Math.floor(k*config.portals/config.sections)
+ // A tunnel's opening runs far enough down the rows to stand up in, however shallow the rake came out.
+ const stop=Math.min(config.rows-1,Math.max(0,config.portalRow-1)),steep=Math.max(0,stop-Math.max(1,Math.ceil(config.portalHeight/Math.max(config.rise,.25)))+1)
+ const clear=a.rows.findLastIndex((r,j)=>j<=stop&&a.rows[stop].y-r.y-config.thickness-.03>=tunnelHeight),standing=clear<0?steep:clear
  for(let j=0;j<config.rows;j++){
  const r=a.rows[j]
  let front=flat(r.d,r.y),back=flat(r.end,r.y)
@@ -88,7 +93,7 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  if(gone.length)cut=true
  if(j===0&&aisle<config.aisle-.001)issues.add(labels[part]+' has narrow sections. Reduce section count or widen the stand.')
  if(j===0)aisleWidth=aisle
- const stop=Math.min(config.rows-1,Math.max(0,config.portalRow-1)),start=Math.max(0,stop-Math.max(1,Math.ceil(config.portalHeight/Math.max(config.rise,.25)))+1)
+ const start=Math.min(steep,standing)
  for(let k=0;k<config.sections;k++){
  const lo=k*cell+aisle/2,hi=Math.min(len,(k+1)*cell-aisle/2)
  const span=(l:number,h:number):void=>{

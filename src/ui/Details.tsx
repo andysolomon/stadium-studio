@@ -85,7 +85,7 @@ export function Guide(){
  <h3>Step inside</h3>
  <p>Choose Explore, then Seat for the view from a chair. Drag to look around. On a touch screen, use one finger to orbit and two to pan or pinch. The properties panel includes seat, row and section controls.</p>
  <h3>Take the tour</h3>
- <p>In Explore, choose Tour to visit the stadium stop by stop, from the gates to the farthest seat. Drag to look around, then resume. Edit opens the part you are looking at in Design. The tour’s lighting and crowd are for show and never change your project.</p>
+ <p>In Explore, choose Tour to visit the stadium stop by stop, from the gates to the farthest seat, or pick a shorter tour of the food, the tunnels and stairs, the clubs, or the team’s rooms. Drag to look around, then resume. Edit opens the part you are looking at in Design. The tour’s lighting and crowd are for show and never change your project.</p>
  <h3>Try a location</h3>
  <p>Site preview lets you change the surroundings without rebuilding the venue. Use a school campus, a city sample, or import a local WGS84 GeoJSON FeatureCollection up to 4 MB. Building polygons can include height in meters or floor counts. Line features represent roads.</p>
  <h3>Keep your work</h3>

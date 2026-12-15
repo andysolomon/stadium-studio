@@ -179,7 +179,7 @@ export class Stage{
  const near=Math.max(this.nav.camera.position.length()+e.layout.radius*.4,220)
  this.scene.fog.near=near;this.scene.fog.far=near+Math.max(850,e.layout.radius*9)
  }
- if(this.rooms(e)){this.loading=performance.now();this.drawSoon()}else this.loading=0
+ if(this.rooms(moving)){this.loading=performance.now();this.drawSoon()}else this.loading=0
  this.model.lod(this.nav.camera,moving,automatic)
  const base=Math.min(window.devicePixelRatio||1,quality==='Fine'?2.3:q?1.8:1)
  const ratio=automatic&&moving&&this.fps>0&&this.fps<32?Math.max(.75,base*.7):base
@@ -194,17 +194,16 @@ export class Stage{
  return true
  }
  /**
-  * Draw the rooms of the concourses near the camera. Where the camera jumps, all of them at once, so a scene never opens
-  * half drawn. As it moves, or where a view lays every concourse open, a few to a frame. A picture,
-  * given its scale, waits for everything. Returns whether more are to come.
+  * Draw the rooms of the concourses near the camera, a few milliseconds' worth to a frame and more while nothing moves.
+  * Where the camera jumps, those right round it are drawn at once, so a scene never opens half drawn. A picture, given
+  * its scale, waits for everything. Returns whether more are to come.
   */
- private rooms(e:Editor,picture=0){
- const {camera}=this.nav,visual=modeOf(e),open=['Cutaway','Structure','Wireframe'].includes(visual)||e.workspace==='Design'&&e.isolate.length>0||lifted(e)>0
- const jumped=this.at.distanceTo(camera.position)>20
+ private rooms(moving:boolean,picture=0){
+ const {camera}=this.nav,jumped=this.at.distanceTo(camera.position)>20
  // Where a frame takes long to draw, fewer frames with more in each are done sooner.
- const budget=this.loading?Math.max(6,(performance.now()-this.loading)/2):6
+ const budget=Math.max(moving?6:16,this.loading?(performance.now()-this.loading)/2:0)
  this.at.copy(camera.position)
- return this.model.stream(camera,this.height*Math.max(1,picture),open,picture||jumped&&!open?Infinity:budget)
+ return this.model.stream(camera,this.height*Math.max(1,picture),picture?Infinity:budget,jumped)
  }
  private meter(now:number){
  const r=this.renderer,nav=this.nav,prev=useMetrics.getState().stats
@@ -261,7 +260,7 @@ export class Stage{
  try{
  for(const h of helpers)h.visible=false
  // A larger picture shows more of the rooms than the screen does.
- if(this.saved)this.rooms(this.saved,scale)
+ this.rooms(false,scale)
  if(transparent){this.scene.background=null;r.setClearColor(0,0)}
  r.setPixelRatio(Math.min(4096/Math.max(priorSize.width,priorSize.height),scale))
  r.render(this.scene,this.nav.camera)
