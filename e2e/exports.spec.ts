@@ -105,7 +105,7 @@ test('Khronos validator, full 65k instanced seat count and component-only expand
  expect(positions.min.every(Number.isFinite)).toBe(true)
  seats+=positions.count
  }
- expect(seats).toBe(64932)
+ expect(seats).toBe(64884)
  await closeModal(page)
  await button(page,'Selection actions').click()
  await page.getByRole('menuitem',{name:'Export selection'}).click()

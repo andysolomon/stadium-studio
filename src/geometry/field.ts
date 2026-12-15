@@ -1,7 +1,8 @@
-import {flat} from '../engine/plan'
+import {playersWay} from '../engine/layout'
+import {flat,sample} from '../engine/plan'
 import {maxXAtZ,maxZAtX} from '../engine/event'
 import {segments} from '../model/project'
-import {Surface,Sweep,V,add,mix,up,shade} from './surface'
+import {Surface,Sweep,V,add,diff,length as far,mix,up,shade} from './surface'
 import {Parts,type Context} from './types'
 import {fieldTexture,signTexture} from './textures'
 
@@ -56,9 +57,19 @@ function arena(s:Surface,ctx:Context,z:number,t:number,y0=0,cz=0){
  const a=(j+i/14)*Math.PI/2
  path.push(at((j===0||j===3?t-rad:rad-t)+Math.cos(a)*rad,0,(j<2?z-rad:rad-z)+Math.sin(a)*rad))
  }
+ // The boards open where the teams come out.
+ const way=ctx.l.decks.find(d=>d.players&&ctx.l.walks[d.key]?.players),mid=way&&ctx.l.walks[way.key].players!,out=way&&sample(ctx.l.plan,way.part,(mid![0]+mid![1])/2,flat(0,0))
  path.forEach((a,i)=>{
  const b=path[(i+1)%path.length]
- s.beam(up(a,.54),up(b,.54),.09,1.08,white);s.beam(up(a,1.1),up(b,1.1),.093,.055,'#ae2e2b');s.beam(a,up(a,2.4),.047,.045,'#648096')
+ const run=(a:V,b:V)=>{s.beam(up(a,.54),up(b,.54),.09,1.08,white);s.beam(up(a,1.1),up(b,1.1),.093,.055,'#ae2e2b')}
+ const aside=(v:V)=>(v.x-out!.x)*-out!.nz+(v.z-out!.z)*out!.nx,from=out?aside(a):0,to=out?aside(b):0,f=from/(from-to),gate=1.15/far(diff(b,a))
+ if(out&&from*to<0&&f>gate&&f<1-gate&&a.x*out.nx+a.z*out.nz>0){
+ // Two leaves stand open toward the seats, and a step of dark matting leads up to the ice.
+ const l=mix(a,b,f-gate),r=mix(a,b,f+gate),o=V(out.nx*1.1,0,out.nz*1.1)
+ run(a,l);run(r,b);run(l,add(l,o));run(r,add(r,o));s.quad(up(l,.012),up(r,.012),up(add(r,o),.012),up(add(l,o),.012),'#2b2f33')
+ for(const k of [l,r])s.beam(k,up(k,2.4),.06,.06,'#648096')
+ }else run(a,b)
+ s.beam(a,up(a,2.4),.047,.045,'#648096')
  })
  for(const side of both){
  const a=at(-.91,0,side*(z-Math.min(3.35,z*.25))),b=at(.91,0,side*(z-Math.min(3.35,z*.25)))
@@ -145,6 +156,15 @@ export function field(ctx:Context){
    const baseX=track?42*ev.trackScale:b,baseZ=track?91*ev.trackScale:a
    const offX=Math.min(track?4.4:Math.min(f.runoff-.5,5.35),Math.max(.4,l.plan.b-baseX-.8))
    const offZ=Math.min(track?4.4:Math.min(f.runoff-.5,5.35),Math.max(.4,l.plan.a-baseZ-.8))
+   // The boards leave the teams a way through from where they come out.
+   const exit=l.decks.find(d=>d.players&&l.walks[d.key]?.players),span=exit&&l.walks[exit.key].players!,out=exit&&sample(l.plan,exit.part,(span![0]+span![1])/2,exit.front),half=playersWay.width/2+.7
+   const board=(a:V,b:V,show:(a:V,b:V,f:number,t:number)=>void)=>{
+    const along=(v:V)=>out?(v.x-out.x)*-out.nz+(v.z-out.z)*out.nx:0,from=along(a),to=along(b),near=out&&a.x*out.nx+a.z*out.nz>0&&Math.abs((a.x-b.x)*out.nx+(a.z-b.z)*out.nz)<far(diff(a,b))*.7
+    const cuts=near&&Math.abs(to-from)>.01?[-half,half].map(v=>Math.max(0,Math.min(1,(v-from)/(to-from)))).sort((x,y)=>x-y):[0,0]
+    for(const [f,t] of cuts[1]-cuts[0]<.001?[[0,1]]:[[0,cuts[0]],[cuts[1],1]])if((t-f)*far(diff(a,b))>.4)show(mix(a,b,f),mix(a,b,t),f,t)
+   }
+   // What is left of a board that was cut shows its whole picture if it is nearly whole, and otherwise only its colour.
+   const face=(a:V,b:V,h:number,part:number)=>part>.6?signs.quad(a,b,up(b,h),up(a,h),white):signs.quad(a,b,up(b,h),up(a,h),white,.004,.03,.005,.04)
    for(const side of both){
     const xx=baseX+offX,zz=baseZ+offZ
     const n=Math.max(2,Math.round(a/5))
@@ -152,13 +172,11 @@ export function field(ctx:Context){
      const u=side*a*(i*2/n-1),v=side*a*((i+1)*2/n-1)
      if(side<0&&Math.abs((u+v)/2)<a*.48)continue
      const X=xx*side
-     signs.quad(V(X,-.04,u),V(X,-.04,v),V(X,.9,v),V(X,.9,u),white)
-     plain(V(X+side*.12,-.04,u),V(X+side*.12,-.04,v),.94)
+     board(V(X,-.04,u),V(X,-.04,v),(a,b,f,t)=>{face(a,b,.94,t-f);plain(add(a,V(side*.12)),add(b,V(side*.12)),.94)})
     }
     for(let j=0;j<4;j++){
      const y=-side*b*(j/2-1),v=-side*b*((j+1)/2-1),Z=zz*side
-     signs.quad(V(y,-.04,Z),V(v,-.04,Z),V(v,.87,Z),V(y,.87,Z),white)
-     plain(V(y,-.04,Z+side*.12),V(v,-.04,Z+side*.12),.91)
+     board(V(y,-.04,Z),V(v,-.04,Z),(a,b,f,t)=>{face(a,b,.91,t-f);plain(add(a,V(0,0,side*.12)),add(b,V(0,0,side*.12)),.91)})
     }
    }
    parts.emit(signs,'Touchline advertising','graphic',{layer:'equipment',cast:false,map:signTexture(ctx,'advert')})

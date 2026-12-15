@@ -190,6 +190,8 @@ function entries(look:Look,title:string):Entry[]{
  add('toilets',560,96,way(w.toilets,look.sign,['women','men']));add('women',400,96,way(w.women,look.sign,['women']));add('men',320,96,way(w.men,look.sign,['men']))
  add('accessible',480,96,way(w.accessible,'#2456a0',['accessible']));add('aid',400,96,way(w.firstAid,'#1f8552',['aid']));add('lifts',440,96,way(w.lifts,look.sign,['lift']))
  add('stairs',360,96,way(w.stairs,look.sign,['stairs']));add('escalator',520,96,way('ESCALATORS',look.sign,['escalator']));add('exit',260,96,way(w.exit,'#1f8552'));add('guest',520,96,way(w.guest,look.sign));add('staff',360,96,way(w.staff,'#4a5257'))
+ // The doors along the teams' way to the field, and the way itself.
+ add('team:way',620,96,way(w.teams.way,look.accent));add('team:home',440,96,way(w.teams.home,look.sign));add('team:away',440,96,way(w.teams.away,look.sign));add('team:officials',440,96,way(w.teams.officials,look.sign))
  add('section',330,96,way(w.section,look.sign))
  // The ways in, as the venue names them, and the letter a level's numbers start with.
  if(look.gates==='Compass')for(const [side,word] of [['north','NORTH'],['east','EAST'],['south','SOUTH'],['west','WEST']])add('gate:'+side,460,96,way(word+' '+w.gate,look.sign))

@@ -15,6 +15,7 @@ import {ceiling} from './ceiling'
 import {Frame,drawBay,well,type Pens,type Tones} from './interiors'
 import {Cladding,floorSkin,wallSkin} from './skins'
 import {flareOf} from './tunnels'
+import {wayMargin} from './walkout'
 import {gateSigns} from './signage'
 import {Lights,Sweep,blend,shade,type Tone} from './surface'
 import {Parts,tierLift,type Context,type Detail} from './types'
@@ -255,7 +256,7 @@ export function concourse(ctx:Context,d:Deck){
      if(roofed)lit.ribbon(w.outer,-deep,hOut,w.outer,0,hOut,shade(soffit,.9),a,b)
     }
    }
-   const mouths=w.portals.map(([a,b])=>pad(a,b,flareOf(k))),prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
+   const mouths=[...w.portals.map(([a,b])=>pad(a,b,flareOf(k))),...w.players?[pad(...w.players,wayMargin)]:[]],prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
    if(w.open){
     // Open to the bowl: a rail to lean on behind the back row, and each block of seats named over the head of its aisle.
     const sections=d.config.sections
@@ -308,7 +309,7 @@ export function concourse(ctx:Context,d:Deck){
    tall=Math.min(tall,board/6.7);board=tall*6.7
    const signs=p.concourse.signs&&span>3.2&&tall>=.26
    // Posts keep off the doorways, the ways in and the fronts of the rooms.
-   const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(band==='inner'?w.portals.map(([a,b])=>[a-1/len,b+1/len]):w.gates.map(g=>[g-gateWidth/2/len,g+gateWidth/2/len]))]
+   const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(band==='inner'?[...w.portals,...w.players?[w.players]:[]].map(([a,b])=>[a-1/len,b+1/len]):w.gates.map(g=>[g-gateWidth/2/len,g+gateWidth/2/len]))]
    const inner=spots('inner'),outer=spots('outer'),post=(u:number,side:-1|1)=>{const t=.5+u/len,pads=.3/len,far=w.open?side<0:side>0;if(w.open&&!far)return false;return!(far?outer:inner).some(([a,b])=>t>a-pads&&t<b+pads)}
    ceiling(pens,lit,{route,length:len,span,height,columns:w.columns,post,signs,tall,
     strip:(v0,y0,v1,y1,tone)=>{

@@ -9,6 +9,7 @@ import {cuisineOf,type Cuisine} from '../geometry/food'
 import {Frame} from '../geometry/interiors'
 import {lookOf} from '../geometry/naming'
 import {Sweep,radial} from '../geometry/surface'
+import {mannerOf,walkoutOf,type Manner} from '../geometry/walkout'
 import {clamp,isCorner,type Project} from '../model/project'
 import {vec} from './cameras'
 import {deckName,planTour,type Fact,type Shot,type Stop} from './tour'
@@ -130,14 +131,27 @@ function hospitality(p:Project,l:Layout,all:Found[],visit:Stop[]):Stop[]{
  if(shop)stops.push(stop(p,shop,'shop',proper(k.shop),'Shirts on the walls, and stock folded on tables.',[['Floor',Math.round(shop.bay.width*shop.bay.depth)+' m²']],into(l,shop,-1)))
  return stops
 }
+const finished:Record<Manner,string>={Lit:'Rings of light that close up toward the field.',Panelled:'Timber walls, and shirts from the venue’s past in frames.',Heritage:'Glazed walls and old pictures, as it might have been built.',Painted:'The team’s colours, and arrows all the way out.'}
+/** Down the steps from the guarded door, along the passage, and out between the front rows. */
+function walk(p:Project,l:Layout):Stop|undefined{
+ const d=l.decks.find(d=>l.walks[d.key]?.players),x=d&&walkoutOf(l.plan,d,l.walks[d.key])
+ if(!d||!x)return
+ const t=x.passage,L=t.length,at=(f:number,x=0)=>vec(t.at(f,x,1.66)),k=lookOf(p,l),beyond=L+d.rows[x.stop].back.d0-d.front.d0
+ // At the field the walk stops at the last hoop, with the stand opposite in view.
+ const out=vec(t.at(Math.min(beyond+.6,beyond+d.front.d0),0,1.66)),ahead=vec(t.at(L+26,0,2.6)),line=[at(x.closed?1.2:.9,x.foot?.75:0),...x.foot?[at(x.foot*.55,.75),at(x.foot+1,.6)]:[],at(x.foot+(L-x.foot)*.5),at(L-1),out]
+ return{id:'walkout',title:'Players’ tunnel',place:deckName(p,d),line:finished[mannerOf(k)],facts:[['Length',beyond],...(x.drop>.1?[['Down to the field',x.drop] as Fact]:[])],target:d.key,edit:'Edit tier',
+  shots:line.map((position,i)=>({position,target:i===line.length-1?ahead:i>=line.length-3?vec(t.at(L+10,0,1.5)):vec(t.at(Math.max(x.foot,0)+(L-x.foot)*.55,0,1.3))})),fov:74,hold:.5,light:'Daylight'}
+}
 /** From the dressing room to the field, and the questions afterwards. */
 function team(p:Project,l:Layout,all:Found[],visit:Stop[]):Stop[]{
  const k=lookOf(p,l),of=(kind:string)=>all.find(r=>r.bay.place!==undefined&&k.places[r.bay.place].kind===kind),stops:Stop[]=[],size=(r:Found):Fact=>['Floor',Math.round(r.bay.width*r.bay.depth)+' m²']
  const home=of('dressing'),press=of('press'),field=visit.find(s=>s.id==='field')
  if(home)stops.push(stop(p,home,'dressing','Dressing room','A stall for every player, and the team’s table under a ring of light.',[size(home)],into(l,home)))
+ const way=walk(p,l)
+ if(way)stops.push(way)
  if(field&&stops.length)stops.push({...field,line:'Out into the noise.'})
  if(press)stops.push(stop(p,press,'press','Press conference','Cameras at the back, and a table in front of the venue’s colours.',[size(press)],into(l,press,1)))
- return home||press?stops:[]
+ return home||press||way?stops:[]
 }
 /** Every tour this design can offer. The visit always comes first, and one with too little to see is left out. */
 export function planTours(p:Project,l:Layout):TourPlan[]{
@@ -147,6 +161,6 @@ export function planTours(p:Project,l:Layout):TourPlan[]{
  add('food','Food and drink','Markets, buffets, stands and bars',food(p,l,all))
  add('ways','Tunnels and stairs','Every way up, and out to the seats',ways(p,l,all))
  add('rooms','Clubs and suites','Clubs, suites and the shop',hospitality(p,l,all,visit))
- add('team','With the team','Dressing room, field and press',team(p,l,all,visit))
+ add('team','With the team','Dressing room, tunnel, field and press',team(p,l,all,visit))
  return tours
 }

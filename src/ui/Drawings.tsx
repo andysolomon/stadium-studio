@@ -162,7 +162,7 @@ export function PlanView(){
  })}
  </g>
  <g pointerEvents="none" fill="var(--panel)">
- {d.rows.flatMap(r=>r.holes.filter(h=>h.kind==='portal').map(h=><path key={r.index+'-'+h.section} d={planArc(l,d.part,r.front,r.back,h.start/r.path.length,h.end/r.path.length)}/>))}
+ {d.rows.flatMap(r=>r.holes.filter(h=>h.kind==='portal'||h.kind==='players').map(h=><path key={r.index+h.kind+h.section} d={planArc(l,d.part,r.front,r.back,h.start/r.path.length,h.end/r.path.length)}/>))}
  </g>
  </g>
  })}
