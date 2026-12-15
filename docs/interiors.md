@@ -293,7 +293,7 @@ Two files hold what was found, each fact with its page and the words it rests on
 1. No source gave a concourse height for any of the seven, so each is as tall as the model's own structure leaves it. The floors of the model are 7 to 17 m apart, further than in the buildings, which have levels between that the model does not.
 2. An open concourse is 27 to 47 m from the back row to the outer wall, because the model keeps its rooms on the outer wall. The real ones are not that deep.
 3. Nothing below the lowest tier is drawn, so field-level clubs (The Nine, the 72 Club, the Field Club) sit on the lowest concourse. At Mercedes-Benz Stadium the suites behind the lowest tier are where the preset has always had them, and the building has its suites higher up.
-4. Tottenham's south atrium, the spiral ramps at Hard Rock and Arrowhead, and SoFi's canopy over the concourse are missing.
+4. Tottenham's south atrium, the spiral ramps at Hard Rock and Arrowhead, and SoFi's canopy over the concourse are missing. So is any real venue's players' tunnel: each has the generated one, in the place and at the size the generator gives it.
 5. No source gave a concourse width or a ceiling finish for any of the seven. Those come from the generator and the look's best reading of photographs described in the sources.
 6. The suite level and the press cabin still use one look for every venue.
 
@@ -318,6 +318,8 @@ Every venue used to share one tunnel, one stair, one counter and one lounge. A l
 
 `src/geometry/tunnels.ts` draws each passage in one piece from its doorway in the concourse wall to its mouth among the seats: lining, floor, lights, pictures, and the number of its block at both ends. Its ceiling follows the underside of the rows and comes down under any beam that crosses it.
 
+The concourse wall stands at least 1.2 m behind the last row an opening reaches, so every opening has a lined passage of its own and not a bare doorway. That 1.2 m is a working figure. At Hard Rock it moved the upper concourse wall back, and two upper openings that the outline cut short part of the way down are no longer opened.
+
 An opening runs down as many rows as it takes to leave 1.9 m under the rows behind it. It used to be set from the nominal rise of a row, which left as little as 1.5 m where the rake came out shallow. The rows given up are 0.1 to 0.5% of the seats, so a project saved earlier opens with slightly fewer. The 1.9 m is a working figure, a little under the 2.03 m (80 in) the International Building Code asks for. A walkway across a stand, and the beam under it, stop at each side of an opening.
 
 ### Food, drink and shops
@@ -326,11 +328,23 @@ An opening runs down as many rows as it takes to leave 1.9 m under the rows behi
 
 ### The team's rooms
 
-`src/geometry/players.ts` draws a home dressing room and a press conference room. Every venue is given both on its ground floor where there is space. No source gives their place or size for any of these venues, so 100 and 80 m² and their places at the ends of the longest stand are assumed. The passage from the dressing room to the field is not drawn: it would need a hole through the lowest tier.
+`src/geometry/players.ts` draws a home dressing room and a press conference room. Every venue is given both on its ground floor where there is space. No source gives their place or size for any of these venues, so 100 and 80 m² and their places at the ends of the longest stand are assumed.
+
+### The players' tunnel
+
+`src/geometry/walkout.ts` draws the way from the dressing room's concourse down to the field. It leaves through the concourse wall of the stand with the dressing room, goes down flights of steps, and comes out under the lowest tier through an opening of its own, 3.4 m wide, cut down through the rows until 2.35 m is left under them. `teamsOut` in `src/engine/layout.ts` places it in a block with no public tunnel, or beside one when every block has one. Its lining, lights, pictures and signs go with the venue's tunnels, in four manners: lit, panelled, heritage and painted. All of these sizes, the 0.17 m risers and 0.3 m treads and the 1.5 m landings are working figures; no source gives them for any venue.
+
+21 of the 25 pre-built stadiums have one. Cedar Green's lowest tier is too shallow to stand in. Ridge High and Willow Track have no concourse to leave from. Every block of the Rose Bowl already has a public tunnel and none is wide enough to go beside. The rows over the opening cost 36 to 83 seats a venue, and a project saved before the tunnel opens with that many fewer. **Concourses, Players' tunnel** turns it off and gives them back. No wheelchair space is lost.
+
+### Frames and rooms
+
+A raker that would cross a room under the seats at head height moves to the nearest wall between rooms, or to the walls of a room split into three, five or more equal parts if it is longer than 1.6 bays. Where that leaves two frames more than 1.7 bays apart, another stands between them, at a room wall if it can be and anywhere if the gap is over 2.2 bays. The widest gap left is about 2.4 bays, at Hard Rock.
+
+Where a raker still passes over a concourse it is cut back to a shallower beam, never less than a fifth of its depth, so its underside stays at the ceiling. The beam along under the tier rises into the slab there or is left out. Diagonal braces and the beam back to the outer wall are left out where they would cross a concourse below its ceiling. The heights of the rooms under the seats follow the stepped underside of the rows, which is lowest at the front of each row.
 
 ### Tours
 
-`planTours` in `src/render/tours.ts` offers the visit and up to four shorter tours: **Food and drink**, **Tunnels and stairs**, **Clubs and suites**, and **With the team**. Stops come from the rooms the design has, so a venue with no club has no club stop, and a ground with no enclosed concourse has only the visit. On a tall, narrow screen a stop before a counter walks up to it from one end, because looking straight at it would show only the middle.
+`planTours` in `src/render/tours.ts` offers the visit and up to four shorter tours: **Food and drink**, **Tunnels and stairs**, **Clubs and suites**, and **With the team**, which goes from the dressing room down the players' tunnel and out onto the field, then to the press conference room. Stops come from the rooms the design has, so a venue with no club has no club stop, and a ground with no enclosed concourse has only the visit. On a tall, narrow screen a stop before a counter walks up to it from one end, because looking straight at it would show only the middle.
 
 ### What it costs to draw
 

@@ -1,5 +1,5 @@
 import {arc,atDistance,level,rowLimit,shifted,wallTop,type Edge} from '../engine/plan'
-import {topEdge,type Deck,type Row} from '../engine/layout'
+import {playersWay,topEdge,tunnelHeight,type Deck,type Row} from '../engine/layout'
 import {isCorner} from '../model/project'
 import {Parts,tierLift,type Context} from './types'
 import {blend,radial,shade,Sweep,up,type Tone} from './surface'
@@ -9,7 +9,7 @@ export function intervals(row:Row,of?:(h:Row['holes'][number])=>boolean){
  const ranges:[number,number][]=[]
  let start=0
  for(const h of [...row.holes].sort((a,b)=>a.start-b.start)){
- if(h.kind!=='portal'&&h.kind!=='cut'||of&&!of(h))continue
+ if(h.kind!=='portal'&&h.kind!=='cut'&&h.kind!=='players'||of&&!of(h))continue
  const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end)
  if(from>start)ranges.push([start,from])
  start=to
@@ -31,31 +31,32 @@ function guard(s:Sweep,edge:Edge,color:Tone,step:number,from=0,to=1,height=.94){
  * each. What runs on from there under the rake is drawn with the tunnels, except where `alone` says nothing does.
  */
 function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alone:boolean){
- const {config:t}=d
- const stop=Math.min(t.rows-1,t.portalRow-1),row=d.rows[stop]
- for(const h of row.holes){
- if(h.kind!=='portal')continue
+ const {config:t}=d,last=Math.min(t.rows-1,t.portalRow-1)
+ const openings=[...d.rows[last].holes.filter(h=>h.kind==='portal').map(h=>({h,stop:last})),...d.players?d.rows[d.players.stop].holes.filter(h=>h.kind==='players').map(h=>({h,stop:d.players!.stop})):[]]
+ for(const {h,stop} of openings){
+ const row=d.rows[stop],teams=h.kind==='players'
  const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end)
  let start=stop
- while(start>0&&d.rows[start-1].holes.some(a=>a.kind==='portal'&&a.section===h.section))start--
- const begin=d.rows[start],floor=begin.front
- const ceiling=shifted(level(row.back,Math.max(floor.y0+1.9,row.front.y0-t.thickness+.06)),.04)
- const exit=alone?shifted(level(d.back,floor.y0),Math.max(1,t.rear)):shifted(level(ceiling,floor.y0),.02)
+ while(start>0&&d.rows[start-1].holes.some(a=>a.kind===h.kind&&a.section===h.section))start--
+ // The teams come out on the level of the field, under the front row.
+ const begin=d.rows[start],floor=teams?level(begin.front,0):begin.front,lip=begin.front.y0-floor.y0+(teams?0:.35)
+ const ceiling=shifted(level(row.back,Math.max(floor.y0+(teams?playersWay.height:tunnelHeight),row.front.y0-t.thickness+.06)),.04)
+ const shut=alone&&!teams,exit=shut?shifted(level(d.back,floor.y0),Math.max(1,t.rear)):shifted(level(ceiling,floor.y0),.02)
  const wall=shade(concrete,.67)
  s.slab(shifted(floor,-.045),exit,.21,wall,from,to)
  for(const [j,k] of [from,to].entries()){
  const a=s.at(k,floor),b=s.at(k,exit),c=s.at(k,ceiling),m=s.at(k,level(ceiling,a.y))
- s.quad(a,m,c,up(a,.35),concrete)
- if(alone)s.quad(m,b,up(b,c.y-b.y),c,wall)
+ s.quad(a,m,c,up(a,lip),concrete)
+ if(shut)s.quad(m,b,up(b,c.y-b.y),c,wall)
  if(q){
  const x=j?.075:-.075
- trim.beam(radial(a,x,0,.9),radial(c,x,0,1.16),.075,.075,steel)
- trim.beam(radial(a,x),radial(a,x,0,.9),.065,.065,steel)
+ trim.beam(radial(a,x,0,lip+.55),radial(c,x,0,1.16),.075,.075,steel)
+ trim.beam(radial(a,x,0,lip-.35),radial(a,x,0,lip+.55),.065,.065,steel)
  trim.beam(radial(c,x,0,-.25),radial(c,x,0,1.16),.065,.065,steel)
- trim.beam(radial(a,x,0,.38),radial(c,x,0,.7),.05,.05,steel)
+ trim.beam(radial(a,x,0,lip+.03),radial(c,x,0,.7),.05,.05,steel)
  }
  }
- if(alone)s.band(shifted(level(exit,ceiling.y0),0,.03),ceiling,shade(concrete,.42),from,to)
+ if(shut)s.band(shifted(level(exit,ceiling.y0),0,.03),ceiling,shade(concrete,.42),from,to)
  s.band(ceiling,shifted(row.back,.04,.18),wall,from,to)
  }
 }
@@ -123,17 +124,20 @@ export function bowl(ctx:Context,d:Deck){
  }
  if(d.cut){
  // A parapet follows the measured rim over the stepped row ends and closes the back of the stand.
- const n=64,start=d.front.d0+t.depth
+ // Where a concourse runs on behind it, it stops at the ceiling there.
+ const n=64,start=d.front.d0+t.depth,w=l.walks[d.key],over=w?.hosts&&w.accessible&&!w.open?w.floor+Math.max(w.soffit.inner,w.soffit.outer)-.05:-Infinity
  for(let i=0;i<n;i++){
  if(Math.min(rowLimit(l.plan,part,i/n),rowLimit(l.plan,part,(i+1)/n))<start)continue
  const [a,b]=[i/n,(i+1)/n].map(f=>topEdge(l.plan,d,f))
  const foot=(s:typeof a,f:number)=>l.plan.venue?.drawn?Math.min(s.y-2.2,wallTop(l.plan,part,f)-.4):Math.max(d.front.y0-t.fascia,Math.min(s.y-2.2,wallTop(l.plan,part,f)-.4))
  const a0=radial(a,0,.5),b0=radial(b,0,.5)
- shell.quad(a0,b0,{...b0,y:foot(b,(i+1)/n)},{...a0,y:foot(a,i/n)},shade(concrete,.9))
+ shell.quad(a0,b0,{...b0,y:Math.min(b.y,Math.max(over,foot(b,(i+1)/n)))},{...a0,y:Math.min(a.y,Math.max(over,foot(a,i/n)))},shade(concrete,.9))
  shell.beam(up(radial(a,0,.25),.35),up(radial(b,0,.25),.35),.6,1.5,concrete)
  }
  }else shell.band(d.back,shifted(d.back,0,-t.thickness),concrete)
- shell.trim(shifted(d.front,-.045,-.05),.18,.16,concrete)
+ // The edge and rail of the front row stop at each side of the way the teams come out.
+ const open=d.players?intervals(d.rows[0]):[[0,1] as [number,number]]
+ for(const [u,v] of open)shell.trim(shifted(d.front,-.045,-.05),.18,.16,concrete,u,v)
  if(d.level>0){
  const nose=shifted(d.front,-.07)
  shell.trim(shifted(nose,0,-t.fascia*.53),.24,t.fascia,shade(concrete,.87))
@@ -153,7 +157,7 @@ export function bowl(ctx:Context,d:Deck){
  }
  }
  if(t.rail&&q){
- guard(trim,shifted(d.front,-.12),steel,q===2?1.5:2.4)
+ for(const [u,v] of open)guard(trim,shifted(d.front,-.12),steel,q===2?1.5:2.4,u,v)
  if(!d.cut)guard(trim,shifted(d.back,t.rear),steel,2.7)
  }
  const walk=l.walks[d.key]

@@ -158,6 +158,14 @@ export class Surface{
  const y=unit(cross(axis,x))
  this.prism(mix(a,b,.5),mul(x,width),mul(y,height),axis,color)
  }
+ /** A beam hung from the line a to b, as deep as h0 at a and h1 at b, so it can grow shallower where something stands under it. */
+ haunch(a:V,b:V,width:number,h0:number,h1:number,color:Tone){
+ const axis=diff(b,a)
+ if(length(axis)<1e-6)return
+ const x=mul(unit(cross(V(0,1,0),axis)),width/2)
+ const A=up(diff(a,x),-h0),B=up(add(a,x),-h0),C=up(add(b,x),-h1),D=up(diff(b,x),-h1),E=diff(a,x),F=add(a,x),G=add(b,x),H=diff(b,x)
+ this.quad(A,B,C,D,color);this.quad(E,H,G,F,color);this.quad(A,E,F,B,color);this.quad(C,G,H,D,color);this.quad(B,F,G,C,color);this.quad(D,H,E,A,color)
+ }
  rod(a:V,b:V,r:number,color:Tone,facets=6,r2=r){
  const axis=diff(b,a)
  if(this.coarse&&this.slight(2*Math.max(r,r2),length(axis)))return

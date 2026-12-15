@@ -47,7 +47,7 @@ The browser tests run against the production build. `scripts/benchmark.mjs`, `sc
 
 ## Stadium tour
 
-Choose **Explore**, then **Tour**. `src/render/tour.ts` plans up to eight stops from the current design and leaves out parts the design does not have. `src/render/tours.ts` adds shorter tours of one part of the building, each planned from the rooms the design has: food and drink, tunnels and stairs, clubs and suites, and the team's rooms. A tour changes the light and the crowd on screen only, never in the project. The two surveyed open bowls, Arrowhead and the Rose Bowl, skip the concourse and tunnel, which run too tight under the seating to see along.
+Choose **Explore**, then **Tour**. `src/render/tour.ts` plans up to eight stops from the current design and leaves out parts the design does not have. `src/render/tours.ts` adds shorter tours of one part of the building, each planned from the rooms the design has: food and drink, tunnels and stairs, clubs and suites, and the team's rooms and the players' tunnel out to the field. A tour changes the light and the crowd on screen only, never in the project. The two surveyed open bowls, Arrowhead and the Rose Bowl, skip the concourse and tunnel, which run too tight under the seating to see along.
 
 To see many interiors at once, run `bunx vite --port 5189 --strictPort` and then `node scripts/walk.mjs <folder> '<json list of jobs>'`, which saves contact sheets of any tour or room. The top of the script lists what a job can ask for.
 

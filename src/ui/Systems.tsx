@@ -130,6 +130,7 @@ export function ConcourseEditor(){
  {!american&&<Numeric label="UEFA category" min={1} max={4} buttons value={b.uefa} onChange={v=>brief('UEFA category',n=>{n.uefa=v})}/>}
  <Numeric label="Premium seats" min={0} max={.4} step={.01} unit="%" slider value={b.premium} onChange={v=>brief('Premium seats',n=>{n.premium=v})}/>
  {toggle('furniture','Furniture')}{toggle('signs','Wayfinding')}
+ <Toggle label="Players’ tunnel" checked={p.concourse.players!==false} onChange={v=>edit('Players’ tunnel',p=>{p.concourse.players=v})}/>
  <p className="help">Rooms, stairs and lifts are sized from these rules and from comparable venues, then placed on the outer wall and under the seats of each concourse.</p>
  </PanelGroup>
  {plan&&<PanelGroup title="What fits">

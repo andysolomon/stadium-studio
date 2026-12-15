@@ -1,19 +1,20 @@
-import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Sample} from '../engine/plan'
+import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Sample} from '../engine/plan'
 import type {Deck,Layout,Zone} from '../engine/layout'
 import {builtRoof,hasRoof,topEdge} from '../engine/layout'
 import {Frame,drawRoom} from './interiors'
 import {isCorner,type Project} from '../model/project'
-import {radial,shade,Sweep,up,mix} from './surface'
+import {radial,shade,Sweep,up,mix,type Tone,type V} from './surface'
 import {Parts,tierLift,type Context} from './types'
 import {lookOf} from './naming'
 import {flareOf} from './tunnels'
 import {intervals} from './bowl'
 
+/** How wide the columns are. The rakers are as wide and half as deep again. */
+const girth=(p:Project)=>{const k=p.structure.style;return k==='Lightweight'?.21:k==='Heavy frame'?1.05:k==='Exposed steel'?.38:.72}
 export function frame(ctx:Context,z:Zone){
  const {p,l,q}=ctx,k=p.structure,part=z.part
  const parts=new Parts({layer:'structure',target:'structure',part})
- const light=k.style==='Lightweight',steel=k.style==='Exposed steel'||light
- const width=light?.21:k.style==='Heavy frame'?1.05:steel?.38:.72
+ const light=k.style==='Lightweight',steel=k.style==='Exposed steel'||light,width=girth(p)
  const main=steel?k.steel:k.concrete,secondary=k.style==='Reinforced concrete'?k.concrete:k.steel
  const cols=new Sweep(l.plan,part)
  const outer=shifted(z.back,Math.max(.3,p.facade.offset-.94))
@@ -43,29 +44,35 @@ export function frame(ctx:Context,z:Zone){
  for(const d of z.decks){
  const beams=new Sweep(l.plan,part),t=d.config
  const {a,b,at}=frames(l,p,d)
- const rear=shifted(b,t.rear)
+ const rear=shifted(b,t.rear),clear=headroom(l,d),clears=z.decks.filter(e=>e.level<=d.level).map(e=>headroom(l,e))
+ // Whether a straight member between two depths would pass below the ceiling of a concourse, its own or one under it.
+ const hangs=(p:V,from:number,q:V,to:number,half:number)=>Array.from({length:9},(_,i)=>i/8).some(f=>clears.some(c=>p.y+(q.y-p.y)*f-half<c(from+(to-from)*f)))
  for(const u of at){
  if(d.cut&&rowLimit(l.plan,part,u)<d.front.d0+1.5)continue
  const front=beams.at(u,a),back=d.cut?up(topEdge(l.plan,d,u),-t.thickness-.24):beams.at(u,b),end=beams.at(u,rear)
  const abut=beams.at(u,level(outer,Math.max(.2,back.y-.28)))
  const mid=mix(front,back,columnAt(d))
- beams.beam(front,back,width*1.04,width*1.54,main)
- if(!d.cut)beams.beam(back,end,width*1.04,width*1.49,main)
+ // A tier the outline cuts short ends its raker at the rim, short of the back row: its depth there is found from its height.
+ const full=beams.at(u,b),last=d.cut?a.d0+(b.d0-a.d0)*Math.min(1,Math.max(0,(back.y-front.y)/Math.max(.1,full.y-front.y))):b.d0
+ raker(beams,front,back,a.d0,last,width,clear,main)
+ if(!d.cut)raker(beams,back,end,b.d0,rear.d0,width,clear,main,1.49)
  if(k.columns){
  const legs=d.level?cols:beams
  const start={...mid,y:.08}
  legs.beam(start,mid,width,width,main)
- if(q&&k.bracing&&mid.y>4&&!rooms.some(([x,y])=>u>x&&u<y)){
- const node=mix(start,mid,.68)
- legs.beam(node,mix(front,back,.27),width*.66,width*.76,secondary)
+ const node=mix(start,mid,.68),foot=mix(front,back,.27),depth=(f:number)=>a.d0+(b.d0-a.d0)*f
+ if(q&&k.bracing&&mid.y>4&&!rooms.some(([x,y])=>u>x&&u<y)&&!hangs(node,depth(columnAt(d)),foot,depth(.27),width*.4)&&!hangs(node,depth(columnAt(d)),back,b.d0,width*.4)){
+ legs.beam(node,foot,width*.66,width*.76,secondary)
  legs.beam(node,back,width*.66,width*.76,secondary)
  }
  }
- if(q&&!d.cut&&!l.plan.survey)cols.beam(end,abut,width,width,main)
+ // The beam back to the outer wall is left out where it would cross a concourse below its ceiling: the concourse's own roof ties the two there.
+ if(q&&!d.cut&&!l.plan.survey&&!hangs(end,rear.d0,abut,outer.d0,width/2))cols.beam(end,abut,width,width,main)
  }
  // The beam along under the tier stops at each side of the tunnels that come out in front of it.
- const spine=edgeLerp(a,b,.68),over=d.rows.find(r=>spine.d0>=r.front.d0-r.landing&&spine.d0<r.back.d0)
- for(const [u,v] of over?intervals(over):[[0,1]])beams.trim(spine,.5,width,secondary,u,v)
+ // Over a concourse it rises into the slab, or is left out if even that would leave it hanging below the ceiling.
+ const along=edgeLerp(a,b,.68),over=d.rows.find(r=>along.d0>=r.front.d0-r.landing&&along.d0<r.back.d0),raise=Math.max(0,clear(along.d0)-(along.y0-width/2)),spine=shifted(along,0,raise)
+ if(raise<=.4)for(const [u,v] of over?intervals(over):[[0,1]])beams.trim(spine,.5,width,secondary,u,v)
  if(t.rear>.05&&!d.cut)beams.slab(d.back,shifted(d.back,t.rear),t.thickness,k.concrete)
  parts.emit(beams,`Tier ${d.level+1} rakers and landing`,'stone',{level:d.level,lift:tierLift(d.level)})
  }
@@ -75,20 +82,76 @@ export function frame(ctx:Context,z:Zone){
 
 export {concourse} from './concourse'
 /**
+ * How high the concourse under a tier is kept clear at a depth, or nothing where there is no concourse. Its rooms and
+ * walkway take the heights the walkway gives them, and a raker over them grows shallower rather than hang into them.
+ */
+function headroom(l:Layout,d:Deck){
+ const w=l.walks[d.key]
+ if(!w?.hosts||!w.accessible||w.open)return(_:number)=>-Infinity
+ const k=(w.outer.d0-w.inner.d0)/Math.max(.1,w.width),start=w.inner.d0+w.apron*k,end=w.outer.d0-w.bands.outer*k
+ const top=(band:'inner'|'outer',low:number)=>Math.max(low,...w.bays.filter(r=>r.band===band).map(r=>r.head))
+ const inner=top('inner',2.3),outer=top('outer',w.soffit.outer)
+ // How far under the seats the rooms reach. On a measured outline a metre of floor there takes more than a metre of plan depth.
+ const sweep=new Sweep(l.plan,d.part),reach=Math.min(start-w.bands.inner*k,...w.bays.filter(r=>r.band==='inner').flatMap(r=>{
+  const room=new Frame(sweep,w.inner,r.from,r.to,r.width,-1,w.apron,!!l.plan.ellipse)
+  return[-1,0,1].map(side=>locate(sweep,w.inner,room.point(side*r.width/2,r.depth,0),r.from+(r.to-r.from)*(side+1)/2).d)
+ }))
+ return(at:number)=>at<reach-1.2||at>w.outer.d0+.3?-Infinity:w.floor+(at<start?inner:at>end?outer:w.soffit.inner+(w.soffit.outer-w.soffit.inner)*(at-start)/Math.max(.1,end-start))+.05
+}
+/** A raker from the front of its tier to the back, its ends cut plumb. Where it would hang below a concourse's ceiling it is cut back to a shallower beam, never less than a fifth of its depth. */
+function raker(s:Sweep,front:V,back:V,from:number,to:number,width:number,clear:(at:number)=>number,color:Tone,deep=1.54){
+ const run=Math.hypot(back.x-front.x,back.z-front.z),n=Math.max(4,Math.ceil(run/.4)),k=Math.hypot(run,back.y-front.y)/Math.max(.1,run),full=width*deep*k,lift=full/2
+ const drop=Array.from({length:n+1},(_,i)=>{const f=i/n,y=front.y+(back.y-front.y)*f+lift;return Math.max(full*.2,Math.min(full,y-Math.max(...[-.6,0,.6].map(o=>clear(from+(to-from)*f+o)))))})
+ // Its ends are cut plumb, so the foot of the end at the back does not reach out past the rim into the concourse.
+ if(drop.every(h=>h>=full-1e-6))return s.haunch(up(front,lift),up(back,lift),width*1.04,full,full,color)
+ for(let i=0;i<n;i++)s.haunch(up(mix(front,back,i/n),lift),up(mix(front,back,(i+1)/n),lift),width*1.04,drop[i],drop[i+1],color)
+}
+/**
  * The frames that carry a tier: the two lines each raker runs between, and where along the tier the frames stand, as
- * fractions. A frame that would come down in a tunnel, of this tier or of one under it, stands beside it instead.
+ * fractions. A frame that would come down in a tunnel or the teams' way out, of this tier or of one under it, stands beside it instead.
+ * So does one whose raker would cross a room at head height: it stands in line with the room's walls, or a third of the way along a long room.
  */
 export function frames(l:Layout,p:Project,d:Deck){
  const t=d.config,a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24),long=arc(l.plan,d.part,b).length,n=Math.max(1,Math.round(long/p.structure.bay))
- const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];return(w?.portals??[]).map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const)}).sort((x,y)=>x[0]-y[0])
+ const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];if(!w)return[];return[...w.portals.map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const),...w.players?[[w.players[0]-.95/w.length,w.players[1]+.95/w.length] as const]:[]]}).sort((x,y)=>x[0]-y[0])
  const runs:[number,number][]=[]
  for(const [from,to] of taken){const last=runs.at(-1);if(last&&from<last[1]+.6/long)last[1]=Math.max(last[1],to);else runs.push([from,to])}
- const at:number[]=[]
+ // The underside of a raker at a depth, and the rooms of this tier's concourse that reach up past it.
+ const w=l.walks[d.key],deep=girth(p)*.77*Math.hypot(b.d0-a.d0,b.y0-a.y0)/Math.max(.1,b.d0-a.d0),rear=d.cut?b.d0:b.d0+t.rear
+ const under=(at:number)=>at<a.d0||at>rear?Infinity:a.y0+(b.y0-a.y0)*Math.min(1,(at-a.d0)/Math.max(.1,b.d0-a.d0))-deep
+ // Rooms stand square to their wall, and rakers run out from the middle of the ground. A raker is low at the far end of a room, so it is that end it lines up with.
+ const sweep=new Sweep(l.plan,d.part)
+ const crossed=!w?.hosts||!w.accessible?[]:w.bays.flatMap(r=>{
+  const inner=r.band==='inner',edge=inner?w.inner:w.outer,room=new Frame(sweep,edge,r.from,r.to,r.width,inner?-1:1,inner?w.apron:-w.bands.outer,!!l.plan.ellipse)
+  const [from,to]=[-1,1].map(side=>locate(sweep,edge,room.point(side*r.width/2,inner?r.depth:0,0),side<0?r.from:r.to))
+  return Math.min(under(from.d),under(to.d))<w.floor+r.head-.05?[{...r,from:from.t,to:to.t}]:[]
+ }).map(r=>({from:r.from,to:r.to,parts:r.width>p.structure.bay*1.6?Math.max(3,2*Math.round((r.width/p.structure.bay-1)/2)+1):1}))
+ const at:number[]=[],free=(v:number)=>!at.some(a=>Math.abs(a-v)*long<1.2),open=(v:number)=>v>.002&&v<.998&&!runs.some(([from,to])=>v>from+1e-6&&v<to-1e-6)
+ const within=(v:number)=>crossed.find(r=>v>r.from+.1/long&&v<r.to-.1/long),spots=(r:(typeof crossed)[number])=>Array.from({length:r.parts+1},(_,j)=>r.from+(r.to-r.from)*j/r.parts).filter(open),nearest=(list:number[],x:number)=>list.reduce<number|undefined>((s,v)=>s===undefined||Math.abs(v-x)<Math.abs(s-x)?v:s,undefined)
  for(let i=0;i<=n;i++){
  const u=(.06+(n-.12)*i/n)/n,run=runs.find(([from,to])=>u>from&&u<to),end=run&&(u-run[0]<run[1]-u?run[0]:run[1]),x=end===undefined?u:end<.002||end>.998?(end<.5?run![1]:run![0]):end
- if(x>0&&x<1&&!at.some(v=>Math.abs(v-x)*long<1.2))at.push(x)
+ if(x<=0||x>=1)continue
+ const room=within(x),y=room?nearest(spots(room).filter(free),x):x
+ if(y!==undefined&&free(y))at.push(y)
+ }
+ at.sort((x,y)=>x-y)
+ // Where that leaves two frames far apart, another stands between them, clear of the rooms if it can.
+ if(crossed.length)for(let i=1;i<at.length;i++){
+ const from=at[i-1],to=at[i],edge=2.5/long
+ if((to-from)*long<p.structure.bay*1.7)continue
+ const all=Array.from({length:40},(_,j)=>from+(to-from)*(j+.5)/40).filter(open),fits=(v:number)=>v>from+edge&&v<to-edge,middle=(from+to)/2
+ // A span of more than two bays and a bit is worse than a beam in a room.
+ const y=nearest([...all.filter(v=>!within(v)),...crossed.flatMap(spots)].filter(fits),middle)??((to-from)*long>p.structure.bay*2.2?nearest(all.filter(fits),middle):undefined)
+ if(y!==undefined){at.splice(i,0,y);i--}
  }
  return{a,b,at}
+}
+/** Where a point on plan lies: how far along a stand, looking near `t`, and at what depth. */
+function locate(s:Sweep,edge:Edge,p:{x:number;z:number},t:number){
+ const off=(t:number)=>{const a=s.at(t,edge),b=s.at(t,shifted(edge,1)),x=b.x-a.x,z=b.z-a.z;return{side:x*(p.z-a.z)-z*(p.x-a.x),d:edge.d0+((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z||1)}}
+ let a=Math.max(0,t-.06),b=Math.min(1,t+.06)
+ if(off(a).side*off(b).side<0)for(let i=0;i<24;i++){const m=(a+b)/2;if(off(a).side*off(m).side>0)a=m;else b=m}else a=b=t
+ return{t:(a+b)/2,d:off((a+b)/2).d}
 }
 /** How far along its raker a tier's column meets it. */
 export const columnAt=(d:Deck)=>d.level?.52:.68
