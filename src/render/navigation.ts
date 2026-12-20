@@ -8,7 +8,7 @@ import {clamp} from '../model/project'
 import type {Editor} from '../app/store'
 import type {StadiumModel} from './model'
 import {boundsFor} from './picking'
-import {framed,fromSaved,presetPose,seatPose,type Pose} from './cameras'
+import {interiorNear,framed,fromSaved,presetPose,seatPose,type Pose} from './cameras'
 
 const up=new Vector3(0,1,0)
 export class Navigation{
@@ -272,7 +272,7 @@ export class Navigation{
  if(x||y||z)this.move(x,y,z,e)
  }
  const touring=!!e.tour&&this.play(e,time)
- const near=this.inside?.048:clamp(this.camera.position.distanceTo(this.controls.target)/236,.05,4)
+ const near=this.inside?interiorNear:clamp(this.camera.position.distanceTo(this.controls.target)/236,.05,4)
  if(Math.abs(this.camera.near-near)>.001){this.camera.near=near;this.camera.updateProjectionMatrix()}
  this.camera.updateMatrixWorld()
  return !!this.tween||changed||touring||this.keys.size>0

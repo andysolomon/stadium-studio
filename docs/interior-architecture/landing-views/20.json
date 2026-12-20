@@ -1,0 +1,6 @@
+{"preset":20,"seed":7431,"load":{"name":"Tottenham Hotspur Stadium"},"q":2,"w":512,"h":320,"cols":2,"shots":[
+{"label":"Landing / sw:2","position":[86.0570718,34.5225498,50.190954],"target":[89.5490303,32.8725498,51.1751928],"fov":52,"isolate":[]},
+{"label":"Down stair / sw:2","position":[90.0319363,34.2225498,51.5741937],"target":[87.061206,32.1225498,50.1260357],"fov":52,"isolate":[]},
+{"label":"Landing / nw:2","position":[-86.0570718,34.5225498,50.190954],"target":[-89.5490303,32.8725498,51.1751928],"fov":52,"isolate":[]},
+{"label":"Down stair / nw:2","position":[-90.0319363,34.2225498,51.5741937],"target":[-87.061206,32.1225498,50.1260357],"fov":52,"isolate":[]}
+]}

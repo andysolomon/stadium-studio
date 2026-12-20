@@ -1,0 +1,1542 @@
+{
+  "format": 1,
+  "reviewed": "2026-12-15",
+  "purpose": "Comparative research only. No runtime or regulatory defaults.",
+  "conventions": {
+    "published": "Each object holds claims from one linked source. Capacity means people or seats for that source and mode only. Historical and proposed conditions can coexist. No priority by array order.",
+    "confidence": "firstParty = operator, architect, engineer, public record or institution. architectViaPublisher = project team text or drawings via ArchDaily. secondary = editorial reporting. None constitutes an as-built survey.",
+    "repositorySurvey": "Scope of repository data according to docs/surveys.md and src/survey/rings.ts. Scan codes refer to USGS 3DEP. No point clouds reprocessed.",
+    "preset": "Procedural inputs only, from src/model/presets.ts and src/survey/rings.ts. Template rows precede overrides and clipping. No validation of measured treads or risers implied.",
+    "derived": "Arithmetic on stated source quantities with method. No drawing scales or visual estimates used for dimensions.",
+    "archetype": "Analyst classification. test is a suggested diagnostic, never a feature claim.",
+    "photoIndexKey": "Join to docs/research/interiors/pictures.json on pictures[].venue for existing links and licences, not newly reviewed photographs.",
+    "units": "Keys use suffix M for metres, Mm for millimetres, Ft for feet, Deg for degrees. Tiers and row intervals are one-based, bottom up, inclusive.",
+    "missing": "Omitted facts are unknown for this study. A null scan denotes mapped outline without laser scan."
+  },
+  "venues": [
+    {
+      "id": "arrowhead",
+      "name": "Arrowhead Stadium",
+      "city": "Kansas City, MO, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Variable-rim open bowl",
+      "published": [
+        {
+          "source": "Populous · Arrowhead Stadium",
+          "url": "https://populous.com/projects/arrowhead-stadium",
+          "confidence": "firstParty",
+          "architect": "Populous (renovation)",
+          "opened": 1972,
+          "renovation": "2010",
+          "capacity": 76500,
+          "mode": "renovation project figure",
+          "deck": "Existing concrete bowl retained",
+          "concourse": "Wider open concourses",
+          "premium": "Enclosed club level"
+        },
+        {
+          "source": "StadiumDB · History and design",
+          "url": "https://stadiumdb.com/stadiums/usa/arrowhead_stadium",
+          "confidence": "secondary",
+          "architect": "Kivett and Myers (original)",
+          "profile": "Steep upper stands",
+          "premium": "Open viewing at suite level",
+          "capacity": 73426,
+          "mode": "listing, different from project figure"
+        }
+      ],
+      "test": "Terminate upper rows where the rim falls. Check that a club behind them can close without a continuous suite ring.",
+      "repositorySurvey": {
+        "scan": "MO_FEMANRCS_2020_D20",
+        "scope": "Bowl decks, rim, ramps, press tower and approximate 13 m field depression",
+        "inferred": "Tier split, suites and facade detail"
+      },
+      "preset": {
+        "target": 76416,
+        "templateRows": [
+          35,
+          9,
+          60
+        ],
+        "treadsM": [
+          0.765,
+          0.765,
+          0.765
+        ],
+        "gradeM": 12.7
+      }
+    },
+    {
+      "id": "rosebowl",
+      "name": "Rose Bowl",
+      "city": "Pasadena, CA, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Earth bank with supported rim",
+      "published": [
+        {
+          "source": "National Park Service · Rose Bowl nomination §7, PDF p. 2",
+          "url": "https://npgallery.nps.gov/NRHP/GetAsset/NHLS/87000755_text",
+          "confidence": "firstParty",
+          "architect": "Myron Hunt",
+          "opened": 1922,
+          "renovation": "South end closed in 1928",
+          "geometry": "Ellipse, originally open to south",
+          "rimAxesFt": [
+            880,
+            695
+          ],
+          "excavationFt": 25,
+          "rows": 77,
+          "profile": "Progressively increasing rise in the historic description",
+          "deck": "Earth under lower seats, columns at the projecting rim",
+          "concourse": "About 30 spectator tunnels between seating zones and separate corner routes for athletes",
+          "finish": "Concrete"
+        },
+        {
+          "source": "StadiumDB · Rose Bowl",
+          "url": "https://stadiumdb.com/stadiums/usa/rose_bowl",
+          "confidence": "secondary",
+          "capacity": 89702,
+          "mode": "listing header, article also gives a conflicting approximate 92,200"
+        },
+        {
+          "source": "Rose Bowl Stadium · Suites",
+          "url": "https://www.rosebowlstadium.com/premium-seating/2/suites",
+          "confidence": "firstParty",
+          "premium": "Suites with 16–30 tickets by location, club seats and loges also offered"
+        }
+      ],
+      "test": "Test one continuous profile across the change in support. Sample floor height and portal headroom on both sides of grade.",
+      "repositorySurvey": {
+        "scan": "CA_LosAngeles_B23",
+        "scope": "Bowl, rim, pavilion and light masts",
+        "inferred": "Portal layout, suite omission and row dimensions"
+      },
+      "preset": {
+        "target": 89702,
+        "templateRows": [
+          77
+        ],
+        "treadsM": [
+          0.76
+        ],
+        "gradeM": 7.6
+      },
+      "derived": {
+        "excavationM": 7.62,
+        "method": "Historic excavation depth 25 ft × 0.3048 m/ft"
+      }
+    },
+    {
+      "id": "sofi",
+      "name": "SoFi Stadium",
+      "city": "Inglewood, CA, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Deep bowl under shared canopy",
+      "published": [
+        {
+          "source": "HKS · Design solution and project features",
+          "url": "https://www.hksinc.com/what-we-do/projects/sofi-stadium/",
+          "confidence": "firstParty",
+          "architect": "HKS",
+          "capacity": 70000,
+          "mode": "fixed seats",
+          "belowGradeFt": 100,
+          "profile": "Bowl sunk under airport height restriction",
+          "concourse": "Landscaped paths descend into the bowl",
+          "premium": "260 suites and 13,000 premium seats with seven suite experiences",
+          "finish": "Translucent ETFE canopy with 65% frit"
+        },
+        {
+          "source": "StadiumDB · SoFi Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/sofi_stadium",
+          "confidence": "secondary",
+          "opened": 2020,
+          "tiers": 4,
+          "profile": "Four major tiers separated by premium bands",
+          "premium": "Field to eighth floor",
+          "capacity": 70240,
+          "mode": "listing"
+        }
+      ],
+      "test": "Track grade and field separately. Preserve light and access between landscape paths and successive concourses.",
+      "repositorySurvey": {
+        "scan": "CA_LosAngeles_B23",
+        "scope": "Canopy outline and surface only",
+        "inferred": "Seating, grade, columns and extent of transparent finish"
+      },
+      "preset": {
+        "target": 70240,
+        "templateRows": [
+          27,
+          14,
+          15,
+          21
+        ],
+        "treadsM": [
+          0.86,
+          0.86,
+          0.84,
+          0.84
+        ],
+        "gradeM": 30
+      },
+      "derived": {
+        "belowGradeM": 30.48,
+        "method": "HKS bowl depth 100 ft × 0.3048 m/ft. Datum is approximate."
+      },
+      "photoIndexKey": "SoFi Stadium"
+    },
+    {
+      "id": "allegiant",
+      "name": "Allegiant Stadium",
+      "city": "Las Vegas area, NV, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Sliding field and operable end",
+      "published": [
+        {
+          "source": "StadiumDB · Allegiant Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/allegiant_stadium",
+          "confidence": "secondary",
+          "architect": "Manica Architecture and HNTB",
+          "opened": 2020,
+          "capacity": 65000,
+          "geometry": "Rail-mounted natural grass tray and indoor synthetic surface",
+          "concourse": "Operable north wall frames a city view"
+        },
+        {
+          "source": "Allegiant Stadium · A–Z, Lanai Doors",
+          "url": "https://www.allegiantstadium.com/planyourvisit/a-z-guide-1",
+          "confidence": "firstParty",
+          "geometry": "Retractable end doors"
+        }
+      ],
+      "test": "Keep a field tray movement envelope clear below the end stand. Test aperture views independently of roof state."
+    },
+    {
+      "id": "att",
+      "name": "AT&T Stadium",
+      "city": "Arlington, TX, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Field boxes and end platforms",
+      "published": [
+        {
+          "source": "HKS · Design solution and features",
+          "url": "https://www.hksinc.com/what-we-do/projects/att-stadium/",
+          "confidence": "firstParty",
+          "architect": "HKS",
+          "capacity": 70000,
+          "mode": "architect feature list, expandable to 100,000",
+          "premium": "Field-level boxes and 15,000 club seats. Source lists 380 suites and 350 private suites without clarifying their overlap.",
+          "finish": "Canted glass walls, upholstered seating",
+          "geometry": "Operable end walls and roof, end platforms under arches"
+        },
+        {
+          "source": "StadiumDB · AT&T Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/cowboys_stadium",
+          "confidence": "secondary",
+          "opened": 2009,
+          "capacity": 80000,
+          "mode": "listing"
+        }
+      ],
+      "test": "Place premium bays at field elevation as well as between decks. Keep the end platforms separate from the suite count.",
+      "photoIndexKey": "AT&T Stadium"
+    },
+    {
+      "id": "usbank",
+      "name": "U.S. Bank Stadium",
+      "city": "Minneapolis, MN, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Daylit enclosure with pivot doors",
+      "published": [
+        {
+          "source": "HKS · Design solution and features",
+          "url": "https://www.hksinc.com/what-we-do/projects/us-bank-stadium/",
+          "confidence": "firstParty",
+          "architect": "HKS",
+          "opened": 2016,
+          "capacity": 66200,
+          "mode": "project figure",
+          "premium": "125 suites, 7,500 club seats",
+          "finish": "Translucent ETFE roof and glazed Legacy Gate",
+          "concourse": "Five pivot leaves connect the interior to the plaza",
+          "doorHeightFt": [
+            75,
+            95
+          ],
+          "geometry": "Fixed translucent roof over multipurpose field with pivoting entry gate"
+        }
+      ],
+      "test": "Test directional daylight in a closed bowl with one large glazed entrance. Keep its connection to the plaza clear.",
+      "photoIndexKey": "U.S. Bank Stadium"
+    },
+    {
+      "id": "mercedes",
+      "name": "Mercedes-Benz Stadium",
+      "city": "Atlanta, GA, US",
+      "sports": [
+        "American football",
+        "Soccer"
+      ],
+      "archetype": "Retractable oculus and linear concessions",
+      "published": [
+        {
+          "source": "HOK · Atlanta’s Game Changer",
+          "url": "https://www.hok.com/projects/view/mercedes-benz-stadium/",
+          "confidence": "firstParty",
+          "architect": "HOK",
+          "capacity": 71000,
+          "mode": "American football",
+          "soccerCapacity": 32456,
+          "geometry": "Eight sliding roof petals with a display concentric to the opening",
+          "concourse": "100 Yard Club has concessions along the field with bars at either end"
+        },
+        {
+          "source": "Mercedes-Benz Stadium · Media hub",
+          "url": "https://www.mercedesbenzstadium.com/about/media-hub",
+          "confidence": "firstParty",
+          "opened": 2017
+        }
+      ],
+      "test": "Keep an uninterrupted public route alongside a long run of concessions. Test occupancy changes separately from moving the roof.",
+      "repositorySurvey": {
+        "scan": "GA_Statewide_2018_B18_DRRA",
+        "scope": "Roof planes, dome and walls",
+        "inferred": "Seating, grade and glazed end"
+      },
+      "preset": {
+        "target": 71000,
+        "templateRows": [
+          33,
+          12,
+          29
+        ],
+        "treadsM": [
+          0.86,
+          0.86,
+          0.84
+        ],
+        "gradeM": 7
+      }
+    },
+    {
+      "id": "lucasoil",
+      "name": "Lucas Oil Stadium",
+      "city": "Indianapolis, IN, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "End stand convertible to hall",
+      "published": [
+        {
+          "source": "HKS · Design solution and features",
+          "url": "https://www.hksinc.com/what-we-do/projects/lucas-oil-stadium/",
+          "confidence": "firstParty",
+          "architect": "HKS",
+          "opened": 2008,
+          "capacity": 63000,
+          "mode": "permanent seats",
+          "premium": "146 suites, 7,000 club seats",
+          "geometry": "Removable or retractable north seating opens an exhibition hall",
+          "finish": "Brick, steel and glass structure with operable windows",
+          "hallClearHeightFt": 25
+        }
+      ],
+      "test": "Coordinate movable seats with clear hall space and door locations."
+    },
+    {
+      "id": "ford",
+      "name": "Ford Field",
+      "city": "Detroit, MI, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Stacked boxes on one side",
+      "published": [
+        {
+          "source": "Ford Field · About",
+          "url": "https://www.fordfield.com/about-ford-field",
+          "confidence": "firstParty",
+          "capacity": 65000,
+          "premium": "Four suite levels in reused warehouse and a club seating level",
+          "finish": "Padded club seating, glazed atrium end wall",
+          "concourse": "Seven-storey atrium, food and retail on ground floor"
+        },
+        {
+          "source": "StadiumDB · Ford Field",
+          "url": "https://stadiumdb.com/stadiums/usa/ford_field",
+          "confidence": "secondary",
+          "architect": "Kaplan McLaughlin Diaz, Hamilton Anderson and Rossetti",
+          "opened": 2002,
+          "capacity": 65000,
+          "mode": "regular seating",
+          "geometry": "Truss-supported fixed roof",
+          "tiers": 2,
+          "profile": "Two regular tiers around most of the field",
+          "premium": "Original main stand carries corporate boxes over one regular tier"
+        }
+      ],
+      "test": "Join an upper tier to a stack of premium levels at a stand boundary without forcing a matching row index."
+    },
+    {
+      "id": "lambeau",
+      "name": "Lambeau Field",
+      "city": "Green Bay, WI, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Expanded end with atrium",
+      "published": [
+        {
+          "source": "StadiumDB · Lambeau Field",
+          "url": "https://stadiumdb.com/stadiums/usa/lambeau_field",
+          "confidence": "secondary",
+          "architect": "Somerville Associates (original)",
+          "opened": 1957,
+          "capacity": 81041,
+          "mode": "listing",
+          "renovation": "2001–03, 2012–13",
+          "geometry": "South end expanded separately",
+          "concourse": "Atrium and public spaces refurbished"
+        },
+        {
+          "source": "Green Bay Packers · South end zone expansion",
+          "url": "https://www.packers.com/photos/south-end-zone-expansion-9890224",
+          "confidence": "firstParty",
+          "photography": "Construction gallery of south seating"
+        }
+      ],
+      "test": "Test different enclosure depths along one perimeter, including a tall gathering space."
+    },
+    {
+      "id": "lumen",
+      "name": "Lumen Field",
+      "city": "Seattle, WA, US",
+      "sports": [
+        "American football",
+        "Soccer"
+      ],
+      "archetype": "Open north end and partial event occupancy",
+      "published": [
+        {
+          "source": "StadiumDB · Lumen Field",
+          "url": "https://stadiumdb.com/stadiums/usa/seahawks_stadium",
+          "confidence": "secondary",
+          "architect": "Ellerbe Becket, LMN Architects and Streeter & Associates",
+          "opened": 2002,
+          "capacity": 68740,
+          "mode": "NFL",
+          "geometry": "Open northern end",
+          "profile": "Soccer can occupy only the lower bowl and part of the east stand"
+        },
+        {
+          "source": "Lumen Field · Upgrades, 2024–25",
+          "url": "https://www.lumenfield.com/venue-info/stadium-history-facts",
+          "confidence": "firstParty",
+          "premium": "Open-air loges for four or six and private suites sharing a lounge",
+          "finish": "Heated soft seats in loges",
+          "concourse": "End zone bar with LED wall"
+        }
+      ],
+      "test": "Leave a view to the city past the end seating. Change the occupied blocks for soccer without cutting the upper deck away."
+    },
+    {
+      "id": "levis",
+      "name": "Levi’s Stadium",
+      "city": "Santa Clara, CA, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Lower-bowl concentration",
+      "published": [
+        {
+          "source": "Levi’s Stadium · Stadium facts",
+          "url": "https://levisstadium.com/seats/",
+          "confidence": "firstParty",
+          "architect": "HNTB",
+          "capacity": 70000,
+          "mode": "approximate operator figure on Super Bowl 50 page",
+          "profile": "More than 45,000 seats in lower bowl",
+          "premium": "174 suites and 8,500 club seats",
+          "geometry": "Open structure"
+        },
+        {
+          "source": "Levi’s Stadium · Event history",
+          "url": "https://levisstadium.com/levis-stadium-events/",
+          "confidence": "firstParty",
+          "opened": 2014
+        }
+      ],
+      "test": "Compare capacity distribution by deck as well as total. Verify that lower-tier exits scale with local load."
+    },
+    {
+      "id": "hardrock",
+      "name": "Hard Rock Stadium",
+      "city": "Miami Gardens, FL, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Corner terraces under added canopy",
+      "published": [
+        {
+          "source": "HOK · Modernization",
+          "url": "https://www.hok.com/projects/view/miami-dolphins-hard-rock-stadium/",
+          "confidence": "firstParty",
+          "architect": "HOK (modernization)",
+          "corners": "Corner terraces",
+          "geometry": "Canopy added over existing seating",
+          "premium": "Sideline clubs and end-zone suites, mezzanine suites and field club",
+          "finish": "Recliners and screens in Living Room boxes"
+        },
+        {
+          "source": "StadiumDB · Hard Rock Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/dolphins_stadium",
+          "confidence": "secondary",
+          "opened": 1987,
+          "renovation": "2015–16 modernization",
+          "capacity": 65326,
+          "concourse": "Eight spiral ramps in pairs at the corners in the original layout"
+        }
+      ],
+      "test": "Compare empty upper corners with the retained terrace below. Test corner exits and ramps independently of standard seating.",
+      "repositorySurvey": {
+        "scan": "FL_MiamiDade_D23",
+        "scope": "Canopy, masts, visible decks and ramp drums",
+        "inferred": "Football front rows inferred from tennis configuration, upper seating and cables"
+      },
+      "preset": {
+        "target": 65326,
+        "templateRows": [
+          36,
+          17,
+          30
+        ],
+        "treadsM": [
+          0.81,
+          0.81,
+          0.8
+        ],
+        "gradeM": 0,
+        "endRows": [
+          30,
+          12,
+          19
+        ]
+      }
+    },
+    {
+      "id": "michigan",
+      "name": "Michigan Stadium",
+      "city": "Ann Arbor, MI, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Sunken rectangle with sideline pavilions",
+      "published": [
+        {
+          "source": "Michigan Athletics · August 2015",
+          "url": "https://mgoblue.com/news/2015/8/7/u_m_announces_new_seating_capacity_for_michigan_stadium",
+          "confidence": "firstParty",
+          "capacity": 107601,
+          "mode": "2015 after capacity adjustments",
+          "profile": "Seats removed for wider aisles and handrails, plus changes for non-football events"
+        },
+        {
+          "source": "Michigan Athletics · July 2010",
+          "url": "https://mgoblue.com/news/2010/7/14/big_house_again_michigan_stadium_capacity_announced_at_109_901",
+          "confidence": "firstParty",
+          "capacity": 109901,
+          "mode": "2010 season",
+          "concourse": "Upper east and west concourses with new food and toilets",
+          "premium": "Clubs and suites in sideline structures"
+        },
+        {
+          "source": "StadiumDB · Michigan Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/michigan_stadium",
+          "confidence": "secondary",
+          "architect": "Bernard L. Green (1927), HNTB (2010)",
+          "opened": 1927,
+          "renovation": "2007–10",
+          "capacity": 107601,
+          "geometry": "Excavated rectangular bowl",
+          "profile": "Original scheme placed 72 rows below ground. Later rows on steel framing.",
+          "premium": "Hospitality and media pavilions on east and west"
+        }
+      ],
+      "test": "Test long uninterrupted runs beneath grade and a separate roofline for each pavilion."
+    },
+    {
+      "id": "ohio",
+      "name": "Ohio Stadium",
+      "city": "Columbus, OH, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Horseshoe with inserted south stand",
+      "published": [
+        {
+          "source": "Ohio State · 100 Years of Ohio Stadium (2022)",
+          "url": "https://ohiostatebuckeyes.com/news/2022/9/29/its-a-celebration-100-years-of-ohio-stadium",
+          "confidence": "firstParty",
+          "capacity": 102780,
+          "mode": "2022",
+          "renovation": "1999–2001, 2017–20",
+          "geometry": "Removed track and lowered field, expanded AA and CC seating and made south seating permanent",
+          "concourse": "Concourses reworked",
+          "premium": "Suites and premium seats later reconfigured, reducing capacity"
+        },
+        {
+          "source": "StadiumDB · Ohio Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/ohio_stadium",
+          "confidence": "secondary",
+          "architect": "Howard Dwight Smith",
+          "opened": 1922,
+          "geometry": "Original above-grade two-tier horseshoe with open south side",
+          "fieldLoweringM": 4.4
+        }
+      ],
+      "test": "Preserve two distinct end conditions and evaluate sightlines again after moving the field."
+    },
+    {
+      "id": "beaver",
+      "name": "Beaver Stadium",
+      "city": "University Park, PA, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Independent end decks and uneven suite heights",
+      "published": [
+        {
+          "source": "StadiumDB · Beaver Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/beaver_stadium",
+          "confidence": "secondary",
+          "opened": 1960,
+          "capacity": 106572,
+          "mode": "historic listing before west rebuild",
+          "profile": "East stand reported at 112 rows",
+          "geometry": "Upper seating added in north in 1991, split upper seating added in south in 2001",
+          "premium": "60 boxes above east stand in 2001"
+        },
+        {
+          "source": "Penn State · Revitalization FAQ, New West Seating Options",
+          "url": "https://gopsusports.com/beaver-stadium-revitalization-faq",
+          "confidence": "firstParty",
+          "renovation": "Staged work from 2024, scheduled through 2027",
+          "premium": "Planned west Executive Suites, 15 sideline suites. Lower and closer than east suites.",
+          "plannedWestSuiteDeltaFt": {
+            "belowFirstEastLevel": 22,
+            "closerToFieldThanEast": 82
+          }
+        },
+        {
+          "source": "Penn State · Appointment announcement, October 2023",
+          "url": "https://gopsusports.com/news/2023/10/16/architect-construction-manager-consultant-selected-for-beaver-stadium-renovations",
+          "confidence": "firstParty",
+          "architect": "Populous (west reconstruction)",
+          "concourse": "Planned circulation, concession and restroom improvements"
+        }
+      ],
+      "test": "Test a west bay against its own floor, sidewall and eye line. Never mirror the opposite side blindly."
+    },
+    {
+      "id": "neyland",
+      "name": "Neyland Stadium",
+      "city": "Knoxville, TN, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Curved end with social deck",
+      "published": [
+        {
+          "source": "Tennessee Athletics · 2022 game notes, p. 18",
+          "url": "https://utsports.com/documents/download/2022/10/31/G9_UT_Notes_Georgia.pdf#page=18",
+          "confidence": "firstParty",
+          "capacity": 101915,
+          "mode": "2022",
+          "renovation": "2022",
+          "premium": "North social deck below video board and lower west club with chairbacks"
+        },
+        {
+          "source": "StadiumDB · Neyland Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/neyland_stadium",
+          "confidence": "secondary",
+          "opened": 1921,
+          "tiers": 2,
+          "geometry": "Enclosing single tier with upper decks added in stages",
+          "profile": "Curved north stand rebuilt in 1980 with upper tier added in 1996"
+        },
+        {
+          "source": "Tennessee State Building Commission · 9 May 2024 minutes, SBC 540/009-02-2017",
+          "url": "https://www.tn.gov/content/dam/tn/statearchitect/agenda-minutes/MaySBC24.pdf#page=4",
+          "confidence": "firstParty",
+          "architect": "Cope Architecture (south renovations early design presentation)",
+          "concourse": "South ground and concourse upgrades in design, including west bowl seating work"
+        }
+      ],
+      "test": "Allow a non-seating zone under a board at one end and reserved seating on an unrelated side."
+    },
+    {
+      "id": "kyle",
+      "name": "Kyle Field",
+      "city": "College Station, TX, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Infilled collegiate corners",
+      "published": [
+        {
+          "source": "Populous · Texas A&M Kyle Field Redevelopment",
+          "url": "https://populous.com/showcases/texas-am-kyle-field-redevelopment",
+          "confidence": "firstParty",
+          "architect": "Populous (redevelopment)",
+          "renovation": "2015",
+          "capacity": 102500,
+          "mode": "project figure",
+          "corners": "Four corners infilled with seating and towers",
+          "firstRow": "Lowered field and seats shifted closer",
+          "geometry": "Canopies over seating",
+          "premium": "Amenities shaped by supporter surveys"
+        },
+        {
+          "source": "Texas A&M · Kyle Field history",
+          "url": "https://12thman.com/facilities/kyle-field",
+          "confidence": "firstParty",
+          "geometry": "Permanent sides in 1927, concrete horseshoe in 1929, third decks added on east and west in 1980"
+        }
+      ],
+      "test": "Treat infill as real seating that needs its own supports and clearance to towers."
+    },
+    {
+      "id": "tiger",
+      "name": "Tiger Stadium",
+      "city": "Baton Rouge, LA, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Public seating over new premium end",
+      "published": [
+        {
+          "source": "LSU Athletics · 2014 South End Zone Expansion",
+          "url": "https://lsusports.net/facilities/tiger-stadium",
+          "confidence": "firstParty",
+          "capacity": 102321,
+          "mode": "2014 expansion",
+          "renovation": "2014",
+          "premium": "66 suites and about 3,000 club seats installed over existing south end seats",
+          "profile": "1,400 public seats above new premium spaces"
+        },
+        {
+          "source": "StadiumDB · Tiger Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/tiger_stadium",
+          "confidence": "secondary",
+          "architect": "Wogan and Bernard",
+          "opened": 1924,
+          "geometry": "Compact two-tier south stand in 1953, later upper-deck projects on different sides"
+        }
+      ],
+      "test": "Check the full end section from old rows to hospitality to new public rows. Do not use a suite as the top termination."
+    },
+    {
+      "id": "bryantdenny",
+      "name": "Bryant-Denny Stadium",
+      "city": "Tuscaloosa, AL, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Straight ends and bowed sidelines",
+      "published": [
+        {
+          "source": "Alabama Athletics · Saban Field",
+          "url": "https://rolltide.com/sports/2016/6/10/facilities-bryant-denny-html",
+          "confidence": "firstParty",
+          "premium": "West loges, clubs and suites, east skyboxes and dedicated reception areas"
+        },
+        {
+          "source": "StadiumDB · Bryant-Denny Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/bryant_denny_stadium",
+          "confidence": "secondary",
+          "opened": 1929,
+          "capacity": 100077,
+          "renovation": "Upper ends in 2006 and 2010, further work in 2019–20",
+          "tiers": 2,
+          "geometry": "Straight end stands meet curved sideline decks"
+        },
+        {
+          "source": "University of Alabama · Bryant-Denny renovation project 046-18-1816",
+          "url": "https://buildingbama.ua.edu/projects/bryant-denny-stadium-renovations-and-addition/",
+          "confidence": "firstParty",
+          "architect": "Davis Architects (2019–20 works)",
+          "renovation": "December 2019 to August 2020",
+          "concourse": "Expanded concourses and renewed concessions",
+          "premium": "3,826 new premium seats and three new club areas"
+        }
+      ],
+      "test": "Test tangent and distance continuity across unlike curves. Keep openings and club entrances tied to their own side."
+    },
+    {
+      "id": "autzen",
+      "name": "Autzen Stadium",
+      "city": "Eugene, OR, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Embankment with enlarged covered side",
+      "published": [
+        {
+          "source": "Oregon Athletics · Autzen Stadium history, p. 3",
+          "url": "https://goducks.com/documents/download/2024/3/29/Final_2023_Autzen_Stadium_Section.pdf#page=3",
+          "confidence": "firstParty",
+          "opened": 1967,
+          "renovation": "2002",
+          "capacity": 54000,
+          "mode": "after south addition",
+          "premium": "North press space converted to suites in 1988, boxes and seats added on south sideline in 2002"
+        },
+        {
+          "source": "StadiumDB · Autzen Stadium",
+          "url": "https://stadiumdb.com/stadiums/usa/autzen_stadium",
+          "confidence": "secondary",
+          "architect": "Skidmore, Owings & Merrill (original), Ellerbe Becket (expansion)",
+          "deck": "Artificial earth bank",
+          "geometry": "Expanded south stand with partial cover"
+        }
+      ],
+      "test": "Transition from earth-supported seating to a larger stand without propagating upper rooms to the low side."
+    },
+    {
+      "id": "notredame",
+      "name": "Notre Dame Stadium",
+      "city": "South Bend area, IN, US",
+      "sports": [
+        "American football"
+      ],
+      "archetype": "Extended steel bowl adjoining campus buildings",
+      "published": [
+        {
+          "source": "StadiumDB · Notre Dame Stadium, historic account",
+          "url": "https://stadiumdb.com/stadiums/usa/notre_dame_stadium",
+          "confidence": "secondary",
+          "architect": "Osborn Engineering",
+          "opened": 1930,
+          "deck": "Continuous steel grandstands",
+          "profile": "Single tier of 55 rows in original configuration, 23 added in 1997"
+        },
+        {
+          "source": "Notre Dame · 2022 Football Quick Facts, p. 1",
+          "url": "https://und.com/wp-content/uploads/2022/08/2022-Notre-Dame-Football-Quick-Facts.pdf#page=1",
+          "confidence": "firstParty",
+          "capacity": 77622,
+          "mode": "2022"
+        },
+        {
+          "source": "Notre Dame · 2020 CFP Guide, p. 151",
+          "url": "https://und.com/wp-content/uploads/2020/12/2020-Notre-Dame-Football-CFP-Semifinal-Guide.pdf#page=152",
+          "confidence": "firstParty",
+          "premium": "Club seating integrated with multi-use campus buildings, indoor and outdoor premium areas"
+        }
+      ],
+      "test": "Treat a building floor with campus views as a local host for premium seating. Keep its elevation independent of row numbering."
+    },
+    {
+      "id": "tottenham",
+      "name": "Tottenham Hotspur Stadium",
+      "city": "London, UK",
+      "sports": [
+        "Soccer",
+        "American football"
+      ],
+      "archetype": "Single supporters’ end beside split stands",
+      "published": [
+        {
+          "source": "Populous · Stadium design",
+          "url": "https://populous.com/showcases/tottenham-hotspur-football-club",
+          "confidence": "firstParty",
+          "architect": "Populous",
+          "opened": 2019,
+          "capacity": 62850,
+          "profile": "South Stand is one tier for 17,500",
+          "premium": "Suites, lounges and dining for up to 8,000 guests",
+          "concourse": "Five-storey Market Place atrium with a 65 m bar in the South Stand",
+          "geometry": "Lower NFL surface and soccer pitch that retracts beneath south seats"
+        },
+        {
+          "source": "Tottenham Hotspur · Welcome Home, fan guide, PDF p. 17",
+          "url": "https://www.tottenhamhotspur.com/media/23279/fan-guide.pdf#page=17",
+          "confidence": "firstParty",
+          "frontRowDistanceM": [
+            4.9,
+            7.9
+          ],
+          "maxRakeDeg": 35,
+          "profile": "South Stand exceeds 34 m in height"
+        },
+        {
+          "source": "StadiumDB · Tottenham Hotspur Stadium",
+          "url": "https://stadiumdb.com/stadiums/eng/tottenham_hotspur_stadium",
+          "confidence": "secondary",
+          "profile": "Side stands described as four tiers including two premium bands"
+        }
+      ],
+      "test": "Terminate side tiers explicitly at the supporters’ stand. Test both playing surface elevations and leave space for the pitch tray.",
+      "repositorySurvey": {
+        "scan": null,
+        "scope": "OpenStreetMap outline only",
+        "inferred": "All internal geometry reconstructed from publications and design assumptions"
+      },
+      "preset": {
+        "target": 62850,
+        "templateRows": [
+          29,
+          10,
+          26
+        ],
+        "treadsM": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "gradeM": 0,
+        "southStand": {
+          "sideKey": "east",
+          "rows": 62,
+          "treadM": 0.8,
+          "riseM": 0.54
+        },
+        "otherOverride": "West side key (North Stand) has 24 upper rows"
+      },
+      "photoIndexKey": "Tottenham Hotspur Stadium"
+    },
+    {
+      "id": "emirates",
+      "name": "Emirates Stadium",
+      "city": "London, UK",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Open upper corners over continuous hospitality",
+      "published": [
+        {
+          "source": "Populous · Emirates Stadium",
+          "url": "https://populous.com/showcases/emirates-stadium",
+          "confidence": "firstParty",
+          "opened": 2006,
+          "architect": "Populous",
+          "capacity": 60700,
+          "geometry": "Elliptical plan, roof carried on eight cores"
+        },
+        {
+          "source": "StadiumDB · Emirates Stadium",
+          "url": "https://stadiumdb.com/stadiums/eng/emirates_stadium",
+          "confidence": "secondary",
+          "tiers": 4,
+          "corners": "Upper tier leaves open corners",
+          "premium": "Club Level below a ring of 150 boxes",
+          "finish": "Metal soffit panels beneath the roof",
+          "concourse": "Access and lifts grouped in cores"
+        }
+      ],
+      "test": "Check independent open ends for each tier and continuous boxes where the upper seats stop.",
+      "photoIndexKey": "Emirates Stadium"
+    },
+    {
+      "id": "wembley",
+      "name": "Wembley Stadium",
+      "city": "London, UK",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Continuous premium middle tier",
+      "published": [
+        {
+          "source": "Populous · Wembley Stadium",
+          "url": "https://populous.com/showcases/wembley-stadium",
+          "confidence": "firstParty",
+          "architect": "Populous and Foster + Partners",
+          "opened": 2007,
+          "capacity": 90000,
+          "geometry": "Single bowl with arch-supported canopy and movable southern sections"
+        },
+        {
+          "source": "StadiumDB · Wembley seating and roof",
+          "url": "https://stadiumdb.com/stadiums/eng/wembley_national_stadium",
+          "confidence": "secondary",
+          "tiers": 3,
+          "seatsByTier": [
+            34303,
+            16532,
+            39165
+          ],
+          "premium": "Entire middle tier and private boxes",
+          "finish": "Red folding seats"
+        }
+      ],
+      "test": "Ensure one ring can have different seat modules and entrances without breaking neighbouring rows. Compare seat totals by tier.",
+      "photoIndexKey": "Wembley Stadium"
+    },
+    {
+      "id": "bernabeu",
+      "name": "Santiago Bernabéu",
+      "city": "Madrid, Spain",
+      "sports": [
+        "Soccer",
+        "Concert"
+      ],
+      "archetype": "Hospitality above existing upper tiers",
+      "published": [
+        {
+          "source": "gmp · Estadio Santiago Bernabéu",
+          "url": "https://www.gmp.de/en/projects/652/estadio-santiago-bernabeu",
+          "confidence": "firstParty",
+          "renovation": "2024 project",
+          "capacity": 83000,
+          "mode": "approximate event circulation design figure",
+          "geometry": "Retractable pitch exposes event slab",
+          "premium": "240 VIP and hospitality lounges above upper seating with convertible west boxes",
+          "concourse": "Two towers link the visitor route to museum, terrace and perimeter skywalk"
+        },
+        {
+          "source": "gmp · Conversion press release",
+          "url": "https://www.gmp.de/en/news/41/press/17393/from-a-sports-stadium-to-a-multifunctional-arena-the-conversion-of-the-santiago-bernabeu-stadium-is-complete",
+          "confidence": "firstParty",
+          "architect": "gmp, L35 Arquitectos and Ribas & Ribas Arquitectos (conversion)",
+          "mode": "Press release describes an increase of nearly 2,000 from about 80,000. Do not treat 83,000 as fixed seats."
+        }
+      ],
+      "test": "Host new premium bays above an existing deck and keep roof-level tour access independent of field use.",
+      "photoIndexKey": "Santiago Bernabéu Stadium"
+    },
+    {
+      "id": "sansiro",
+      "name": "San Siro",
+      "city": "Milan, Italy",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Partial third ring on ramp towers",
+      "published": [
+        {
+          "source": "AC Milan · San Siro stadium history",
+          "url": "https://www.acmilan.com/en/club/stadium/san-siro",
+          "confidence": "firstParty",
+          "architect": "Giancarlo Ragazzi and Enrico Hoffer with engineer Leo Finzi (1990 works)",
+          "capacity": 85700,
+          "mode": "1990 expansion",
+          "deck": "Third tier carried by eleven cylindrical access towers, four also carry roof beams",
+          "finish": "Straight stands red and orange, curves green and blue, polycarbonate cover"
+        },
+        {
+          "source": "StadiumDB · Stadio Giuseppe Meazza",
+          "url": "https://stadiumdb.com/stadiums/ita/stadio_san_siro",
+          "confidence": "secondary",
+          "architect": "Alberto Cugini and Ulisse Stacchini (original)",
+          "opened": 1926,
+          "renovation": "1990 extension, 2011–15 upgrades",
+          "capacity": 75817,
+          "tiers": 3,
+          "profile": "Third ring on north, south and west only",
+          "deck": "Eleven support towers with spiral ramps",
+          "corners": "Four towers also carry the roof",
+          "premium": "Four extra skyboxes in later upgrade"
+        }
+      ],
+      "test": "Test corner towers shared by circulation and roof, including the two ends of the upper tier."
+    },
+    {
+      "id": "allianz",
+      "name": "Allianz Arena",
+      "city": "Munich, Germany",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Three overlapping tiers on precast terraces",
+      "published": [
+        {
+          "source": "Allianz Arena · General information, seat row gradients",
+          "url": "https://allianz-arena.com/en/arena/facts/general-information",
+          "confidence": "firstParty",
+          "opened": 2005,
+          "capacity": 75024,
+          "mode": "domestic including standing",
+          "tiers": 3,
+          "approximateRakeDegByTier": [
+            24,
+            30,
+            34
+          ],
+          "premium": "2,152 business seats, 106 VIP boxes of varied sizes"
+        },
+        {
+          "source": "The Arup Journal 1/2006 · pp. 26–28, figs. 6, 8–11 and project credits",
+          "url": "https://www.arup.com/globalassets/downloads/arup-journal/the-arup-journal-2006-issue-1.pdf#page=26",
+          "confidence": "firstParty",
+          "architect": "Herzog & de Meuron and ArupSport (sports architecture)",
+          "firstRow": "Slightly raised to improve lower-tier sightlines",
+          "deck": "Precast terraces over deep raking beams with shallow floor beams",
+          "corners": "16 radial grids per corner, offset columns with transfer beams",
+          "concourse": "Apron feeds lower and middle seating, 15 cascading stairs reach upper tier, separate VIP and press routes",
+          "section": "Fig. 8 west section and fig. 10 corner. Fig. 11 construction photo."
+        }
+      ],
+      "test": "Check corner transfer geometry, tier-specific gradients and circulation access separately."
+    },
+    {
+      "id": "dortmund",
+      "name": "Signal Iduna Park",
+      "city": "Dortmund, Germany",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Standing terrace with infilled corners",
+      "published": [
+        {
+          "source": "Borussia Dortmund · Südtribüne",
+          "url": "https://www.bvb.de/de/en/signal-iduna-park/suedtribuene.html",
+          "confidence": "firstParty",
+          "opened": 1974,
+          "profile": "South terrace accommodates nearly 24,454 standing spectators"
+        },
+        {
+          "source": "Borussia Dortmund · Champions League standing announcement",
+          "url": "https://www.bvb.de/de/en/news/news-overview/news.html/eng/News/Overview/Champions-League-UEFA-allows-fans-to-stand.html",
+          "confidence": "firstParty",
+          "capacity": 81365,
+          "mode": "with standing"
+        },
+        {
+          "source": "Borussia Dortmund · Stadium history, third expansion",
+          "url": "https://www.bvb.de/de/en/borussia-dortmund/history/signal-iduna-park.html",
+          "confidence": "firstParty",
+          "renovation": "2003",
+          "corners": "Corner seating infill required relocating supports to exterior pylons",
+          "premium": "3,450 hospitality seats after third expansion"
+        },
+        {
+          "source": "baukunst-nrw · Signal-Iduna-Park",
+          "url": "https://baukunst-nrw.de/objekte/1361-signal-iduna-park-westfalenstadion",
+          "confidence": "secondary",
+          "architect": "City of Dortmund building department (original), Schröder Schulte-Ladbeck (third expansion)",
+          "geometry": "Prefabricated stadium with upper tiers added in two phases before corner infill"
+        }
+      ],
+      "test": "Represent a standing zone separately from seats. Check views across corner supports after infill."
+    },
+    {
+      "id": "anfield",
+      "name": "Anfield",
+      "city": "Liverpool, UK",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Retained lower stand with new upper deck",
+      "published": [
+        {
+          "source": "KSS · Anfield Road Stand Expansion",
+          "url": "https://www.kssgroup.com/projects/anfield-expansion-liverpool",
+          "confidence": "firstParty",
+          "architect": "KSS (expansion)",
+          "renovation": "2024",
+          "capacity": 61000,
+          "mode": "rounded project total",
+          "geometry": "Four distinct stands",
+          "profile": "Refurbished lower tier with new upper tier on Anfield Road",
+          "concourse": "Widened concourses and integrated fan zone",
+          "premium": "Brodies and Founders lounges",
+          "finish": "Large goal murals in Brodies"
+        }
+      ],
+      "test": "Test a retained lower deck as a fixed boundary for new rooms and portals."
+    },
+    {
+      "id": "metropolitano",
+      "name": "Metropolitano",
+      "city": "Madrid, Spain",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Reused athletics stand with new football seating",
+      "published": [
+        {
+          "source": "Cruz y Ortiz via ArchDaily · Metropolitano",
+          "url": "https://www.archdaily.com/910957/wanda-metropolitano-football-stadium-cruz-y-ortiz-arquitectos",
+          "confidence": "architectViaPublisher",
+          "architect": "Cruz y Ortiz Arquitectos",
+          "renovation": "2017 expansion of 1994 venue",
+          "geometry": "Retained grandstand and added seating under a unifying roof",
+          "finish": "Exposed concrete carrying horizontal gaps through old and new work"
+        },
+        {
+          "source": "Atlético de Madrid · Features, older configuration",
+          "url": "https://en.atleticodemadrid.com/atm/features-old2023",
+          "confidence": "firstParty",
+          "nearestSeatToPitchM": 5.89,
+          "corners": "Closest seat at northeast",
+          "finish": "Light grey concrete, white canopy, red gutter",
+          "fascia": "Continuous ribbon display between low and middle seating"
+        },
+        {
+          "source": "Atlético de Madrid · Capacity expansion announcement",
+          "url": "https://en.atleticodemadrid.com/noticias/the-capacity-of-the-civitas-metropolitano-has-grown-to-70-460-spectators",
+          "confidence": "firstParty",
+          "capacity": 70460,
+          "mode": "at announced expansion",
+          "concourse": "Middle-tier accessible platforms with street-level approach"
+        },
+        {
+          "source": "Cruz y Ortiz · Metropolitano plans, PDF p. 8",
+          "url": "https://www.cruzyortiz.com/wp-content/uploads/2019/06/134-07-ESTADIO-DE-FUTBOL-DEL-ATLETICO-DE-MADRID-MADRID_A3_eng1.pdf#page=8",
+          "confidence": "firstParty",
+          "tiers": 3,
+          "profile": "Lower, middle and upper stand plans"
+        },
+        {
+          "source": "Cruz y Ortiz via ArchDaily · Gallery 40",
+          "url": "https://www.archdaily.com/910957/wanda-metropolitano-football-stadium-cruz-y-ortiz-arquitectos/5cb4fdc2284dd1c72f000065-wanda-metropolitano-football-stadium-cruz-y-ortiz-arquitectos-transversal-section",
+          "confidence": "architectViaPublisher",
+          "section": "Transversal section"
+        }
+      ],
+      "test": "Preserve a retained stand and validate perimeter transitions at unequal first-row offsets. Respect street-level access."
+    },
+    {
+      "id": "london",
+      "name": "London Stadium",
+      "city": "London, UK",
+      "sports": [
+        "Athletics",
+        "Soccer",
+        "Concert"
+      ],
+      "archetype": "Movable lower seating over track",
+      "published": [
+        {
+          "source": "Populous · London Olympic Stadium Transformation",
+          "url": "https://populous.com/showcases/london-olympic-stadium-transformation",
+          "confidence": "firstParty",
+          "architect": "Populous (transformation)",
+          "renovation": "2016",
+          "profile": "All four sides of lower seating designed to move over track",
+          "concourse": "Encircling facilities introduced as part of conversion",
+          "geometry": "Deeper roof with lighting underslung"
+        },
+        {
+          "source": "London Stadium · About",
+          "url": "https://www.london-stadium.com/about.html",
+          "confidence": "firstParty",
+          "capacity": 62500,
+          "mode": "soccer",
+          "concertCapacity": 80000,
+          "premium": "Lounges and boxes for 3,600",
+          "concourse": "Floor and lower tier connected in concert mode"
+        }
+      ],
+      "test": "Compare field access in three event modes while preserving the upper concourse."
+    },
+    {
+      "id": "ajax",
+      "name": "Johan Cruijff ArenA",
+      "city": "Amsterdam, Netherlands",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Piecewise lower profile and steep upper tier",
+      "published": [
+        {
+          "source": "Johan Cruijff ArenA · School presentation, stands",
+          "url": "https://www.johancruijffarena.nl/en/discover-the-arena/school-presentation/",
+          "confidence": "firstParty",
+          "opened": 1996,
+          "tiers": 2,
+          "rakeDeg": [
+            {
+              "tier": 1,
+              "rows": [
+                1,
+                5
+              ],
+              "angle": 21.8
+            },
+            {
+              "tier": 1,
+              "rows": [
+                6,
+                15
+              ],
+              "angle": 25.4
+            },
+            {
+              "tier": 1,
+              "rows": [
+                16,
+                28
+              ],
+              "angle": 28.8
+            },
+            {
+              "tier": 2,
+              "rows": "all",
+              "angle": 36.9
+            }
+          ],
+          "concourse": "15 escalators to tiers one and two",
+          "profile": "Angles chosen for views of entire touchline"
+        },
+        {
+          "source": "StadiumDB · Johan Cruijff ArenA",
+          "url": "https://stadiumdb.com/stadiums/ned/amsterdam_arena",
+          "confidence": "secondary",
+          "capacity": 55865,
+          "geometry": "Retractable roof over a multi-use bowl"
+        },
+        {
+          "source": "Architectenweb · Amsterdam Arena wordt ingrijpend verbouwd",
+          "url": "https://architectenweb.nl/nieuws/artikel.aspx?id=37612",
+          "confidence": "secondary",
+          "architect": "Rob Schuurman with Sjoerd Soeters"
+        }
+      ],
+      "test": "Test row accumulation at changes of slope and clearance at the first upper row. Preserve the full upper profile.",
+      "photoIndexKey": "Johan Cruijff ArenA"
+    },
+    {
+      "id": "luz",
+      "name": "Estádio da Luz",
+      "city": "Lisbon, Portugal",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Wavy three-tier rim",
+      "published": [
+        {
+          "source": "SL Benfica · Stadium facilities by level",
+          "url": "https://www.slbenfica.pt/en-us/instituicao/instalacoes/estadio/",
+          "confidence": "firstParty",
+          "capacity": 68118,
+          "mode": "covered seats in summary. Level subtotals differ from this number.",
+          "seatsByLevel": [
+            24250,
+            7415,
+            2785,
+            33500
+          ],
+          "premium": "156 VIP boxes reported. Level 2 includes member and corporate boxes.",
+          "concourse": "Bars on all four levels, panoramic restaurants on levels 1 and 2"
+        },
+        {
+          "source": "StadiumDB · Estádio Sport Lisboa e Benfica",
+          "url": "https://stadiumdb.com/stadiums/por/estadio_da_luz",
+          "confidence": "secondary",
+          "architect": "HOK Sport Venue Event (now Populous)",
+          "opened": 2003,
+          "capacity": 68100,
+          "mode": "listing",
+          "tiers": 3,
+          "profile": "Undulating upper silhouette echoed by four roof arches",
+          "finish": "Light-transmitting polycarbonate roof"
+        }
+      ],
+      "test": "Keep the roof and upper rim in visual correspondence without forcing an identical elevation.",
+      "derived": {
+        "seatSubtotal": 67950,
+        "method": "Sum of four advertised levels. 168 fewer places than operator summary. No reconciliation assumed."
+      }
+    },
+    {
+      "id": "luxembourg",
+      "name": "Stade de Luxembourg",
+      "city": "Luxembourg, Luxembourg",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Small chamfered single tier",
+      "published": [
+        {
+          "source": "gmp via ArchDaily · Stade de Luxembourg",
+          "url": "https://www.archdaily.com/971045/stade-de-luxembourg-football-and-rugby-stadium-gmp-architects",
+          "confidence": "architectViaPublisher",
+          "architect": "gmp with Beng Architectes Associés",
+          "projectYear": 2021,
+          "capacity": 9900,
+          "tiers": 1,
+          "geometry": "Orthogonal seating close to pitch",
+          "corners": "Diagonal truncation",
+          "premium": "South-side VIP and press block with business foyer above entrance",
+          "concourse": "Multifunction room accessible for separate events"
+        },
+        {
+          "source": "gmp via ArchDaily · Gallery 13",
+          "url": "https://www.archdaily.com/971045/stade-de-luxembourg-football-and-rugby-stadium-gmp-architects/617b024bf91c815a6200004d-stade-de-luxembourg-football-and-rugby-stadium-gmp-architects-section",
+          "confidence": "architectViaPublisher",
+          "section": "Grandstand section"
+        }
+      ],
+      "test": "Fit public spaces to the main stand alone. Check diagonal cuts and roof connections above low seats."
+    },
+    {
+      "id": "lausanne",
+      "name": "Stade de la Tuilière",
+      "city": "Lausanne, Switzerland",
+      "sports": [
+        "Soccer"
+      ],
+      "archetype": "Folded entries beneath single-tier corners",
+      "published": [
+        {
+          "source": ":mlzd and Sollberger Bögli via ArchDaily · Lausanne Football Stadium",
+          "url": "https://www.archdaily.com/954343/lausanne-football-stadium-mlzd-plus-sollberger-bogli-architekten",
+          "confidence": "architectViaPublisher",
+          "architect": ":mlzd and Sollberger Bögli Architekten",
+          "projectYear": 2020,
+          "corners": "Folded back to make covered entrances with pitch views",
+          "profile": "Steep stands beneath low roof",
+          "concourse": "Single-storey concrete band at ground encloses food, lounge and circulation"
+        },
+        {
+          "source": "StadiumDB · Stade de la Tuilière",
+          "url": "https://stadiumdb.com/stadiums/sui/stade_de_la_tuiliere",
+          "confidence": "secondary",
+          "capacity": 12544,
+          "mode": "listed total including 11,950 seats",
+          "tiers": 1,
+          "concourse": "Continuous upper promenade",
+          "premium": "Press and VIP areas in west stand",
+          "deck": "Beams and undersides exposed on three sides",
+          "finish": "Glass strips on west side"
+        },
+        {
+          "source": ":mlzd and Sollberger Bögli via ArchDaily · Gallery 32",
+          "url": "https://www.archdaily.com/954343/lausanne-football-stadium-mlzd-plus-sollberger-bogli-architekten/5ff2181563c017b1fd0003fa-lausanne-football-stadium-mlzd-plus-sollberger-bogli-architekten-section",
+          "confidence": "architectViaPublisher",
+          "section": "Section through stadium"
+        }
+      ],
+      "test": "Separate the public passage under a corner from the seating edge above and reserve interior floors for one side."
+    },
+    {
+      "id": "crypto",
+      "name": "Crypto.com Arena",
+      "city": "Los Angeles, CA, US",
+      "sports": [
+        "Basketball · NBA",
+        "Ice hockey",
+        "Concert",
+        "Boxing"
+      ],
+      "archetype": "Indoor lower-bowl concentration with stacked private levels",
+      "published": [
+        {
+          "source": "Crypto.com Arena · Vital Stats, seating and facility",
+          "url": "https://www.cryptoarena.com/arena-info/vital-stats",
+          "confidence": "firstParty",
+          "opened": 1999,
+          "capacity": 18997,
+          "mode": "Lakers",
+          "hockeyCapacity": 18145,
+          "concertCapacity": 19395,
+          "boxingCapacity": 19395,
+          "profile": "Two thirds of seats in lower level",
+          "concourse": "Two public and three private concourses",
+          "premium": "162 private suites including four main-concourse terrace suites and four event-level tunnel suites",
+          "roofPeakAboveEventFloorFt": 150,
+          "architect": "NBBJ Sports and Entertainment"
+        }
+      ],
+      "test": "Distinguish suite floors and public concourses from seating tiers. Validate conversion from court to rink separately.",
+      "repositorySurvey": {
+        "scan": "CA_LosAngeles_B23",
+        "scope": "Roof, blade and podium",
+        "inferred": "Seating, court axis and grade"
+      },
+      "preset": {
+        "target": 19068,
+        "templateRows": [
+          19,
+          7,
+          15
+        ],
+        "treadsM": [
+          0.84,
+          0.86,
+          0.84
+        ],
+        "gradeM": 7
+      },
+      "derived": {
+        "roofPeakAboveEventFloorM": 45.72,
+        "method": "Operator height 150 ft × 0.3048 m/ft. Verify peak and event floor datums before comparing with scan."
+      }
+    },
+    {
+      "id": "beijing",
+      "name": "Beijing National Stadium",
+      "city": "Beijing, China",
+      "sports": [
+        "Athletics",
+        "Soccer"
+      ],
+      "archetype": "Curved cantilever with independent structural segments",
+      "published": [
+        {
+          "source": "The Arup Journal 1/2009 · pp. 8–15, figs. 5–15",
+          "url": "https://www.arup.com/globalassets/downloads/arup-journal/the-arup-journal-2009-issue-1.pdf#page=10",
+          "confidence": "firstParty",
+          "architect": "ArupSport (bowl), Herzog & de Meuron, CADG",
+          "projectYear": 2008,
+          "capacity": 91000,
+          "mode": "Olympic",
+          "legacyBriefCapacity": 80000,
+          "tiers": 3,
+          "geometry": "Elliptical continuously curved tiers",
+          "overhang": "Front 15 middle-tier rows project over lower tier",
+          "overhangingRows": 15,
+          "deck": "Six separate structural segments in bowl, independent of roof",
+          "movementJointMm": 200,
+          "concourse": "Open stairs integrated with facade",
+          "premium": "Enhanced clearance for VIP and premium areas",
+          "finish": "Red-to-white seat distribution",
+          "section": "Fig. 7 cantilever, figs. 12–13 orthogonal sections and level plans",
+          "photography": "Figs. 9–10 bowl and roof, fig. 15 stairs"
+        }
+      ],
+      "test": "Trace the entire projecting middle tier before resolving space below. Keep structural expansion joints separate from visual seating continuity.",
+      "photoIndexKey": "Beijing National Stadium"
+    },
+    {
+      "id": "wimbledon",
+      "name": "Wimbledon Centre Court",
+      "city": "London, UK",
+      "sports": [
+        "Tennis"
+      ],
+      "archetype": "Three-sided upper-row extension",
+      "published": [
+        {
+          "source": "Populous · Wimbledon AELTC",
+          "url": "https://populous.com/showcases/wimbledon-aeltc",
+          "confidence": "firstParty",
+          "architect": "Populous (redevelopment)",
+          "renovation": "2009",
+          "capacity": 15000,
+          "mode": "redevelopment figure",
+          "profile": "Six additional rows on three sides of upper tier",
+          "geometry": "Retractable translucent fabric roof",
+          "concourse": "Additional stairs and lifts",
+          "premium": "Updated members’ facilities"
+        }
+      ],
+      "test": "Test extra upper rows ending against an unextended stand, alongside new lift cores and commentary bays."
+    }
+  ]
+}

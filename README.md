@@ -31,6 +31,8 @@ bun run deploy     # build and deploy to production
 
 ## Check it
 
+The [interior architecture investigation](docs/interior-architecture/README.md) includes the rendered baseline, defect measurements and reference drawings. See [terrace corrections](docs/interior-architecture/11-terrace-results.md), [unequal corner stairs](docs/interior-architecture/12-corner-flights.md), [suite coordination](docs/interior-architecture/13-suite-results.md), [chair fit](docs/interior-architecture/14-chair-results.md), [concourse floors and wells](docs/interior-architecture/15-walk-results.md), [tour paths](docs/interior-architecture/16-tour-results.md), [balcony seating and furniture](docs/interior-architecture/17-fitout-results.md), [partition lighting and suite finishes](docs/interior-architecture/18-lighting-results.md), [room streaming](docs/interior-architecture/19-streaming-results.md) and [the derived suite study](docs/interior-architecture/20-hospitality-study.md) for the before-and-after comparisons and camera replay commands.
+
 ```sh
 bun run check      # types
 bun run test       # layout, capacity, editing, site and tour tests
@@ -47,7 +49,7 @@ The browser tests run against the production build. `scripts/benchmark.mjs`, `sc
 
 ## Stadium tour
 
-Choose **Explore**, then **Tour**. `src/render/tour.ts` plans up to eight stops from the current design and leaves out parts the design does not have. `src/render/tours.ts` adds shorter tours of one part of the building, each planned from the rooms the design has: food and drink, tunnels and stairs, clubs and suites, and the team's rooms and the players' tunnel out to the field. A tour changes the light and the crowd on screen only, never in the project. The two surveyed open bowls, Arrowhead and the Rose Bowl, skip the concourse and tunnel, which run too tight under the seating to see along.
+Choose **Explore**, then **Tour**. `src/render/tour.ts` plans up to eight stops from the current design and leaves out parts the design does not have. `src/render/tours.ts` adds shorter tours of one part of the building, each planned from the rooms the design has: food and drink, tunnels and stairs, clubs and suites, and the team's rooms and the players' tunnel out to the field. A tour changes the light and the crowd on screen only, never in the project. The main visit skips the concourse and tunnel on survey-fit plans without a roof, including Arrowhead and the Rose Bowl. The specialist tour still visits their tunnels. The [camera clearance study](docs/interior-architecture/16-tour-results.md) checks both routes independently of this policy.
 
 To see many interiors at once, run `bunx vite --port 5189 --strictPort` and then `node scripts/walk.mjs <folder> '<json list of jobs>'`, which saves contact sheets of any tour or room. The top of the script lists what a job can ask for.
 

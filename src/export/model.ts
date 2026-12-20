@@ -45,6 +45,23 @@ function bake(item:Item,root:Group,clean:BufferGeometry[]){
  out.userData=mesh.userData;out.name=mesh.name+' '+(i+1);root.add(out)
  }
 }
+// Baked interior lights can exceed white. glTF COLOR_0 is bounded, even for
+// floating point attributes. Only the private export model passes through here.
+function boundVertexColors(root:Group){
+ const seen=new Set<BufferGeometry>()
+ root.traverse(node=>{
+ if(!(node instanceof Mesh)||seen.has(node.geometry))return
+ const geometry:BufferGeometry=node.geometry
+ seen.add(geometry)
+ const color=geometry.getAttribute('color')
+ if(!(color instanceof BufferAttribute)||!(color.array instanceof Float32Array))return
+ const values=color.array
+ for(let i=0;i<values.length;i++){
+ if(values[i]>1)values[i]=1
+ else if(values[i]<0)values[i]=0
+ }
+ })
+}
 async function binary(p:Project,items:Item[],expanded:boolean,credits:string,signal:AbortSignal,progress:(v:number)=>void){
  const root=new Group(),clean:BufferGeometry[]=[]
  root.name=p.name;root.userData={generator:'Stadium Studio',metersPerUnit:1,attribution:credits}
@@ -61,6 +78,7 @@ async function binary(p:Project,items:Item[],expanded:boolean,credits:string,sig
  progress(.34+i*.28/items.length);await pauseUi()
  }
  }
+ boundVertexColors(root)
  root.updateMatrixWorld()
  progress(.69);await pauseUi()
  const result=await new GLTFExporter().parseAsync(root,{binary:true,onlyVisible:false,trs:true,maxTextureSize:4096})

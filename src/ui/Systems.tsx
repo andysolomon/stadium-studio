@@ -1,3 +1,4 @@
+import {balconyReport} from '../engine/balcony'
 import {Paintbrush,PenTool} from 'lucide-react'
 import {type Target,roofTypes,facadeStyles,frameTypes,isSide,lights,seatStyles,patternTypes,sides} from '../model/project'
 import {type Interiors,type Kind,archetypes,modules,usualCodes} from '../interiors/modules'
@@ -144,7 +145,7 @@ export function ConcourseEditor(){
 }
 export function SuitesEditor(){
  const {a,toggle,number,pct,length}=useFields('suites')
- const l=useEditor(e=>e.layout)
+ const l=useEditor(e=>e.layout),p=useEditor(e=>e.project),seats=balconyReport(p,l)
  return <>
  <PanelGroup title="Hospitality">{toggle('enabled','Include suites')}
  {a.enabled&&<>
@@ -154,7 +155,9 @@ export function SuitesEditor(){
  {length('width','Width',3,26)}{length('depth','Depth',3,16)}{length('height','Floor height',3,8)}
  </>}</PanelGroup>
  {a.enabled&&<>
- <PanelGroup title="Lounge finish">{length('balcony','Balcony depth',0,4)}{number('seats','Balcony seats',0,24)}{pct('glass','Glazing',.1)}{toggle('detail','Furnish interiors')}</PanelGroup>
+ <PanelGroup title="Lounge finish">{length('balcony','Balcony depth',0,4)}{number('seats','Balcony seats',0,24)}{pct('glass','Glazing',.1)}{toggle('detail','Furnish interiors')}
+ {l.suites>0&&<p className="help">{seats.fitted} of {seats.requested} requested balcony seats fit across {l.suites} suites. Standard and Fine show {seats.illustrated}{a.detail?'.':' with furnishings off.'} Suite guest estimates are separate from fixed seats.</p>}
+ </PanelGroup>
  <ByStand title="Suites" field="suites"/></>}
  </>
 }

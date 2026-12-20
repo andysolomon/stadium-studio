@@ -1,14 +1,18 @@
 import {Vector3} from 'three'
-import {getSeat,middleSeat,hasRoof,type SeatAddress,type Layout,type Zone} from '../engine/layout'
-import {flat,level,sample,shifted,arc} from '../engine/plan'
+import {passageAxes} from '../geometry/tunnels'
+import {getSeat,middleSeat,hasRoof,type Deck,type SeatAddress,type Layout,type Zone} from '../engine/layout'
+import {suiteFront} from '../engine/suite-section'
+import {flat,level,sample,shifted,arc,atDistance} from '../engine/plan'
 import type {Walkway} from '../engine/circulation'
 import {clamp,type Project,type CameraName,isCorner,isSide,type SavedCamera,newId} from '../model/project'
 import {hungSigns} from '../geometry/concourse'
 import {columnAt,frames} from '../geometry/structure'
+import {walkFace} from '../engine/walk-section'
 import {doorPositions,exteriorHeight,facadeSample} from '../geometry/facade'
 import {radial} from '../geometry/surface'
 import {roofLift,tierLift} from '../geometry/types'
 
+export const interiorNear=.048
 export type Pose={position:Vector3;target:Vector3;fov:number;orthographic:boolean;zoom:number}
 type VectorLike={x:number;y:number;z:number}
 export const vec=(v:VectorLike)=>new Vector3(v.x,v.y,v.z)
@@ -77,8 +81,24 @@ export function framed(l:Layout,p:Project,aspect:number,options:{lift?:number;si
  */
 export function route(l:Layout,part:Zone['part'],walk:Walkway,t:number,y=0,out?:number){
  // Where the concourse looks into the bowl, people walk a few paces behind the rail. `out` is a distance from the inner edge to use in place of that.
- return vec(radial(sample(l.plan,part,t,walk.inner),0,out??walk.apron+(walk.open?Math.min(5.2,walk.aisle/2):walk.aisle/2),y))
+ return vec(radial(walkFace(l.plan,part,walk,'inner',t),0,out!==undefined?out-walk.apron:(walk.open?Math.min(5.2,walk.aisle/2):walk.aisle/2),y))
 }
+/** Aim along the built passage, from its continuation into the aisle to
+ * the first open landing. No traversal of an opening rejected by the mesh. */
+export function tunnelView(l:Layout,d:Deck,aim:number,setback:number){
+ const w=l.walks[d.key]
+ if(w.open||!w.portals.length)return
+ const centre=(x:{a:number;b:number})=>(x.a+x.b)/2
+ const x=passageAxes(l.plan,d,w).sort((a,b)=>Math.abs(centre(a)-aim)-Math.abs(centre(b)-aim))[0]
+ if(!x)return
+ const {L:length}=x,eye=vec(x.A),axis=vec(x.M).sub(eye).normalize()
+ eye.y+=1.66
+ const target=eye.clone().addScaledVector(axis,length+14)
+ target.y-=.5
+ const shot=(s:number)=>({position:eye.clone().addScaledVector(axis,s),target})
+ return {at:centre(x),length,shots:[shot(-setback),shot(Math.max((length-setback)/2,length-2.2)),shot(length)]}
+}
+
 /** The middle gate of a stand, and how far back and to the side to stand to see it. */
 export function gateView(p:Project,l:Layout,zone:Zone){
  const gates=doorPositions(zone),context={p,l,q:1 as const,image:()=>undefined}
@@ -129,10 +149,9 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  const club=l.zones.find(z=>z.suites>0)
  if(club){
  const floor=club.decks[p.suites.location]
- const edge=shifted(floor.back,Math.max(.1,floor.config.rear-.76),.02)
- const width=arc(plan,club.part,edge).length
- const bay=Math.min(1/club.suites,p.suites.width/width)
- const t=.5+(Math.floor(club.suites/2)-club.suites/2+.26)*bay
+ const edge=suiteFront(floor),path=arc(plan,club.part,edge)
+ const bay=Math.min(path.length/club.suites,p.suites.width)
+ const t=atDistance(path,path.length/2+(Math.floor(club.suites/2)-club.suites/2+.26)*bay)
  const pos=sample(plan,club.part,t,shifted(edge,Math.min(p.suites.depth*.62,2.4),1.71))
  const focus=new Vector3(-pos.x*.38,Math.max(2,l.maxSeatY*.34),-pos.z*.38)
  return withPose(vec(pos),focus,75)

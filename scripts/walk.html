@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0;background:#111}canvas{display:block}</style><script type="module">
 // Contact sheets of the tours, and of any view by hand, for checking interiors. Driven by scripts/walk.mjs.
-import {WebGLRenderer,Scene,PerspectiveCamera,Raycaster,Vector3} from 'three'
+import {WebGLRenderer,Scene,OrthographicCamera,Plane,PerspectiveCamera,Raycaster,Vector3} from 'three'
 import {StadiumModel} from '../src/render/model.ts'
 import {Lighting} from '../src/render/lighting.ts'
 import {makePreset,templates} from '../src/model/presets.ts'
@@ -14,8 +14,8 @@ const r=new WebGLRenderer({antialias:true,preserveDrawingBuffer:true}),s=new Sce
 s.add(m.group)
 let now
 window.names=templates.map(t=>t.name)
-window.load=(i,q=1)=>{
- const p=makePreset(i),start=performance.now(),l=solve(p)
+window.load=(i,q=1,p=makePreset(i))=>{
+ const start=performance.now(),l=solve(p)
  const solved=performance.now()-start
  m.update(p,l,q);lights.environment();now={p,l,q}
  return{name:p.name,solve:Math.round(solved),ms:Math.round(performance.now()-start),triangles:m.items.reduce((n,x)=>n+(x.mesh.isInstancedMesh?0:(x.mesh.geometry.index?.count??0)/3),0)}
@@ -26,8 +26,10 @@ const draw=(shots,w,h,cols)=>{
  const {p,l,q}=now
  for(const [i,x] of shots.entries()){
   p.lighting.preset=x.light??'Daylight'
-  m.style('Realistic',[],0);lights.update(p,l,false,false,q,false);r.shadowMap.needsUpdate=true
-  const cam=new PerspectiveCamera(x.fov??74,w/h,.048,6000);cam.position.copy(x.position);cam.lookAt(x.target);m.lod(cam,false,false)
+  m.style('Realistic',x.isolate??[],0);lights.update(p,l,false,false,q,false);r.shadowMap.needsUpdate=true
+  r.clippingPlanes=x.section?[new Plane(new Vector3(0,0,-1),0)]:[]
+  const half=x.orthographic?Math.tan(x.fov*Math.PI/360)*x.position.distanceTo(x.target):0
+  const cam=half?new OrthographicCamera(-half*w/h,half*w/h,half,-half,.048,6000):new PerspectiveCamera(x.fov??74,w/h,.048,6000);cam.position.copy(x.position);cam.lookAt(x.target);m.lod(cam,false,false)
   // `whole` draws even what is too small to see from far off, to check that nothing is missed.
   if(x.whole)for(const v of m.items)if(v.broad!==undefined)v.mesh.geometry.setDrawRange(0,Infinity)
   r.render(s,cam)
@@ -67,6 +69,9 @@ window.bays=({kinds,each=1,w=480,h=300,cols=4,side=.35,low=false,level,fov=78,pl
 }
 window.free=({shots,w=640,h=400,cols=2})=>draw(shots.map(x=>({...x,position:new Vector3(...x.position),target:new Vector3(...x.target)})),w,h,cols)
 window.state=()=>now
+window.streamModel=()=>m
+// Full model in design coordinates for offline camera clearance checks.
+window.tourItems=()=>{m.style('Realistic',[],0);m.group.updateMatrixWorld(true);return m.items}
 /** The names of what a stop's camera sees across its middle, for finding out what is in the way. */
 window.probe=(kind,id,share)=>{const x=tours.tourPose(planTours(now.p,now.l).find(t=>t.id===kind).stops.find(x=>x.id===id),share,1.6),cam=new PerspectiveCamera(x.fov,1.6,.05,500);cam.position.copy(x.position);cam.lookAt(x.target);cam.updateMatrixWorld();m.group.updateMatrixWorld(true)
  const ray=new Raycaster();return[-.8,-.4,0,.4,.8].map(u=>{ray.setFromCamera({x:u,y:0},cam);return ray.intersectObject(m.group,true).slice(0,3).map(h=>h.object.name+' '+h.distance.toFixed(1)).join(' | ')})}

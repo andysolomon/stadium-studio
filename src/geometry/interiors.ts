@@ -4,11 +4,12 @@
  * Every module is drawn in its own frame, so the same drawing serves a straight stand and a curved corner: `u` runs
  * along the front from the middle, `v` goes in from the front, `y` rises from the floor. All in metres.
  */
-import {lerp,type Edge} from '../engine/plan'
+import {atDistance,distanceAt,lerp,type Arc,type Edge,type Sample} from '../engine/plan'
 import {bar,club,room,stand} from './food'
 import {dressing,press} from './players'
 import {escalators,lift,switchback} from './stairs'
-import {type Bay,type Room,escalatorPlan,flight} from '../engine/circulation'
+import {frontage,walkFace} from '../engine/walk-section'
+import {type Bay,type Room,type Band,type Walkway} from '../engine/circulation'
 import type {EgressCode} from '../interiors/standards'
 import {lowCounter} from '../interiors/standards'
 import {blend,type Lights,type Sweep,type Tone,radial,shade} from './surface'
@@ -25,44 +26,96 @@ export type Tones={concrete:Tone;steel:Tone;brand:Tone;look?:Look}
 /** Which way lettering runs along a front for someone facing it. */
 const reading=1
 export class Frame{
+ private start:number
+ private end:number
  /** `into` is +1 where going in from the front is going outward on plan, as it is for a room on the outer wall. */
- constructor(private sweep:Sweep,private edge:Edge,private from:number,private to:number,readonly width:number,private into:1|-1,private front:number,private curved:boolean){}
+ constructor(private sweep:Sweep,private edge:Edge,from:number,to:number,readonly width:number,private into:1|-1,private front:number,private curved:boolean,private path?:Arc,private locate?:(t:number,v:number)=>Sample){
+  // Measured room cuts interpolate in metres, including intermediate fittings.
+  this.start=path?distanceAt(path,from):from
+  this.end=path?distanceAt(path,to):to
+ }
  /**
   * The place `u` along the front, facing square to the wall there. A measured outline gives each point a direction
   * out from the middle of the ground, which can lean well away from square, so on a wall that bends the facing is
   * taken from the wall itself.
   */
- at(u:number){
-  const t=lerp(this.from,this.to,u/this.width+.5),a=this.sweep.at(t,this.edge)
+ private station(u:number){
+  const station=lerp(this.start,this.end,u/this.width+.5)
+  return this.path?atDistance(this.path,station):station
+ }
+ at(u:number,v=0){
+  const t=this.station(u)
+  const at=(r:number)=>this.locate?this.locate(r,v):this.sweep.at(r,this.edge)
+  const a=at(t)
   if(!this.curved)return a
-  const p=this.sweep.at(t-.002,this.edge),q=this.sweep.at(t+.002,this.edge),dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
+  const p=at(t-.002),q=at(t+.002),dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
   if(d<1e-6)return a
   const side=dz*a.nx-dx*a.nz<0?-1:1
   return{...a,nx:side*dz/d,nz:-side*dx/d}
  }
- point(u:number,v:number,y:number){return radial(this.at(u),0,this.front+this.into*v,y)}
+ point(u:number,v:number,y:number){return this.locate?radial(this.locate(this.station(u),v),0,0,y):radial(this.at(u),0,this.front+this.into*v,y)}
+ /** Use one tangent plane for a freestanding assembly. A curved bay still
+  * locates the anchor, but the legs and seat share its rigid axes. */
+ rigid(u:number,v:number){
+  const at={...this.at(u,v),...this.point(u,v,0)}
+  return new Frame(this.sweep,this.edge,-this.width/2,this.width/2,this.width,this.into,0,false,undefined,
+   (x,d)=>({...at,...radial(at,x-u,(d-v)*this.into)}))
+ }
+ divisions(width:number){return this.curved?Math.max(1,Math.ceil(width/3)):1}
  /** A point `along` the wall from `u` in a straight line, as the faces of a box standing at `u` run. */
- beside(u:number,along:number,v:number,y:number){return radial(this.at(u),along,this.front+this.into*v,y)}
+ beside(u:number,along:number,v:number,y:number){return radial(this.at(u,v),along,this.locate?0:this.front+this.into*v,y)}
  /** A box `du` long, `dv` deep and `dy` tall, standing on `y` with its middle at `u`, `v`. */
  box(on:Sweep,u:number,v:number,y:number,du:number,dv:number,dy:number,tone:Tone){
   if(du<=0||dv<=0||dy<=0||on.coarse&&on.slight(du+dv+dy-Math.max(du,dv,dy)-Math.min(du,dv,dy),Math.max(du,dv,dy)))return
   // Nothing set down at or a little over the floor shows its underside, and there are a great many such things.
-  on.standing=y>=0&&y<1.2&&dy>.02;on.bay(this.at(u),du,dy,dv,tone,0,this.front+this.into*v,y+dy/2);on.standing=false
+  on.standing=y>=0&&y<1.2&&dy>.02;on.bay(this.at(u,v),du,dy,dv,tone,0,this.locate?0:this.front+this.into*v,y+dy/2);on.standing=false
  }
  /** The same from `u0` to `u1`, in short pieces where the wall behind it curves. */
  run(on:Sweep,u0:number,u1:number,v:number,y:number,dv:number,dy:number,tone:Tone){
-  const n=this.curved?Math.max(1,Math.ceil((u1-u0)/3)):1
+  const n=this.divisions(u1-u0)
   for(let i=0;i<n;i++)this.box(on,u0+(u1-u0)*(i+.5)/n,v,y,(u1-u0)/n+(n>1?.02:0),dv,dy,tone)
+ }
+ /** Use the same stations and height for an opaque run and its light
+  * barrier. A continuous centre line keeps adjoining chords closed. */
+ partition(pen:Pens,u0:number,u1:number,v:number,y:number,dv:number,dy:number,tone:Tone){
+  this.run(pen.s,u0,u1,v,y,dv,dy,tone)
+  if(!pen.lights||u1<=u0||dy<=0)return
+  const n=this.divisions(u1-u0)
+  let a=this.point(u0,v,y)
+  for(let i=1;i<=n;i++){
+   const b=this.point(lerp(u0,u1,i/n),v,y)
+   pen.lights.partition(a,b,dy)
+   a=b
+  }
+ }
+ /** The two solid returns between a room's front and its rear wall. */
+ returns(pen:Pens,depth:number,h:number,tone:Tone){
+  for(const side of [-1,1]){
+   const u=side*(this.width/2-.1)
+   this.box(pen.s,u,depth/2+.02,0,.2,depth-.04,h,tone)
+   pen.lights?.partition(this.point(u,.04,0),this.point(u,depth,0),h)
+  }
+ }
+ /** Glazing and its sill must terminate at their jambs. The width on the
+  * setting-out arc is not the chord at a recessed or diagonal frontage. */
+ chord(on:Sweep,u0:number,u1:number,v:number,y:number,dv:number,dy:number,tone:Tone){
+  const n=this.divisions(u1-u0)
+  let a=this.point(u0,v,y+dy/2)
+  for(let i=1;i<=n;i++){
+   const b=this.point(lerp(u0,u1,i/n),v,y+dy/2)
+   on.beam(a,b,dv,dy,tone)
+   a=b
+  }
  }
  /** A length of the front faced in brick, tile, timber or the like, `out` from the line of the wall. Where nothing is at hand to face it with, it is plain. */
  clad(pen:Pens,kind:Skin,u0:number,u1:number,v:number,y0:number,y1:number,tone:Tone){
   if(u1-u0<.01||y1-y0<.01)return
-  const on=pen.skins?.get(kind)??pen.s,size=skinSize[kind],n=this.curved?Math.max(1,Math.ceil((u1-u0)/3)):1
+  const on=pen.skins?.get(kind)??pen.s,size=skinSize[kind],n=this.divisions(u1-u0)
   for(let i=0;i<n;i++){const a=lerp(u0,u1,i/n),b=lerp(u0,u1,(i+1)/n);on.quad(this.point(a,v,y0),this.point(b,v,y0),this.point(b,v,y1),this.point(a,v,y1),tone,a/size,y0/size,b/size,y1/size)}
  }
  /** A floor or a ceiling of the same, from `v0` in to `v1`. */
  lay(pen:Pens,kind:Skin,u0:number,u1:number,v0:number,v1:number,y:number,tone:Tone){
-  const on=pen.skins?.floor(kind)??pen.s,n=this.curved?Math.max(1,Math.ceil((u1-u0)/3)):1
+  const on=pen.skins?.floor(kind)??pen.s,n=this.divisions(u1-u0)
   for(let i=0;i<n;i++){const a=lerp(u0,u1,i/n),b=lerp(u0,u1,(i+1)/n);on.quad(this.point(a,v0,y),this.point(b,v0,y),this.point(b,v1,y),this.point(a,v1,y),tone)}
  }
  /** A lamp in the room, for the light it gives. What it looks like is drawn apart from it. */
@@ -110,18 +163,18 @@ export class Frame{
 }
 const tile='#d6d8d4',dark='#2c3136',warm='#ffe9bd',cool='#cfe6ff',timber='#6d4c34',metal='#8b9296'
 /** Floor finish, side walls, back wall and lid. The floor stands a little proud of the slab so the two never share a face. */
-function shell(f:Frame,{s}:Pens,depth:number,h:number,wall:Tone,floor:Tone=shade(wall,.8)){
- const w=f.width
+function shell(f:Frame,pen:Pens,depth:number,h:number,wall:Tone,floor:Tone=shade(wall,.8)){
+ const {s}=pen,w=f.width
  f.run(s,-w/2,w/2,depth/2,-.28,depth,.3,floor)
- f.run(s,-w/2,w/2,depth-.1,0,.2,h,wall)
+ f.partition(pen,-w/2,w/2,depth-.1,0,.2,h,wall)
  // The side walls and the lid stop just behind the front, so they never share a face with what is lettered on it.
- for(const side of [-1,1])f.box(s,side*(w/2-.1),depth/2+.02,0,.2,depth-.04,h,wall)
+ f.returns(pen,depth,h,wall)
  f.run(s,-w/2,w/2,depth/2+.02,h-.15,depth-.04,.15,shade(wall,.9))
 }
 /** A band over the opening, lettered where the venue's signs are at hand and lit where they are not. */
 function fascia(f:Frame,pen:Pens,h:number,tone:Tone,light:Tone,sign?:string,from=2.25){
- const {s,glow}=pen,w=f.width,y=Math.min(from,h-.35)
- f.run(s,-w/2,w/2,.12,y,.24,h-y,tone)
+ const {glow}=pen,w=f.width,y=Math.min(from,h-.35)
+ f.partition(pen,-w/2,w/2,.12,y,.24,h-y,tone)
  if(!(sign&&f.sign(pen,sign,0,-.012,y+.06,Math.min(.62,h-y-.12),w-.5)))f.run(glow,-w*.3,w*.3,-.02,y+(h-y)/2-.09,.05,.18,light)
  // Downlights under the band wash the counter, and light the sign and the floor before it.
  f.run(glow,-w/2+.3,w/2-.3,.3,y-.03,.12,.03,warm)
@@ -156,13 +209,13 @@ function toilets(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
  let x=-w/2
  for(const u of [...doors,Infinity]){
   const end=Math.min(u-open/2,w/2)
-  f.run(s,x,end,.1,0,.2,h,o.tone)
+  f.partition(pen,x,end,.1,0,.2,h,o.tone)
   if(plain){f.run(s,x,end,-.015,0,.03,1.15,shade(band,.92));f.run(s,x,end,-.02,1.15,.04,.07,shade(band,.6))}
   else if(end-x>.2){f.clad(pen,o.wall,x,end,-.006,0,h,o.tone);f.run(s,x,end,-.02,0,.04,.14,shade(band,.8))}
   if(u===Infinity)break
   // The doorway is lined in the tile of the room behind it, so it shows from along the concourse.
-  f.box(s,u,.1,2.15,open,.2,h-2.15,o.tone);for(const side of [-1,1])f.box(s,u+side*(open/2+.04),-.02,0,.1,.06,2.2,o.trim);f.box(s,u,-.02,2.15,open+.18,.06,.06,o.trim)
-  const deep=Math.min(2.2,h);f.box(s,u,1.35,0,open+1,.12,deep,o.tile);if(pen.skins)f.clad(pen,o.inside,u-open/2-.5,u+open/2+.5,1.28,0,deep,o.tile);f.box(glow,u,1.2,2.28,open+.4,.06,.04,'#fff4dc');f.lamp(pen,u,.7,2,2.4,.6,'#fff4dc')
+  f.partition(pen,u-open/2,u+open/2,.1,2.15,.2,h-2.15,o.tone);for(const side of [-1,1])f.box(s,u+side*(open/2+.04),-.02,0,.1,.06,2.2,o.trim);f.box(s,u,-.02,2.15,open+.18,.06,.06,o.trim)
+  const deep=Math.min(2.2,h);f.partition(pen,u-open/2-.5,u+open/2+.5,1.35,0,.12,deep,o.tile);if(pen.skins)f.clad(pen,o.inside,u-open/2-.5,u+open/2+.5,1.28,0,deep,o.tile);f.box(glow,u,1.2,2.28,open+.4,.06,.04,'#fff4dc');f.lamp(pen,u,.7,2,2.4,.6,'#fff4dc')
   // Lettered over the doorway, with the figure at eye height beside it.
   if(!f.sign(pen,id,u,-.012,2.28,Math.min(.34,h-2.36),open+1.2)){f.box(s,u,-.32,2.2,.07,.62,.5,band);f.box(glow,u,-.32,2.3,.09,.3,.3,'#ffffff')}
   f.sign(pen,'mark:'+id,u+(u<0?1:-1)*(open/2+.48),-.035,1.38,.46)
@@ -185,7 +238,7 @@ function cabins(f:Frame,pen:Pens,bay:Bay,h:number){
  const {s,glow}=pen,w=f.width,aid=bay.kind==='firstAid',n=aid?1:Math.max(1,Math.round(bay.units)),wide=aid?1.6:bay.kind==='changingPlaces'?1.2:1
  const wall=aid?'#e9ece8':tile,sign=aid?'#1f8552':'#2456a0',id=aid?'aid':'accessible'
  shell(f,pen,bay.depth,h,wall)
- f.run(s,-w/2,w/2,.1,0,.2,h,wall);f.run(s,-w/2,w/2,-.015,0,.03,1.15,shade(sign,1.05));f.run(s,-w/2,w/2,-.02,1.15,.04,.07,shade(sign,.7))
+ f.partition(pen,-w/2,w/2,.1,0,.2,h,wall);f.run(s,-w/2,w/2,-.015,0,.03,1.15,shade(sign,1.05));f.run(s,-w/2,w/2,-.02,1.15,.04,.07,shade(sign,.7))
  const lettered=f.sign(pen,id,0,-.012,2.22,Math.min(.34,h-2.3),w-.4)
  if(!lettered)f.run(s,-w/2,w/2,-.02,2.2,.05,.3,sign)
  for(const u of f.along(n)){
@@ -202,10 +255,10 @@ function shopfront(f:Frame,pen:Pens,h:number,frame:Tone,door=2.4,sign?:string){
  for(const side of [-1,1]){
   const a=side<0?-w/2+.2:door/2,b=side<0?-door/2:w/2-.2
   if(b-a<.4)continue
-  f.run(glass,a,b,.06,.12,.04,top-.12,'#9fc0c9');f.run(s,a,b,.06,0,.14,.12,frame)
+  f.chord(glass,a,b,.06,.12,.04,top-.12,'#9fc0c9');f.chord(s,a,b,.06,0,.14,.12,frame)
   for(let u=a;u<=b+.01;u+=(b-a)/Math.max(1,Math.round((b-a)/1.8)))f.box(s,u,.06,0,.07,.12,top,frame)
  }
- f.run(s,-w/2,w/2,.1,top,.22,h-top,frame)
+ f.partition(pen,-w/2,w/2,.1,top,.22,h-top,frame)
  return sign?f.sign(pen,sign,0,-.012,top+.05,Math.min(.6,h-top-.1),w-.6):0
 }
 /** A hall of the venue's history behind a glazed front: lit cases down the room and pictures along its back wall. */
@@ -268,17 +321,18 @@ function shop(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
 function service(f:Frame,pen:Pens,bay:Bay,h:number){
  const {s,steel}=pen,w=f.width,kitchen=bay.kind==='kitchen',door=kitchen?1.8:2.4,top=Math.min(2.4,h-.3)
  shell(f,pen,bay.depth,h,'#a9aca8')
- f.run(s,-w/2,w/2,.1,0,.2,h,'#a9aca8');f.run(s,-w/2,w/2,-.015,0,.03,1.15,'#8f9391')
+ f.partition(pen,-w/2,w/2,.1,0,.2,h,'#a9aca8');f.run(s,-w/2,w/2,-.015,0,.03,1.15,'#8f9391')
  f.box(steel,0,-.03,0,door,.06,top,'#6f777c')
  for(let y=.3;y<Math.min(2.3,h-.4);y+=.3)f.box(steel,0,-.07,y,door-.1,.03,.04,'#8d9499')
  f.sign(pen,'staff',door/2+.9,-.035,1.5,.2,w/2-door/2-.3)
  if(kitchen)for(const side of [-1,1])if(w>door+4)f.run(steel,side>0?door/2+.6:-w/2+.6,side>0?w/2-.6:-door/2-.6,-.03,h-.9,.06,.5,'#565d62')
 }
-/** How much of a stair, ramp or escalator opens the floor it leaves: everything but the landing people step off from. */
-export function well(bay:Bay):[number,number]|undefined{
- if(bay.kind!=='stair'&&bay.kind!=='ramp'&&bay.kind!=='escalator')return
- const landing=bay.kind==='escalator'?(bay.width-escalatorPlan(bay.rise).run)/2:flight.landing
- return[bay.from,lerp(bay.from,bay.to,1-landing/bay.width)]
+// A room, its shaft opening, the structure check and a visit share this frame.
+export function walkFrame(s:Sweep,w:Walkway,band:Band,from=0,to=1,width=frontage(w,from,to),route=false){
+ const curved=s.plan.ellipse||s.plan.parts.some(h=>h.key===s.part&&h.corner&&h.type==='Rounded')
+ const sign=route?-1:1
+ return new Frame(s,w[band],from,to,width,band==='outer'?sign:sign===1?-1:1,0,curved,w.path,
+ (t,v)=>walkFace(s.plan,s.part,w,band,t,sign*v))
 }
 /** Draws a module. `i` counts the modules along its concourse, so neighbours take different names and colours. `top` says no shaft comes down on it from a level above. */
 export function drawBay(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:EgressCode,i=0,top=true){

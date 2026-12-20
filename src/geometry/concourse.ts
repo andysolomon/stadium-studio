@@ -7,12 +7,14 @@
  * fronts on the pitch side of the route and `deep` the depth of the band of rooms against the outer wall.
  */
 import type {Deck} from '../engine/layout'
-import {type Band,type Bay,gateWidth,roomHeight} from '../engine/circulation'
-import {edgeLerp,shifted,wallTop} from '../engine/plan'
+import {type Band,type Bay,gateWidth,roomHeight,well} from '../engine/circulation'
+import {walkStation,walkHeight,walkClearance} from '../engine/walk-section'
+import {walkFloor,walkStrip} from './walk-floor'
+import {atDistance,distanceAt,shifted,wallTop} from '../engine/plan'
 import type {Look} from '../interiors/look'
 import {gatesBefore,lookOf,sectionNumber} from './naming'
 import {ceiling} from './ceiling'
-import {Frame,drawBay,well,type Pens,type Tones} from './interiors'
+import {Frame,drawBay,walkFrame,type Pens,type Tones} from './interiors'
 import {Cladding,floorSkin,wallSkin} from './skins'
 import {flareOf} from './tunnels'
 import {wayMargin} from './walkout'
@@ -195,21 +197,8 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
  if(coarse)for(const x of [s,lit,glow,glass,metal,print])x.coarse=true
  let baked=false,grain=Infinity
  const make=()=>{const x=new Sweep(l.plan,part);x.grain=grain;x.coarse=coarse;return x},skins=new Cladding(make),lights=new Lights('#78787a')
- // Stairs, ramps and escalators on the outer wall open the floor they leave.
- const wells=q?w.bays.filter(b=>b.band==='outer'&&well(b)):[]
- if(w.floor>.05||w.accessible){
-  if(wells.length){
-   const lip=edgeLerp(w.outer,w.inner,Math.min(.9,Math.max(...wells.map(b=>b.depth))/w.width))
-   s.slab(w.inner,lip,.28,floor)
-   let t=0
-   for(const [from,to] of wells.map(b=>well(b)!).sort((a,b)=>a[0]-b[0])){
-    if(from>t)s.slab(lip,w.outer,.28,floor,t,from)
-    t=Math.max(t,to)
-   }
-   if(t<1)s.slab(lip,w.outer,.28,floor,t,1)
-  }else s.slab(w.inner,w.outer,.28,floor)
-  // Where the route runs under the seats, the floor goes in with it.
-  if(w.apron<0)s.slab(shifted(w.inner,w.apron),shifted(w.inner,Math.min(0,w.apron+w.aisle)),.28,floor)
+ if(w.floor>.05||w.accessible||w.hosts){
+  walkFloor(s,w,floor,!!q)
   s.trim(shifted(w.outer,0,-.27),.42,.46,concrete)
   if(w.floor>.1&&!w.bands.outer){
    s.trim(shifted(w.outer,0,.94),.08,.07,steel)
@@ -224,24 +213,25 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
   const covered=w.accessible,roofed=covered&&!(k.ceiling==='Open'&&!over),finished=k.ceiling==='Finished',soffit=finished?'#e6e3db':k.soffit
   // A roofed concourse is drawn as its own lights show it, in panels small enough to carry their fall-off.
   baked=roofed&&q>0
+  if(!baked)pens.lights=undefined
   if(baked){grain=coarse?6:2.2;for(const x of [s,lit,print])x.grain=grain}
   const near=w.apron,deep=w.bands.outer,hIn=w.soffit.inner,hOut=w.soffit.outer,len=w.length,furnish=p.concourse.furniture
   // A measured wall too low for a room leaves the outer band empty.
   const low=(t:number)=>wallTop(l.plan,part,t)-w.floor<2.2
-  const front=(band:Band,from:number,to:number)=>band==='outer'?new Frame(s,w.outer,from,to,(to-from)*len,1,-deep,bendy):new Frame(s,w.inner,from,to,(to-from)*len,-1,near,bendy)
+  const front=(band:Band,from:number,to:number)=>walkFrame(s,w,band,from,to)
   for(const [i,bay] of w.bays.entries()){
    if(bay.band==='outer'&&low(bay.at))continue
    // A room follows its wall, in short straight lengths where a measured or curved wall bends.
-   const frame=front(bay.band,bay.from,bay.to)
+   const frame=walkFrame(s,w,bay.band,bay.from,bay.to,bay.width)
    drawBay(frame,pens,bay,fine,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from))
    // A room is lower than the route in front of it, under the seats and wherever the concourse is tall. Wall closes the difference.
    const over=(bay.band==='inner'?hIn:hOut)-bay.head
    if((!vertical(bay)||bay.kind==='lift')&&over>.05){
-    frame.run(s,-bay.width/2,bay.width/2,.12,bay.head,.24,over,over>.6?k.wall:k.soffit)
+    frame.partition(pens,-bay.width/2,bay.width/2,.12,bay.head,.24,over,over>.6?k.wall:k.soffit)
     if(over>.6)frame.run(s,-bay.width/2,bay.width/2,-.006,bay.head,.012,.1,k.accent)
     if(over>=1.7)upper(frame,pens,bay.head,over,fine,i,bay.band==='outer'&&k.walls!=='Open')
    }
-   if(well(bay))frame.run(s,-bay.width/2,bay.width/2,-.3,.008,.3,.006,'#d9b23c')
+   if(well(w,bay))frame.run(s,-bay.width/2,bay.width/2,-.3,.008,.3,.006,'#d9b23c')
    yield
   }
   // Seen from an open concourse below, the rooms this level has under its seats need a floor of their own.
@@ -251,7 +241,7 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
    s.ribbon(w.inner,edge,-.01,w.inner,near,-.01,floor);s.ribbon(w.inner,near,-.34,w.inner,edge,-.34,shade(concrete,.72));for(const [a,b] of gaps(w.portals.map(([a,b]):[number,number]=>[a-1/len,b+1/len]),len))s.ribbon(w.inner,edge,-.34,w.inner,edge,.5,shade(concrete,.9),a,b)
   }
   if(covered){
-   const pad=(a:number,b:number,m=0):[number,number]=>[a-m/len,b+m/len]
+   const pad=(a:number,b:number,m=0):[number,number]=>[walkStation(w,a,-m),walkStation(w,b,m)]
    const taken=(band:Band)=>w.bays.filter(b=>b.band===band).map(b=>pad(b.from,b.to))
    // What comes down from the level above lands in the band below it, and is left open to the route.
    const landing=(band:Band)=>(above?.bays??[]).filter(b=>b.band===band&&vertical(b)).map(b=>pad(b.from,b.to,.2))
@@ -291,14 +281,14 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
    }
   }
   yield
-  const aisle=w.aisle,lane=new Frame(s,w.inner,0,1,len,1,near,bendy)
+  const aisle=w.aisle,lane=walkFrame(s,w,'inner',0,1,len,true)
   // An open concourse has a ceiling only where the level above is over it, along the rooms. What hangs from a ceiling is set out across that.
   const span=w.open?Math.min(aisle,Math.max(3,(above?.width??0)-deep)):aisle
-  const route=w.open?new Frame(s,w.outer,0,1,len,-1,-deep,bendy):lane,height=(v:number)=>w.open?hOut:hIn+(hOut-hIn)*v/Math.max(.1,aisle)
+  const route=w.open?walkFrame(s,w,'outer',0,1,len,true):lane,height=(v:number)=>walkHeight(w,v/Math.max(.1,aisle))
   if(aisle>2.4){
    // The floor: a dark border and a line of the venue's colour along each wall, and joints as its finish is laid.
    const inlay=k.inlay,y=.008,sheet=q?skins.floor(floorSkin[k.flooring]):s
-   if(q)sheet.ribbon(w.inner,w.open?.2:near,.004,w.outer,-deep,.004,floor)
+   if(q)walkStrip(sheet,w,w.open?.2:0,.004,aisle,.004,floor)
    if(w.open)s.ribbon(w.inner,1.5,y,w.inner,1.62,y,k.accent)
    else{s.ribbon(w.inner,near,y,w.inner,near+.45,y,inlay);s.ribbon(w.inner,near+.45,y,w.inner,near+.57,y,k.accent)}
    if(deep){s.ribbon(w.outer,-deep-.45,y,w.outer,-deep,y,inlay);s.ribbon(w.outer,-deep-.57,y,w.outer,-deep-.45,y,k.accent)}
@@ -312,7 +302,10 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
    }else if(q)markings(w.open?route:lane,pens,k,len,w.open?span:aisle)
   }
   if(roofed){
-   if(w.open)route.run(lit,-len/2,len/2,span+.2,hOut-.55,.4,.9,shade(soffit,.8))
+   if(w.open){
+    const low=Math.max(walkClearance+.01,hOut-.55)
+    route.run(lit,-len/2,len/2,span+.2,low,.4,hOut+.35-low,shade(soffit,.8))
+   }
    // What hangs from the ceiling stays clear of people's heads, so a low concourse carries less.
    const mid=span*.5
    // A hung sign needs the ceiling clear of it from end to end. Under a ceiling that slopes it is shorter and hangs to the high side.
@@ -322,22 +315,18 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
    tall=Math.min(tall,board/6.7);board=tall*6.7
    const signs=p.concourse.signs&&span>3.2&&tall>=.26
    // Posts keep off the doorways, the ways in and the fronts of the rooms.
-   const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(band==='inner'?[...w.portals,...w.players?[w.players]:[]].map(([a,b])=>[a-1/len,b+1/len]):w.gates.map(g=>[g-gateWidth/2/len,g+gateWidth/2/len]))]
-   const inner=spots('inner'),outer=spots('outer'),post=(u:number,side:-1|1)=>{const t=.5+u/len,pads=.3/len,far=w.open?side<0:side>0;if(w.open&&!far)return false;return!(far?outer:inner).some(([a,b])=>t>a-pads&&t<b+pads)}
-   ceiling(pens,lit,{route,length:len,span,height,columns:w.columns,post,signs,tall,
-    strip:(v0,y0,v1,y1,tone)=>{
-     if(w.open)lit.ribbon(w.outer,-deep-v0,y0,w.outer,-deep-v1,y1,tone)
-     else if(v1>=span-1e-6)lit.ribbon(w.inner,near+v0,y0,w.outer,-deep,y1,tone)
-     else lit.ribbon(w.inner,near+v0,y0,w.inner,near+v1,y1,tone)
-    }},k,fine)
+   const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(band==='inner'?[...w.portals,...w.players?[w.players]:[]].map(([a,b])=>[walkStation(w,a,-1),walkStation(w,b,1)]):w.gates.map(g=>[walkStation(w,g,-gateWidth/2),walkStation(w,g,gateWidth/2)]))]
+   const inner=spots('inner'),outer=spots('outer'),post=(u:number,side:-1|1)=>{const t=atDistance(w.path,len/2+u),pads=.3/len,far=w.open?side<0:side>0;if(w.open&&!far)return false;return!(far?outer:inner).some(([a,b])=>t>a-pads&&t<b+pads)}
+   ceiling(pens,lit,{route,length:len,span,height,columns:w.columns.map(t=>distanceAt(w.path,t)/len),post,signs,tall,
+    strip:(v0,y0,v1,y1,tone)=>walkStrip(lit,w,v0,y0,v1,y1,tone,w.open)},k,fine)
    yield
    if(signs){
     // Signs hung across the route say what lies each way. They read from both sides.
     // They hang at head clearance, under the line of lights, so the lights never stand in front of them.
     const y=2.25,R=route.reads
     // A sign that would hang before a named room, or the stairs and lifts, moves to its nearer end.
-    const aside=(t:number)=>{const b=w.bays.find(b=>(b.place!==undefined||vertical(b))&&t>b.from&&t<b.to),ends=b&&[b.from-.6/len,b.to+.6/len].filter(x=>x>.03&&x<.97);return ends?.length?ends.reduce((x,y)=>Math.abs(y-t)<Math.abs(x-t)?y:x):t}
-    for(const [i,u] of hungSigns(len).map(t=>(aside(t)-.5)*len).entries()){
+    const aside=(t:number)=>{const b=w.bays.find(b=>(b.place!==undefined||vertical(b))&&t>b.from&&t<b.to),ends=b&&[walkStation(w,b.from,-.6),walkStation(w,b.to,.6)].filter(x=>x>.03&&x<.97);return ends?.length?ends.reduce((x,y)=>Math.abs(y-t)<Math.abs(x-t)?y:x):t}
+    for(const [i,u] of hungSigns(len).map(t=>distanceAt(w.path,aside(atDistance(w.path,t*len)))-len/2).entries()){
      route.box(s,u,centre,y-.04,.09,board+.16,tall+.08,k.sign)
      for(const x of [-1,1])route.box(metal,u,centre+x*board*.4,y+tall,.02,.02,Math.max(.02,height(centre+x*board*.4)-y-tall),steelDark)
      const cell=ctx.signs?.cells['ahead:'+i%2]

@@ -1,10 +1,12 @@
 import {CatmullRomCurve3,Vector3} from 'three'
 import {enclosed,findDeck,getSeat,middleSeat,zoneFor,type Deck,type Layout,type SeatAddress,type Zone} from '../engine/layout'
+import {suiteFront} from '../engine/suite-section'
 import {flat,sample,shifted} from '../engine/plan'
 import {clamp,isCorner,labels,scopedName,segments,sides,tierKey,type Project,type Segment,type Side,type Target} from '../model/project'
+import {flightFloor,type Walkout} from '../geometry/walkout'
 import {hungSigns} from '../geometry/concourse'
 import {radial} from '../geometry/surface'
-import {framed,gateView,route,seatPose,vec} from './cameras'
+import {framed,gateView,route,seatPose,tunnelView,vec} from './cameras'
 import type {Kind} from '../interiors/modules'
 
 /** The visit has the stops gate, concourse, tunnel, end, suite, farthest, field and house. The other tours name theirs after the room. */
@@ -20,6 +22,8 @@ export type Stop={
  shots:Shot[];fov:number;hold:number
  /** The same stop on a tall, narrow screen, where looking straight at a wide front shows only the middle of it. */
  narrow?:Shot[]
+ /** Riser and landing profile for a stepped players’ passage. */
+ descent?:Pick<Walkout,'flights'|'going'|'rise'>&{origin:Vector3;axis:Vector3}
  light:Project['lighting']['preset']
  /** A spectator would block this view. */
  seated?:boolean
@@ -98,11 +102,8 @@ export function planTour(p:Project,l:Layout):Stop[]{
  shots:[{position:from,target:look},{position:to,target:new Vector3(to.x*.1,0,to.z*.1)}],fov:62,hold:.85,
  })
  }
- // The surveyed open bowls are dug into the ground, and their walkways run too tight under the seating to see along.
- // Where suites stand between this stand's concourse and the bowl, walk the concourse of a stand that has the bowl in view.
- const lowest=(z:Zone)=>z.decks[0]&&l.walks[z.decks[0].key]
- const walked=lowest(zone)?.suited?open.map(s=>zoneFor(l,s)).find(z=>lowest(z)?.open&&!lowest(z)!.suited)??zone:zone
- const approach=l.plan.survey&&p.roof.kind==='None'?undefined:inside(p,l,walked)
+ // Preserve the visit policy. A survey and an open roof do not measure clearance.
+ const approach=l.plan.survey&&p.roof.kind==='None'?undefined:visitApproach(p,l,open)
  if(approach&&shown('concourse'))stops.push(approach.concourse)
  if(approach?.tunnel)stops.push({...approach.tunnel,joins:shown('concourse')})
 
@@ -117,13 +118,22 @@ export function planTour(p:Project,l:Layout):Stop[]{
  const club=[opposite[start],...open].map(s=>zoneFor(l,s)).find(z=>z.suites>0)
  if(club&&shown('suites')){
  const deck=club.decks[p.suites.location]
- const rail=shifted(deck.back,Math.max(.1,deck.config.rear-.76)-p.suites.balcony-.35,.02+1.7)
- const at=(t:number)=>vec(sample(l.plan,club.part,t,rail))
- const eye=at(.5),focus=new Vector3(-eye.x*.4,eye.y*.78,-eye.z*.4)
+ // Stand on the slab just inside the guard, including on shallow balconies.
+ const depth=p.suites.balcony
+ const rail=shifted(suiteFront(deck),depth>.05?Math.min(.35,depth/2)-depth:.62,1.7)
+ // Use a hospitality bay, clear of the broadcast platform and its cameras.
+ const rooms=l.interiors?.rooms[club.part]??[]
+ const bay=rooms.filter(r=>r.kind==='suite').sort((a,b)=>Math.abs(a.from+a.to-1)-Math.abs(b.from+b.to-1))[0]
+ const camera=rooms.find(r=>r.kind==='camera')
+ const [from,to]=bay?[bay.from,bay.to]:!camera?[0,1]:camera.from>1-camera.to?[0,camera.from]:[camera.to,1]
+ const inset=Math.min(.03,(to-from)*.4)
+ const center=clamp(.5,from+inset*1.2,to-inset*1.2)
+ const at=(offset:number)=>vec(sample(l.plan,club.part,center+offset*inset,rail))
+ const eye=at(0),focus=new Vector3(-eye.x*.4,eye.y*.78,-eye.z*.4)
  stops.push({
- id:'suite',title:'Suite',place:scopedName(p,club.part)+', hospitality level',line:'The view over the front rail.',
+ id:'suite',title:'Suite',place:scopedName(p,club.part)+', hospitality level',line:depth>.05?'The view over the front rail.':'The view through the suite glazing.',
  facts:[['Suites',String(l.suites)],['Eye above field',eye.y]],target:'suites',edit:'Edit hospitality',
- shots:[at(.47),eye,at(.53)].map(position=>({position,target:focus})),fov:72,hold:.5,light:'Golden hour',
+ shots:[at(-1),eye,at(1)].map(position=>({position,target:focus})),fov:72,hold:.5,light:'Golden hour',
  })
  }
  const far=farthestSeat(p,l,['nw','west','sw','north','ne','east','se','south'])
@@ -145,16 +155,23 @@ export function planTour(p:Project,l:Layout):Stop[]{
  })
  return stops
 }
+/** Generate the actual approach independently of the public visit policy for path checks. */
+export function visitApproach(p:Project,l:Layout,open=ring.filter(s=>zoneFor(l,s).decks.some(d=>d.count))){
+ if(!open.length)return
+ const zone=zoneFor(l,open.find(s=>p.stands[s].facade)??open[0])
+ // Where suites stand between this stand's concourse and the bowl, walk the concourse of a stand that has the bowl in view.
+ const lowest=(z:Zone)=>z.decks[0]&&l.walks[z.decks[0].key]
+ const walked=lowest(zone)?.suited?open.map(s=>zoneFor(l,s)).find(z=>lowest(z)?.open&&!lowest(z)!.suited)??zone:zone
+ return inside(p,l,walked)
+}
 /** Walk the lower concourse to a seating entrance, then through it until the field opens up. */
 function inside(p:Project,l:Layout,zone:Zone):{concourse:Stop;tunnel?:Stop}|undefined{
  const deck=zone.decks.find(d=>d.count&&l.walks[d.key]?.accessible)
  if(!deck)return
  const walk=l.walks[deck.key]
  const at=(t:number)=>route(l,zone.part,walk,t,1.66)
- const stop=deck.rows.findLast(r=>r.holes.some(h=>h.kind==='portal'))
- const middle=(a:[number,number])=>(a[0]+a[1])/2
- const portal=stop&&!walk.open&&[...walk.portals].sort((a,b)=>Math.abs(middle(a)-.45)-Math.abs(middle(b)-.45))[0]
- const to=portal?middle(portal):.5,reach=Math.min(.34,26/walk.length)
+ const portal=tunnelView(l,deck,.45,walk.aisle/2)
+ const to=portal?.at??.5,reach=Math.min(.34,26/walk.length)
  const far=to-reach>.04?to-reach:Math.min(.96,to+reach),way=Math.sign(to-far)||1
  // Start a few paces past a hung sign, not under one, or the first thing in view is the back of a board.
  const near=hungSigns(walk.length).find(t=>(t-far)*way*walk.length>-1&&(t-far)*way*walk.length<8)
@@ -163,8 +180,6 @@ function inside(p:Project,l:Layout,zone:Zone):{concourse:Stop;tunnel?:Stop}|unde
  const bays=(...kinds:Kind[])=>walk.bays.filter(b=>kinds.includes(b.kind)).length
  const program=[[bays('shop','merch'),'shop'],[bays('stand'),'food stand'],[bays('bar'),'bar'],[bays('womenWC','menWC','accessibleWC'),'restroom']] as const
  const offer=program.filter(([n])=>n).map(([n,name])=>count(n,name)).join(', ')
- const door=at(to),mouth=sample(l.plan,zone.part,to,flat(stop?.front.d0??0,walk.floor+1.66))
- const inward=vec(radial(mouth,0,-14,-.5))
  // Look a little below the horizon: there is more to see on the walls and at the counters than on the ceiling.
  const along=at(from+(to-from)*.96).add(at(to).sub(at(from)).normalize().multiplyScalar(14)).setY(walk.floor+.7)
  // From a concourse that looks into the bowl, the walk is along the rail with the field in view.
@@ -173,15 +188,14 @@ function inside(p:Project,l:Layout,zone:Zone):{concourse:Stop;tunnel?:Stop}|unde
  const concourse:Stop={
  id:'concourse',title:'Concourse',place:deckName(p,deck),line:walk.open&&!walk.suited?'The field in view all the way round to your section.':offer?'Shops and food on the way round to your section.':'The walk round to your section.',
  facts:[['Width',walk.width],...(offer?[['On this side',offer] as Fact]:[])],target:'concourse',edit:'Edit concourses',
- shots:portal?[{position:at(from),target:along},{position:halfway,target:along},{position:door,target:inward}]:[{position:at(from),target:along},{position:door,target:along}],
+ shots:portal?[{position:at(from),target:along},{position:halfway,target:along},portal.shots[0]]:[{position:at(from),target:along},{position:at(to),target:along}],
  fov:74,hold:.12,light:'Daylight',
  }
- if(!portal||!stop)return{concourse}
- const go=(d:number)=>({position:vec(radial(mouth,0,d)),target:inward})
+ if(!portal)return{concourse}
  return{concourse,tunnel:{
  id:'tunnel',title:'Tunnel',place:deckName(p,deck),line:'The first sight of the field, framed by the seats on either side.',
  facts:[['Floor above field',walk.floor],['Tunnels in this tier',String(walk.portals.length)]],target:deck.key,edit:'Edit tier',
- shots:[{position:door,target:inward},go(3),go(.6)],fov:74,hold:.62,light:'Daylight',
+ shots:portal.shots,fov:74,hold:.62,light:'Daylight',
  }}
 }
 function field(p:Project,l:Layout,open:Side[],soccer:boolean,outdoor:boolean):Stop{
@@ -199,12 +213,21 @@ function field(p:Project,l:Layout,open:Side[],soccer:boolean,outdoor:boolean):St
  shots:[-1,0,1].map(k=>({position:position.clone(),target:focus.clone().addScaledVector(aside,k)})),fov:72,hold:.5,light:'Night',full:true,
  }
 }
+export const tourEase=(t:number)=>t*.4+t*t*(3-2*t)*.6
 /** Camera for a share of the stop's move, from 0 to 1. Narrow screens widen the view to keep the sides in. */
 export function tourPose(stop:Stop,share:number,aspect:number){
- const t=clamp(share,0,1),eased=t*.4+t*t*(3-2*t)*.6
+ const t=clamp(share,0,1),eased=tourEase(t)
  const on=(points:Vector3[])=>points.every(v=>v.distanceTo(points[0])<.001)?points[0].clone():new CatmullRomCurve3(points).getPoint(eased)
  const half=Math.PI/360,across=Math.tan(50*half)
  const fov=clamp(Math.atan(across/aspect)/half,stop.fov,Math.max(stop.fov,84))
  const shots=aspect<.8&&stop.narrow||stop.shots
- return{position:on(shots.map(s=>s.position)),target:on(shots.map(s=>s.target)),fov,orthographic:false,zoom:1}
+ const position=on(shots.map(s=>s.position))
+ if(stop.descent){
+ // The horizontal move stays smooth. Follow the flights and level landings
+ // at the tread centres instead of interpolating through the stair void.
+ const {origin,axis,flights,rise,going}=stop.descent
+ const station=position.clone().sub(origin).dot(axis)
+ position.y=origin.y+flightFloor(flights,rise,going,station+going/2)
+ }
+ return{position,target:on(shots.map(s=>s.target)),fov,orthographic:false,zoom:1}
 }

@@ -5,6 +5,7 @@
  */
 import {playersWay,type Deck} from '../engine/layout'
 import type {Walkway} from '../engine/circulation'
+import {walkFace} from '../engine/walk-section'
 import {atDistance,level,sample,shifted,type Plan} from '../engine/plan'
 import {isFieldSport} from '../model/project'
 import type {Look} from '../interiors/look'
@@ -26,6 +27,11 @@ export type Manner=typeof manners[number]
 /** How the passage is finished, to go with the tunnels the crowd uses. */
 export const mannerOf=(k:Look):Manner=>k.tunnels==='Hoops'||k.tunnels==='Canted'?'Lit':k.tunnels==='Timber'||k.tunnels==='Precast'&&k.lounge==='Classic'?'Panelled':k.tunnels==='Arched'||k.tunnels==='Tiled'?'Heritage':'Painted'
 type Flight={from:number;n:number;top:number}
+export function flightFloor(flights:Flight[],rise:number,going:number,far:number){
+ let y=0
+ for(const f of flights)y-=rise*Math.max(0,Math.min(f.n,(far-f.from)/going))
+ return y
+}
 export type Walkout={passage:Passage;flights:Flight[];rise:number;going:number;drop:number;closed:boolean;from:number;to:number;stop:number;
  /** Where the passage meets the bottom of its steps. */
  foot:number}
@@ -35,7 +41,7 @@ export function walkoutOf(plan:Plan,d:Deck,w:Walkway|undefined):Walkout|undefine
  const row=d.rows[d.players.stop],h=row.holes.find(h=>h.kind==='players')!,closed=w.open||!w.hosts||!w.accessible,top=closed?0:w.floor
  const at=(t:number,e:Parameters<typeof shifted>[0],out=0)=>radial({...sample(plan,d.part,t,e),y:top},0,out)
  const [a,b]=w.players,from=atDistance(row.path,h.start),to=atDistance(row.path,h.end),edge=shifted(row.back,.04)
- const doorA=closed?at(a,shifted(d.back,d.config.rear)):at(a,w.inner,w.apron),doorB=closed?at(b,shifted(d.back,d.config.rear)):at(b,w.inner,w.apron),mouthA=at(from,edge),mouthB=at(to,edge)
+ const doorA=closed?at(a,shifted(d.back,d.config.rear)):walkFace(plan,d.part,w,'inner',a),doorB=closed?at(b,shifted(d.back,d.config.rear)):walkFace(plan,d.part,w,'inner',b),mouthA=at(from,edge),mouthB=at(to,edge)
  const A=mix(doorA,doorB,.5),M=mix(mouthA,mouthB,.5),L=length(diff(M,A))
  // Full landings if there is room for them, and then without.
  const count=Math.ceil(top/steps.rise-1e-6),rise=count?top/count:0
@@ -47,7 +53,7 @@ export function walkoutOf(plan:Plan,d:Deck,w:Walkway|undefined):Walkout|undefine
  }
  if(!count)foot=0
  if(foot>L-1.2||L<3)return
- const floor=(far:number)=>{let y=0;for(const f of flights)y-=rise*Math.max(0,Math.min(f.n,(far-f.from)/steps.going));return y}
+ const floor=(far:number)=>flightFloor(flights,rise,steps.going,far)
  const under=headroom(d,0),most=closed?2.9:Math.min(3,Math.max(2.3,w.soffit.inner-.12)),cell=.3,n=Math.max(1,Math.ceil(L/cell))
  const line=Array.from({length:n+1},(_,i)=>{const far=L*i/n,depth=edge.d0+L-far;return Math.max(playersWay.height-.1,Math.min(most,...[-.4,0,.4].map(o=>under(Math.max(edge.d0+.02,depth+o))-top-floor(far))))})
  const height=(far:number)=>{const f=Math.max(0,Math.min(n-1e-6,far/L*n)),j=Math.floor(f);return line[j]+(line[j+1]-line[j])*(f-j)}

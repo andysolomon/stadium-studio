@@ -1,5 +1,8 @@
 import {around,survey,type Survey,type SurveyId} from '../survey/rings'
 import {canopy,canopyHeight} from '../survey/sofi'
+import {passages} from './tunnels'
+import {lookOf} from './naming'
+import {passageFootprints,passageWall} from './passage-wall'
 import {randomAt} from '../model/project'
 import {Parts,roofLift,type Context} from './types'
 import {Surface,V,type V as Vec,add,blend,diff,mix,mul,shade,up,type Tone} from './surface'
@@ -9,7 +12,7 @@ import {Surface,V,type V as Vec,add,blend,diff,mix,mul,shade,up,type Tone} from 
  * Coordinates are metres from the pitch centre, measured on laser scans. Tottenham has no scan and
  * follows published dimensions. Sources: docs/surveys.md.
  */
-type Kit={ctx:Context;s:Survey;stone:Surface;metal:Surface;glass:Surface;skin:Surface;panels:Surface;lamps:Surface;plants:Surface}
+type Kit={cuts?:ReturnType<typeof passageFootprints>;ctx:Context;s:Survey;stone:Surface;metal:Surface;glass:Surface;skin:Surface;panels:Surface;lamps:Surface;plants:Surface}
 type Flat=readonly (readonly [x:number,z:number])[]
 const turn=Math.PI*2
 /** Point along a survey ray, so features can follow the curve of the bowl. */
@@ -28,8 +31,14 @@ function wall(to:Surface,points:readonly Vec[],y0:number|((p:Vec)=>number),color
 /** Glazed block on any plan, with floor lines and mullions. */
 function block(k:Kit,plan:Flat,y0:number,y1:number,tone:Tone,options:{floor?:number;bay?:number;glazed?:boolean}={}){
  const {floor=4.2,bay=6,glazed=true}=options,{stone,glass,metal,ctx}=k
- stone.polygon([plan.flat()],y1,tone,glazed?y1-.9:y0)
- if(!glazed)return
+ if(!glazed){
+  // A press tower or pavilion can span the same space as the upper passages.
+  const {p,l}=ctx,look=lookOf(p,l)
+  const cuts=k.cuts??=passageFootprints(l.decks.flatMap(d=>l.walks[d.key]?passages(l.plan,d,l.walks[d.key],look).map(x=>x.passage):[]))
+  stone.polygon([plan.flat()],y1,tone,y0,tone,(a,b)=>passageWall(stone,a,b,y1,tone,cuts))
+  return
+ }
+ stone.polygon([plan.flat()],y1,tone,y1-.9)
  const ring=plan.map(([x,z])=>V(x,y1-.9,z))
  wall(glass,ring,y0,blend('#3b4854',tone,.12))
  const floors=Math.max(1,Math.round((y1-y0)/floor))
@@ -466,9 +475,11 @@ function tottenhamRoof(k:Kit){
  metal.beam(add(perch,V(0,4.9,1)),add(perch,V(0,5,1.5)),.2,.2,gold)
 }
 /** `base` stays whatever the roof setting is. `roof` is drawn only while the surveyed roof is chosen. */
-const builders:Partial<Record<SurveyId,{base?:(k:Kit)=>void;roof?:(k:Kit)=>void}>>={
- arrowhead:{base:arrowhead},rosebowl:{base:rosebowl},mercedes:{roof:mercedes},crypto:{roof:crypto},sofi:{roof:sofi},hardrock:{base:hardrockBase,roof:hardrockRoof},tottenham:{base:tottenhamBase,roof:tottenhamRoof},
+const builders:Partial<Record<SurveyId,{opaqueWalls?:boolean;base?:(k:Kit)=>void;roof?:(k:Kit)=>void}>>={
+ arrowhead:{base:arrowhead,opaqueWalls:true},rosebowl:{base:rosebowl,opaqueWalls:true},mercedes:{roof:mercedes},crypto:{roof:crypto},sofi:{roof:sofi},hardrock:{base:hardrockBase,roof:hardrockRoof},tottenham:{base:tottenhamBase,roof:tottenhamRoof},
 }
+/** Only opaque podiums and towers need rebuilding when a passage moves. */
+export const hasPassageWalls=(id:SurveyId)=>builders[id]?.opaqueWalls
 export function landmark(ctx:Context){
  const id=ctx.p.layout.shape==='Surveyed'?ctx.p.layout.survey:undefined,entry=id&&builders[id]
  if(!entry)return []

@@ -1,3 +1,6 @@
+import {useEffect,useState} from 'react'
+import type {ChairReport} from '../workers/chair-fit.worker'
+import {baseName,download} from '../export/files'
 import {AlertCircle,Check,Monitor,Moon,Sun} from 'lucide-react'
 import {fmt,useEditor,useMetrics} from '../app/store'
 import {qualityLevels,sides} from '../model/project'
@@ -41,6 +44,41 @@ export function Shortcuts(){
  {groups.map(([title,...items])=><section key={title} className="key-group"><h3>{title}</h3>{items.map(([action,key])=><div key={action} className="between"><span>{action}</span><kbd>{key}</kbd></div>)}</section>)}
  </Modal>
 }
+function ChairFit(){
+ const project=useEditor(e=>e.project),warnings=useEditor(e=>e.layout.warnings.length)
+ const [result,show]=useState<ChairReport|'failed'>()
+ useEffect(()=>{
+ show(undefined)
+ let worker:Worker|undefined
+ try{
+ worker=new Worker(new URL('../workers/chair-fit.worker.ts',import.meta.url),{type:'module'})
+ worker.onmessage=({data}:{data:ChairReport})=>{show(data);worker?.terminate()}
+ worker.onerror=()=>{show('failed');worker?.terminate()}
+ worker.postMessage(project)
+ }catch{worker?.terminate();show('failed')}
+ return ()=>worker?.terminate()
+ },[project])
+ if(!result||result==='failed')return <p className="chair-fit" role="status">{result?'Chair fit check unavailable. Reopen Project details to retry.':'Checking chair fit…'}</p>
+ const {counts:c,file,example}=result
+ const issues=c.pairs+c.boundary+c.support
+ return <section aria-label="Chair fit" className="chair-fit">
+ <h3 className="row">{issues>0?<AlertCircle size={16}/>:null}Chair fit</h3>
+ {!warnings&&!issues&&c.chairs>0&&<div className="row success"><Check size={16}/>No layout warnings</div>}
+ <p className="help" role="status">{c.chairs?fmt(c.chairs)+' individual chairs checked at Fine detail.':'No individual chairs to check.'} {c.excluded>0&&fmt(c.excluded)+' bench or terrace positions excluded.'}</p>
+ {c.chairs>0&&<>
+ <div className="definition-list">
+ <div className="between"><span>Overlapping pairs</span><strong>{fmt(c.pairs)}</strong></div>
+ <div className="between"><span>Chairs outside their span</span><strong>{fmt(c.boundary)}</strong></div>
+ <div className="between"><span>Mounts beyond the tread</span><strong>{fmt(c.support)}</strong></div>
+ </div>
+ {example&&<p className="help">Overlapping seat IDs include {example}.</p>}
+ {issues>0&&<>
+ <p className="help">Check spacing, direction and row depth. One chair can appear in several counts. Mounts are checked in plan. Seat IDs and capacity are unchanged.</p>
+ <button type="button" className="button" onClick={()=>download(file,baseName(project.name)+'-chair-fit.csv')}>Download chair conflicts (CSV)</button>
+ </>}
+ </>}
+ </section>
+}
 export function Statistics(){
  const {project:p,layout:l}=useEditor(),stats=useMetrics(m=>m.stats),unit=usePrefs(s=>s.units)
  const area=unit==='ft'?l.footprint/.3048**2:l.footprint
@@ -60,7 +98,9 @@ export function Statistics(){
  ]
  return <Modal title="Project details" close={close} className="stats-modal">
  <div className="stats-main"><PlanThumb p={p} l={l}/><div><h3>{p.name}</h3><p>{p.sport.kind}</p><p>{p.layout.shape}</p></div></div>
- {l.warnings.length?<div className="diagnostics">{l.warnings.map(v=><div key={v} className="row"><AlertCircle size={15}/><span>{v}</span></div>)}</div>:<div className="row success"><Check size={16}/>No layout warnings</div>}
+ {l.warnings.length>0&&<div className="diagnostics">{l.warnings.map(v=><div key={v} className="row"><AlertCircle size={15}/><span>{v}</span></div>)}</div>}
+ <ChairFit/>
+ <h3>Capacity and dimensions</h3>
  <div className="definition-list">{rows.map(([label,n])=><div key={label} className="between"><span>{label}</span><strong className="mono">{n}</strong></div>)}</div>
  <h3>Capacity by stand</h3>
  <div className="definition-list">{sides.map(k=><div key={k} className="between"><span>{p.stands[k].name}</span><strong className="mono">{fmt(l.bySide[k])}</strong></div>)}</div>
@@ -80,6 +120,7 @@ export function Guide(){
  <p>Shape holds five outlines: front row, seating, outer wall, roof edge and roof surface. Drag a point on the plan to move it, or drag the same point up and down on the model to set its height. Pushing the seating out adds rows. Famous venues open as a copy, so the original stays accurate.</p>
  <h3>Check the plan</h3>
  <p>Plan shows actual seating blocks around the field. Select a block, then open Section to inspect its tier and sightlines. The capacity planner tries unlocked dimensions and reports the resulting seat count.</p>
+ <p>Open Project details to check individual chairs against their neighbours and treads. Download the conflict list and match the IDs to the seat CSV. The check keeps your chosen capacity and direction.</p>
  <h3>Paint a stand</h3>
  <p>In Mosaic, choose Text, Image or Pattern. Preview its position on real seats, then apply it. Section patterns have priority over tier, stand and stadium colors.</p>
  <h3>Step inside</h3>

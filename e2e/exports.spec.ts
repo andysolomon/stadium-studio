@@ -6,6 +6,7 @@ import {XMLValidator} from 'fast-xml-parser'
 import {PNG} from 'pngjs'
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js'
 import {Mesh} from 'three'
+import {makePreset} from '../src/model/presets'
 import {readProject} from '../src/model/project'
 import {solve} from '../src/engine/layout'
 import {start,button,closeModal,modal,editNumber,projectAction} from './helpers'
@@ -117,6 +118,21 @@ test('Khronos validator, full 65k instanced seat count and component-only expand
  const tagged=expanded.nodes.filter((n:{extras?:{layer?:string}})=>n.extras?.layer)
  expect(tagged.length).toBeGreaterThan(2)
  expect(tagged.every((n:{extras:{part:string}})=>n.extras.part==='north')).toBe(true)
+ expect(errors).toEqual([])
+})
+test('Fine GLB keeps baked concourse colours in range on a reopened surveyed venue',async({page})=>{
+ test.setTimeout(150000)
+ const errors=await start(page),project=makePreset(20)
+ const chooser=page.waitForEvent('filechooser')
+ await projectAction(page,'Import project file')
+ await (await chooser).setFiles({name:'venue.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))})
+ await expect(page.locator('.project-select')).toHaveText(project.name)
+ await button(page,'Export').click()
+ await choose(page,'GLB model')
+ await button(page,'Fine').click()
+ await modal(page).locator('.toggle').filter({hasText:'Seat geometry'}).click()
+ const model=await glb(await download(page,'GLB'))
+ expect(model.nodes.some((n:{name?:string})=>n.name?.includes('Public concourse'))).toBe(true)
  expect(errors).toEqual([])
 })
 test('school venue OBJ archive reloads with positions, normals, UVs and matching materials',async({page})=>{

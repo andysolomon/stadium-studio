@@ -6,7 +6,7 @@
  * Each hangs below the floor it serves, its top landing part of that floor, so it is drawn downward from `y = 0`.
  */
 import {lerp} from '../engine/plan'
-import {type Bay,escalatorPlan,flight,stairPlan} from '../engine/circulation'
+import {type Bay,escalatorPlan,flight,stairPlan,topLanding} from '../engine/circulation'
 import {rampLoop} from '../interiors/modules'
 import type {EgressCode} from '../interiors/standards'
 import type {Look} from '../interiors/look'
@@ -112,7 +112,7 @@ export function switchback(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:Egress
    if(q&&o.guard!=='glass'&&!o.round)f.box(glow,c-from*L/2,d/2,y-.225,.9,.16,.025,bulb)
   }
  }
- const edge=w/2-flight.landing
+ const edge=w/2-topLanding(bay)
  if(!o.closed&&!o.round&&q)for(const u of [-w/2+.17,w/2-.17])for(const v of [.17,d-.22])f.box(steel,u,v,-rise,.2,.2,rise,o.guard==='glass'?'#d9dcdc':o.rail)
  shaft(f,pen,o,bay,bay.head,q,k,'stairs',top,flight.landing)
  // What guards the well on this floor.
@@ -121,7 +121,7 @@ export function switchback(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:Egress
  f.box(s,edge+flight.landing/2,d/2,.001,flight.landing-.06,d-.16,.008,o.tread)
 }
 export function escalators(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,top=true){
- const {s,glass,steel,glow}=pen,k=t.look,o=build(k,t),w=f.width,plan=escalatorPlan(bay.rise),n=Math.max(1,Math.round(bay.units)),land=(w-plan.run)/2,slope=plan.run-2*plan.flat,kind=k?.stairs??'Concrete'
+ const {s,glass,steel,glow}=pen,k=t.look,o=build(k,t),w=f.width,plan=escalatorPlan(bay.rise),n=Math.max(1,Math.round(bay.units)),land=topLanding(bay),slope=plan.run-2*plan.flat,kind=k?.stairs??'Concrete'
  const truss=kind==='Steel',clad:Tone=kind==='Core'?k!.accent:kind==='Curved'||kind==='Glass'?'#eceae4':kind==='Brick'?'#5a4634':'#39424a',led=kind==='Core'||kind==='Curved'||kind==='Glass'
  for(let j=0;j<plan.legs;j++){
   const from=j%2?-1:1,y0=-j*plan.drop

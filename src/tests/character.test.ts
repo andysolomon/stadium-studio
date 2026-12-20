@@ -87,7 +87,7 @@ describe('ways in',()=>{
    if(!w)continue
    const path=arc(l.plan,d.part,w.outer)
    for(const g of w.gates)for(const b of w.bays.filter(b=>b.band==='outer')){
-    const a=distanceAt(path,b.from),c=distanceAt(path,b.to),at=g*w.length
+    const a=distanceAt(path,b.from),c=distanceAt(path,b.to),at=distanceAt(path,g)
     expect(c<=at-gateWidth/2+.01||a>=at+gateWidth/2-.01,`${d.key} ${b.kind}`).toBe(true)
    }
    // Only the lowest level of a stand has ways in.

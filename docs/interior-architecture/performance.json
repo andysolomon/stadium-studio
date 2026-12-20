@@ -1,0 +1,332 @@
+{
+  "revision": "3b8da41d55a6d1e2dbc5df58d0a0cb7587d30090",
+  "benchmark": {
+    "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+    "view": [
+      932,
+      848
+    ],
+    "initial": {
+      "fov": 27,
+      "calls": 490,
+      "triangles": 1050782,
+      "generation": 698.1999999880791,
+      "fps": 0,
+      "renders": 3,
+      "scale": 3.149054199688755,
+      "north": 52.58401138142214,
+      "known": "Aerial",
+      "projection": false
+    },
+    "orbits": [
+      {
+        "name": "Work surface",
+        "fps": 60,
+        "p95": 16.7,
+        "seats": 64884,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 490,
+        "triangles": 661478,
+        "dpr": 1,
+        "programs": 12,
+        "geometries": 475
+      },
+      {
+        "name": "Model table",
+        "fps": 60,
+        "p95": 16.8,
+        "seats": 64884,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 186,
+        "triangles": 476002,
+        "dpr": 1,
+        "programs": 14,
+        "geometries": 205
+      },
+      {
+        "name": "Seattle",
+        "fps": 58.74,
+        "p95": 16.7,
+        "seats": 64884,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 499,
+        "triangles": 721880,
+        "dpr": 1,
+        "programs": 19,
+        "geometries": 486
+      },
+      {
+        "name": "Monument Field",
+        "fps": 60,
+        "p95": 16.7,
+        "seats": 71008,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 695,
+        "triangles": 791028,
+        "dpr": 1,
+        "programs": 21,
+        "geometries": 673
+      },
+      {
+        "name": "Capital Ground",
+        "fps": 60,
+        "p95": 16.7,
+        "seats": 97006,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 590,
+        "triangles": 1034420,
+        "dpr": 1,
+        "programs": 21,
+        "geometries": 568
+      },
+      {
+        "name": "Full attendance",
+        "fps": 35.3,
+        "p95": 166.6,
+        "seats": 82140,
+        "crowd": 82140,
+        "frames": 157,
+        "draws": 524,
+        "triangles": 4698072,
+        "dpr": 0.75,
+        "programs": 21,
+        "geometries": 480
+      }
+    ],
+    "edits": [
+      {
+        "name": "Rows",
+        "medianCpu": 6.5,
+        "medianPaint": 504.4,
+        "rebuilt": 63
+      },
+      {
+        "name": "Seat color",
+        "medianCpu": 0.6,
+        "medianPaint": 40.5,
+        "rebuilt": 0
+      },
+      {
+        "name": "Exposure",
+        "medianCpu": 0.7,
+        "medianPaint": 28.9,
+        "rebuilt": 0
+      },
+      {
+        "name": "Skin spacing",
+        "medianCpu": 0.5,
+        "medianPaint": 45.3,
+        "rebuilt": 8
+      }
+    ],
+    "idleRenders": 0,
+    "memoryBefore": {
+      "geometries": 478,
+      "textures": 23,
+      "programs": 22
+    },
+    "memoryAfter": {
+      "geometries": 478,
+      "textures": 23,
+      "programs": 22
+    }
+  },
+  "supplement": {
+    "readyMs": 2422,
+    "initial": {
+      "fov": 27,
+      "calls": 490,
+      "triangles": 1050782,
+      "generation": 717.6999999880791,
+      "fps": 0,
+      "renders": 2,
+      "scale": 3.149054199688755,
+      "north": 52.58401138142214,
+      "known": "Aerial",
+      "projection": false,
+      "materials": 28,
+      "resources": {
+        "geometries": 474,
+        "textures": 20
+      },
+      "heapBytes": 131000000
+    },
+    "tour": {
+      "fov": 74,
+      "calls": 244,
+      "triangles": 666408,
+      "generation": 717.6999999880791,
+      "fps": 60,
+      "renders": 258,
+      "scale": 28.511646165505343,
+      "north": -179.91087721527836,
+      "projection": false,
+      "materials": 28,
+      "resources": {
+        "geometries": 446,
+        "textures": 20
+      },
+      "heapBytes": 131000000,
+      "samples": 239,
+      "medianMs": 16.699999999999818,
+      "p95Ms": 16.700000000000728
+    },
+    "exports": [
+      {
+        "format": "GLB",
+        "id": 0,
+        "seats": 64884,
+        "bytes": 91006408,
+        "ms": 1630
+      },
+      {
+        "format": "OBJ",
+        "id": 16,
+        "seats": 2450,
+        "bytes": 3496364,
+        "ms": 420
+      }
+    ]
+  },
+  "concurrentWithWebKit": {
+    "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+    "view": [
+      932,
+      848
+    ],
+    "initial": {
+      "fov": 27,
+      "calls": 490,
+      "triangles": 1050782,
+      "generation": 1815.199999988079,
+      "fps": 0,
+      "renders": 3,
+      "scale": 3.149054199688755,
+      "north": 52.58401138142214,
+      "known": "Aerial",
+      "projection": false
+    },
+    "orbits": [
+      {
+        "name": "Work surface",
+        "fps": 36.21,
+        "p95": 66.7,
+        "seats": 64884,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 490,
+        "triangles": 661478,
+        "dpr": 1,
+        "programs": 12,
+        "geometries": 475
+      },
+      {
+        "name": "Model table",
+        "fps": 33.6,
+        "p95": 100,
+        "seats": 64884,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 186,
+        "triangles": 476002,
+        "dpr": 0.75,
+        "programs": 14,
+        "geometries": 205
+      },
+      {
+        "name": "Seattle",
+        "fps": 50.91,
+        "p95": 33.4,
+        "seats": 64884,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 499,
+        "triangles": 721880,
+        "dpr": 1,
+        "programs": 19,
+        "geometries": 486
+      },
+      {
+        "name": "Monument Field",
+        "fps": 47.19,
+        "p95": 66.7,
+        "seats": 71008,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 695,
+        "triangles": 791028,
+        "dpr": 1,
+        "programs": 21,
+        "geometries": 673
+      },
+      {
+        "name": "Capital Ground",
+        "fps": 28.09,
+        "p95": 100,
+        "seats": 97006,
+        "crowd": 0,
+        "frames": 157,
+        "draws": 590,
+        "triangles": 1034420,
+        "dpr": 1,
+        "programs": 21,
+        "geometries": 568
+      },
+      {
+        "name": "Full attendance",
+        "fps": 18.46,
+        "p95": 183.3,
+        "seats": 82140,
+        "crowd": 82140,
+        "frames": 157,
+        "draws": 524,
+        "triangles": 4698072,
+        "dpr": 0.75,
+        "programs": 21,
+        "geometries": 480
+      }
+    ],
+    "edits": [
+      {
+        "name": "Rows",
+        "medianCpu": 33.9,
+        "medianPaint": 1626,
+        "rebuilt": 63
+      },
+      {
+        "name": "Seat color",
+        "medianCpu": 1.9,
+        "medianPaint": 150.8,
+        "rebuilt": 0
+      },
+      {
+        "name": "Exposure",
+        "medianCpu": 1.2,
+        "medianPaint": 149.7,
+        "rebuilt": 0
+      },
+      {
+        "name": "Skin spacing",
+        "medianCpu": 1.4,
+        "medianPaint": 142.4,
+        "rebuilt": 8
+      }
+    ],
+    "idleRenders": 0,
+    "memoryBefore": {
+      "geometries": 478,
+      "textures": 23,
+      "programs": 22
+    },
+    "memoryAfter": {
+      "geometries": 478,
+      "textures": 23,
+      "programs": 22
+    }
+  }
+}

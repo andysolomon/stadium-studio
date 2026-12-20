@@ -1,11 +1,14 @@
-import {useLayoutEffect,useRef,useState,type ReactNode,type KeyboardEvent} from 'react'
-import {ChevronDown,Eye,EyeOff,Minus,Plus,Ruler,SlidersHorizontal} from 'lucide-react'
+import {useLayoutEffect,useMemo,useRef,useState,type ReactNode,type KeyboardEvent} from 'react'
+import {ChevronDown,Eye,EyeOff,Layers,Minus,Plus,Ruler,SlidersHorizontal} from 'lucide-react'
 import {active,fmt,goView,openPanel,select,set,useEditor} from '../app/store'
 import {clamp,isSide,scopedName,sides,tierKey,targetInfo,type Side} from '../model/project'
 import {bowlFloor,flat,sample,shifted,type Edge} from '../engine/plan'
 import {hasRoof,roofDepth,type Deck,type Layout} from '../engine/layout'
 import type {RiserBlock} from '../engine/event'
 import {planArc,planCoord,profilePath} from './profiles'
+import {hospitalityStudy} from '../engine/hospitality-study'
+import {BandOverlay,BandSummary,SuiteOverlay,SuiteSummary,bandBox} from './SuiteStudy'
+import {bandReview,planFit} from '../geometry/band-review'
 import {Dropdown} from './menu'
 import {IconButton,SegmentButtons} from './controls'
 import {lengthText,usePrefs} from './preferences'
@@ -115,6 +118,15 @@ export function PlanView(){
  const [mode,choose]=useState<'Capacity'|'Tiers'>('Capacity')
  const [focus,filter]=useState('All tiers')
  const r=l.radius,h=(l.plan.b+l.maxDepth+14),selected=active(e)
+ // The plan study reviews one possible floor at a time and frames it.
+ const [studying,studySuites]=useState(false),[picked,pick]=useState<string>()
+ const study=useMemo(()=>studying?hospitalityStudy(p,l,planFit(p,l)):undefined,[studying,p,l])
+ const unit=usePrefs(s=>s.units),bandKey=(b:{side:string;level:number;floor:number})=>b.side+':'+b.level+':'+b.floor.toFixed(3)
+ const bandName=(b:{side:Side;level:number})=>p.stands[b.side].name+' · T'+(b.level+1)
+ const bands=study?.proposals??[],own=targetInfo(selected).side
+ const band=bands.find(b=>bandKey(b)===picked)??bands.find(b=>b.side===own)??bands[0]
+ const review=useMemo(()=>study&&band?bandReview(p,l,study,band):undefined,[study,band,p,l])
+ const full=`${-r-7} ${-h} ${r*2+14} ${h*2}`
  const peak=Math.max(1,...l.decks.flatMap(d=>d.bySection))
  const fills=['#a9cec0','#86bca8','#63aa93','#478f7a','#2f7765','#256254','#1e554b']
  const caption=(d:Deck)=>scopedName(p,d.part)+' · '+scopedName(p,d.key)
@@ -134,8 +146,10 @@ export function PlanView(){
  <SegmentButtons label="Plan color" items={['Capacity','Tiers'] as const} value={mode} onChange={choose}/>
  <Dropdown label="Visible tiers" items={['All tiers',...Array.from({length:l.tiers},(_,i)=>'Tier '+(i+1))]} value={focus} onChange={filter}/>
  <button type="button" className="drop plan-fit" onClick={()=>{select('stands');openPanel('properties',true)}}><SlidersHorizontal size={15}/>Capacity planner</button>
- </>} legend={<><span className="legend-key"><i/>Selected block</span>{mode==='Capacity'&&<span className="swatch-line">Fewer seats <b>{fills.map(c=><i key={c} style={{background:c}}/>)}</b> More</span>}</>}>
- <svg className="draft" role="group" aria-label="Overhead seating plan" viewBox={`${-r-7} ${-h} ${r*2+14} ${h*2}`}>
+ {band&&<Dropdown label="Reviewed floor" items={bands.map(b=>({value:bandKey(b),label:bandName(b)+' · '+lengthText(b.floor,unit,2)}))} value={bandKey(band)} onChange={pick}><span className="truncate">{bandName(band)} · {lengthText(band.floor,unit,2)}</span><ChevronDown size={15}/></Dropdown>}
+ <button className="drop study-toggle" aria-label="Suite study" title="Review one possible suite floor in plan" aria-pressed={studying} onClick={()=>studySuites(!studying)}><Layers size={15}/><span>Suite study</span></button>
+ </>} legend={review?<BandSummary review={review} name={bandName(review)} unknown={study!.unknownFloors}/>:study?<div className="suite-summary" role="status"><strong>Suite study</strong> · No possible floor to review{study.remaining?' · '+study.remaining+' suites unplaced':''}</div>:<><span className="legend-key"><i/>Selected block</span>{mode==='Capacity'&&<span className="swatch-line">Fewer seats <b>{fills.map(c=><i key={c} style={{background:c}}/>)}</b> More</span>}</>}>
+ <svg className="draft" role="group" aria-label="Overhead seating plan" viewBox={review?bandBox(l,review):full} data-export-viewbox={review?full:undefined}>
  <path d={`M${-r-5} 0H${r+5}M0 ${-h} V${h}`} stroke="var(--stroke)" strokeDasharray="2 2" strokeWidth=".28"/>
  {l.zones.map(z=>!z.decks.length?null:<path key={z.part} d={planArc(l,z.part,flat(-1,0),shifted(z.back,p.facade.offset+2.7))} fill="var(--panel-2)" stroke="var(--stroke)" strokeWidth=".3"/>)}
  <FieldPlan/>
@@ -166,6 +180,7 @@ export function PlanView(){
  </g>
  </g>
  })}
+ {review&&<BandOverlay review={review} box={full}/>}
  {labels}
  <g transform={`translate(${r*.924} ${-h*.87})`}><path d="M0 -4L-1.5 2L0 1L1.5 2Z" fill="var(--ink)"/><text textAnchor="middle" fontFamily="var(--mono)" fontSize={r*.034} y={-6} fill="var(--ink)">N</text></g>
  </svg>
@@ -182,6 +197,8 @@ export function SectionView(){
  const initial=targetInfo(active(e)),fallback=l.zones.find(z=>z.decks.length&&isSide(z.part))!
  const side:Side=p.stands[initial.side].enabled?initial.side:fallback.side
  const z=l.zones.find(v=>v.part===side)!,decks=z.decks
+ const [studying,studySuites]=useState(false)
+ const study=useMemo(()=>studying?hospitalityStudy(p,l,planFit(p,l)):undefined,[studying,p,l])
  const [lines,sight]=useState(true),[measure,rule]=useState(true)
  const d=decks[Math.min(initial.tier??0,decks.length-1)]
  const floor=bowlFloor(p)
@@ -208,7 +225,8 @@ export function SectionView(){
  <Dropdown label="Stand section" items={sides.map(value=>({value,label:p.stands[value].name,disabled:!p.stands[value].enabled}))} value={side} onChange={s=>select(tierKey(s,Math.min(d.level,p.stands[s].tiers.length-1)))}><span className="truncate">{p.stands[side].name}</span><ChevronDown size={15}/></Dropdown>
  <button className="drop" aria-pressed={lines} onClick={()=>sight(!lines)}>{lines?<Eye size={15}/>:<EyeOff size={15}/>}Sightlines</button>
  <IconButton label="Dimensions" aria-pressed={measure} onClick={()=>rule(!measure)}><Ruler size={16}/></IconButton>
- </>} legend={<span className="legend-key"><i/>{scopedName(p,d.key)} · {d.maxRake.toFixed(1)}° max · {isFinite(sampleRow.clearance)?Math.round(sampleRow.clearance)+' mm at rear':'One row'}</span>}>
+ <button className="drop study-toggle" aria-label="Suite study" title="Study possible suite floors in this section only" aria-pressed={studying} onClick={()=>studySuites(!studying)}><Layers size={15}/><span>Suite study</span></button>
+ </>} legend={study?<SuiteSummary study={study} side={side} enabled={p.suites.enabled&&p.stands[side].suites}/>:<span className="legend-key"><i/>{scopedName(p,d.key)} · {d.maxRake.toFixed(1)}° max · {isFinite(sampleRow.clearance)?Math.round(sampleRow.clearance)+' mm at rear':'One row'}</span>}>
  <svg className="draft section-sheet" role="group" aria-label={p.stands[side].name+' cross section'} viewBox={`${start} ${-height-9} ${range} ${vh}`} style={{'--dimension-size':range*.0175+'px','--section-weight':stroke} as React.CSSProperties}>
  <path className="section-ground" d={`M${start+1} 0H${last+(measure?4:16)}`}/>
  {ev.active&&<g className="profile-structure" opacity={.72}>
@@ -256,6 +274,7 @@ export function SectionView(){
  <circle cx={r.mid.d0} cy={-r.mid.y0-d.config.eye} r=".17"/>
  </g>)}
  </g>}
+ {study&&<SuiteOverlay study={study} side={side}/>}
  </svg>
  </DrawingFrame>
 }

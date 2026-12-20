@@ -1,0 +1,8 @@
+{"preset": 16, "seed": 7431, "load": {"name": "Ridge High"}, "q": 2, "w": 512, "h": 320, "cols": 2, "shots": [
+  {"label": "Far aisle / north:0 r3", "position": [-35.653999999999996, 2.685, -51.614], "target": [-38.403999999999996, 1.945, -51.864], "fov": 45, "isolate": []},
+  {"label": "Across joint / north:0 r3", "position": [-36.454, 3.225, -53.614], "target": [-38.354, 1.845, -51.614], "fov": 45, "isolate": []},
+  {"label": "Step / north:0 r3", "position": [-36.754, 2.4050000000000002, -51.494], "target": [-38.354, 1.905, -51.534], "fov": 36, "isolate": ["north:0"]},
+  {"label": "Near aisle / north:0 r3", "position": [-35.653999999999996, 2.685, 51.614], "target": [-38.403999999999996, 1.945, 51.864], "fov": 45, "isolate": []},
+  {"label": "Aerial", "position": [164.42423885574564, 149.41350349487897, 130.31785808701568], "target": [3.4757562242168385, -7.189370105598551, 7.192268873896146], "fov": 27, "isolate": [], "orthographic": false, "section": false},
+  {"label": "Section", "position": [10.639237352628312, 19.993738445838478, 148.36483714785396], "target": [-1.223671170064859, 2.1993756617987215, 0.07848061418934212], "fov": 27, "isolate": [], "orthographic": true, "section": true}
+]}

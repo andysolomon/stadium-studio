@@ -46,7 +46,14 @@ export function svgFile(){
  const v=style.getPropertyValue(property);if(v)clone.setAttribute(property,v)
  }
  }
- const box=original.viewBox.baseVal
+ // Drop temporary section studies after copying styles, while the node
+ // indices of the original and its clone still correspond during the loop.
+ copy.querySelectorAll('[data-study-only]').forEach(node=>node.remove())
+ // A plan study frames one band on screen. The drawing exports whole.
+ const whole=original.dataset.exportViewbox
+ copy.removeAttribute('data-export-viewbox')
+ if(whole)copy.setAttribute('viewBox',whole)
+ const box=copy.viewBox.baseVal
  copy.setAttribute('width','1800');copy.setAttribute('height',String(1800*box.height/box.width))
  const bg=document.createElementNS('http://www.w3.org/2000/svg','rect')
  for(const [key,v] of Object.entries({x:box.x,y:box.y,width:box.width,height:box.height}))bg.setAttribute(key,String(v))
