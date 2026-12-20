@@ -52,7 +52,9 @@ The baseline is `3b8da41d55a6d1e2dbc5df58d0a0cb7587d30090`. Only documentation a
 | Diagnostics | The original walk script still produced a sheet. The audit type-checked independently and repeated with byte-identical JSON. Repeated Harbor Park Standard and Tottenham Fine captures matched their baseline JPEGs. Replaying saved Harbor Park camera poses also reproduced the original JPEG. This establishes local reproducibility for those cases only. |
 | Timing | Both benchmark runs and the supplemental measurements completed. Use the isolated run for future comparisons. Review full attendance and row edits separately from static images. |
 
-**The WebKit exception is resolved.** `e2e/accessibility.spec.ts:60` and `e2e/responsive.spec.ts:77` ran out of time without a failed assertion. Playwright's WebKit on Linux draws every frame in software, and each tap waits for a still frame, so taps took 5–19 s. A trace on 19 December 2026 showed the mobile test still advancing when its 90 s ran out. Both tests now allow 240 s, and 60 s for each action, like the WebKit tour test.
+**Linux WebKit follow-up, 19 December 2026.** The two baseline failures exhausted their time limits while interacting with the 3D workspace. Raising the test limit alone still left individual taps subject to an 18 s timeout. The mobile navigation trace timed out on Plan. A later rotation trace reached the Higher contrast toggle and the failure screenshot already showed it switched on.
+
+The Linux WebKit project now allows 60 s per action. The long accessibility, mobile navigation and rotation cases each allow 240 s before any CI scaling. The tour retains its existing 300 s allowance. Chromium and other platforms keep their previous limits. All assertions and browser interactions remain in place. The production build and all eight WebKit cases passed locally in the final run (12.1 minutes for the browser tests).
 
 ```sh
 bun run test:e2e --project=webkit

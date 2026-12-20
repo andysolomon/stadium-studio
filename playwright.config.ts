@@ -14,7 +14,10 @@ export default defineConfig({
  reporter:[['line']],
  projects:[
  {name:'chromium',use:{browserName:'chromium',launchOptions:{args:glArgs}}},
- {name:'webkit',testMatch:/.*(responsive|accessibility).*\.spec\.ts/,use:{browserName:'webkit'}},
+ // On Linux, WebKit waits for software-rendered frames even on machines with a GPU.
+ {name:'webkit',testMatch:/.*(responsive|accessibility).*\.spec\.ts/,use:{
+ browserName:'webkit',...(process.platform==='linux'?{actionTimeout:60000}:{}),
+ }},
  ],
  webServer:remote?undefined:{command:'bun run preview --host 127.0.0.1 --port 4199 --strictPort',url:'http://127.0.0.1:4199/',reuseExistingServer:false,timeout:25000},
 })
