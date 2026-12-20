@@ -31,9 +31,14 @@ jobs:
       - run: bun run test
 
   browser:
-    name: Browser tests (Chromium)
+    # The runner has no GPU, so frames are drawn in software: the suite is split three ways to finish sooner.
+    name: Browser tests (Chromium ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -46,10 +51,10 @@ jobs:
       - run: bunx playwright install --with-deps chromium
       - run: bun run build
       # WebKit is left out until its two known failures are fixed (docs/interior-architecture/10-progress.md).
-      - run: bun run test:e2e --project=chromium
+      - run: bun run test:e2e --project=chromium --shard=${{ matrix.shard }}/3
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7

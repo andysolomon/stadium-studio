@@ -1,7 +1,10 @@
-import {expect,type Page} from '@playwright/test'
+import {expect,test,type Page} from '@playwright/test'
+import {slow} from '../scripts/gl.mjs'
 export const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true})
 export const modal=(page:Page)=>page.getByRole('dialog')
 export async function start(page:Page){
+ // A test's own time limit assumes a GPU.
+ if(slow>1)test.info().setTimeout(test.info().timeout*slow)
  const errors:string[]=[]
  page.on('pageerror',error=>errors.push(error.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,550))})
