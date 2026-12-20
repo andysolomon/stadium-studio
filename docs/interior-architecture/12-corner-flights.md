@@ -82,7 +82,7 @@ node scripts/benchmark.mjs 1
 
 ## Limits and next milestone
 
-The repair covers unequal counts with an uninterrupted tie-in. An opening touching the proposed strip or a cut reaching the stand end leaves that junction on its existing profile. No bridge is drawn across it. Equal counts, tunnels, the occupied row grid and the stand step policy remain unchanged. The tests establish local geometry, not chair clearance, whole-route accessibility, structural adequacy or an as-built section.
+The repair covers unequal counts with an uninterrupted tie-in. An opening touching the proposed strip or a cut reaching the stand end leaves that junction on its existing profile. No bridge is drawn across it. [Obstructed joints](25-obstructed-joints.md) since run the flight up to the first opening. Equal counts, tunnels, the occupied row grid and the stand step policy remain unchanged. The tests establish local geometry, not chair clearance, whole-route accessibility, structural adequacy or an as-built section.
 
 **IA-04 requires review.** Suite supports, counters and guard exclusions share the same space. Moving supports would change load paths. Agree on the permitted support and guard changes before rerouting them.
 

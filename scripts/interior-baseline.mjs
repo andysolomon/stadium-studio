@@ -32,6 +32,21 @@ try {
         const { seatPose, route, presetPose } = await import('/src/render/cameras.ts')
         const preset = id === 'target' ? 0 : Number(id)
         let p = makePreset(preset)
+        if (saved?.starter) {
+          const { applyForm, starterForm, clearRoof } = await import('/src/engine/reshape.ts')
+          const { bowlFloor } = await import('/src/engine/plan.ts')
+          const { readProject } = await import('/src/model/project.ts')
+          applyForm(p, starterForm(saved.starter, bowlFloor(p)))
+          p.roof.kind = 'Freeform'
+          clearRoof(p)
+          p = readProject(p)
+        }
+        if (saved?.rowEdit) {
+          const { readProject } = await import('/src/model/project.ts')
+          const { side, tier, rows } = saved.rowEdit
+          p.stands[side].tiers[tier].rows = rows
+          p = readProject(p)
+        }
         if (saved?.balcony) {
           const { readProject } = await import('/src/model/project.ts')
           const { depth, seats } = saved.balcony
@@ -55,6 +70,8 @@ try {
           const image = document.querySelector('canvas').toDataURL('image/jpeg', 0.92).split(',')[1]
           return {
             preset,
+            ...(saved?.starter ? { starter: saved.starter } : {}),
+            ...(saved?.rowEdit ? { rowEdit: saved.rowEdit } : {}),
             ...(saved?.balcony ? { balcony: saved.balcony } : {}),
             load,
             seats: l.total,

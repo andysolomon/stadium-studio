@@ -9,8 +9,10 @@ import {type Sweep,type Tone,type V} from './surface'
  * The seating terrace and its underside stay on their original row grid.
  */
 export function drawFlight(shell:Sweep,trim:Sweep,d:Deck,flight:CornerFlight,q:number,concrete:Tone,pale:Tone){
- const {end,inner,rows}=flight,lo=Math.min(end,inner),hi=Math.max(end,inner)
+ const {end,inner,rows,last:final}=flight,lo=Math.min(end,inner),hi=Math.max(end,inner)
  const depth=(e:Edge)=>end?e.d1:e.d0
+ // Short of the deck's last row the flight ends on that corner row's back edge, where the rows behind take over.
+ const whole=final===d.rows.length-1,close=whole?d.back:d.rows[final].back,limit=depth(d.rows[final].back)
  const thickness=d.config.thickness
  let index=0
  // Use the same knots as Sweep.band. A section is sampled once and shared
@@ -31,7 +33,8 @@ export function drawFlight(shell:Sweep,trim:Sweep,d:Deck,flight:CornerFlight,q:n
  // Walk both profiles in increasing depth. A single corner tread may meet
  // several risers, or a stand tread may straddle a corner break.
  function tread(start:number,stop:number,y:number,paint:Tone,nosing=false){
- while(index<d.rows.length&&start<stop-1e-8){
+ if(!whole)stop=Math.min(stop,limit)
+ while(index<=final&&start<stop-1e-8){
  const r=d.rows[index],front=depth(r.front),back=depth(r.back)
  const to=Math.min(back,stop)
  const fraction=(at:number)=>(at-front)/(back-front)
@@ -77,5 +80,5 @@ export function drawFlight(shell:Sweep,trim:Sweep,d:Deck,flight:CornerFlight,q:n
  tread(r.front.d0,split?r.mid.d0:r.back.d0,r.front.y0+.014,pale)
  if(split)tread(r.mid.d0,r.back.d0,(r.front.y0+next.front.y0)/2,pale,true)
  }
- band(last,line(d.back),concrete)
+ band(last,line(close),concrete)
 }

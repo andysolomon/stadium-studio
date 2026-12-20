@@ -2,7 +2,7 @@ import { Vector3 } from 'three'
 import type { Project } from '../model/project'
 import { seatTable } from './artwork'
 import { chairProfile, seatWidthScale, type ChairPart, type ChairSolid, type SeatStyle } from './chair'
-import { cornerFlight, type CornerFlight } from './corner-flight'
+import { cornerFlight, takes, type CornerFlight } from './corner-flight'
 import { intervals, seatId, type Layout, type Row, type Span, type Deck } from './layout'
 import { atDistance, lerp, sample, subdivisions, type Plan } from './plan'
 
@@ -22,8 +22,9 @@ type Point = { x: number; z: number }
 function tread(plan: Plan, d: Deck, r: Row, flight?: CornerFlight) {
   const n = subdivisions(plan, d.part)
   return intervals(r).map(([u, v]) => {
-    const start = flight?.end === 0 ? Math.max(flight.inner, u) : u,
-      end = flight?.end === 1 ? Math.min(flight.inner, v) : v
+    const own = takes(flight, r),
+      start = own && flight!.end === 0 ? Math.max(flight!.inner, u) : u,
+      end = own && flight!.end === 1 ? Math.min(flight!.inner, v) : v
     const knots: { t: number; a: Point; b: Point }[] = []
     for (let t = start, i = Math.floor(t * n + 0.000001) + 1; ; i++) {
       knots.push({ t, a: sample(plan, d.part, t, r.front), b: sample(plan, d.part, t, r.back) })

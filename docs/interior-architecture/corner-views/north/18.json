@@ -1,0 +1,189 @@
+{
+  "preset": 18,
+  "seed": 7431,
+  "load": {
+    "name": "Arrowhead Stadium"
+  },
+  "rowEdit": {
+    "side": "north",
+    "tier": 2,
+    "rows": 54
+  },
+  "q": 2,
+  "w": 576,
+  "h": 360,
+  "cols": 2,
+  "shots": [
+    {
+      "label": "ne:2 / east:2  Aisle",
+      "position": [
+        -47.8785748,
+        27.1552555,
+        -83.0465797
+      ],
+      "target": [
+        -49.8513436,
+        25.5452555,
+        -85.848915
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "ne:2 / east:2  Treads",
+      "position": [
+        -47.4349664,
+        26.8852555,
+        -85.7513369
+      ],
+      "target": [
+        -49.8039809,
+        25.5652555,
+        -85.6485235
+      ],
+      "fov": 40,
+      "isolate": [
+        "ne:2",
+        "east:2"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "ne:2 / east:2  Rim",
+      "position": [
+        -55.5402176,
+        35.751261,
+        -93.9745546
+      ],
+      "target": [
+        -58.7643292,
+        33.621261,
+        -95.4331857
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "ne:2 / east:2  Return",
+      "position": [
+        -58.1547469,
+        34.601261,
+        -97.2879119
+      ],
+      "target": [
+        -58.7269696,
+        33.301261,
+        -95.1695491
+      ],
+      "fov": 50,
+      "isolate": [
+        "ne:2"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "nw:2 / west:2  Aisle",
+      "position": [
+        -48.1879731,
+        27.1552555,
+        83.3859788
+      ],
+      "target": [
+        -50.1607418,
+        25.5452555,
+        86.1883142
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "nw:2 / west:2  Treads",
+      "position": [
+        -47.7443647,
+        26.8852555,
+        86.0907361
+      ],
+      "target": [
+        -50.1133791,
+        25.5652555,
+        85.9879227
+      ],
+      "fov": 40,
+      "isolate": [
+        "nw:2",
+        "west:2"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "nw:2 / west:2  Rim",
+      "position": [
+        -55.8496159,
+        35.751261,
+        94.3139538
+      ],
+      "target": [
+        -59.0737274,
+        33.621261,
+        95.7725848
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "nw:2 / west:2  Return",
+      "position": [
+        -58.4641451,
+        34.601261,
+        97.6273111
+      ],
+      "target": [
+        -59.0363679,
+        33.301261,
+        95.5089482
+      ],
+      "fov": 50,
+      "isolate": [
+        "nw:2"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Aerial",
+      "position": [
+        368.8729312,
+        363.0485366,
+        283.862289
+      ],
+      "target": [
+        8.4190966,
+        12.3269555,
+        8.1151055
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Section",
+      "position": [
+        30.5263885,
+        74.0685304,
+        379.7263557
+      ],
+      "target": [
+        0.1366166,
+        28.4838725,
+        -0.145794
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": true,
+      "section": true
+    }
+  ]
+}

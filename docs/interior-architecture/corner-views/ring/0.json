@@ -1,0 +1,323 @@
+{
+  "preset": 0,
+  "seed": 7431,
+  "load": {
+    "name": "Harbor Park"
+  },
+  "starter": "Ring",
+  "q": 2,
+  "w": 512,
+  "h": 320,
+  "cols": 3,
+  "shots": [
+    {
+      "label": "Ring ne:1 / east:1  Aisle",
+      "position": [
+        -45.3639067,
+        22.44,
+        -81.064512
+      ],
+      "target": [
+        -47.2073429,
+        20.83,
+        -83.9535677
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Ring ne:1 / east:1  Treads",
+      "position": [
+        -44.7978925,
+        22.17,
+        -83.7463263
+      ],
+      "target": [
+        -47.1691318,
+        20.85,
+        -83.7512316
+      ],
+      "fov": 40,
+      "isolate": [
+        "ne:1",
+        "east:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Ring ne:1 / east:1  Rim",
+      "position": [
+        -46.4930625,
+        25.14,
+        -85.0808669
+      ],
+      "target": [
+        -49.6475875,
+        23.01,
+        -86.6844478
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Ring ne:1 / east:1  Return",
+      "position": [
+        -48.9543835,
+        23.99,
+        -88.5095692
+      ],
+      "target": [
+        -49.6222422,
+        22.69,
+        -86.4193863
+      ],
+      "fov": 50,
+      "isolate": [
+        "ne:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Ring se:1 / east:1  Aisle",
+      "position": [
+        45.3639067,
+        22.44,
+        -81.064512
+      ],
+      "target": [
+        47.2073429,
+        20.83,
+        -83.9535677
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Ring se:1 / east:1  Treads",
+      "position": [
+        44.7978925,
+        22.17,
+        -83.7463263
+      ],
+      "target": [
+        47.1691318,
+        20.85,
+        -83.7512316
+      ],
+      "fov": 40,
+      "isolate": [
+        "se:1",
+        "east:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Ring se:1 / east:1  Rim",
+      "position": [
+        46.4930625,
+        25.14,
+        -85.0808669
+      ],
+      "target": [
+        49.6475875,
+        23.01,
+        -86.6844478
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Ring se:1 / east:1  Return",
+      "position": [
+        48.9543835,
+        23.99,
+        -88.5095692
+      ],
+      "target": [
+        49.6222422,
+        22.69,
+        -86.4193863
+      ],
+      "fov": 50,
+      "isolate": [
+        "se:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Ring sw:1 / west:1  Aisle",
+      "position": [
+        45.3639067,
+        22.44,
+        81.064512
+      ],
+      "target": [
+        47.2073429,
+        20.83,
+        83.9535677
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Ring sw:1 / west:1  Treads",
+      "position": [
+        44.7978925,
+        22.17,
+        83.7463263
+      ],
+      "target": [
+        47.1691318,
+        20.85,
+        83.7512316
+      ],
+      "fov": 40,
+      "isolate": [
+        "sw:1",
+        "west:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Ring sw:1 / west:1  Rim",
+      "position": [
+        46.4930625,
+        25.14,
+        85.0808669
+      ],
+      "target": [
+        49.6475875,
+        23.01,
+        86.6844478
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Ring sw:1 / west:1  Return",
+      "position": [
+        48.9543835,
+        23.99,
+        88.5095692
+      ],
+      "target": [
+        49.6222422,
+        22.69,
+        86.4193863
+      ],
+      "fov": 50,
+      "isolate": [
+        "sw:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Ring nw:1 / west:1  Aisle",
+      "position": [
+        -45.3639067,
+        22.44,
+        81.064512
+      ],
+      "target": [
+        -47.2073429,
+        20.83,
+        83.9535677
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Ring nw:1 / west:1  Treads",
+      "position": [
+        -44.7978925,
+        22.17,
+        83.7463263
+      ],
+      "target": [
+        -47.1691318,
+        20.85,
+        83.7512316
+      ],
+      "fov": 40,
+      "isolate": [
+        "nw:1",
+        "west:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Ring nw:1 / west:1  Rim",
+      "position": [
+        -46.4930625,
+        25.14,
+        85.0808669
+      ],
+      "target": [
+        -49.6475875,
+        23.01,
+        86.6844478
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Ring nw:1 / west:1  Return",
+      "position": [
+        -48.9543835,
+        23.99,
+        88.5095692
+      ],
+      "target": [
+        -49.6222422,
+        22.69,
+        86.4193863
+      ],
+      "fov": 50,
+      "isolate": [
+        "nw:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Aerial",
+      "position": [
+        289.4252013,
+        284.6513575,
+        225.7465823
+      ],
+      "target": [
+        5.6375229,
+        8.5259464,
+        8.6490083
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Section",
+      "position": [
+        23.1917695,
+        56.5375256,
+        289.8971194
+      ],
+      "target": [
+        -0.0059236,
+        21.740986,
+        -0.0740444
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": true,
+      "section": true
+    }
+  ]
+}

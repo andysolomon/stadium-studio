@@ -1,7 +1,7 @@
 import {arc,atDistance,edgeLerp,level,rowLimit,shifted,wallTop,type Edge} from '../engine/plan'
 import {intervals,playersWay,topEdge,tunnelHeight,zoneFor,type Deck,type Row} from '../engine/layout'
 import {suiteSection} from '../engine/suite-section'
-import {cornerFlight,intermediate,landingRuns,type CornerFlight} from '../engine/corner-flight'
+import {cornerFlight,intermediate,landingRuns,takes,type CornerFlight} from '../engine/corner-flight'
 import {drawFlight} from './corner-flight'
 import {isCorner} from '../model/project'
 import {Parts,tierLift,type Context} from './types'
@@ -58,8 +58,9 @@ function aisle(s:Sweep,trim:Sweep,d:Deck,r:Row,concrete:Tone,steel:Tone,q:number
  const back=mid&&{...r.back,y0:mid.y0,y1:mid.y1}
  const pale=shade(concrete,.8)
  for(let i=0;i<=n;i++){
- if(flight&&i===flight.end*n)continue
- if(r.holes.some(h=>h.kind==='cut'&&h.start<i*cell+width/2&&h.end>i*cell-width/2))continue
+ if(takes(flight,r)&&i===flight!.end*n)continue
+ // No step across an opening: a rim cut, a portal or the way the teams come out.
+ if(r.holes.some(h=>(h.kind==='cut'||h.kind==='portal'||h.kind==='players')&&h.start<i*cell+width/2&&h.end>i*cell-width/2))continue
  const a=atDistance(r.path,i*cell-width/2),b=atDistance(r.path,i*cell+width/2)
  s.band(shifted(r.front,0,.014),shifted(r.back,0,.014),pale,a,b)
  if(!next||!mid||!back)continue
@@ -86,10 +87,11 @@ export function bowl(ctx:Context,d:Deck,flight=cornerFlight(ctx.l,d)){
  const shell=new Sweep(l.plan,part),trim=new Sweep(l.plan,part)
  const concrete=p.structure.concrete,steel=blend(p.structure.steel,'#dbdedc',.32)
  const soffit=shade(concrete,.39),riser=shade(concrete,.225),top=shade(concrete,.31)
- const lo=flight?.end===0?flight.inner:0,hi=flight?.end===1?flight.inner:1
  let prior=shifted(d.front,0,-Math.min(t.fascia,d.front.y0+.01))
  let below=shifted(d.front,0,-t.thickness)
  for(const row of d.rows){
+ // The rows the flight takes leave it the end of their width.
+ const own=takes(flight,row),lo=own&&flight!.end===0?flight!.inner:0,hi=own&&flight!.end===1?flight!.inner:1
  const a=shifted(row.front,-row.landing)
  // Reuse the previous underside at both ends. The rises can differ and a landing may already be in the back edge.
  const under=shifted(row.back,0,-t.thickness)
@@ -100,7 +102,7 @@ export function bowl(ctx:Context,d:Deck,flight=cornerFlight(ctx.l,d)){
  shell.band(row.front,row.back,shade(top,1-.56*Math.pow(row.index/t.rows,3)),Math.max(lo,u),Math.min(hi,v))
  shell.band(under,below,soffit,u,v)
  for(const f of [u,v]){
- if(f===flight?.end)continue
+ if(own&&f===flight!.end)continue
  const pts=[prior,a,row.back,under,below].map(e=>shell.at(f,e))
  if(f===u)pts.reverse()
  for(let j=1;j<4;j++)shell.tri(pts[0],pts[j],pts[j+1],concrete)
