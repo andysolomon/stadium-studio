@@ -52,7 +52,7 @@ The baseline is `3b8da41d55a6d1e2dbc5df58d0a0cb7587d30090`. Only documentation a
 | Diagnostics | The original walk script still produced a sheet. The audit type-checked independently and repeated with byte-identical JSON. Repeated Harbor Park Standard and Tottenham Fine captures matched their baseline JPEGs. Replaying saved Harbor Park camera poses also reproduced the original JPEG. This establishes local reproducibility for those cases only. |
 | Timing | Both benchmark runs and the supplemental measurements completed. Use the isolated run for future comparisons. Review full attendance and row edits separately from static images. |
 
-**The WebKit exception is resolved.** `e2e/accessibility.spec.ts:60` and `e2e/responsive.spec.ts:77` ran out of time without a failed assertion. Playwright's WebKit on Linux draws every frame in software, and each tap waits for a still frame, so taps took 5–12 s. A trace on 19 December 2026 showed the mobile test still advancing when its 90 s ran out. Both tests now allow 240 s, like the WebKit tour test.
+**The WebKit exception is resolved.** `e2e/accessibility.spec.ts:60` and `e2e/responsive.spec.ts:77` ran out of time without a failed assertion. Playwright's WebKit on Linux draws every frame in software, and each tap waits for a still frame, so taps took 5–19 s. A trace on 19 December 2026 showed the mobile test still advancing when its 90 s ran out. Both tests now allow 240 s, and 60 s for each action, like the WebKit tour test.
 
 ```sh
 bun run test:e2e --project=webkit
