@@ -41,7 +41,11 @@ bun run build && bun run test:e2e
 bun run verify:saving   # no edit is lost when saving or switching projects
 ```
 
+Every pull request and push to `main` runs the type check, build, unit tests and Chromium browser tests on GitHub Actions ([`.github/workflows/checks.yml`](.github/workflows/checks.yml)). WebKit is left out there until its two known failures are fixed.
+
 Browser tests use the GPU on macOS, and on Linux when `/dev/dri/renderD128` exists. `SOFTWARE_GL=1` forces software rendering, which is much slower. On a machine shared with other Playwright projects, install browsers with `PLAYWRIGHT_SKIP_BROWSER_GC=1` so their versions are kept.
+
+On SwiftShader the Chromium tour tests use the editor's Draft quality setting. A playing tour redraws the bowl continuously, which can hold up clicks on a CPU runner. The tests still use the full viewport and exercise real playback, replay, fades and controls. Run them with a GPU for the default Auto quality.
 
 The browser tests run against the production build. `scripts/benchmark.mjs`, `screens.mjs` and `thumbnails.mjs` need the dev server on port 5189: `bunx vite --port 5189 --strictPort`.
 
