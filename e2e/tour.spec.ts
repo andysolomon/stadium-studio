@@ -134,9 +134,11 @@ test('every stop opens its own part in Design',async({page})=>{
  await button(page,'Tour').click()
  for(const [name,edit,heading] of parts){
  await pin(page,name).click()
- // Hold the stop: a slow click can land after the tour has moved to the next one.
- await expect(title(page)).toHaveText(name)
+ // Hold the stop. On a slow runner the tour can move on before the pause lands,
+ // so choose the stop again once paused: a paused tour stays where it is put.
  await pause(page)
+ await stop(page,name).click()
+ await expect(title(page)).toHaveText(name)
  await button(page,edit).click()
  await expect(tour(page)).toHaveCount(0)
  await expect(button(page,'Design')).toHaveAttribute('aria-pressed','true')
