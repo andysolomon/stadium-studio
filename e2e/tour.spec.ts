@@ -168,6 +168,8 @@ test('full motion fades between stops and leaves nothing behind',async({browser}
  const errors=await startTourTest(page)
  await openTour(page)
  await button(page,'Start tour').first().click()
+ // Hold the tour so only the chosen stop cuts: playing on, it would fade into the next stop by itself.
+ await pause(page)
  await page.evaluate(()=>{const w=window as unknown as {fades:number};w.fades=0;new MutationObserver(list=>{for(const m of list)w.fades+=m.addedNodes.length}).observe(document.querySelector('.tour-fade')!,{childList:true})})
  await stop(page,'Suite').click()
  await expect(title(page)).toHaveText('Suite')
