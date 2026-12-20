@@ -1,14 +1,14 @@
 import {defineConfig} from '@playwright/test'
-import {glArgs} from './scripts/gl.mjs'
+import {glArgs,slow} from './scripts/gl.mjs'
 
 // Set BASE_URL to test a running copy, such as the deployed site, in place of a local preview.
 const remote=process.env.BASE_URL
 
 export default defineConfig({
- testDir:'./e2e',timeout:90000,expect:{timeout:14000},fullyParallel:false,workers:1,
+ testDir:'./e2e',timeout:90000*slow,expect:{timeout:14000*slow},fullyParallel:false,workers:1,
  use:{
  baseURL:remote??'http://127.0.0.1:4199',viewport:{width:1440,height:940},
- contextOptions:{reducedMotion:'reduce'},colorScheme:'light',acceptDownloads:true,actionTimeout:18000,
+ contextOptions:{reducedMotion:'reduce'},colorScheme:'light',acceptDownloads:true,actionTimeout:18000*slow,
  screenshot:'only-on-failure',trace:'retain-on-failure',
  },
  reporter:[['line']],
