@@ -58,7 +58,8 @@ test('keyboard alternatives and WebGL recovery path',async({page})=>{
 })
 
 test('exploded labels, preview, seat controls and file dialogs',async({page})=>{
- test.setTimeout(151000)
+ // As slow in WebKit as the tour below, for the same reason.
+ test.setTimeout(240000)
  const errors=await start(page)
  if(await button(page,'Model').isEnabled()){
  await button(page,'Exploded').click()

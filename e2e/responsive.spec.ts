@@ -75,6 +75,8 @@ test('phone edits survive rotation, tablet docking and reopening',async({page})=
 })
 
 test('mobile navigation, guest view, drawing sheets and area picker',async({page})=>{
+ // WebKit draws every frame in software here, and each tap waits for a still frame: 5–12 s a tap.
+ test.setTimeout(240000)
  const errors=await start(page)
  if(await button(page,'Model').isEnabled()){
  const picker=page.getByRole('button',{name:/^Workspace ·/})
