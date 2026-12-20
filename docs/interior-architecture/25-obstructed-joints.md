@@ -76,4 +76,12 @@ for set in sweep saddle wedge ring; do REPLAY=docs/interior-architecture/corner-
 
 ## Limits
 
-The flight still needs unequal row counts and a clear half aisle at the front row. A cut in the first corner row leaves the corner on its own profile. Above an opening the corner and stand aisles meet as they did before IA-03b. The tests establish local geometry, not accessibility of the whole route or structural adequacy.
+The flight stops at the first opening and does not resume behind it. That would only matter if a tier end opened again further back, and no generated design does:
+
+* Portals and the players' route are centred in a section, so they never reach an end aisle. Only a rim cut does.
+* A rim cut grows with depth. Once it takes the end of a row, it takes that end on every row behind.
+* Across 880 projects, every preset with each tier moved 6 and 2 rows down and 3 and 9 up plus the four starters, 1,224 of 31,064 tier ends were reached by an opening. None was open again in any row behind. In the presets, the row sweep above and the starters, every unequal joint also keeps a flight from its front row.
+
+A [corner flight test](../../src/tests/corner-flight.test.ts) checks the same on the 120 cut ends of the presets, two edited presets and the starters. If a change ever lets a tier end reopen behind a cut, that test fails, and the flight should then resume behind the opening.
+
+The tests establish local geometry, not accessibility of the whole route or structural adequacy.

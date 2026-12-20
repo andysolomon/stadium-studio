@@ -163,6 +163,21 @@ describe('joining the aisle to a longer stand',()=>{
  row.holes.push({start:0,end:.6,section:0,kind})
  expect(surface(p,l,d,2)(a.x,a.z)).not.toBeCloseTo(was,2)
  })
+ it('finds every tier end an opening reaches cut to the back, so a stair never resumes above one',()=>{
+ // Portals and the players' route sit inside a section. Only a rim cut reaches an end aisle, and it
+ // grows with depth. If that ever changes, a corner flight should pick up again behind the opening.
+ const reach=(r:Row,end:number)=>r.holes.some(h=>(h.kind==='cut'||h.kind==='players'||h.kind==='portal')&&(end?h.end>=r.path.length-.6:h.start<=.6))
+ let ends=0
+ for(const p of [...Array.from({length:25},(_,i)=>makePreset(i)),edited(18,'north',54),edited(19,'east',34),...starters.map(drawn)]){
+ for(const d of solve(p).decks)for(const end of [0,1]){
+ const first=d.rows.findIndex(r=>reach(r,end))
+ if(first<0)continue
+ ends++
+ expect(d.rows.slice(first).every(r=>reach(r,end)),d.key+' end '+end).toBe(true)
+ }
+ }
+ expect(ends).toBeGreaterThanOrEqual(100)
+ })
  it('retains the aisle beside a closed section and limits its width on steep returns',()=>{
  const p=makePreset(),east=p.stands.east.tiers[0]
  Object.assign(east,{rows:39,disabledSections:[0]})
