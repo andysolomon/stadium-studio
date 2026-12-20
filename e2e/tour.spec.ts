@@ -76,10 +76,15 @@ test('each tour shows one part of the building, and another can be chosen on the
  const pick=page.getByRole('combobox',{name:'Choose a tour'}),names=await pick.locator('option').allInnerTexts()
  expect(names.length).toBeGreaterThanOrEqual(4)
  const first:string[]=[]
+ let shown=await stopName(page),running=await pick.inputValue()
  for(const name of names){
  await pick.selectOption({label:name})
- await expect(stop(page,await stopName(page))).toHaveAttribute('aria-current','step')
- first.push(await stopName(page))
+ // Wait for the card to change before reading it: each tour starts at a different stop.
+ const chosen=await pick.inputValue()
+ if(chosen!==running)await expect(title(page)).not.toHaveText(shown)
+ shown=await stopName(page);running=chosen
+ await expect(stop(page,shown)).toHaveAttribute('aria-current','step')
+ first.push(shown)
  }
  expect(new Set(first).size).toBe(names.length)
  await page.keyboard.press('Escape')
