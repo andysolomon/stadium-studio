@@ -1,6 +1,6 @@
 import {expect,test,type Page} from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import {start,button,modal,closeModal} from './helpers'
+import {start,startTourTest,button,modal,closeModal} from './helpers'
 
 async function scan(page:Page,name:string){
  const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze()
@@ -94,7 +94,7 @@ test('exploded labels, preview, seat controls and file dialogs',async({page})=>{
 test('stadium tour in light and dark',async({page})=>{
  // WebKit draws every frame in software here, which takes seconds.
  test.setTimeout(300000);page.setDefaultTimeout(60000)
- const errors=await start(page)
+ const errors=await startTourTest(page)
  if(await button(page,'Model').isEnabled()){
  for(const scheme of ['light','dark'] as const){
  await page.emulateMedia({colorScheme:scheme})

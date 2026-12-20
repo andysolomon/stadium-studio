@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test'
-import {button,checkDimensions,modal,start} from './helpers'
+import {slow} from '../scripts/gl.mjs'
+import {button,checkDimensions,modal,startTourTest} from './helpers'
 
 const tour=(page:Page)=>page.getByRole('region',{name:'Stadium tour'})
 const title=(page:Page)=>tour(page).getByRole('heading',{level:1})
@@ -18,7 +19,7 @@ const frame=(page:Page)=>page.locator('.scene canvas').first().screenshot()
 
 test('a visitor can follow, stop, look round and leave the tour without changing the project',async({page})=>{
  test.setTimeout(170000)
- const errors=await start(page)
+ const errors=await startTourTest(page)
  const undo=button(page,'Undo'),saved=page.locator('.save-top')
  await expect(undo).toBeDisabled()
  const before=await saved.innerText()
@@ -64,7 +65,7 @@ test('a visitor can follow, stop, look round and leave the tour without changing
 
 test('each tour shows one part of the building, and another can be chosen on the way',async({page})=>{
  test.setTimeout(170000)
- const errors=await start(page)
+ const errors=await startTourTest(page)
  await openTour(page)
  const tours=page.getByRole('group',{name:'Tours'})
  await expect(tours.getByRole('button',{name:/^The visit/})).toHaveAttribute('aria-pressed','true')
@@ -88,12 +89,13 @@ test('each tour shows one part of the building, and another can be chosen on the
 
 test('the tour plays by itself and can be played again',async({page})=>{
  test.setTimeout(170000)
- const errors=await start(page)
+ const errors=await startTourTest(page)
  await openTour(page)
  await pin(page,'On the pitch').click()
  await expect(title(page)).toHaveText('On the pitch')
- await expect(title(page)).toHaveText('Full house',{timeout:40000})
- await expect(button(page,'Play again')).toBeVisible({timeout:40000})
+ // Navigation caps elapsed time per rendered frame, so a stop can take longer in software.
+ await expect(title(page)).toHaveText('Full house',{timeout:40000*slow})
+ await expect(button(page,'Play again')).toBeVisible({timeout:40000*slow})
  await button(page,'Play again').click()
  await expect(title(page)).toHaveText('Gates')
  await expect(button(page,'Pause')).toBeVisible()
@@ -101,7 +103,7 @@ test('the tour plays by itself and can be played again',async({page})=>{
 })
 
 test('the keyboard controls the tour and leaves editing shortcuts alone',async({page})=>{
- const errors=await start(page)
+ const errors=await startTourTest(page)
  await openTour(page)
  await button(page,'Start tour').first().click()
  await page.keyboard.press('Space')
@@ -121,7 +123,7 @@ test('the keyboard controls the tour and leaves editing shortcuts alone',async({
 
 test('every stop opens its own part in Design',async({page})=>{
  test.setTimeout(170000)
- const errors=await start(page)
+ const errors=await startTourTest(page)
  const parts=[['Gates','Edit facade','Facade'],['Concourse','Edit concourses','Concourses'],['Suite','Edit hospitality','Hospitality'],['On the pitch','Edit surface','Playing surface']] as const
  await button(page,'Explore').click()
  await button(page,'Tour').click()
@@ -138,7 +140,7 @@ test('every stop opens its own part in Design',async({page})=>{
 })
 
 test('the route follows the design, and the look can be switched off',async({page})=>{
- const errors=await start(page)
+ const errors=await startTourTest(page)
  await button(page,'Preset library').click()
  await modal(page).locator('.preset-card').filter({hasText:'Ridge High'}).click()
  await button(page,'Create Ridge High').click()
@@ -155,7 +157,7 @@ test('the route follows the design, and the look can be switched off',async({pag
 
 test('full motion fades between stops and leaves nothing behind',async({browser})=>{
  const page=await browser.newPage({reducedMotion:'no-preference',viewport:{width:1100,height:760}})
- const errors=await start(page)
+ const errors=await startTourTest(page)
  await openTour(page)
  await button(page,'Start tour').first().click()
  await page.evaluate(()=>{const w=window as unknown as {fades:number};w.fades=0;new MutationObserver(list=>{for(const m of list)w.fades+=m.addedNodes.length}).observe(document.querySelector('.tour-fade')!,{childList:true})})
@@ -171,7 +173,7 @@ test.describe('on a phone',()=>{
  test.use({isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
  test('the tour fits every screen and stays in reach',async({page})=>{
  test.setTimeout(170000)
- const errors=await start(page)
+ const errors=await startTourTest(page)
  await page.getByRole('button',{name:/^Workspace ·/}).tap()
  await page.getByRole('menuitemradio',{name:'Explore'}).tap()
  await button(page,'Tour').tap()

@@ -45,6 +45,8 @@ Every pull request and push to `main` runs the type check, build, unit tests and
 
 Browser tests use the GPU on macOS, and on Linux when `/dev/dri/renderD128` exists. `SOFTWARE_GL=1` forces software rendering, which is much slower. On a machine shared with other Playwright projects, install browsers with `PLAYWRIGHT_SKIP_BROWSER_GC=1` so their versions are kept.
 
+On SwiftShader the Chromium tour tests use the editor's Draft quality setting. A playing tour redraws the bowl continuously, which can hold up clicks on a CPU runner. The tests still use the full viewport and exercise real playback, replay, fades and controls. Run them with a GPU for the default Auto quality.
+
 The browser tests run against the production build. `scripts/benchmark.mjs`, `screens.mjs` and `thumbnails.mjs` need the dev server on port 5189: `bunx vite --port 5189 --strictPort`.
 
 `verify:saving` checks a TLA+ model in `verification/saving` and drives the real storage code through the same steps. It needs Java 11 or later, or mise. Run it when you change how projects are saved or opened. `.claude/skills/verify-saving/SKILL.md` explains the results and the five repairs that the check guards.
