@@ -1,9 +1,9 @@
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type KeyboardEvent,type PointerEvent as Press} from 'react'
 import {create} from 'zustand'
 import {ArrowUp,Copy,Move,MoveVertical,Plus,Trash2} from 'lucide-react'
-import {mirrors,openingCovers,sides,type Form,type Project,type Spot} from '../model/project'
+import {mirrors,openingCovers,type Form,type Project,type Spot} from '../model/project'
 import {command,copyProject,current,edit,endPreview,goView,notify,preview,select,set,useEditor,useMetrics,type Editor} from '../app/store'
-import {addPoint,applyForm,clearRoof,hasHeight,leastPoints,mirrorForm,movePoint,pointsOf,raiseRoof,removePoint,rimHeight,setPoint,shapeLayers,starterForm,starters,traceForm,twin,type ShapeLayer} from '../engine/reshape'
+import {addPoint,applyForm,clearRoof,hasHeight,leastPoints,mirrorForm,movePoint,pointsOf,raiseRoof,removePoint,rimHeight,sculptRoof,setPoint,shapeLayers,starterForm,starters,traceForm,twin,type ShapeLayer} from '../engine/reshape'
 import {curve,sculpt} from '../engine/form'
 import {bowlFloor} from '../engine/plan'
 import type {Layout} from '../engine/layout'
@@ -308,11 +308,7 @@ export function ShapeEditor(){
  const change=useCallback((label:string,next:Form)=>commit(label,layer,next,true),[layer])
  const opening=(label:string,v:Partial<typeof o>)=>change(label,{...form,roof:{...form.roof,opening:{...o,...v}}})
  function start(name:string){
- edit('Start from '+name,p=>{
- applyForm(p,starterForm(name,p.layout.floor??bowlFloor(p)))
- for(const k of sides)p.stands[k].roof=true
- p.roof.kind='Freeform';clearRoof(p)
- },false)
+ edit('Start from '+name,p=>sculptRoof(p,starterForm(name,p.layout.floor??bowlFloor(p))),false)
  set({shape:{...current().shape,layer:'edge',point:0}});command('fit')
  }
  if(fixed(p))return <div className="inspector-group">
@@ -326,7 +322,7 @@ export function ShapeEditor(){
  {p.layout.shape!=='Freeform'&&<p className="help">Moving a point turns this bowl into a drawn one. Undo brings the old shape back.</p>}
  {l.clash&&<div className="shape-alert" role="status"><p>{l.clash.gap<0?'The roof cuts into the seats':'The roof is too close to the seats'} at the red marker. It needs to be {lengthText(l.clash.need,unit,0)} high there.</p>
  <button type="button" className="button" onClick={()=>edit('Raise the roof',p=>{if(p.layout.form&&l.clash)p.layout.form=raiseRoof(p.layout.form,l.clash);clearRoof(p)},false)}><ArrowUp size={15}/>Raise the roof to clear</button></div>}
- {onRoof(layer)&&!roofed(p)&&<button type="button" className="button primary wide" onClick={()=>edit('Sculpt the roof',p=>{applyForm(p,form,p.layout.shape!=='Freeform');for(const k of sides)p.stands[k].roof=true;p.roof.kind='Freeform';clearRoof(p)},false)}><Plus size={15}/>{p.roof.kind==='None'?'Add a sculpted roof':'Replace the roof with a sculpted one'}</button>}
+ {onRoof(layer)&&!roofed(p)&&<button type="button" className="button primary wide" onClick={()=>edit('Sculpt the roof',p=>sculptRoof(p,form,p.layout.shape!=='Freeform'),false)}><Plus size={15}/>{p.roof.kind==='None'?'Add a sculpted roof':'Replace the roof with a sculpted one'}</button>}
  </div>
  {canEdit(p,layer)&&(q?<div className="inspector-group">
  <div className="between"><h3>Point {point+1}</h3><button type="button" className="icon-button" aria-label="Delete point" title="Delete point" disabled={points.length<=leastPoints(layer)} onClick={()=>remove(point)}><Trash2 size={15}/></button></div>

@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
 import {Armchair,Blocks,Box,BringToFront,ChevronDown,ChevronRight,Component,Copy,Ellipsis,Eye,EyeOff,Focus,Footprints,Frame,Goal,Grid2x2,HardHat,Landmark,Layers,LockKeyhole,LockKeyholeOpen,PanelLeftClose,Plus,RotateCcw,Search,Settings2,SquareDashed,Sun,Ticket,Trash2,Trees,UsersRound,Warehouse,X,ArrowUpRight,Armchair as SeatIcon} from 'lucide-react'
 import {scopedName,targetInfo,tierKey,isSide,isCorner,sides,corners,type Target,type Project} from '../model/project'
 import {setTierCount} from '../model/presets'
-import {active,command,contextMenu,dialog,edit,set,openPanel,select,useEditor,toggleHidden,isolateTargets,current,resetSelection,reveal,confirmAction,goView,changeTool} from '../app/store'
+import {active,command,contextMenu,dialog,edit,reorderTier,set,openPanel,select,toggleStand,useEditor,toggleHidden,isolateTargets,current,resetSelection,reveal,confirmAction,goView,changeTool} from '../app/store'
 import {IconButton} from './controls'
 import {Menu,Popover,type Action} from './menu'
 
@@ -12,34 +12,6 @@ export function partIcon(k:Target,size=16){
  root:Box,pitch:Goal,stands:Blocks,corners:Component,seats:Armchair,suites:Landmark,concourse:Footprints,structure:HardHat,roof:Warehouse,facade:Grid2x2,equipment:Ticket,crowd:UsersRound,lighting:Sun,site:Trees,
  } as Record<string,typeof Box>)[k]??Box
  return <Icon size={size} aria-hidden/>
-}
-function updateTierOrder(target:Target,action:'duplicate'|'delete'){
- const {side,tier}=targetInfo(target)
- if(tier===null)return
- const ok=edit(action==='duplicate'?'Duplicate tier':'Remove tier',p=>{
- const stand=p.stands[side],list=stand.tiers
- if(list[tier].locked||stand.locked)return
- if(action==='delete'&&list.length>1)list.splice(tier,1)
- if(action==='duplicate'&&list.length<4){
- const next=structuredClone(list[tier])
- next.name=undefined;list.splice(tier+1,0,next)
- }
- const remap=(k:string)=>{
- const [a,b,c]=k.split(':')
- if(a!==side||!b)return k
- const i=Number(b)
- if(action==='delete'&&i===tier)return null
- if(i<=tier)return k
- return [a,i+(action==='delete'?-1:1),c].filter(v=>v!==undefined).join(':')
- }
- p.seating.overrides=Object.fromEntries(Object.entries(p.seating.overrides).flatMap(([k,v])=>{
- const key=remap(k)
- if(key===null)return []
- return action==='duplicate'&&k.startsWith(side+':'+tier)&&k.split(':')[1]===String(tier)?[[key,v],[key.replace(side+':'+tier,side+':'+(tier+1)),structuredClone(v)]]:[[key,v]]
- }))
- p.hidden=p.hidden.map(remap).filter((v):v is string=>!!v)
- },false)
- if(ok)select(action==='delete'?side:tierKey(side,tier+1))
 }
 export function actionsFor(target:Target):Action[]{
  const e=current(),p=e.project,info=targetInfo(target),label=scopedName(p,target)
@@ -60,11 +32,11 @@ export function actionsFor(target:Target):Action[]{
  },false)})
  if(tier!==null){
  items.push({label:'View from a seat',icon:<SeatIcon/>,disabled:!s.enabled,run:()=>{select(target);changeTool('Seat')}})
- items.push({label:'Duplicate tier',icon:<Copy/>,disabled:s.tiers.length>=4||s.locked||s.tiers.slice(tier).some(v=>v.locked),run:()=>updateTierOrder(target,'duplicate')})
- items.push({label:'Remove tier',icon:<Trash2/>,danger:true,disabled:s.tiers.length<=1||s.locked||s.tiers.slice(tier).some(v=>v.locked),run:()=>updateTierOrder(target,'delete')})
+ items.push({label:'Duplicate tier',icon:<Copy/>,disabled:s.tiers.length>=4||s.locked||s.tiers.slice(tier).some(v=>v.locked),run:()=>reorderTier(target,'duplicate')})
+ items.push({label:'Remove tier',icon:<Trash2/>,danger:true,disabled:s.tiers.length<=1||s.locked||s.tiers.slice(tier).some(v=>v.locked),run:()=>reorderTier(target,'delete')})
  }else{
  items.push({label:'Add tier',icon:<Plus/>,disabled:s.locked||s.tiers.length>=4,run:()=>{edit('Add tier',p=>setTierCount(p.stands[side],s.tiers.length+1),false);select(tierKey(side,s.tiers.length))}})
- items.push({label:s.enabled?'Remove stand':'Restore stand',icon:s.enabled?<Trash2/>:<Plus/>,disabled:s.locked,run:()=>edit('Toggle stand',p=>p.stands[side].enabled=!s.enabled,false)})
+ items.push({label:s.enabled?'Remove stand':'Restore stand',icon:s.enabled?<Trash2/>:<Plus/>,disabled:s.locked,run:()=>toggleStand(side)})
  }
  }
  if(single)items.push({label:'Reset to defaults',icon:<RotateCcw/>,separator:true,run:()=>{activate();confirmAction({title:'Reset '+label+'?',detail:'Default settings will replace the current values. You can undo this change.',action:'Reset',run:resetSelection})}})

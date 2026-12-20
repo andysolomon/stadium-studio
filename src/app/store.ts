@@ -254,6 +254,49 @@ export function toggleSection(side:Side,index:number,section:number){
  t.disabledSections=close?[...others,section].sort((a,b)=>a-b):others
  })
 }
+/** Removes or duplicates a tier, and moves the colours and hidden parts of the tiers above it. Refused while the stand, this tier
+ * or any tier above it is locked, since each tier above moves a level. */
+export function reorderTier(target:Target,action:'duplicate'|'delete'){
+ const {side,tier}=targetInfo(target)
+ if(tier===null)return
+ const ok=edit(action==='duplicate'?'Duplicate tier':'Remove tier',p=>{
+ const stand=p.stands[side],list=stand.tiers
+ if(stand.locked||list.slice(tier).some(t=>t.locked))return
+ if(action==='delete'&&list.length>1)list.splice(tier,1)
+ if(action==='duplicate'&&list.length<4){
+ const next=structuredClone(list[tier])
+ next.name=undefined;list.splice(tier+1,0,next)
+ }
+ const remap=(k:string)=>{
+ const [a,b,c]=k.split(':')
+ if(a!==side||!b)return k
+ const i=Number(b)
+ if(action==='delete'&&i===tier)return null
+ if(i<=tier)return k
+ return [a,i+(action==='delete'?-1:1),c].filter(v=>v!==undefined).join(':')
+ }
+ p.seating.overrides=Object.fromEntries(Object.entries(p.seating.overrides).flatMap(([k,v])=>{
+ const key=remap(k)
+ if(key===null)return []
+ return action==='duplicate'&&k.startsWith(side+':'+tier)&&k.split(':')[1]===String(tier)?[[key,v],[key.replace(side+':'+tier,side+':'+(tier+1)),structuredClone(v)]]:[[key,v]]
+ }))
+ p.hidden=p.hidden.map(remap).filter((v):v is string=>!!v)
+ },false)
+ if(ok)select(action==='delete'?side:tierKey(side,tier+1))
+}
+/** Removes or restores a stand, unless it is locked. */
+export function toggleStand(side:Side){
+ edit('Toggle stand',p=>{const s=p.stands[side];if(!s.locked)s.enabled=!s.enabled},false)
+}
+/** Gives one stand the layout of another. It keeps its own name and link. Refused while that stand or any of its tiers is locked. */
+export function copyStandLayout(from:Side,to:Side){
+ edit('Copy stand layout',p=>{
+ const dest=p.stands[to]
+ if(dest.locked)throw new Error('Unlock the destination stand first.')
+ if(dest.tiers.some(t=>t.locked))throw new Error('Unlock the destination tiers first.')
+ Object.assign(dest,structuredClone(p.stands[from]),{name:dest.name,link:dest.link})
+ },false)
+}
 function resetStand(s:Stand,initial:Stand){
  if(s.locked)return s
  const lastLocked=s.tiers.findLastIndex(t=>t.locked)

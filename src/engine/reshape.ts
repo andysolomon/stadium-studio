@@ -77,7 +77,7 @@ export function traceForm(p:Project,l:Layout):Form{
 export function applyForm(p:Project,form:Form,refit=true){
  if(p.layout.shape!=='Freeform'){
  // The walls of most famous venues are landmark pieces that go with the survey. A copy gets ordinary ones.
- if(p.layout.survey){for(const k of sides)p.stands[k].facade=true;p.roof.opacity=1}
+ if(p.layout.survey){for(const k of sides)if(!p.stands[k].locked)p.stands[k].facade=true;p.roof.opacity=1}
  p.layout.shape='Freeform';delete p.layout.survey
  p.layout.floor??=bowlFloor(p)
  readyStands(p)
@@ -85,6 +85,12 @@ export function applyForm(p:Project,form:Form,refit=true){
  }
  p.layout.form=form
  if(refit)fitRows(p,venueOf(p)!)
+}
+/** Drawn outlines with a sculpted roof over them, cleared of the seats. A locked stand keeps its canopy as it is. */
+export function sculptRoof(p:Project,form:Form,refit=true){
+ applyForm(p,form,refit)
+ for(const k of sides)if(!p.stands[k].locked)p.stands[k].roof=true
+ p.roof.kind='Freeform';clearRoof(p)
 }
 export function raiseRoof(f:Form,clash:Clash):Form{
  // Lifting every point by the same amount lifts the whole surface by that much.
