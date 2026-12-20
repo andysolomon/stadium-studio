@@ -245,8 +245,8 @@ export const tenth=(v:number,limit=Infinity)=>clamp(Math.round(v*10)/10,-limit,l
 export function readyStands(p:Project){
  for(const k of sides){
  const s=p.stands[k]
- s.roof=true
  if(s.locked)continue
+ s.roof=true
  s.offset=0;s.start=0;s.end=0
  if(!s.tiers[0].locked)s.tiers[0].front=0
  }

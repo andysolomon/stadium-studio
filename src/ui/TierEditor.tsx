@@ -3,7 +3,7 @@ import {type Project,type Side,type Tier,type EventLayout,tierKey,seatStyles,pat
 import {linkGroup,relatedSides} from '../engine/capacity'
 import {findDeck} from '../engine/layout'
 import {resolveEventConfig} from '../engine/event'
-import {active,changeTool,edit,editStand,editTier,fmt,goView,select,set,toggleSection,useEditor} from '../app/store'
+import {active,changeTool,copyStandLayout,edit,editStand,editTier,fmt,goView,select,set,toggleSection,useEditor} from '../app/store'
 import {Numeric,PanelGroup,Select,Toggle,ColorField,TextField,SegmentButtons} from './controls'
 import {MiniSection,rakeAngle,Steps,sectionAngle} from './profiles'
 import {Dropdown} from './menu'
@@ -141,11 +141,7 @@ export function StandEditor({side}:{side:Side}){
  return <button key={key} type="button" className="line-action" onClick={()=>select(key)}><Rows3 size={15}/>{scopedName(p,key)}<span className="grow"/><span className="mono">{fmt(d?.count??0)}</span><ArrowUpRight size={14}/></button>
  })}
  <p className="help">{fmt(st)} places including shares of adjacent corners.</p>
- <button type="button" className="button wide" disabled={p.stands[opposite].locked} onClick={()=>edit('Copy stand layout',p=>{
- const dest=p.stands[opposite]
- if(dest.tiers.some(t=>t.locked))throw new Error('Unlock the destination tiers first.')
- Object.assign(dest,structuredClone(p.stands[side]),{name:dest.name,link:dest.link})
- },false)}>Copy layout to {opposite} stand</button>
+ <button type="button" className="button wide" disabled={p.stands[opposite].locked} onClick={()=>copyStandLayout(side,opposite)}>Copy layout to {opposite} stand</button>
  </PanelGroup>
  <PanelGroup title="Position">
  {(['offset','start','end'] as const).map((k,j)=><Numeric key={k} label={['Offset','Trim start','Trim end'][j]} min={0} max={j?40:30} step={.1} unit="m" value={s[k]} onChange={v=>setValue('Stand '+k,s=>s[k]=v)}/>)}

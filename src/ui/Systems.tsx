@@ -6,7 +6,7 @@ import {briefFor} from '../interiors/brief'
 import {facings,finishes,type Finishing} from '../interiors/look'
 import {lookOf} from '../geometry/naming'
 import {accessCodes,egressCodes,saleCodes,sanitaryCodes} from '../interiors/standards'
-import {edit,goView,select,set,useEditor} from '../app/store'
+import {edit,editStand,goView,select,set,useEditor} from '../app/store'
 import {builtRoof,enclosed} from '../engine/layout'
 import {PanelGroup,Select,Numeric,Toggle,ColorField,TextField} from './controls'
 import {ArtUpload} from './TierEditor'
@@ -57,7 +57,7 @@ export function RoofEditor(){
 }
 function ByStand({field,title}:{field:'roof'|'facade'|'suites';title:string}){
  const p=useEditor(e=>e.project)
- return <PanelGroup title={title+' by stand'}>{sides.map(s=><Toggle key={s} label={p.stands[s].name} checked={p.stands[s][field]} disabled={p.stands[s].locked||!p.stands[s].enabled} onChange={v=>edit('Apply '+field,p=>p.stands[s][field]=v)}/>)}</PanelGroup>
+ return <PanelGroup title={title+' by stand'}>{sides.map(s=><Toggle key={s} label={p.stands[s].name} checked={p.stands[s][field]} disabled={p.stands[s].locked||!p.stands[s].enabled} onChange={v=>editStand('Apply '+field,s,st=>{st[field]=v},false)}/>)}</PanelGroup>
 }
 export function FacadeEditor(){
  const {a,choice,number,length,pct,color,change}=useFields('facade')

@@ -1,0 +1,320 @@
+{
+  "kind": "command",
+  "promise": "While a stand or a tier is locked, no edit changes it, fitting capacity included, until someone unlocks it.",
+  "harm": "A designer locks a stand or tier to keep it, and a later edit, a fit to the target or a reshape quietly changes it anyway, so work they meant to keep is gone or wrong without a warning.",
+  "properties": [
+    "edits_keep_locks",
+    "fit_keeps_locks",
+    "drawn_shape_edits_keep_locks",
+    "shape_edits_keep_locks"
+  ],
+  "run": [
+    "./run.mjs"
+  ],
+  "bounds": "Seed 7. 600 projects for edits_keep_locks, 300 for fit_keeps_locks and 150 for each shape property, each a template (all 25 for edits, fitting and shape edits, the 18 not surveyed for drawn shape edits) with random links, settings, paint and locks, then up to 6 random steps, with the rule checked after every step. The slowest breaks were caught after 159 projects of edits_keep_locks, and after 77 of fit_keeps_locks for the late fit reply (seeds 7 to 10). LOCKS_RUNS sets the first number, with half of it for fitting and a quarter for each shape property; LOCKS_SEED sets the seed.",
+  "assumptions": [
+    "The controls named in the test as 'as <file>' call the engine as the test does. The test repeats their one-line handlers, because they live inside React components: linked stands, shape, sport, variation, lock and unlock, tier count and add tier, the capacity panel's toggles, the canopy, facade and hospitality toggles by stand in Systems.tsx (a call of editStand), and the shape editor's commit, mirror and raise, and the one-line calls of sculptRoof from Start from and Sculpt the roof. A change to those lines makes the claim stale and is not run.",
+    "A control the app shows as disabled is never used where the code itself has no lock check. The test does not lock a tier of a locked stand, add a tier to a locked stand, or offer a shape or a tier that the panel would not. Every control that changes a stand or tier now also checks the lock in code.",
+    "The capacity worker answers each message once, and the page gets the answer as the worker sent it. The test runs the real worker module in the same thread and structured-clones the message.",
+    "The guard in fitCapacity that skips a locked stand when it tries one tier more or less is not tested on its own: setTierCount refuses a locked stand and keeps every locked tier, so removing that guard changes nothing.",
+    "A step may take the lock off only the part it unlocks. Undo and redo of a lock or unlock step may change locks and nothing else."
+  ],
+  "notCovered": [
+    "Seat colours stored outside the tiers, in seating.overrides, and hidden parts: Reset Seating and mosaics change those for locked tiers too. Paint stored on a tier is covered.",
+    "Settings outside the stands that move a locked stand's seats, such as the pitch size, the corner shapes and the drawn outline. The promise is about the stand's and tier's own settings, not where its seats end up.",
+    "Reshape a copy, which makes a new project from a surveyed venue. It goes through applyForm, so it now keeps a locked stand's facade and canopy too, but it opens a new project rather than editing one, and the test does not run it.",
+    "Opening, importing or replacing a project, and the drag preview, which stores nothing until it ends in a commit."
+  ],
+  "map": [
+    {
+      "model": "edit, the path of every change",
+      "code": "src/app/store.ts",
+      "anchor": "export function edit(label:string,change:(p:Project)=>void,group=true){"
+    },
+    {
+      "model": "editStand skips locked stands",
+      "code": "src/app/store.ts",
+      "anchor": "for(const k of list)if(!p.stands[k].locked)change(p.stands[k],p,k)"
+    },
+    {
+      "model": "editTier skips locked tiers and stands",
+      "code": "src/app/store.ts",
+      "anchor": "if(!t||t.locked||p.stands[key].locked||done.has(k))continue"
+    },
+    {
+      "model": "resetStand keeps locked stands and tiers",
+      "code": "src/app/store.ts",
+      "anchor": "function resetStand(s:Stand,initial:Stand){"
+    },
+    {
+      "model": "resetSelection",
+      "code": "src/app/store.ts",
+      "anchor": "export function resetSelection(){"
+    },
+    {
+      "model": "undo and redo",
+      "code": "src/app/store.ts",
+      "anchor": "export function history(redo=false){"
+    },
+    {
+      "model": "reorderTier, for Duplicate tier and Remove tier",
+      "code": "src/app/store.ts",
+      "anchor": "export function reorderTier(target:Target,action:'duplicate'|'delete'){"
+    },
+    {
+      "model": "toggleStand, for Remove stand and Restore stand",
+      "code": "src/app/store.ts",
+      "anchor": "export function toggleStand(side:Side){"
+    },
+    {
+      "model": "copyStandLayout",
+      "code": "src/app/store.ts",
+      "anchor": "export function copyStandLayout(from:Side,to:Side){"
+    },
+    {
+      "model": "linkGroup",
+      "code": "src/engine/capacity.ts",
+      "anchor": "for(const k of selected)if(!p.stands[k].locked)p.stands[k].link=label"
+    },
+    {
+      "model": "freeGroups, what fitting may change",
+      "code": "src/engine/capacity.ts",
+      "anchor": "function freeGroups(p:Project,only?:Side){"
+    },
+    {
+      "model": "fitCapacity",
+      "code": "src/engine/capacity.ts",
+      "anchor": "export function fitCapacity(source:Project,only?:Side):FitResult{"
+    },
+    {
+      "model": "runCapacity drops a reply to an older project",
+      "code": "src/ui/Capacity.tsx",
+      "anchor": "if(current().revision!==e.revision)"
+    },
+    {
+      "model": "setShape",
+      "code": "src/model/presets.ts",
+      "anchor": "export function setShape(p:Project,kind:Project['layout']['shape']){"
+    },
+    {
+      "model": "setTierCount",
+      "code": "src/model/presets.ts",
+      "anchor": "export function setTierCount(s:Stand,n:number){"
+    },
+    {
+      "model": "vary",
+      "code": "src/model/presets.ts",
+      "anchor": "export function vary(p:Project,scope:Variation,seed:number){"
+    },
+    {
+      "model": "setSport and resizeBowlToSport",
+      "code": "src/model/presets.ts",
+      "anchor": "export function setSport(p:Project,kind:Sport,resizeBowl=false){"
+    },
+    {
+      "model": "installPattern clears paint",
+      "code": "src/app/art.ts",
+      "anchor": "function installPattern(p:Project,e:Editor,d:Deck,a:Pattern){"
+    },
+    {
+      "model": "applyForm turns a bowl into a drawn one",
+      "code": "src/engine/reshape.ts",
+      "anchor": "export function applyForm(p:Project,form:Form,refit=true){"
+    },
+    {
+      "model": "sculptRoof, for Start from and Sculpt the roof",
+      "code": "src/engine/reshape.ts",
+      "anchor": "export function sculptRoof(p:Project,form:Form,refit=true){"
+    },
+    {
+      "model": "readyStands",
+      "code": "src/engine/form.ts",
+      "anchor": "export function readyStands(p:Project){"
+    },
+    {
+      "model": "fitRows",
+      "code": "src/engine/form.ts",
+      "anchor": "export function fitRows(p:Project,v:Venue){"
+    },
+    {
+      "model": "followRows",
+      "code": "src/engine/form.ts",
+      "anchor": "export function followRows(p:Project,from:Project,v?:Venue):Form|undefined{"
+    }
+  ],
+  "covers": [
+    "verification/locks",
+    "src/workers/capacity.worker.ts",
+    "src/model/project.ts",
+    "src/ui/Shape.tsx",
+    "src/ui/TierEditor.tsx",
+    "src/ui/SceneTree.tsx",
+    "src/ui/Projects.tsx",
+    "src/ui/Systems.tsx",
+    "package.json"
+  ],
+  "breaks": [
+    {
+      "name": "editStand changes a locked stand",
+      "in": "src/app/store.ts",
+      "find": "for(const k of list)if(!p.stands[k].locked)change(p.stands[k],p,k)",
+      "replace": "for(const k of list)change(p.stands[k],p,k)",
+      "fails": "run"
+    },
+    {
+      "name": "editTier changes a locked tier of an unlocked stand",
+      "in": "src/app/store.ts",
+      "find": "if(!t||t.locked||p.stands[key].locked||done.has(k))continue",
+      "replace": "if(!t||p.stands[key].locked||done.has(k))continue",
+      "fails": "run"
+    },
+    {
+      "name": "reset replaces a locked stand",
+      "in": "src/app/store.ts",
+      "find": " if(s.locked)return s\n",
+      "replace": "\n",
+      "fails": "run"
+    },
+    {
+      "name": "reset of a stand forgets its locked tiers",
+      "in": "src/app/store.ts",
+      "find": "if(s.tiers[i].locked||!initial.tiers[i])initial.tiers[i]=s.tiers[i]",
+      "replace": "if(!initial.tiers[i])initial.tiers[i]=s.tiers[i]",
+      "fails": "run"
+    },
+    {
+      "name": "reset of a tier ignores its lock",
+      "in": "src/app/store.ts",
+      "find": "!p.stands[side].locked&&!p.stands[side].tiers[tier]?.locked)p.stands[side].tiers[tier]=",
+      "replace": "!p.stands[side].locked)p.stands[side].tiers[tier]=",
+      "fails": "run"
+    },
+    {
+      "name": "reset of the stadium replaces locked stands",
+      "in": "src/app/store.ts",
+      "find": "for(const k of sides)defaults.stands[k]=resetStand(p.stands[k],defaults.stands[k])",
+      "replace": "for(const k of sides)defaults.stands[k]=defaults.stands[k]",
+      "fails": "run"
+    },
+    {
+      "name": "removing or duplicating a tier moves a locked tier above it",
+      "in": "src/app/store.ts",
+      "find": "if(stand.locked||list.slice(tier).some(t=>t.locked))return",
+      "replace": "if(stand.locked||list[tier].locked)return",
+      "fails": "run"
+    },
+    {
+      "name": "Remove stand removes a locked stand",
+      "in": "src/app/store.ts",
+      "find": "if(!s.locked)s.enabled=!s.enabled",
+      "replace": "s.enabled=!s.enabled",
+      "fails": "run"
+    },
+    {
+      "name": "copying a layout overwrites a locked stand",
+      "in": "src/app/store.ts",
+      "find": " if(dest.locked)throw new Error('Unlock the destination stand first.')\n",
+      "replace": "\n",
+      "fails": "run"
+    },
+    {
+      "name": "copying a layout overwrites locked tiers",
+      "in": "src/app/store.ts",
+      "find": " if(dest.tiers.some(t=>t.locked))throw new Error('Unlock the destination tiers first.')\n",
+      "replace": "\n",
+      "fails": "run"
+    },
+    {
+      "name": "linking stands relabels a locked one",
+      "in": "src/engine/capacity.ts",
+      "find": "for(const k of selected)if(!p.stands[k].locked)p.stands[k].link=label",
+      "replace": "for(const k of selected)p.stands[k].link=label",
+      "fails": "run"
+    },
+    {
+      "name": "fitting varies a group linked to a locked stand",
+      "in": "src/engine/capacity.ts",
+      "find": " if(linked.some(k=>p.stands[k].locked))continue\n",
+      "replace": "\n",
+      "fails": "run"
+    },
+    {
+      "name": "fitting varies a level with a locked tier",
+      "in": "src/engine/capacity.ts",
+      "find": "if(group.length&&!group.some(t=>t.locked))groups.push(group)",
+      "replace": "if(group.length)groups.push(group)",
+      "fails": "run"
+    },
+    {
+      "name": "a fit started before an edit is applied after it",
+      "in": "src/ui/Capacity.tsx",
+      "find": "if(current().revision!==e.revision)",
+      "replace": "if(false)",
+      "fails": "run"
+    },
+    {
+      "name": "a new shape moves a locked stand",
+      "in": "src/model/presets.ts",
+      "find": " if(!s.locked){\n const omit",
+      "replace": " if(true){\n const omit",
+      "fails": "run"
+    },
+    {
+      "name": "a tier count can drop a locked tier",
+      "in": "src/model/presets.ts",
+      "find": "const length=clamp(Math.round(n),Math.max(1,s.tiers.findLastIndex(t=>t.locked)+1),4)",
+      "replace": "const length=clamp(Math.round(n),1,4)",
+      "fails": "run"
+    },
+    {
+      "name": "a variation changes the rows of a locked tier",
+      "in": "src/model/presets.ts",
+      "find": " if(t.locked)return\n const choices",
+      "replace": "\n const choices",
+      "fails": "run"
+    },
+    {
+      "name": "a mosaic clears the paint of a locked tier",
+      "in": "src/app/art.ts",
+      "find": "&&!tier.locked&&!p.stands[side].locked)delete tier.paint",
+      "replace": "&&!p.stands[side].locked)delete tier.paint",
+      "fails": "run"
+    },
+    {
+      "name": "a drawn outline refits a locked stand",
+      "in": "src/engine/form.ts",
+      "find": " if(s.locked||!s.enabled)continue\n while(true){",
+      "replace": " if(!s.enabled)continue\n while(true){",
+      "fails": "run"
+    },
+    {
+      "name": "a drawn outline refits a locked top tier",
+      "in": "src/engine/form.ts",
+      "find": " if(t.locked)break\n",
+      "replace": "\n",
+      "fails": "run"
+    },
+    {
+      "name": "a bowl turned into a drawn one puts a canopy on a locked stand",
+      "in": "src/engine/form.ts",
+      "find": " if(s.locked)continue\n s.roof=true\n",
+      "replace": " s.roof=true\n if(s.locked)continue\n",
+      "fails": "run"
+    },
+    {
+      "name": "Start from and Sculpt the roof put a canopy on a locked stand",
+      "in": "src/engine/reshape.ts",
+      "find": "for(const k of sides)if(!p.stands[k].locked)p.stands[k].roof=true",
+      "replace": "for(const k of sides)p.stands[k].roof=true",
+      "fails": "run"
+    },
+    {
+      "name": "reshaping a surveyed venue turns on a locked stand's facade",
+      "in": "src/engine/reshape.ts",
+      "find": "for(const k of sides)if(!p.stands[k].locked)p.stands[k].facade=true",
+      "replace": "for(const k of sides)p.stands[k].facade=true",
+      "fails": "run"
+    }
+  ],
+  "timeout": 900
+}
