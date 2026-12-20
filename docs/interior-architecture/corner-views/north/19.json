@@ -1,0 +1,189 @@
+{
+  "preset": 19,
+  "seed": 7431,
+  "load": {
+    "name": "Hard Rock Stadium"
+  },
+  "rowEdit": {
+    "side": "north",
+    "tier": 2,
+    "rows": 44
+  },
+  "q": 2,
+  "w": 576,
+  "h": 360,
+  "cols": 2,
+  "shots": [
+    {
+      "label": "ne:2 / north:2  Aisle",
+      "position": [
+        -86.596744,
+        37.915,
+        -51.872682
+      ],
+      "target": [
+        -89.9784961,
+        36.305,
+        -52.4282472
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "ne:2 / north:2  Treads",
+      "position": [
+        -88.8383996,
+        37.645,
+        -50.2955072
+      ],
+      "target": [
+        -89.7774779,
+        36.325,
+        -52.4728754
+      ],
+      "fov": 40,
+      "isolate": [
+        "ne:2",
+        "north:2"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "ne:2 / north:2  Rim",
+      "position": [
+        -106.4929778,
+        51.915,
+        -56.0069753
+      ],
+      "target": [
+        -109.2100425,
+        49.785,
+        -58.2741452
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "ne:2 / north:2  Return",
+      "position": [
+        -110.6142205,
+        50.765,
+        -56.9177218
+      ],
+      "target": [
+        -108.9564469,
+        49.465,
+        -58.3553194
+      ],
+      "fov": 50,
+      "isolate": [
+        "ne:2"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "nw:2 / north:2  Aisle",
+      "position": [
+        -86.596744,
+        37.915,
+        51.872682
+      ],
+      "target": [
+        -89.9784961,
+        36.305,
+        52.4282472
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "nw:2 / north:2  Treads",
+      "position": [
+        -88.8383996,
+        37.645,
+        50.2955072
+      ],
+      "target": [
+        -89.7774779,
+        36.325,
+        52.4728754
+      ],
+      "fov": 40,
+      "isolate": [
+        "nw:2",
+        "north:2"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "nw:2 / north:2  Rim",
+      "position": [
+        -106.4929778,
+        51.915,
+        56.0069753
+      ],
+      "target": [
+        -109.2100425,
+        49.785,
+        58.2741452
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "nw:2 / north:2  Return",
+      "position": [
+        -110.6142205,
+        50.765,
+        56.9177218
+      ],
+      "target": [
+        -108.9564469,
+        49.465,
+        58.3553194
+      ],
+      "fov": 50,
+      "isolate": [
+        "nw:2"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Aerial",
+      "position": [
+        484.0243627,
+        497.7289971,
+        367.7350031
+      ],
+      "target": [
+        10.4013687,
+        36.8938239,
+        5.4134126
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Section",
+      "position": [
+        31.5209084,
+        101.2812741,
+        394.011355
+      ],
+      "target": [
+        -0.0203126,
+        53.9694426,
+        -0.2539081
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": true,
+      "section": true
+    }
+  ]
+}

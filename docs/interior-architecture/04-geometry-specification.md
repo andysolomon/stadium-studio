@@ -51,7 +51,7 @@ The boundary registry is per solve. Reuse Layout's Arc and Edge references where
 
 ### Implemented junction rule
 
-[IA-03b](12-corner-flights.md) consumes the two existing grids in solved depth order. This includes gaps at their actual depths. A constant station inside every row’s clear end half aisle separates the shared flight from the seated terrace. The strip follows the longer stand and returns vertically to the shorter row grid. The landing and guard share the same station and last stand level. The rear slab closes to the existing support edge. A measured cut, player route or portal at the joint cancels this operation. No new row or saved boundary record is needed.
+[IA-03b](12-corner-flights.md) consumes the two existing grids in solved depth order. This includes gaps at their actual depths. A constant station inside every row’s clear end half aisle separates the shared flight from the seated terrace. The strip follows the longer stand and returns vertically to the shorter row grid. The landing and guard share the same station and last stand level. The rear slab closes to the existing support edge. The flight stops at the first measured cut, players' route or portal: at the corner row in front of an opening in the strip, or at the corner row holding the start of a stand row opened at the joint ([obstructed joints](25-obstructed-joints.md)). Rows behind keep their own profile. No new row or saved boundary record is needed.
 
 ### Implemented suite section
 

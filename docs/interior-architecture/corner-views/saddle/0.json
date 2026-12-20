@@ -1,0 +1,323 @@
+{
+  "preset": 0,
+  "seed": 7431,
+  "load": {
+    "name": "Harbor Park"
+  },
+  "starter": "Saddle",
+  "q": 2,
+  "w": 512,
+  "h": 320,
+  "cols": 3,
+  "shots": [
+    {
+      "label": "Saddle ne:1 / north:1  Aisle",
+      "position": [
+        -73.7561389,
+        26.29,
+        -45.6642605
+      ],
+      "target": [
+        -77.0720577,
+        24.68,
+        -46.5300449
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle ne:1 / north:1  Treads",
+      "position": [
+        -76.1339858,
+        26.02,
+        -44.3010494
+      ],
+      "target": [
+        -76.8677748,
+        24.7,
+        -46.5559005
+      ],
+      "fov": 40,
+      "isolate": [
+        "ne:1",
+        "north:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle ne:1 / north:1  Rim",
+      "position": [
+        -86.9102693,
+        35.04,
+        -49.1050388
+      ],
+      "target": [
+        -89.4061314,
+        32.91,
+        -51.6136583
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle ne:1 / north:1  Return",
+      "position": [
+        -90.9296807,
+        33.89,
+        -50.3928399
+      ],
+      "target": [
+        -89.1461181,
+        32.59,
+        -51.6710435
+      ],
+      "fov": 50,
+      "isolate": [
+        "ne:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle se:1 / south:1  Aisle",
+      "position": [
+        73.7561389,
+        26.29,
+        -45.6642605
+      ],
+      "target": [
+        77.0720577,
+        24.68,
+        -46.5300449
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle se:1 / south:1  Treads",
+      "position": [
+        76.1339858,
+        26.02,
+        -44.3010494
+      ],
+      "target": [
+        76.8677748,
+        24.7,
+        -46.5559005
+      ],
+      "fov": 40,
+      "isolate": [
+        "se:1",
+        "south:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle se:1 / south:1  Rim",
+      "position": [
+        86.9102693,
+        35.04,
+        -49.1050388
+      ],
+      "target": [
+        89.4061314,
+        32.91,
+        -51.6136583
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle se:1 / south:1  Return",
+      "position": [
+        90.9296807,
+        33.89,
+        -50.3928399
+      ],
+      "target": [
+        89.1461181,
+        32.59,
+        -51.6710435
+      ],
+      "fov": 50,
+      "isolate": [
+        "se:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle sw:1 / south:1  Aisle",
+      "position": [
+        73.7561389,
+        26.29,
+        45.6642605
+      ],
+      "target": [
+        77.0720577,
+        24.68,
+        46.5300449
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle sw:1 / south:1  Treads",
+      "position": [
+        76.1339858,
+        26.02,
+        44.3010494
+      ],
+      "target": [
+        76.8677748,
+        24.7,
+        46.5559005
+      ],
+      "fov": 40,
+      "isolate": [
+        "sw:1",
+        "south:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle sw:1 / south:1  Rim",
+      "position": [
+        86.9102693,
+        35.04,
+        49.1050388
+      ],
+      "target": [
+        89.4061314,
+        32.91,
+        51.6136583
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle sw:1 / south:1  Return",
+      "position": [
+        90.9296807,
+        33.89,
+        50.3928399
+      ],
+      "target": [
+        89.1461181,
+        32.59,
+        51.6710435
+      ],
+      "fov": 50,
+      "isolate": [
+        "sw:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle nw:1 / north:1  Aisle",
+      "position": [
+        -73.7561389,
+        26.29,
+        45.6642605
+      ],
+      "target": [
+        -77.0720577,
+        24.68,
+        46.5300449
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle nw:1 / north:1  Treads",
+      "position": [
+        -76.1339858,
+        26.02,
+        44.3010494
+      ],
+      "target": [
+        -76.8677748,
+        24.7,
+        46.5559005
+      ],
+      "fov": 40,
+      "isolate": [
+        "nw:1",
+        "north:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle nw:1 / north:1  Rim",
+      "position": [
+        -86.9102693,
+        35.04,
+        49.1050388
+      ],
+      "target": [
+        -89.4061314,
+        32.91,
+        51.6136583
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Saddle nw:1 / north:1  Return",
+      "position": [
+        -90.9296807,
+        33.89,
+        50.3928399
+      ],
+      "target": [
+        -89.1461181,
+        32.59,
+        51.6710435
+      ],
+      "fov": 50,
+      "isolate": [
+        "nw:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Aerial",
+      "position": [
+        341.1200741,
+        341.4810216,
+        261.2734136
+      ],
+      "target": [
+        8.0310949,
+        17.3854449,
+        6.4603445
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Section",
+      "position": [
+        27.725927,
+        73.2840977,
+        346.5740869
+      ],
+      "target": [
+        -0.0091834,
+        31.6814321,
+        -0.114793
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": true,
+      "section": true
+    }
+  ]
+}

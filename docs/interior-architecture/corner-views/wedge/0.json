@@ -1,0 +1,323 @@
+{
+  "preset": 0,
+  "seed": 7431,
+  "load": {
+    "name": "Harbor Park"
+  },
+  "starter": "Wedge",
+  "q": 2,
+  "w": 512,
+  "h": 320,
+  "cols": 3,
+  "shots": [
+    {
+      "label": "Wedge ne:1 / north:1  Aisle",
+      "position": [
+        -67.2214789,
+        21.89,
+        -43.0451351
+      ],
+      "target": [
+        -70.5373976,
+        20.28,
+        -43.9109196
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge ne:1 / north:1  Treads",
+      "position": [
+        -69.5993257,
+        21.62,
+        -41.681924
+      ],
+      "target": [
+        -70.3331148,
+        20.3,
+        -43.9367752
+      ],
+      "fov": 40,
+      "isolate": [
+        "ne:1",
+        "north:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge ne:1 / north:1  Rim",
+      "position": [
+        -68.1231215,
+        22.39,
+        -41.5750533
+      ],
+      "target": [
+        -70.6189837,
+        20.26,
+        -44.0836729
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge ne:1 / north:1  Return",
+      "position": [
+        -72.142533,
+        21.24,
+        -42.8628544
+      ],
+      "target": [
+        -70.3589704,
+        19.94,
+        -44.141058
+      ],
+      "fov": 50,
+      "isolate": [
+        "ne:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge se:1 / south:1  Aisle",
+      "position": [
+        67.2214789,
+        21.89,
+        -43.0451351
+      ],
+      "target": [
+        70.5373976,
+        20.28,
+        -43.9109196
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge se:1 / south:1  Treads",
+      "position": [
+        69.5993257,
+        21.62,
+        -41.681924
+      ],
+      "target": [
+        70.3331148,
+        20.3,
+        -43.9367752
+      ],
+      "fov": 40,
+      "isolate": [
+        "se:1",
+        "south:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge se:1 / south:1  Rim",
+      "position": [
+        68.1231215,
+        22.39,
+        -41.5750533
+      ],
+      "target": [
+        70.6189837,
+        20.26,
+        -44.0836729
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge se:1 / south:1  Return",
+      "position": [
+        72.142533,
+        21.24,
+        -42.8628544
+      ],
+      "target": [
+        70.3589704,
+        19.94,
+        -44.141058
+      ],
+      "fov": 50,
+      "isolate": [
+        "se:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge sw:1 / west:1  Aisle",
+      "position": [
+        48.7400681,
+        25.74,
+        85.1240605
+      ],
+      "target": [
+        50.5835042,
+        24.13,
+        88.0131163
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge sw:1 / west:1  Treads",
+      "position": [
+        48.1740539,
+        25.47,
+        87.8058748
+      ],
+      "target": [
+        50.5452932,
+        24.15,
+        87.8107801
+      ],
+      "fov": 40,
+      "isolate": [
+        "sw:1",
+        "west:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge sw:1 / west:1  Rim",
+      "position": [
+        56.058853,
+        34.49,
+        96.5829212
+      ],
+      "target": [
+        59.2133781,
+        32.36,
+        98.186502
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge sw:1 / west:1  Return",
+      "position": [
+        58.520174,
+        33.34,
+        100.0116234
+      ],
+      "target": [
+        59.1880328,
+        32.04,
+        97.9214405
+      ],
+      "fov": 50,
+      "isolate": [
+        "sw:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge nw:1 / west:1  Aisle",
+      "position": [
+        -48.7400681,
+        25.74,
+        85.1240605
+      ],
+      "target": [
+        -50.5835042,
+        24.13,
+        88.0131163
+      ],
+      "fov": 40,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge nw:1 / west:1  Treads",
+      "position": [
+        -48.1740539,
+        25.47,
+        87.8058748
+      ],
+      "target": [
+        -50.5452932,
+        24.15,
+        87.8107801
+      ],
+      "fov": 40,
+      "isolate": [
+        "nw:1",
+        "west:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge nw:1 / west:1  Rim",
+      "position": [
+        -56.058853,
+        34.49,
+        96.5829212
+      ],
+      "target": [
+        -59.2133781,
+        32.36,
+        98.186502
+      ],
+      "fov": 46,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Wedge nw:1 / west:1  Return",
+      "position": [
+        -58.520174,
+        33.34,
+        100.0116234
+      ],
+      "target": [
+        -59.1880328,
+        32.04,
+        97.9214405
+      ],
+      "fov": 50,
+      "isolate": [
+        "nw:1"
+      ],
+      "orthographic": false
+    },
+    {
+      "label": "Aerial",
+      "position": [
+        364.7336691,
+        360.7588147,
+        303.3031288
+      ],
+      "target": [
+        2.58069,
+        8.383966,
+        26.2560997
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": false
+    },
+    {
+      "label": "Section",
+      "position": [
+        20.6335411,
+        64.486441,
+        285.7416702
+      ],
+      "target": [
+        -2.1978994,
+        30.2392804,
+        0.3486647
+      ],
+      "fov": 27,
+      "isolate": [],
+      "orthographic": true,
+      "section": true
+    }
+  ]
+}

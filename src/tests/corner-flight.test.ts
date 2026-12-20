@@ -1,12 +1,13 @@
 import {describe,expect,it} from 'vitest'
 import {DoubleSide,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
-import {findDeck,solve,type Deck,type Layout} from '../engine/layout'
+import {findDeck,intervals,solve,type Deck,type Layout,type Row} from '../engine/layout'
 import {cornerFlight} from '../engine/corner-flight'
-import {atDistance,distanceAt,sample,shifted} from '../engine/plan'
+import {atDistance,bowlFloor,distanceAt,sample,shifted} from '../engine/plan'
 import {frame} from '../geometry/structure'
 import {bowl} from '../geometry/bowl'
 import {makePreset} from '../model/presets'
 import {readProject,type Project} from '../model/project'
+import {applyForm,clearRoof,starterForm,starters} from '../engine/reshape'
 
 function surface(p:Project,l:Layout,d:Deck,q:0|1|2){
  const parts=bowl({p,l,q,image:()=>undefined},d)
@@ -18,7 +19,10 @@ function surface(p:Project,l:Layout,d:Deck,q:0|1|2){
  }
 }
 
+const open=(r:Row,t:number)=>intervals(r).some(([u,v])=>u<=t&&v>=t)
 // Compare actual walking surfaces on either side, away from the vertical faces.
+// Points where an opening takes the tread on either bank, and corner rows behind
+// the flight, are skipped. Returns how many were compared.
 function compare(p:Project,key:string,q:0|1|2){
  const l=solve(p),corner=findDeck(l,key)!,info=l.plan.parts.find(x=>x.key===corner.part)!
  const a=findDeck(l,info.left+':'+corner.level)!,b=findDeck(l,info.right+':'+corner.level)!
@@ -26,19 +30,26 @@ function compare(p:Project,key:string,q:0|1|2){
  const flight=cornerFlight(l,corner)!
  expect(flight.end).toBe(left?0:1)
  const stair=surface(p,l,corner,q),side=surface(p,l,stand,q)
- const mismatches=[]
+ const mismatches=[],at=left?.0005:.9995
+ let pairs=0
  for(const r of stand.rows){
  const t=atDistance(r.path,left?r.path.length-.08:.08)
  for(const f of [.25,.75,...(r.landing?[-r.landing/(2*stand.config.depth)]:[])]){
  const d=r.front.d0+f*stand.config.depth,e={d0:d,d1:d,y0:0,y1:0}
+ const row=corner.rows.find(x=>d<(left?x.back.d0:x.back.d1))
+ if(!row||row.index>flight.last||!open(row,at)||!open(r,t))continue
+ pairs++
  const outer=sample(l.plan,stand.part,t,e)
- const inner=sample(l.plan,corner.part,left ? .0005 : .9995,e)
+ const inner=sample(l.plan,corner.part,at,e)
  const y=side(outer.x,outer.z),other=stair(inner.x,inner.z)
  if(!Number.isFinite(y)||!Number.isFinite(other)||Math.abs(y-other)>.001)mismatches.push({row:r.index,f,y,other})
  }
  }
  expect(mismatches.slice(0,3),key+' at detail '+q).toEqual([])
+ return pairs
 }
+const drawn=(name:string)=>{const p=makePreset();applyForm(p,starterForm(name,bowlFloor(p)));p.roof.kind='Freeform';clearRoof(p);return p}
+const edited=(id:number,side:'north'|'east',rows:number)=>{const p=makePreset(id);p.stands[side].tiers[2].rows=rows;return p}
 
 describe('joining the aisle to a longer stand',()=>{
  const joins=[19,20].flatMap(id=>{
@@ -105,17 +116,52 @@ describe('joining the aisle to a longer stand',()=>{
  mesh.material.dispose()
  }
  })
- it.each(['players','portal','cut'] as const)('never bridges a %s opening on either side',kind=>{
+ it.each([
+ ['Arrowhead with 54 rows north',()=>edited(18,'north',54),['ne:2','nw:2']],
+ ['Hard Rock with 34 rows east',()=>edited(19,'east',34),['ne:2','se:2']],
+ ...starters.map(name=>['the '+name+' starter',()=>drawn(name),['ne:1','se:1','sw:1','nw:1']] as const),
+ ] as const)('runs the stair up to the first rim cut at %s',(_,make,keys)=>{
+ const p=readProject(JSON.parse(JSON.stringify(make()))),l=solve(p)
+ for(const key of keys){
+ const d=findDeck(l,key)!,flight=cornerFlight(l,d)!
+ expect(flight.last,key).toBeLessThan(d.rows.length-1)
+ // The rows behind the flight keep a floor in the strip wherever they are open.
+ const t=flight.end?.9995:.0005,stair=surface(p,l,d,2)
+ for(const r of d.rows.slice(flight.last+1).filter(r=>open(r,t))){
+ const a=sample(l.plan,d.part,t,r.mid)
+ expect(stair(a.x,a.z),key+' row '+r.index).toBeGreaterThan(r.front.y0-1e-3)
+ }
+ expect(compare(p,key,2),key).toBeGreaterThan(0)
+ }
+ })
+ it.each(['players','portal','cut'] as const)('stops before a %s opening on either side and never bridges it',kind=>{
  const p=makePreset()
  p.stands.east.tiers[0].rows=p.stands.north.tiers[0].rows+4
  const l=solve(p),corner=findDeck(l,'ne:0')!
+ expect(cornerFlight(l,corner)!.last).toBe(corner.rows.length-1)
+ const row=corner.rows[3],a=sample(l.plan,corner.part,atDistance(row.path,row.path.length-.06),row.mid)
+ const was=surface(p,l,corner,2)(a.x,a.z)
+ expect(was).toBeCloseTo(row.front.y0,0)
  for(const d of [corner,findDeck(l,'east:0')!]){
- const row=d.rows[1],start=d===corner?row.path.length-.12:0
- expect(cornerFlight(l,corner)).toBeDefined()
+ const row=d.rows[3],start=d===corner?row.path.length-.12:0
  row.holes.push({start,end:start+.12,section:0,kind})
- expect(cornerFlight(l,corner)).toBeUndefined()
+ const flight=cornerFlight(l,corner)!
+ // The corner row that holds the start of the opening is the last the stair takes.
+ const at=row.front.d0-row.landing
+ expect(flight.last,d.key).toBe(d===corner?2:corner.rows.findLastIndex(r=>r.front.d1-r.landing<at-1e-8))
+ // Nothing is drawn across the opening in the corner where the stair was.
+ if(d===corner)expect(surface(p,l,corner,2)(a.x,a.z),kind).not.toBeCloseTo(was,2)
+ // Every step up to it still meets the stand.
+ expect(compare(p,'ne:0',2),kind).toBeGreaterThan(0)
  row.holes.pop()
  }
+ })
+ it.each(['players','portal'] as const)('leaves a %s opening at the end aisle without a step across it',kind=>{
+ const p=makePreset(),l=solve(p),d=findDeck(l,'east:0')!,row=d.rows[2]
+ const a=sample(l.plan,d.part,atDistance(row.path,.1),row.mid),was=surface(p,l,d,2)(a.x,a.z)
+ expect(was).toBeCloseTo(row.front.y0,0)
+ row.holes.push({start:0,end:.6,section:0,kind})
+ expect(surface(p,l,d,2)(a.x,a.z)).not.toBeCloseTo(was,2)
  })
  it('retains the aisle beside a closed section and limits its width on steep returns',()=>{
  const p=makePreset(),east=p.stands.east.tiers[0]
