@@ -41,7 +41,7 @@ bun run build && bun run test:e2e
 bun run verify:saving   # no edit is lost when saving or switching projects
 ```
 
-Every pull request and push to `main` runs the type check, build, unit tests and Chromium browser tests on GitHub Actions ([`.github/workflows/checks.yml`](.github/workflows/checks.yml)). WebKit is left out there until its two known failures are fixed.
+Every pull request and push to `main` runs the type check, build, unit tests and the Chromium and WebKit browser tests on GitHub Actions ([`.github/workflows/checks.yml`](.github/workflows/checks.yml)). WebKit covers the accessibility and responsive cases.
 
 Browser tests use the GPU on macOS, and on Linux when `/dev/dri/renderD128` exists. `SOFTWARE_GL=1` forces software rendering, which is much slower. On a machine shared with other Playwright projects, install browsers with `PLAYWRIGHT_SKIP_BROWSER_GC=1` so their versions are kept.
 
