@@ -91,7 +91,7 @@ describe('planning the route',()=>{
  for(const shot of first.shots)expect(shot.position.y-l.plan.venue!.grade,t.name).toBeCloseTo(1.71,1)
  }
  })
- it('leaves out the walk in where a surveyed open bowl gives no view along it',()=>{
+ it('preserves the public walk-in omission for surveyed open bowls',()=>{
  for(const [i,t] of templates.entries()){
  if(!t.survey)continue
  const p=makePreset(i),l=solve(p),found=planTour(p,l).map(s=>s.id)

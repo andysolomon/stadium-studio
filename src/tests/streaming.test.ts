@@ -2,10 +2,10 @@ import {afterAll,beforeAll,describe,expect,it,vi} from 'vitest'
 import {Box3,OrthographicCamera,PerspectiveCamera,Vector3} from 'three'
 import {makePreset,templates} from '../model/presets'
 import type {Project} from '../model/project'
-import {solve} from '../engine/layout'
+import {findDeck,solve} from '../engine/layout'
 import {concourse} from '../geometry/concourse'
 import type {Context,Part} from '../geometry/types'
-import {StadiumModel,detailAt,sharpness,type Helper} from '../render/model'
+import {StadiumModel,geometryKey,detailAt,sharpness,type Helper} from '../render/model'
 import {rooms} from '../workers/rooms'
 import {signLayout} from '../geometry/signage'
 import {lookOf} from '../geometry/naming'
@@ -71,6 +71,57 @@ describe('drawing the rooms near the camera',()=>{
  }
  const size=(m:StadiumModel,key?:string)=>m.items.filter(i=>i.tag.layer==='concourse'&&(!key||i.tag.part+':'+i.tag.level===key)).reduce((n,i)=>n+i.mesh.geometry.getAttribute('position').count,0)
 
+ it('rebuilds the shared stair when an edit changes only the extra stand risers',()=>{
+  const p=project(),east=p.stands.east.tiers[0]
+  p.stands.north.tiers[0].rows=1
+  Object.assign(east,{rows:5,rake:'Manual',rise:.3})
+  const {m,l}=open(p)
+  const stair=(model:StadiumModel)=>model.items.find(x=>x.tag.target==='ne:0'&&x.tag.name==='Stepped deck')!.mesh.geometry
+  const landing=(model:StadiumModel)=>model.items.find(x=>x.tag.part==='ne'&&x.tag.name==='Tier 1 rakers and landing')!.mesh.geometry
+  const previous=stair(m),previousLanding=landing(m)
+  east.rise=.4
+  const edited=solve(p)
+  expect(geometryKey(findDeck(l,'ne:0')!)).toEqual(geometryKey(findDeck(edited,'ne:0')!))
+  m.update(p,edited,1)
+  const fresh=open(p).m
+  expect(stair(m)).not.toBe(previous)
+  expect(landing(m)).not.toBe(previousLanding)
+  for(const part of [stair,landing])expect(part(m).getAttribute('position').array).toEqual(part(fresh).getAttribute('position').array)
+  fresh.dispose()
+  m.dispose()
+ })
+ it('refreshes suite face colours after a lounge edit without moving vertices',()=>{
+  const {p,m}=open()
+  const suite=(model:StadiumModel)=>model.items.find(i=>i.tag.part==='north'&&i.tag.name==='Hospitality suites')!.mesh.geometry
+  const old=suite(m)
+  p.concourse.look={lounge:'Classic'}
+  m.update(p,solve(p),1)
+  const fresh=open(p).m
+  const updated=suite(m)
+  expect(updated).not.toBe(old)
+  expect(updated.attributes.position.array).toEqual(old.attributes.position.array)
+  expect(updated.attributes.color.array).not.toEqual(old.attributes.color.array)
+  expect(updated.attributes.color.array).toEqual(suite(fresh).attributes.color.array)
+  m.dispose()
+  fresh.dispose()
+ })
+ it('rebuilds just the affected support and guard meshes after suite edits',()=>{
+  const p=makePreset(5),{m}=open(p)
+  const geometry=(model:StadiumModel,name:string)=>model.items.find(x=>x.tag.part==='north'&&x.tag.name===name&&(name!=='Rails and portals'||x.tag.level===0))!.mesh.geometry
+  const post='Columns and transfers',rail='Rails and portals',oldPost=geometry(m,post),oldRail=geometry(m,rail)
+  p.suites.depth+=1
+  m.update(p,solve(p),1)
+  const fresh=open(p).m
+  expect(geometry(m,post)).not.toBe(oldPost)
+  expect(geometry(m,rail)).toBe(oldRail)
+  expect(geometry(m,post).getAttribute('position').array).toEqual(geometry(fresh,post).getAttribute('position').array)
+  p.stands.north.suites=false
+  m.update(p,solve(p),1)
+  expect(geometry(m,rail)).not.toBe(oldRail)
+  expect(geometry(m,rail).getAttribute('position').count).toBeGreaterThan(oldRail.getAttribute('position').count)
+  fresh.dispose()
+  m.dispose()
+ })
  it('draws every concourse in full where nothing streams, as an export does',()=>{
   const p=project(),l=solve(p),m=new StadiumModel(),c:Context={p,l,q:1,image:()=>undefined}
   m.update(p,l,1)
@@ -191,6 +242,62 @@ describe('drawing the rooms near the camera',()=>{
    inside();for(let i=0;i<5;i++)m.stream(camera,height,16)
    expect(queue.length).toBe(3);expect(sent.filter(x=>x==='scene')).toHaveLength(1)
    flush(m,camera);expect(m.fitted!.size).toBeGreaterThan(2);expect(sent.filter(x=>x==='scene')).toHaveLength(1)
+   m.dispose()
+  })
+  it('matches a fresh set of outlines after a row edit redistributes rooms',()=>{
+   const {p,m}=open()
+   p.stands.north.tiers[1].rows++
+   m.update(p,solve(p),1)
+   const fresh=open(p).m
+   for(const [key,slot] of fresh.slots){
+    if(!key.endsWith(' walk'))continue
+    const edited=m.slots.get(key)!.items
+    expect(edited).toHaveLength(slot.items.length)
+    for(const [i,item] of slot.items.entries()){
+     const g=item.mesh.geometry,h=edited[i].mesh.geometry
+     expect(edited[i].broad).toBe(item.broad)
+     expect(h.boundingSphere!.equals(g.boundingSphere!)).toBe(true)
+     expect(bytes(h.index!).equals(bytes(g.index!))).toBe(true)
+     for(const name of Object.keys(g.attributes)){
+      expect(bytes(h.attributes[name] as never).equals(bytes(g.attributes[name] as never)),key+' '+name).toBe(true)
+     }
+    }
+   }
+   fresh.dispose();m.dispose()
+  })
+  it('keeps the outline when the camera leaves before a room arrives',()=>{
+   const {h,queue,sent,flush}=helper(),{m,camera,inside,outside}=open(project(),()=>h)
+   inside();m.stream(camera,height,16)
+   const key=sent[1],outline=m.slots.get(key+' walk')
+   expect(queue).toHaveLength(3)
+   outside();m.stream(camera,height,16)
+   while(queue.length)queue.shift()!()
+   expect(m.fitted!.size).toBe(0)
+   expect(m.slots.get(key+' walk')).toBe(outline)
+   inside();m.stream(camera,height,16);flush(m,camera)
+   expect(m.fitted!.has(key)).toBe(true)
+   m.dispose()
+  })
+  it('keeps a fitted room when the camera returns before the outline arrives',()=>{
+   const {h,queue,sent}=helper(),{m,camera,inside,outside}=open(project(),()=>h)
+   inside();m.stream(camera,height)
+   outside();m.stream(camera,height,16)
+   const key=sent[1],room=m.slots.get(key+' walk')
+   expect(m.fitted!.has(key)).toBe(true)
+   inside(key);m.stream(camera,height,16)
+   queue.shift()!();queue.shift()!()
+   expect(m.fitted!.has(key)).toBe(true)
+   expect(m.slots.get(key+' walk')).toBe(room)
+   m.dispose()
+  })
+  it('reuses a pending room if the camera returns while it is still being built',()=>{
+   const {h,queue,sent}=helper(),{m,camera,inside,outside}=open(project(),()=>h)
+   inside();m.stream(camera,height,16)
+   outside();m.stream(camera,height,16)
+   inside();m.stream(camera,height,16)
+   while(queue.length)queue.shift()!()
+   expect(sent).toHaveLength(3)
+   expect(m.fitted!.size).toBe(2)
    m.dispose()
   })
   it('throws away what an edit has overtaken',()=>{

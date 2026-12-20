@@ -43,6 +43,8 @@ export type Spec={
  rules:readonly Rule[]
  assumed:string
 }
+/** Design allowance for a two-row brief. A built bay can fit fewer rows. */
+export const suiteRows=2
 const up=(x:number)=>Math.ceil(x-1e-9)||0
 const nfl=sales['NFL programme 2002'],counter=nfl.counter,queue=8
 /** Height a switchback ramp must climb in one loop to pass over itself: headroom and the slab. */
@@ -85,8 +87,8 @@ export const modules:Record<Kind,Spec>={
   size:n=>rect(n*nflProgramme.merchStand,nfl.depth!),apron:queueDepth(4,1.2),height:3,clear:1.5,services:['Power','Data'],
   rules:['mn-2002-retail-program','fruin-queue-densities'],assumed:'The same depth as a concession stand and a queue four deep.'},
  suite:{name:'Suite',category:'Hospitality',unit:'guests',units:[8,16,24],zone:'Bowl edge',levels:['Suite','Club'],
-  size:n=>{const frontage=Math.max(3,up(n*suite.seats/(suite.seats+suite.stools)/2)*suite.seatWidth+.3);return{frontage,depth:n*loungeArea.guest[1]/frontage}},
-  apron:2*suite.tread,height:2.7,clear:0,services:['Water','Drain','Power','Data','Chilled'],reach:{to:'pantry',metres:60},
+  size:n=>{const frontage=Math.max(3,up(n*suite.seats/(suite.seats+suite.stools)/suiteRows)*suite.seatWidth+.3);return{frontage,depth:n*loungeArea.guest[1]/frontage}},
+  apron:suiteRows*suite.tread,height:2.7,clear:0,services:['Water','Drain','Power','Data','Chilled'],reach:{to:'pantry',metres:60},
   rules:['mn-2002-suite-types','mn-2002-suite-seat-size','fifa-hospitality-lounge-area-per-guest','mls-2008-suite-seating'],assumed:'Three guests in four have a fixed seat, in two rows on the balcony; the room behind is 1.8 square metres a guest. The balcony is the apron. The reach to a pantry is a working figure, not a rule.'},
  loge:{name:'Loge box',category:'Hospitality',unit:'guests',units:[4,6,8],zone:'Bowl edge',levels:['Club','Suite'],
   size:n=>({frontage:up(n/2)*suite.seatWidth+.3,depth:2*suite.tread+.6}),apron:0,height:2.4,clear:0,services:['Power','Data'],

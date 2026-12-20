@@ -1,0 +1,3293 @@
+{
+  "fine": {
+    "before": {
+      "total": {
+        "paths": 938,
+        "poses": 309607,
+        "joins": 40,
+        "risk": 14,
+        "contact": 7,
+        "obstruction": 10,
+        "unsupported": 60
+      },
+      "byTour": {
+        "visit": {
+          "paths": 116,
+          "poses": 66510,
+          "joins": 36,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 10
+        },
+        "withheld": {
+          "paths": 8,
+          "poses": 7356,
+          "joins": 4,
+          "risk": 2,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "ways": {
+          "paths": 216,
+          "poses": 80112,
+          "joins": 0,
+          "risk": 3,
+          "contact": 0,
+          "obstruction": 2,
+          "unsupported": 0
+        },
+        "food": {
+          "paths": 312,
+          "poses": 55683,
+          "joins": 0,
+          "risk": 3,
+          "contact": 2,
+          "obstruction": 2,
+          "unsupported": 2
+        },
+        "rooms": {
+          "paths": 156,
+          "poses": 28682,
+          "joins": 0,
+          "risk": 6,
+          "contact": 5,
+          "obstruction": 6,
+          "unsupported": 10
+        },
+        "team": {
+          "paths": 130,
+          "poses": 71264,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 38
+        }
+      },
+      "byPreset": [
+        {
+          "id": 0,
+          "name": "Harbor Park",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15364,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 1,
+          "name": "Cedar Green",
+          "stops": 14,
+          "paths": 16,
+          "poses": 3804,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 2,
+          "name": "Alton Field",
+          "stops": 22,
+          "paths": 32,
+          "poses": 7638,
+          "joins": 2,
+          "risk": 2,
+          "contact": 2,
+          "obstruction": 2,
+          "unsupported": 2
+        },
+        {
+          "id": 3,
+          "name": "Westbridge",
+          "stops": 28,
+          "paths": 44,
+          "poses": 14660,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 4,
+          "name": "Crown Lane",
+          "stops": 27,
+          "paths": 42,
+          "poses": 14032,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 5,
+          "name": "Port Union",
+          "stops": 28,
+          "paths": 44,
+          "poses": 13368,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 6,
+          "name": "Monument Field",
+          "stops": 30,
+          "paths": 48,
+          "poses": 18680,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 7,
+          "name": "Liberty Bowl",
+          "stops": 29,
+          "paths": 46,
+          "poses": 24466,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 8,
+          "name": "Capital Ground",
+          "stops": 30,
+          "paths": 48,
+          "poses": 20188,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 9,
+          "name": "The Lantern",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15498,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 10,
+          "name": "Summit Park",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15494,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 11,
+          "name": "The Foundry",
+          "stops": 28,
+          "paths": 44,
+          "poses": 11576,
+          "joins": 2,
+          "risk": 1,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 12,
+          "name": "Glacier Arena",
+          "stops": 28,
+          "paths": 44,
+          "poses": 10891,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 3
+        },
+        {
+          "id": 13,
+          "name": "Courtside",
+          "stops": 22,
+          "paths": 32,
+          "poses": 7210,
+          "joins": 2,
+          "risk": 4,
+          "contact": 4,
+          "obstruction": 4,
+          "unsupported": 2
+        },
+        {
+          "id": 14,
+          "name": "Exchange Hall",
+          "stops": 24,
+          "paths": 36,
+          "poses": 16715,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 15,
+          "name": "Atelier",
+          "stops": 29,
+          "paths": 46,
+          "poses": 14142,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 16,
+          "name": "Ridge High",
+          "stops": 5,
+          "paths": 0,
+          "poses": 0,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 17,
+          "name": "Willow Track",
+          "stops": 5,
+          "paths": 0,
+          "poses": 0,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 18,
+          "name": "Arrowhead Stadium",
+          "stops": 28,
+          "paths": 48,
+          "poses": 18407,
+          "joins": 2,
+          "risk": 5,
+          "contact": 0,
+          "obstruction": 2,
+          "unsupported": 3
+        },
+        {
+          "id": 19,
+          "name": "Hard Rock Stadium",
+          "stops": 30,
+          "paths": 48,
+          "poses": 16307,
+          "joins": 2,
+          "risk": 2,
+          "contact": 1,
+          "obstruction": 2,
+          "unsupported": 6
+        },
+        {
+          "id": 20,
+          "name": "Tottenham Hotspur Stadium",
+          "stops": 27,
+          "paths": 42,
+          "poses": 13240,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 6
+        },
+        {
+          "id": 21,
+          "name": "SoFi Stadium",
+          "stops": 25,
+          "paths": 38,
+          "poses": 10516,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 4
+        },
+        {
+          "id": 22,
+          "name": "Rose Bowl",
+          "stops": 20,
+          "paths": 32,
+          "poses": 9468,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 23,
+          "name": "Mercedes-Benz Stadium",
+          "stops": 25,
+          "paths": 38,
+          "poses": 8425,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 4
+        },
+        {
+          "id": 24,
+          "name": "Crypto.com Arena",
+          "stops": 25,
+          "paths": 38,
+          "poses": 9518,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 6
+        }
+      ]
+    },
+    "after": {
+      "total": {
+        "paths": 938,
+        "poses": 316001,
+        "joins": 40,
+        "risk": 0,
+        "contact": 0,
+        "obstruction": 0,
+        "unsupported": 0
+      },
+      "byTour": {
+        "visit": {
+          "paths": 116,
+          "poses": 65424,
+          "joins": 36,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "withheld": {
+          "paths": 8,
+          "poses": 7318,
+          "joins": 4,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "ways": {
+          "paths": 216,
+          "poses": 79624,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "food": {
+          "paths": 312,
+          "poses": 55761,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "rooms": {
+          "paths": 156,
+          "poses": 28042,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "team": {
+          "paths": 130,
+          "poses": 79832,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        }
+      },
+      "byPreset": [
+        {
+          "id": 0,
+          "name": "Harbor Park",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15324,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 1,
+          "name": "Cedar Green",
+          "stops": 14,
+          "paths": 16,
+          "poses": 3804,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 2,
+          "name": "Alton Field",
+          "stops": 22,
+          "paths": 32,
+          "poses": 7546,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 3,
+          "name": "Westbridge",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15262,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 4,
+          "name": "Crown Lane",
+          "stops": 27,
+          "paths": 42,
+          "poses": 13580,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 5,
+          "name": "Port Union",
+          "stops": 28,
+          "paths": 44,
+          "poses": 13408,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 6,
+          "name": "Monument Field",
+          "stops": 30,
+          "paths": 48,
+          "poses": 18874,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 7,
+          "name": "Liberty Bowl",
+          "stops": 29,
+          "paths": 46,
+          "poses": 24712,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 8,
+          "name": "Capital Ground",
+          "stops": 30,
+          "paths": 48,
+          "poses": 21128,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 9,
+          "name": "The Lantern",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15458,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 10,
+          "name": "Summit Park",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15290,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 11,
+          "name": "The Foundry",
+          "stops": 28,
+          "paths": 44,
+          "poses": 11826,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 12,
+          "name": "Glacier Arena",
+          "stops": 28,
+          "paths": 44,
+          "poses": 10904,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 13,
+          "name": "Courtside",
+          "stops": 22,
+          "paths": 32,
+          "poses": 7298,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 14,
+          "name": "Exchange Hall",
+          "stops": 24,
+          "paths": 36,
+          "poses": 18039,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 15,
+          "name": "Atelier",
+          "stops": 29,
+          "paths": 46,
+          "poses": 15098,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 16,
+          "name": "Ridge High",
+          "stops": 5,
+          "paths": 0,
+          "poses": 0,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 17,
+          "name": "Willow Track",
+          "stops": 5,
+          "paths": 0,
+          "poses": 0,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 18,
+          "name": "Arrowhead Stadium",
+          "stops": 28,
+          "paths": 48,
+          "poses": 19436,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 19,
+          "name": "Hard Rock Stadium",
+          "stops": 30,
+          "paths": 48,
+          "poses": 17259,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 20,
+          "name": "Tottenham Hotspur Stadium",
+          "stops": 27,
+          "paths": 42,
+          "poses": 13798,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 21,
+          "name": "SoFi Stadium",
+          "stops": 25,
+          "paths": 38,
+          "poses": 10494,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 22,
+          "name": "Rose Bowl",
+          "stops": 20,
+          "paths": 32,
+          "poses": 9436,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 23,
+          "name": "Mercedes-Benz Stadium",
+          "stops": 25,
+          "paths": 38,
+          "poses": 8407,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 24,
+          "name": "Crypto.com Arena",
+          "stops": 25,
+          "paths": 38,
+          "poses": 9620,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        }
+      ]
+    }
+  },
+  "standard": {
+    "before": {
+      "total": {
+        "paths": 938,
+        "poses": 309607,
+        "joins": 40,
+        "risk": 14,
+        "contact": 7,
+        "obstruction": 10,
+        "unsupported": 60
+      },
+      "byTour": {
+        "visit": {
+          "paths": 116,
+          "poses": 66510,
+          "joins": 36,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 10
+        },
+        "withheld": {
+          "paths": 8,
+          "poses": 7356,
+          "joins": 4,
+          "risk": 2,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "ways": {
+          "paths": 216,
+          "poses": 80112,
+          "joins": 0,
+          "risk": 3,
+          "contact": 0,
+          "obstruction": 2,
+          "unsupported": 0
+        },
+        "food": {
+          "paths": 312,
+          "poses": 55683,
+          "joins": 0,
+          "risk": 3,
+          "contact": 2,
+          "obstruction": 2,
+          "unsupported": 2
+        },
+        "rooms": {
+          "paths": 156,
+          "poses": 28682,
+          "joins": 0,
+          "risk": 6,
+          "contact": 5,
+          "obstruction": 6,
+          "unsupported": 10
+        },
+        "team": {
+          "paths": 130,
+          "poses": 71264,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 38
+        }
+      },
+      "byPreset": [
+        {
+          "id": 0,
+          "name": "Harbor Park",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15364,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 1,
+          "name": "Cedar Green",
+          "stops": 14,
+          "paths": 16,
+          "poses": 3804,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 2,
+          "name": "Alton Field",
+          "stops": 22,
+          "paths": 32,
+          "poses": 7638,
+          "joins": 2,
+          "risk": 2,
+          "contact": 2,
+          "obstruction": 2,
+          "unsupported": 2
+        },
+        {
+          "id": 3,
+          "name": "Westbridge",
+          "stops": 28,
+          "paths": 44,
+          "poses": 14660,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 4,
+          "name": "Crown Lane",
+          "stops": 27,
+          "paths": 42,
+          "poses": 14032,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 5,
+          "name": "Port Union",
+          "stops": 28,
+          "paths": 44,
+          "poses": 13368,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 6,
+          "name": "Monument Field",
+          "stops": 30,
+          "paths": 48,
+          "poses": 18680,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 7,
+          "name": "Liberty Bowl",
+          "stops": 29,
+          "paths": 46,
+          "poses": 24466,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 8,
+          "name": "Capital Ground",
+          "stops": 30,
+          "paths": 48,
+          "poses": 20188,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 9,
+          "name": "The Lantern",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15498,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 10,
+          "name": "Summit Park",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15494,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 11,
+          "name": "The Foundry",
+          "stops": 28,
+          "paths": 44,
+          "poses": 11576,
+          "joins": 2,
+          "risk": 1,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 12,
+          "name": "Glacier Arena",
+          "stops": 28,
+          "paths": 44,
+          "poses": 10891,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 3
+        },
+        {
+          "id": 13,
+          "name": "Courtside",
+          "stops": 22,
+          "paths": 32,
+          "poses": 7210,
+          "joins": 2,
+          "risk": 4,
+          "contact": 4,
+          "obstruction": 4,
+          "unsupported": 2
+        },
+        {
+          "id": 14,
+          "name": "Exchange Hall",
+          "stops": 24,
+          "paths": 36,
+          "poses": 16715,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 15,
+          "name": "Atelier",
+          "stops": 29,
+          "paths": 46,
+          "poses": 14142,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 2
+        },
+        {
+          "id": 16,
+          "name": "Ridge High",
+          "stops": 5,
+          "paths": 0,
+          "poses": 0,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 17,
+          "name": "Willow Track",
+          "stops": 5,
+          "paths": 0,
+          "poses": 0,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 18,
+          "name": "Arrowhead Stadium",
+          "stops": 28,
+          "paths": 48,
+          "poses": 18407,
+          "joins": 2,
+          "risk": 5,
+          "contact": 0,
+          "obstruction": 2,
+          "unsupported": 3
+        },
+        {
+          "id": 19,
+          "name": "Hard Rock Stadium",
+          "stops": 30,
+          "paths": 48,
+          "poses": 16307,
+          "joins": 2,
+          "risk": 2,
+          "contact": 1,
+          "obstruction": 2,
+          "unsupported": 6
+        },
+        {
+          "id": 20,
+          "name": "Tottenham Hotspur Stadium",
+          "stops": 27,
+          "paths": 42,
+          "poses": 13240,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 6
+        },
+        {
+          "id": 21,
+          "name": "SoFi Stadium",
+          "stops": 25,
+          "paths": 38,
+          "poses": 10516,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 4
+        },
+        {
+          "id": 22,
+          "name": "Rose Bowl",
+          "stops": 20,
+          "paths": 32,
+          "poses": 9468,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 23,
+          "name": "Mercedes-Benz Stadium",
+          "stops": 25,
+          "paths": 38,
+          "poses": 8425,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 4
+        },
+        {
+          "id": 24,
+          "name": "Crypto.com Arena",
+          "stops": 25,
+          "paths": 38,
+          "poses": 9518,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 6
+        }
+      ]
+    },
+    "after": {
+      "total": {
+        "paths": 938,
+        "poses": 316001,
+        "joins": 40,
+        "risk": 0,
+        "contact": 0,
+        "obstruction": 0,
+        "unsupported": 0
+      },
+      "byTour": {
+        "visit": {
+          "paths": 116,
+          "poses": 65424,
+          "joins": 36,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "withheld": {
+          "paths": 8,
+          "poses": 7318,
+          "joins": 4,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "ways": {
+          "paths": 216,
+          "poses": 79624,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "food": {
+          "paths": 312,
+          "poses": 55761,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "rooms": {
+          "paths": 156,
+          "poses": 28042,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        "team": {
+          "paths": 130,
+          "poses": 79832,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        }
+      },
+      "byPreset": [
+        {
+          "id": 0,
+          "name": "Harbor Park",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15324,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 1,
+          "name": "Cedar Green",
+          "stops": 14,
+          "paths": 16,
+          "poses": 3804,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 2,
+          "name": "Alton Field",
+          "stops": 22,
+          "paths": 32,
+          "poses": 7546,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 3,
+          "name": "Westbridge",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15262,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 4,
+          "name": "Crown Lane",
+          "stops": 27,
+          "paths": 42,
+          "poses": 13580,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 5,
+          "name": "Port Union",
+          "stops": 28,
+          "paths": 44,
+          "poses": 13408,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 6,
+          "name": "Monument Field",
+          "stops": 30,
+          "paths": 48,
+          "poses": 18874,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 7,
+          "name": "Liberty Bowl",
+          "stops": 29,
+          "paths": 46,
+          "poses": 24712,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 8,
+          "name": "Capital Ground",
+          "stops": 30,
+          "paths": 48,
+          "poses": 21128,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 9,
+          "name": "The Lantern",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15458,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 10,
+          "name": "Summit Park",
+          "stops": 28,
+          "paths": 44,
+          "poses": 15290,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 11,
+          "name": "The Foundry",
+          "stops": 28,
+          "paths": 44,
+          "poses": 11826,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 12,
+          "name": "Glacier Arena",
+          "stops": 28,
+          "paths": 44,
+          "poses": 10904,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 13,
+          "name": "Courtside",
+          "stops": 22,
+          "paths": 32,
+          "poses": 7298,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 14,
+          "name": "Exchange Hall",
+          "stops": 24,
+          "paths": 36,
+          "poses": 18039,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 15,
+          "name": "Atelier",
+          "stops": 29,
+          "paths": 46,
+          "poses": 15098,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 16,
+          "name": "Ridge High",
+          "stops": 5,
+          "paths": 0,
+          "poses": 0,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 17,
+          "name": "Willow Track",
+          "stops": 5,
+          "paths": 0,
+          "poses": 0,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 18,
+          "name": "Arrowhead Stadium",
+          "stops": 28,
+          "paths": 48,
+          "poses": 19436,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 19,
+          "name": "Hard Rock Stadium",
+          "stops": 30,
+          "paths": 48,
+          "poses": 17259,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 20,
+          "name": "Tottenham Hotspur Stadium",
+          "stops": 27,
+          "paths": 42,
+          "poses": 13798,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 21,
+          "name": "SoFi Stadium",
+          "stops": 25,
+          "paths": 38,
+          "poses": 10494,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 22,
+          "name": "Rose Bowl",
+          "stops": 20,
+          "paths": 32,
+          "poses": 9436,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 23,
+          "name": "Mercedes-Benz Stadium",
+          "stops": 25,
+          "paths": 38,
+          "poses": 8407,
+          "joins": 0,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        },
+        {
+          "id": 24,
+          "name": "Crypto.com Arena",
+          "stops": 25,
+          "paths": 38,
+          "poses": 9620,
+          "joins": 2,
+          "risk": 0,
+          "contact": 0,
+          "obstruction": 0,
+          "unsupported": 0
+        }
+      ]
+    }
+  },
+  "views": {
+    "counts": {
+      "levels": 36,
+      "narrow": 62,
+      "rooms": 36,
+      "wide": 132
+    },
+    "aerialMeanAndMaxAbsoluteRGB": {
+      "0": [
+        0.0,
+        0.0
+      ],
+      "13": [
+        0.0,
+        0.0
+      ],
+      "18": [
+        0.0219414,
+        61.0
+      ],
+      "19": [
+        0.0,
+        0.0
+      ],
+      "20": [
+        0.0,
+        0.0
+      ],
+      "21": [
+        0.0,
+        0.0
+      ],
+      "22": [
+        0.00635364,
+        19.0
+      ],
+      "24": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "timings": {
+    "camera": {
+      "before": {
+        "plans": 60.702,
+        "poses": 10.623,
+        "count": 613
+      },
+      "after": {
+        "plans": 60.868,
+        "poses": 11.187,
+        "count": 613
+      },
+      "samples": [
+        [
+          {
+            "plans": 113.52566299999995,
+            "poses": 22.533098000000052,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 89.57093199999997,
+            "poses": 14.23066700000004,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 95.25847099999999,
+            "poses": 21.390696999999932,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 71.53596700000003,
+            "poses": 20.420679999999948,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 78.50607500000001,
+            "poses": 14.904706000000033,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 67.0555260000001,
+            "poses": 11.608256999999867,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 67.15403800000013,
+            "poses": 11.360753999999815,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 60.70192199999997,
+            "poses": 12.958308999999872,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 64.17257399999994,
+            "poses": 11.776896000000079,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 64.36739299999999,
+            "poses": 10.323721000000205,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 61.818780999999944,
+            "poses": 11.098093000000063,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 69.90190299999995,
+            "poses": 12.458532999999989,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 63.900592999999844,
+            "poses": 11.89222800000016,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 65.2106960000001,
+            "poses": 10.847904000000199,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 58.132778000000144,
+            "poses": 11.119992999999795,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 57.349901000000045,
+            "poses": 9.537571999999727,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 56.33391300000039,
+            "poses": 9.670470999999907,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 55.54865299999983,
+            "poses": 10.623414000000139,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 55.1934369999999,
+            "poses": 10.260530000000017,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 56.17022199999974,
+            "poses": 10.30550200000016,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 56.69626699999981,
+            "poses": 9.517383000000336,
+            "count": 613,
+            "checksum": 186348.54577900073
+          },
+          {
+            "plans": 68.90815100000009,
+            "poses": 9.683494999999766,
+            "count": 613,
+            "checksum": 186348.54577900073
+          }
+        ],
+        [
+          {
+            "plans": 120.61067699999995,
+            "poses": 17.296969999999988,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 91.32775700000002,
+            "poses": 14.705426999999986,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 96.78409099999988,
+            "poses": 15.25251100000014,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 76.85532899999998,
+            "poses": 11.76555200000007,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 74.17590400000017,
+            "poses": 13.72884799999997,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 73.00246000000016,
+            "poses": 12.805112000000008,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 64.620995,
+            "poses": 12.300539000000072,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 78.56355300000018,
+            "poses": 8.487840000000006,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 64.42827899999997,
+            "poses": 11.37246499999992,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 62.50124400000004,
+            "poses": 11.53080299999965,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 59.971743999999944,
+            "poses": 11.187372999999752,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 60.86804399999983,
+            "poses": 11.994066000000203,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 66.78957999999966,
+            "poses": 12.953612000000248,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 68.30505399999993,
+            "poses": 17.43203799999992,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 66.1261669999999,
+            "poses": 17.147429999999986,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 53.047943999999916,
+            "poses": 9.74504399999978,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 54.81818699999985,
+            "poses": 10.079861000000164,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 54.5891230000002,
+            "poses": 9.229397000000063,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 57.83470899999975,
+            "poses": 9.851488000000245,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 59.85735499999964,
+            "poses": 10.735078000000158,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 59.99411400000008,
+            "poses": 10.63663200000019,
+            "count": 613,
+            "checksum": 185302.7388134937
+          },
+          {
+            "plans": 66.59419900000012,
+            "poses": 12.215115999999853,
+            "count": 613,
+            "checksum": 185302.7388134937
+          }
+        ]
+      ]
+    },
+    "mesh": {
+      "before": {
+        "ms": 196.173,
+        "triangles": 447028,
+        "batches": 121
+      },
+      "after": {
+        "ms": 186.457,
+        "triangles": 447142,
+        "batches": 121
+      },
+      "landmarks": [
+        [
+          18,
+          "Surveyed structure",
+          6406,
+          6436,
+          false
+        ],
+        [
+          18,
+          "Surveyed structure framing",
+          1224,
+          1224,
+          true
+        ],
+        [
+          18,
+          "Surveyed structure glazing",
+          48,
+          48,
+          true
+        ],
+        [
+          18,
+          "Surveyed structure lighting",
+          1584,
+          1584,
+          true
+        ],
+        [
+          19,
+          "Surveyed structure",
+          7330,
+          7330,
+          true
+        ],
+        [
+          19,
+          "Surveyed structure framing",
+          1992,
+          1992,
+          true
+        ],
+        [
+          19,
+          "Surveyed structure glazing",
+          108,
+          108,
+          true
+        ],
+        [
+          19,
+          "Surveyed roof",
+          128,
+          128,
+          true
+        ],
+        [
+          19,
+          "Surveyed roof framing",
+          45216,
+          45216,
+          true
+        ],
+        [
+          19,
+          "Surveyed roof panels",
+          2224,
+          2224,
+          true
+        ],
+        [
+          20,
+          "Surveyed structure",
+          12132,
+          12132,
+          true
+        ],
+        [
+          20,
+          "Surveyed structure framing",
+          4320,
+          4320,
+          true
+        ],
+        [
+          20,
+          "Surveyed structure envelope",
+          7052,
+          7052,
+          true
+        ],
+        [
+          20,
+          "Surveyed structure glazing",
+          852,
+          852,
+          true
+        ],
+        [
+          20,
+          "Surveyed roof",
+          144,
+          144,
+          true
+        ],
+        [
+          20,
+          "Surveyed roof framing",
+          18272,
+          18272,
+          true
+        ],
+        [
+          20,
+          "Surveyed roof envelope",
+          864,
+          864,
+          true
+        ],
+        [
+          20,
+          "Surveyed roof panels",
+          2592,
+          2592,
+          true
+        ],
+        [
+          20,
+          "Surveyed roof glazing",
+          912,
+          912,
+          true
+        ],
+        [
+          20,
+          "Surveyed roof lighting",
+          1944,
+          1944,
+          true
+        ],
+        [
+          21,
+          "Surveyed roof",
+          1320,
+          1320,
+          true
+        ],
+        [
+          21,
+          "Surveyed roof framing",
+          10560,
+          10560,
+          true
+        ],
+        [
+          21,
+          "Surveyed roof envelope",
+          3036,
+          3036,
+          true
+        ],
+        [
+          21,
+          "Surveyed roof panels",
+          5324,
+          5324,
+          true
+        ],
+        [
+          21,
+          "Surveyed roof glazing",
+          288,
+          288,
+          true
+        ],
+        [
+          22,
+          "Surveyed structure",
+          3422,
+          3422,
+          true
+        ],
+        [
+          22,
+          "Surveyed structure framing",
+          2160,
+          2160,
+          true
+        ],
+        [
+          22,
+          "Surveyed structure glazing",
+          192,
+          192,
+          true
+        ],
+        [
+          22,
+          "Surveyed structure lighting",
+          2016,
+          2016,
+          true
+        ],
+        [
+          22,
+          "Surveyed structure trees",
+          12600,
+          12600,
+          true
+        ],
+        [
+          23,
+          "Surveyed roof",
+          16,
+          16,
+          true
+        ],
+        [
+          23,
+          "Surveyed roof framing",
+          9120,
+          9120,
+          true
+        ],
+        [
+          23,
+          "Surveyed roof envelope",
+          103,
+          103,
+          true
+        ],
+        [
+          23,
+          "Surveyed roof panels",
+          64,
+          64,
+          true
+        ],
+        [
+          23,
+          "Surveyed roof glazing",
+          1,
+          1,
+          true
+        ],
+        [
+          24,
+          "Surveyed roof",
+          1014,
+          1014,
+          true
+        ],
+        [
+          24,
+          "Surveyed roof framing",
+          7044,
+          7044,
+          true
+        ],
+        [
+          24,
+          "Surveyed roof envelope",
+          448,
+          448,
+          true
+        ],
+        [
+          24,
+          "Surveyed roof panels",
+          1232,
+          1232,
+          true
+        ],
+        [
+          24,
+          "Surveyed roof glazing",
+          48,
+          48,
+          true
+        ]
+      ],
+      "samples": [
+        [
+          {
+            "ms": 450.385247,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 270.70547899999997,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 250.22223099999974,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 213.624006,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 209.70500500000026,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 212.6263399999998,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 232.65788399999974,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 182.79746299999988,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 174.0604430000003,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 178.91053600000032,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 182.48655599999984,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 209.2841789999993,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 196.17313400000057,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 165.88103599999977,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 190.84872900000028,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 200.10020499999973,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 199.69501800000035,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 221.5457669999987,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 219.15521600000102,
+            "triangles": 447028,
+            "batches": 121
+          },
+          {
+            "ms": 169.85633599999892,
+            "triangles": 447028,
+            "batches": 121
+          }
+        ],
+        [
+          {
+            "ms": 464.9866309999999,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 264.7318479999999,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 245.808227,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 223.1050369999998,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 205.44145600000002,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 204.52190100000007,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 197.82751700000017,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 189.76521699999967,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 207.07040099999995,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 218.78276199999982,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 181.9310660000001,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 174.82900400000017,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 186.4574330000005,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 178.2119730000004,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 176.6694239999997,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 184.14787699999943,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 185.97525899999982,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 162.14887499999986,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 195.95061499999974,
+            "triangles": 447142,
+            "batches": 121
+          },
+          {
+            "ms": 215.06375500000104,
+            "triangles": 447142,
+            "batches": 121
+          }
+        ]
+      ],
+      "landmarkFields": [
+        "preset",
+        "name",
+        "beforeTriangles",
+        "afterTriangles",
+        "unchangedPositionBuffer"
+      ]
+    },
+    "browser": {
+      "before": {
+        "runs": [
+          {
+            "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+            "view": [
+              932,
+              848
+            ],
+            "initial": {
+              "fov": 27,
+              "calls": 490,
+              "triangles": 1048194,
+              "generation": 761.5,
+              "fps": 0,
+              "renders": 3,
+              "scale": 3.149054199688755,
+              "north": 52.58401138142214,
+              "known": "Aerial",
+              "projection": false
+            },
+            "orbits": [
+              {
+                "name": "Work surface",
+                "fps": 60,
+                "p95": 16.8,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 490,
+                "triangles": 658890,
+                "dpr": 1,
+                "programs": 12,
+                "geometries": 475
+              },
+              {
+                "name": "Model table",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 186,
+                "triangles": 472418,
+                "dpr": 1,
+                "programs": 14,
+                "geometries": 205
+              },
+              {
+                "name": "Seattle",
+                "fps": 56.76,
+                "p95": 33.3,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 499,
+                "triangles": 719292,
+                "dpr": 1,
+                "programs": 19,
+                "geometries": 486
+              },
+              {
+                "name": "Monument Field",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 71008,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 692,
+                "triangles": 794172,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 670
+              },
+              {
+                "name": "Capital Ground",
+                "fps": 57.93,
+                "p95": 16.8,
+                "seats": 97006,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 590,
+                "triangles": 1038136,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 568
+              },
+              {
+                "name": "Full attendance",
+                "fps": 35.15,
+                "p95": 150,
+                "seats": 82140,
+                "crowd": 82140,
+                "frames": 157,
+                "draws": 524,
+                "triangles": 4696694,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 480
+              }
+            ],
+            "edits": [
+              {
+                "name": "Rows",
+                "medianCpu": 6.5,
+                "medianPaint": 564.7,
+                "rebuilt": 63
+              },
+              {
+                "name": "Seat color",
+                "medianCpu": 0.6,
+                "medianPaint": 41,
+                "rebuilt": 0
+              },
+              {
+                "name": "Exposure",
+                "medianCpu": 0.7,
+                "medianPaint": 29.3,
+                "rebuilt": 0
+              },
+              {
+                "name": "Skin spacing",
+                "medianCpu": 0.6,
+                "medianPaint": 64.8,
+                "rebuilt": 8
+              }
+            ],
+            "idleRenders": 0,
+            "memoryBefore": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            },
+            "memoryAfter": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            }
+          },
+          {
+            "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+            "view": [
+              932,
+              848
+            ],
+            "initial": {
+              "fov": 27,
+              "calls": 490,
+              "triangles": 1048194,
+              "generation": 818.1999999880791,
+              "fps": 0,
+              "renders": 3,
+              "scale": 3.149054199688755,
+              "north": 52.58401138142214,
+              "known": "Aerial",
+              "projection": false
+            },
+            "orbits": [
+              {
+                "name": "Work surface",
+                "fps": 60,
+                "p95": 16.8,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 490,
+                "triangles": 658890,
+                "dpr": 1,
+                "programs": 12,
+                "geometries": 475
+              },
+              {
+                "name": "Model table",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 186,
+                "triangles": 472418,
+                "dpr": 1,
+                "programs": 14,
+                "geometries": 205
+              },
+              {
+                "name": "Seattle",
+                "fps": 59.58,
+                "p95": 16.7,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 499,
+                "triangles": 719292,
+                "dpr": 1,
+                "programs": 19,
+                "geometries": 486
+              },
+              {
+                "name": "Monument Field",
+                "fps": 60.01,
+                "p95": 16.7,
+                "seats": 71008,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 692,
+                "triangles": 794172,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 670
+              },
+              {
+                "name": "Capital Ground",
+                "fps": 56.76,
+                "p95": 16.8,
+                "seats": 97006,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 590,
+                "triangles": 1038136,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 568
+              },
+              {
+                "name": "Full attendance",
+                "fps": 33.47,
+                "p95": 150,
+                "seats": 82140,
+                "crowd": 82140,
+                "frames": 157,
+                "draws": 524,
+                "triangles": 4696694,
+                "dpr": 0.75,
+                "programs": 21,
+                "geometries": 480
+              }
+            ],
+            "edits": [
+              {
+                "name": "Rows",
+                "medianCpu": 5.5,
+                "medianPaint": 491.7,
+                "rebuilt": 63
+              },
+              {
+                "name": "Seat color",
+                "medianCpu": 0.6,
+                "medianPaint": 44,
+                "rebuilt": 0
+              },
+              {
+                "name": "Exposure",
+                "medianCpu": 0.8,
+                "medianPaint": 31.7,
+                "rebuilt": 0
+              },
+              {
+                "name": "Skin spacing",
+                "medianCpu": 0.5,
+                "medianPaint": 58.3,
+                "rebuilt": 8
+              }
+            ],
+            "idleRenders": 0,
+            "memoryBefore": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            },
+            "memoryAfter": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            }
+          },
+          {
+            "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+            "view": [
+              932,
+              848
+            ],
+            "initial": {
+              "fov": 27,
+              "calls": 490,
+              "triangles": 1048194,
+              "generation": 745.5,
+              "fps": 0,
+              "renders": 3,
+              "scale": 3.149054199688755,
+              "north": 52.58401138142214,
+              "known": "Aerial",
+              "projection": false
+            },
+            "orbits": [
+              {
+                "name": "Work surface",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 490,
+                "triangles": 658890,
+                "dpr": 1,
+                "programs": 12,
+                "geometries": 475
+              },
+              {
+                "name": "Model table",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 186,
+                "triangles": 472418,
+                "dpr": 1,
+                "programs": 14,
+                "geometries": 205
+              },
+              {
+                "name": "Seattle",
+                "fps": 59.58,
+                "p95": 16.8,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 499,
+                "triangles": 719292,
+                "dpr": 1,
+                "programs": 19,
+                "geometries": 486
+              },
+              {
+                "name": "Monument Field",
+                "fps": 58.74,
+                "p95": 16.7,
+                "seats": 71008,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 692,
+                "triangles": 794172,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 670
+              },
+              {
+                "name": "Capital Ground",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 97006,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 590,
+                "triangles": 1038136,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 568
+              },
+              {
+                "name": "Full attendance",
+                "fps": 32.31,
+                "p95": 166.6,
+                "seats": 82140,
+                "crowd": 82140,
+                "frames": 157,
+                "draws": 524,
+                "triangles": 4696694,
+                "dpr": 0.75,
+                "programs": 21,
+                "geometries": 480
+              }
+            ],
+            "edits": [
+              {
+                "name": "Rows",
+                "medianCpu": 6.4,
+                "medianPaint": 493.2,
+                "rebuilt": 63
+              },
+              {
+                "name": "Seat color",
+                "medianCpu": 0.6,
+                "medianPaint": 41.4,
+                "rebuilt": 0
+              },
+              {
+                "name": "Exposure",
+                "medianCpu": 0.8,
+                "medianPaint": 29,
+                "rebuilt": 0
+              },
+              {
+                "name": "Skin spacing",
+                "medianCpu": 0.6,
+                "medianPaint": 52.3,
+                "rebuilt": 8
+              }
+            ],
+            "idleRenders": 0,
+            "memoryBefore": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            },
+            "memoryAfter": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            }
+          }
+        ],
+        "orbits": [
+          {
+            "name": "Work surface",
+            "fps": 60,
+            "p95": 16.8,
+            "draws": 490,
+            "dpr": 1,
+            "triangles": 658890
+          },
+          {
+            "name": "Model table",
+            "fps": 60,
+            "p95": 16.7,
+            "draws": 186,
+            "dpr": 1,
+            "triangles": 472418
+          },
+          {
+            "name": "Seattle",
+            "fps": 59.58,
+            "p95": 16.8,
+            "draws": 499,
+            "dpr": 1,
+            "triangles": 719292
+          },
+          {
+            "name": "Monument Field",
+            "fps": 60,
+            "p95": 16.7,
+            "draws": 692,
+            "dpr": 1,
+            "triangles": 794172
+          },
+          {
+            "name": "Capital Ground",
+            "fps": 57.93,
+            "p95": 16.8,
+            "draws": 590,
+            "dpr": 1,
+            "triangles": 1038136
+          },
+          {
+            "name": "Full attendance",
+            "fps": 33.47,
+            "p95": 150,
+            "draws": 524,
+            "dpr": 0.75,
+            "triangles": 4696694
+          }
+        ],
+        "edits": [
+          {
+            "name": "Rows",
+            "medianPaint": 493.2,
+            "medianCpu": 6.4,
+            "rebuilt": 63
+          },
+          {
+            "name": "Seat color",
+            "medianPaint": 41.4,
+            "medianCpu": 0.6,
+            "rebuilt": 0
+          },
+          {
+            "name": "Exposure",
+            "medianPaint": 29.3,
+            "medianCpu": 0.8,
+            "rebuilt": 0
+          },
+          {
+            "name": "Skin spacing",
+            "medianPaint": 58.3,
+            "medianCpu": 0.6,
+            "rebuilt": 8
+          }
+        ]
+      },
+      "after": {
+        "runs": [
+          {
+            "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+            "view": [
+              932,
+              848
+            ],
+            "initial": {
+              "fov": 27,
+              "calls": 490,
+              "triangles": 1048194,
+              "generation": 724.5,
+              "fps": 0,
+              "renders": 3,
+              "scale": 3.149054199688755,
+              "north": 52.58401138142214,
+              "known": "Aerial",
+              "projection": false
+            },
+            "orbits": [
+              {
+                "name": "Work surface",
+                "fps": 60,
+                "p95": 16.8,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 490,
+                "triangles": 658890,
+                "dpr": 1,
+                "programs": 12,
+                "geometries": 475
+              },
+              {
+                "name": "Model table",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 186,
+                "triangles": 472418,
+                "dpr": 1,
+                "programs": 14,
+                "geometries": 205
+              },
+              {
+                "name": "Seattle",
+                "fps": 59.16,
+                "p95": 16.8,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 499,
+                "triangles": 719292,
+                "dpr": 1,
+                "programs": 19,
+                "geometries": 486
+              },
+              {
+                "name": "Monument Field",
+                "fps": 55.63,
+                "p95": 16.8,
+                "seats": 71008,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 692,
+                "triangles": 794172,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 670
+              },
+              {
+                "name": "Capital Ground",
+                "fps": 60,
+                "p95": 16.8,
+                "seats": 97006,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 590,
+                "triangles": 1038136,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 568
+              },
+              {
+                "name": "Full attendance",
+                "fps": 34.57,
+                "p95": 133.4,
+                "seats": 82140,
+                "crowd": 82140,
+                "frames": 157,
+                "draws": 524,
+                "triangles": 4696694,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 480
+              }
+            ],
+            "edits": [
+              {
+                "name": "Rows",
+                "medianCpu": 5.6,
+                "medianPaint": 550.1,
+                "rebuilt": 63
+              },
+              {
+                "name": "Seat color",
+                "medianCpu": 0.5,
+                "medianPaint": 39.1,
+                "rebuilt": 0
+              },
+              {
+                "name": "Exposure",
+                "medianCpu": 0.7,
+                "medianPaint": 30.4,
+                "rebuilt": 0
+              },
+              {
+                "name": "Skin spacing",
+                "medianCpu": 0.5,
+                "medianPaint": 62.7,
+                "rebuilt": 8
+              }
+            ],
+            "idleRenders": 0,
+            "memoryBefore": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            },
+            "memoryAfter": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            }
+          },
+          {
+            "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+            "view": [
+              932,
+              848
+            ],
+            "initial": {
+              "fov": 27,
+              "calls": 490,
+              "triangles": 1048194,
+              "generation": 780.4000000357628,
+              "fps": 0,
+              "renders": 3,
+              "scale": 3.149054199688755,
+              "north": 52.58401138142214,
+              "known": "Aerial",
+              "projection": false
+            },
+            "orbits": [
+              {
+                "name": "Work surface",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 490,
+                "triangles": 658890,
+                "dpr": 1,
+                "programs": 12,
+                "geometries": 475
+              },
+              {
+                "name": "Model table",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 186,
+                "triangles": 472418,
+                "dpr": 1,
+                "programs": 14,
+                "geometries": 205
+              },
+              {
+                "name": "Seattle",
+                "fps": 60,
+                "p95": 16.8,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 499,
+                "triangles": 719292,
+                "dpr": 1,
+                "programs": 19,
+                "geometries": 486
+              },
+              {
+                "name": "Monument Field",
+                "fps": 59.16,
+                "p95": 16.8,
+                "seats": 71008,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 692,
+                "triangles": 794172,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 670
+              },
+              {
+                "name": "Capital Ground",
+                "fps": 60,
+                "p95": 16.8,
+                "seats": 97006,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 590,
+                "triangles": 1038136,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 568
+              },
+              {
+                "name": "Full attendance",
+                "fps": 32.43,
+                "p95": 166.7,
+                "seats": 82140,
+                "crowd": 82140,
+                "frames": 157,
+                "draws": 524,
+                "triangles": 4696694,
+                "dpr": 0.75,
+                "programs": 21,
+                "geometries": 480
+              }
+            ],
+            "edits": [
+              {
+                "name": "Rows",
+                "medianCpu": 5.8,
+                "medianPaint": 493.6,
+                "rebuilt": 63
+              },
+              {
+                "name": "Seat color",
+                "medianCpu": 0.5,
+                "medianPaint": 39.6,
+                "rebuilt": 0
+              },
+              {
+                "name": "Exposure",
+                "medianCpu": 0.6,
+                "medianPaint": 26.9,
+                "rebuilt": 0
+              },
+              {
+                "name": "Skin spacing",
+                "medianCpu": 0.6,
+                "medianPaint": 60.8,
+                "rebuilt": 8
+              }
+            ],
+            "idleRenders": 0,
+            "memoryBefore": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            },
+            "memoryAfter": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            }
+          },
+          {
+            "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+            "view": [
+              932,
+              848
+            ],
+            "initial": {
+              "fov": 27,
+              "calls": 490,
+              "triangles": 1048194,
+              "generation": 702.4000000357628,
+              "fps": 0,
+              "renders": 3,
+              "scale": 3.149054199688755,
+              "north": 52.58401138142214,
+              "known": "Aerial",
+              "projection": false
+            },
+            "orbits": [
+              {
+                "name": "Work surface",
+                "fps": 60,
+                "p95": 16.8,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 490,
+                "triangles": 658890,
+                "dpr": 1,
+                "programs": 12,
+                "geometries": 475
+              },
+              {
+                "name": "Model table",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 186,
+                "triangles": 472418,
+                "dpr": 1,
+                "programs": 14,
+                "geometries": 205
+              },
+              {
+                "name": "Seattle",
+                "fps": 58.74,
+                "p95": 16.8,
+                "seats": 64884,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 499,
+                "triangles": 719292,
+                "dpr": 1,
+                "programs": 19,
+                "geometries": 486
+              },
+              {
+                "name": "Monument Field",
+                "fps": 60,
+                "p95": 16.8,
+                "seats": 71008,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 692,
+                "triangles": 794172,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 670
+              },
+              {
+                "name": "Capital Ground",
+                "fps": 60,
+                "p95": 16.7,
+                "seats": 97006,
+                "crowd": 0,
+                "frames": 157,
+                "draws": 590,
+                "triangles": 1038136,
+                "dpr": 1,
+                "programs": 21,
+                "geometries": 568
+              },
+              {
+                "name": "Full attendance",
+                "fps": 33.74,
+                "p95": 150,
+                "seats": 82140,
+                "crowd": 82140,
+                "frames": 157,
+                "draws": 524,
+                "triangles": 4696694,
+                "dpr": 0.75,
+                "programs": 21,
+                "geometries": 480
+              }
+            ],
+            "edits": [
+              {
+                "name": "Rows",
+                "medianCpu": 6.2,
+                "medianPaint": 481.8,
+                "rebuilt": 63
+              },
+              {
+                "name": "Seat color",
+                "medianCpu": 0.5,
+                "medianPaint": 40.2,
+                "rebuilt": 0
+              },
+              {
+                "name": "Exposure",
+                "medianCpu": 0.6,
+                "medianPaint": 28.8,
+                "rebuilt": 0
+              },
+              {
+                "name": "Skin spacing",
+                "medianCpu": 0.6,
+                "medianPaint": 62.1,
+                "rebuilt": 8
+              }
+            ],
+            "idleRenders": 0,
+            "memoryBefore": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            },
+            "memoryAfter": {
+              "geometries": 478,
+              "textures": 23,
+              "programs": 22
+            }
+          }
+        ],
+        "orbits": [
+          {
+            "name": "Work surface",
+            "fps": 60,
+            "p95": 16.8,
+            "draws": 490,
+            "dpr": 1,
+            "triangles": 658890
+          },
+          {
+            "name": "Model table",
+            "fps": 60,
+            "p95": 16.7,
+            "draws": 186,
+            "dpr": 1,
+            "triangles": 472418
+          },
+          {
+            "name": "Seattle",
+            "fps": 59.16,
+            "p95": 16.8,
+            "draws": 499,
+            "dpr": 1,
+            "triangles": 719292
+          },
+          {
+            "name": "Monument Field",
+            "fps": 59.16,
+            "p95": 16.8,
+            "draws": 692,
+            "dpr": 1,
+            "triangles": 794172
+          },
+          {
+            "name": "Capital Ground",
+            "fps": 60,
+            "p95": 16.8,
+            "draws": 590,
+            "dpr": 1,
+            "triangles": 1038136
+          },
+          {
+            "name": "Full attendance",
+            "fps": 33.74,
+            "p95": 150,
+            "draws": 524,
+            "dpr": 0.75,
+            "triangles": 4696694
+          }
+        ],
+        "edits": [
+          {
+            "name": "Rows",
+            "medianPaint": 493.6,
+            "medianCpu": 5.8,
+            "rebuilt": 63
+          },
+          {
+            "name": "Seat color",
+            "medianPaint": 39.6,
+            "medianCpu": 0.5,
+            "rebuilt": 0
+          },
+          {
+            "name": "Exposure",
+            "medianPaint": 28.8,
+            "medianCpu": 0.6,
+            "rebuilt": 0
+          },
+          {
+            "name": "Skin spacing",
+            "medianPaint": 62.1,
+            "medianCpu": 0.6,
+            "rebuilt": 8
+          }
+        ]
+      }
+    }
+  }
+}

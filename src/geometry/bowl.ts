@@ -1,22 +1,12 @@
-import {arc,atDistance,level,rowLimit,shifted,wallTop,type Edge} from '../engine/plan'
-import {playersWay,topEdge,tunnelHeight,type Deck,type Row} from '../engine/layout'
+import {arc,atDistance,edgeLerp,level,rowLimit,shifted,wallTop,type Edge} from '../engine/plan'
+import {intervals,playersWay,topEdge,tunnelHeight,zoneFor,type Deck,type Row} from '../engine/layout'
+import {suiteSection} from '../engine/suite-section'
+import {cornerFlight,intermediate,landingRuns,type CornerFlight} from '../engine/corner-flight'
+import {drawFlight} from './corner-flight'
 import {isCorner} from '../model/project'
 import {Parts,tierLift,type Context} from './types'
 import {blend,radial,shade,Sweep,up,type Tone} from './surface'
 
-/** The lengths of a row left between the openings cut through it. Only those `of` the sections named count, if any are. */
-export function intervals(row:Row,of?:(h:Row['holes'][number])=>boolean){
- const ranges:[number,number][]=[]
- let start=0
- for(const h of [...row.holes].sort((a,b)=>a.start-b.start)){
- if(h.kind!=='portal'&&h.kind!=='cut'&&h.kind!=='players'||of&&!of(h))continue
- const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end)
- if(from>start)ranges.push([start,from])
- start=to
- }
- if(start<1)ranges.push([start,1])
- return ranges
-}
 function guard(s:Sweep,edge:Edge,color:Tone,step:number,from=0,to=1,height=.94){
  const count=Math.max(1,Math.ceil(arc(s.plan,s.part,edge).length*(to-from)/step))
  s.trim(shifted(edge,0,height),.066,.06,color,from,to)
@@ -60,20 +50,21 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alo
  s.band(ceiling,shifted(row.back,.04,.18),wall,from,to)
  }
 }
-function aisle(s:Sweep,trim:Sweep,d:Deck,r:Row,concrete:Tone,steel:Tone,q:number){
+function aisle(s:Sweep,trim:Sweep,d:Deck,r:Row,concrete:Tone,steel:Tone,q:number,flight?:CornerFlight){
  const t=d.config,n=t.sections,cell=r.path.length/n,width=Math.min(t.aisle,cell*.64)
  const next=d.rows[r.index+1]
+ // Keep the existing step count. Split the local rise at each end of the row independently.
+ const mid=next&&intermediate(r,next,q)?edgeLerp(r.front,next.front,.5):undefined
+ const back=mid&&{...r.back,y0:mid.y0,y1:mid.y1}
  const pale=shade(concrete,.8)
  for(let i=0;i<=n;i++){
+ if(flight&&i===flight.end*n)continue
  if(r.holes.some(h=>h.kind==='cut'&&h.start<i*cell+width/2&&h.end>i*cell-width/2))continue
  const a=atDistance(r.path,i*cell-width/2),b=atDistance(r.path,i*cell+width/2)
  s.band(shifted(r.front,0,.014),shifted(r.back,0,.014),pale,a,b)
- if(!next||next.landing||!q)continue
- const step=(next.front.y0-r.front.y0)*.5
- if(step<.1)continue
- const mid=shifted(r.mid,0,step)
+ if(!next||!mid||!back)continue
  s.band(r.mid,mid,concrete,a,b)
- s.band(mid,shifted(r.back,0,step),pale,a,b)
+ s.band(mid,back,pale,a,b)
  if(q===2)trim.band(shifted(mid,0,.005),shifted(mid,.055,.005),'#f1d493',a,b)
  if(!t.rail||i===0||i===n||r.index%5===4||width<1.15)continue
  const center=atDistance(r.path,i*cell)
@@ -88,25 +79,28 @@ function aisle(s:Sweep,trim:Sweep,d:Deck,r:Row,concrete:Tone,steel:Tone,q:number
  if(q===2&&r.index%5===0)trim.beam(up(p,.35),up(end,.35),.04,.04,steel)
  }
 }
-export function bowl(ctx:Context,d:Deck){
+export function bowl(ctx:Context,d:Deck,flight=cornerFlight(ctx.l,d)){
  const {l,p,q}=ctx,t=d.config,part=d.part
  const layer=isCorner(part)?'corners':'stands'
  const parts=new Parts({part,layer,target:d.key,level:d.level,lift:tierLift(d.level)})
  const shell=new Sweep(l.plan,part),trim=new Sweep(l.plan,part)
  const concrete=p.structure.concrete,steel=blend(p.structure.steel,'#dbdedc',.32)
  const soffit=shade(concrete,.39),riser=shade(concrete,.225),top=shade(concrete,.31)
+ const lo=flight?.end===0?flight.inner:0,hi=flight?.end===1?flight.inner:1
  let prior=shifted(d.front,0,-Math.min(t.fascia,d.front.y0+.01))
+ let below=shifted(d.front,0,-t.thickness)
  for(const row of d.rows){
  const a=shifted(row.front,-row.landing)
- // Use identical knots across the top, end reveals and underside so a cut is a real hole.
- const below=shifted(a,0,-t.thickness-(row.index?row.front.y0-prior.y0:0)),under=shifted(row.back,0,-t.thickness)
+ // Reuse the previous underside at both ends. The rises can differ and a landing may already be in the back edge.
+ const under=shifted(row.back,0,-t.thickness)
  // A walkway across the stand stops at each side of an opening that runs on through it.
- if(row.landing)for(const [u,v] of intervals(row,h=>h.kind==='portal'&&!!d.rows[row.index-1]?.holes.some(x=>x.kind==='portal'&&x.section===h.section)))shell.band(a,row.front,concrete,u,v)
+ if(row.landing)for(const [u,v] of intervals(row,h=>h.kind==='portal'&&!!d.rows[row.index-1]?.holes.some(x=>x.kind==='portal'&&x.section===h.section)))shell.band(a,row.front,concrete,Math.max(lo,u),Math.min(hi,v))
  for(const [u,v] of intervals(row)){
- shell.band(prior,a,riser,u,v)
- shell.band(row.front,row.back,shade(top,1-.56*Math.pow(row.index/t.rows,3)),u,v)
+ shell.band(prior,a,riser,Math.max(lo,u),Math.min(hi,v))
+ shell.band(row.front,row.back,shade(top,1-.56*Math.pow(row.index/t.rows,3)),Math.max(lo,u),Math.min(hi,v))
  shell.band(under,below,soffit,u,v)
  for(const f of [u,v]){
+ if(f===flight?.end)continue
  const pts=[prior,a,row.back,under,below].map(e=>shell.at(f,e))
  if(f===u)pts.reverse()
  for(let j=1;j<4;j++)shell.tri(pts[0],pts[j],pts[j+1],concrete)
@@ -119,9 +113,11 @@ export function bowl(ctx:Context,d:Deck){
  if(q){const m=shell.at((u+v)/2,row.mid);trim.bay(m,.41,.024,.08,'#ffffff',0,0,.02);trim.bay(m,.08,.024,.41,'#ffffff',0,0,.02)}
  }
  }
- aisle(shell,trim,d,row,concrete,steel,q)
+ aisle(shell,trim,d,row,concrete,steel,q,flight)
  prior=row.back
+ below=under
  }
+ if(flight)drawFlight(shell,trim,d,flight,q,concrete,shade(concrete,.8))
  if(d.cut){
  // A parapet follows the measured rim over the stepped row ends and closes the back of the stand.
  // Where a concourse runs on behind it, it stops at the ceiling there.
@@ -158,7 +154,8 @@ export function bowl(ctx:Context,d:Deck){
  }
  if(t.rail&&q){
  for(const [u,v] of open)guard(trim,shifted(d.front,-.12),steel,q===2?1.5:2.4,u,v)
- if(!d.cut)guard(trim,shifted(d.back,t.rear),steel,2.7)
+ const protectedRear=p.suites.location===d.level&&suiteSection(p,zoneFor(l,part))?.protectedRear
+ if(!d.cut&&!protectedRear)for(const {edge,from,to} of landingRuns(d,flight))guard(trim,shifted(edge,t.rear),steel,2.7,from,to)
  }
  const walk=l.walks[d.key]
  portals(shell,trim,d,concrete,steel,q,!walk||!!d.cut&&!walk.hosts)

@@ -1,3 +1,4 @@
+import {seatWidthScale} from './chair'
 import {Color} from 'three'
 import {clamp,patternFor,randomAt,segments,type Pattern,type Project} from '../model/project'
 import {seatAt,type Layout,type Deck,type Seat} from './layout'
@@ -103,9 +104,9 @@ export function seatPaint(p:Project,l:Layout,d:Deck,image:ImageSource):Sampler{
 }
 export const matrixStride=16
 export type SeatTable={matrices:Float32Array;coords:Float32Array;sections:Uint8Array;rows:Uint8Array;count:number}
-export function seatTable(p:Project,l:Layout,d:Deck):SeatTable{
+export function seatTable(p:{seating:Pick<Project['seating'],'direction'>},l:Pick<Layout,'plan'>,d:Deck):SeatTable{
  const count=d.count,matrices=new Float32Array(count*16),coords=new Float32Array(count*2),sections=new Uint8Array(count),rows=new Uint8Array(count)
- const w=Math.min(1.4,d.config.spacing/.5)
+ const w=seatWidthScale(d.config.spacing)
  for(const r of d.rows)for(const block of r.spans)for(let i=0;i<block.count;i++){
  const s=seatAt(l.plan,d,r,block,i,p.seating.direction),id=s.index,j=id*16
  const c=Math.cos(s.yaw),t=Math.sin(s.yaw)

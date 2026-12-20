@@ -8,6 +8,7 @@
  */
 import {tunnelHeight,type Deck} from '../engine/layout'
 import type {Walkway} from '../engine/circulation'
+import {walkFace} from '../engine/walk-section'
 import {atDistance,level,sample,shifted,type Plan} from '../engine/plan'
 import {isCorner} from '../model/project'
 import type {Look} from '../interiors/look'
@@ -145,7 +146,16 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
  switch(style){
   case'Precast':
    wash(2.6,.62,4.6)
-   for(const d of spaced(2.6))ring(d,s,.34,.13,'#d6d4cc')
+   for(const d of spaced(2.6)){
+    // Recess the lintel into the lining where the rake leaves no space
+    // below it. The jambs stay on their original bearing lines.
+    const pts=section(d),raise=Math.max(0,tunnelHeight+.13-p.height(d))
+    for(let i=0;i<pts.length-1;i++){
+     const a=put(d,pts[i]),b=put(d,pts[i+1])
+     if(pts[i][1]===pts[i+1][1]){a.y+=raise;b.y+=raise}
+     strut(s,a,b,along,mid(d),.34,.13,'#d6d4cc')
+    }
+   }
    for(const d of spaced(2.6).map((d,i,a)=>(d+(a[i+1]??L+1.3))/2).filter(d=>d<L-.4)){const w=p.half(d)*.9;strut(glow,p.at(d,-w*.6,p.height(d)-.01),p.at(d,w*.6,p.height(d)-.01),along,mid(d),.12,.05,lamp,0)}
    break
   case'Arched':
@@ -313,25 +323,33 @@ export function headroom(d:Deck,floor:number){
  }
 }
 /** Where the passages of a tier run. Each joins the opening between its rows to the concourse, or to the back of its tier where the concourse is not on its level. */
-export function passages(plan:Plan,d:Deck,w:Walkway,k:Look){
+export function passageAxes(plan:Plan,d:Deck,w:Walkway){
  const stop=Math.min(d.config.rows-1,d.config.portalRow-1),row=d.rows[stop],holes=row?.holes.filter(h=>h.kind==='portal')??[]
  if(!holes.length||d.cut&&!w.hosts)return[]
  const floor=w.open?row.front.y0:w.floor,at=(t:number,e:Parameters<typeof shifted>[0],out=0)=>radial({...sample(plan,d.part,t,e),y:floor},0,out)
- const head=Math.max(tunnelHeight,row.front.y0-d.config.thickness-.03-floor),under=headroom(d,floor),{flare,tall}=form[k.tunnels]
  // The floor at the mouth is that of the row the opening starts at.
  return holes.map((h,i)=>{
   const [a,b]=w.portals[i]??[0,0],edge=level(shifted(row.back,.04),floor),start=d.rows.find(r=>r.holes.some(x=>x.kind==='portal'&&x.section===h.section))!
   const base=start.front.y0
-  const doorA=w.open?at(a,shifted(d.back,d.config.rear)):at(a,w.inner,Math.min(0,w.apron)+Math.max(0,w.apron)),doorB=w.open?at(b,shifted(d.back,d.config.rear)):at(b,w.inner,w.apron)
+  const doorA=w.open?at(a,shifted(d.back,d.config.rear)):walkFace(plan,d.part,w,'inner',a),doorB=w.open?at(b,shifted(d.back,d.config.rear)):walkFace(plan,d.part,w,'inner',b)
   const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end),mouthA=at(from,edge),mouthB=at(to,edge),lift=(v:V)=>V(v.x,base,v.z),A=lift(mix(doorA,doorB,.5)),M=lift(mix(mouthA,mouthB,.5)),L=length(diff(M,A))
+  return {a,b,from,to,section:h.section,row,start,base,edge,A,M,L,doorA,doorB,mouthA,mouthB}
+ }).filter(x=>x.L>.6)
+}
+
+/** Build the lining profile only when drawing or testing the passage shell. */
+export function passages(plan:Plan,d:Deck,w:Walkway,k:Look){
+ return passageAxes(plan,d,w).map(({a,b,from,to,section,row,start,base,edge,A,M,L,doorA,doorB,mouthA,mouthB})=>{
+  const floor=w.open?row.front.y0:w.floor
+  const head=Math.max(tunnelHeight,row.front.y0-d.config.thickness-.03-floor),under=headroom(d,floor),{flare,tall}=form[k.tunnels]
   const depthAt=(far:number)=>edge.d0+L-far
   const most=Math.min(tall,w.open?Infinity:Math.max(2.25,w.soffit.inner-(w.soffit.inner>3.1?.62:.12)))
   // The ceiling comes down under whatever crosses over the passage and stays down from there to the seats, at an easy slope.
   const cell=.4,n=Math.max(1,Math.ceil(L/cell)),line=Array.from({length:n+1},(_,i)=>{const far=L*i/n;return Math.min(most,head+Math.max(0,L-far)*.5,far>L-.01?head:Math.min(under(depthAt(far)),under(Math.max(edge.d0+.02,depthAt(far)-.8))))})
   for(let i=1;i<=n;i++)line[i]=Math.min(line[i],line[i-1]);for(let i=n;i--;)line[i]=Math.max(tunnelHeight,Math.min(line[i],line[i+1]+.4*L/n));line[n]=Math.max(tunnelHeight,line[n])
   const height=(far:number)=>{const f=Math.max(0,Math.min(n-1e-6,far/L*n)),j=Math.floor(f);return line[j]+(line[j+1]-line[j])*(f-j)}
-  return{a,b,from,to,section:h.section,row,start,base,closed:w.open,passage:new Passage(A,M,unit(diff(doorB,doorA)),unit(diff(mouthB,mouthA)),length(diff(doorB,doorA))/2,length(diff(mouthB,mouthA))/2,w.open?0:flare,height)}
- }).filter(x=>x.passage.length>.6)
+  return{a,b,from,to,section,row,start,base,closed:w.open,passage:new Passage(A,M,unit(diff(doorB,doorA)),unit(diff(mouthB,mouthA)),length(diff(doorB,doorA))/2,length(diff(mouthB,mouthA))/2,w.open?0:flare,height)}
+ })
 }
 /**
  * The end of a passage that lies open between the rows. Its floor runs on out to the seats with a line down each side, a

@@ -109,3 +109,28 @@
 @container viewport (max-width:610px){.shape-head{padding:5px 8px;gap:6px}.shape-hint.over-model,.see-inside span{display:none}.see-inside{width:var(--float-height);padding:0}.shape-hint{left:8px;bottom:8px;font-size:.84rem}}
 @container viewport (max-width:480px){.shape-mirror{flex:1}.shape-pick{max-width:none}.shape-hint{display:none}}
 @container viewport (max-height:445px){.scene-canvas.shape-camera,.shape-handles,.shape-hint.over-model,.see-inside{display:none}.shape-window{top:64px}}
+
+/* Study graphics are local to the Section sheet and never enter exported drawings. */
+.section-sheet .suite-study rect{fill:color-mix(in srgb,currentColor 16%,var(--bg));stroke:currentColor;stroke-width:var(--section-weight)}
+.suite-study .study-option,.suite-study .study-link{color:var(--highlight);fill:currentColor}
+.suite-study .study-option rect,.suite-study .study-link path{stroke-dasharray:.53 .28}
+.band-study{pointer-events:visibleStroke;stroke-width:.14;stroke-linejoin:round}
+.band-study .band-veil{fill:var(--bg);opacity:.72;stroke:none;pointer-events:none}
+.band-study .band-room{fill:color-mix(in srgb,var(--panel) 82%,transparent);stroke:var(--ink);stroke-dasharray:.6 .3}
+.band-study .band-room.conflict,.band-study .band-post.conflict{fill:color-mix(in srgb,var(--danger) 38%,transparent);stroke:var(--danger);stroke-dasharray:none}
+.band-study .band-balcony{fill:none;stroke:var(--ink);stroke-opacity:.55}
+.band-study .band-corridor,.band-study .band-link{fill:color-mix(in srgb,var(--ok) 16%,transparent);stroke:none}
+.band-study .band-lane{fill:color-mix(in srgb,var(--ok) 38%,transparent);stroke:var(--ok);pointer-events:visiblePainted}
+.band-study .band-landing{fill:color-mix(in srgb,var(--ok) 34%,transparent);stroke:var(--ok)}
+.band-study .band-exit>path:last-child{fill:var(--panel);stroke:var(--ink)}
+.band-study .band-exit.lift>path:last-child{fill:color-mix(in srgb,var(--ok) 55%,var(--panel))}
+.band-study .band-post{fill:var(--ink);stroke:none}
+.band-study .band-well{fill:color-mix(in srgb,var(--warn) 35%,transparent);stroke:var(--warn)}
+.suite-summary{line-height:1.45;overflow-wrap:anywhere}
+.suite-summary strong{color:var(--ink)}
+@container viewport (max-width:580px){.study-toggle span{display:none}}
+@container viewport (max-height:445px){
+ .study-toggle span{display:none}
+ .drawing-view .drawing-bottom:has(.suite-summary){position:static}
+ .drawing-view .legend:has(.suite-summary){display:block;font-size:.82rem}
+}

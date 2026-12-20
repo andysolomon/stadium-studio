@@ -1,0 +1,2592 @@
+{
+  "measures": {
+    "before/walk": {
+      "all": {
+        "levels": 370,
+        "short": 115,
+        "rays": 183150,
+        "misses": 16072,
+        "deckHits": 0,
+        "frameHits": 1005,
+        "lowHits": 460,
+        "voids": 14049,
+        "blocked": 335,
+        "landings": 14049,
+        "unsupported": 699,
+        "omitted": 0,
+        "bays": 4930
+      },
+      "accessible": {
+        "levels": 367,
+        "short": 115,
+        "rays": 181665,
+        "misses": 14587,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 460,
+        "voids": 14049,
+        "blocked": 335,
+        "landings": 14049,
+        "unsupported": 699,
+        "omitted": 0,
+        "bays": 4908
+      },
+      "pavilions": [
+        {
+          "name": "Ridge High",
+          "key": "north:0",
+          "accessible": false,
+          "bays": 8,
+          "min": 1.8,
+          "aisle": 1.8,
+          "rays": 495,
+          "misses": 495,
+          "deckHits": 0,
+          "frameHits": 15,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        },
+        {
+          "name": "Ridge High",
+          "key": "south:0",
+          "accessible": false,
+          "bays": 5,
+          "min": 1.8,
+          "aisle": 1.8,
+          "rays": 495,
+          "misses": 495,
+          "deckHits": 0,
+          "frameHits": 495,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        },
+        {
+          "name": "Willow Track",
+          "key": "north:0",
+          "accessible": false,
+          "bays": 9,
+          "min": 1.8,
+          "aisle": 1.8,
+          "rays": 495,
+          "misses": 495,
+          "deckHits": 0,
+          "frameHits": 495,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        }
+      ]
+    },
+    "after/walk": {
+      "all": {
+        "levels": 370,
+        "short": 0,
+        "rays": 183150,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 990,
+        "lowHits": 0,
+        "voids": 14049,
+        "blocked": 0,
+        "landings": 14049,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 4920
+      },
+      "accessible": {
+        "levels": 367,
+        "short": 0,
+        "rays": 181665,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 14049,
+        "blocked": 0,
+        "landings": 14049,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 4898
+      },
+      "pavilions": [
+        {
+          "name": "Ridge High",
+          "key": "north:0",
+          "omitted": 0,
+          "accessible": false,
+          "bays": 8,
+          "min": 2,
+          "aisle": 2,
+          "rays": 495,
+          "misses": 0,
+          "deckHits": 0,
+          "frameHits": 0,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        },
+        {
+          "name": "Ridge High",
+          "key": "south:0",
+          "lowLanding": 1.46,
+          "omitted": 0,
+          "accessible": false,
+          "bays": 5,
+          "min": 2,
+          "aisle": 2,
+          "rays": 495,
+          "misses": 0,
+          "deckHits": 0,
+          "frameHits": 495,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        },
+        {
+          "name": "Willow Track",
+          "key": "north:0",
+          "lowLanding": 1.795,
+          "omitted": 0,
+          "accessible": false,
+          "bays": 9,
+          "min": 2,
+          "aisle": 2,
+          "rays": 495,
+          "misses": 0,
+          "deckHits": 0,
+          "frameHits": 495,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        }
+      ]
+    },
+    "after/knots": {
+      "all": {
+        "levels": 370,
+        "short": 0,
+        "rays": 95570,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 10,
+        "lowHits": 0,
+        "voids": 14049,
+        "blocked": 0,
+        "landings": 14049,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 4920
+      },
+      "accessible": {
+        "levels": 367,
+        "short": 0,
+        "rays": 95555,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 14049,
+        "blocked": 0,
+        "landings": 14049,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 4898
+      },
+      "pavilions": [
+        {
+          "name": "Ridge High",
+          "key": "north:0",
+          "omitted": 0,
+          "accessible": false,
+          "bays": 8,
+          "min": 2,
+          "aisle": 2,
+          "rays": 5,
+          "misses": 0,
+          "deckHits": 0,
+          "frameHits": 0,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        },
+        {
+          "name": "Ridge High",
+          "key": "south:0",
+          "lowLanding": 1.46,
+          "omitted": 0,
+          "accessible": false,
+          "bays": 5,
+          "min": 2,
+          "aisle": 2,
+          "rays": 5,
+          "misses": 0,
+          "deckHits": 0,
+          "frameHits": 5,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        },
+        {
+          "name": "Willow Track",
+          "key": "north:0",
+          "lowLanding": 1.795,
+          "omitted": 0,
+          "accessible": false,
+          "bays": 9,
+          "min": 2,
+          "aisle": 2,
+          "rays": 5,
+          "misses": 0,
+          "deckHits": 0,
+          "frameHits": 5,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        }
+      ]
+    },
+    "after/far": {
+      "all": {
+        "levels": 370,
+        "short": 0,
+        "rays": 183150,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 990,
+        "lowHits": 0,
+        "voids": 14049,
+        "blocked": 0,
+        "landings": 14049,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 4920
+      },
+      "accessible": {
+        "levels": 367,
+        "short": 0,
+        "rays": 181665,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 14049,
+        "blocked": 0,
+        "landings": 14049,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 4898
+      },
+      "pavilions": [
+        {
+          "name": "Ridge High",
+          "key": "north:0",
+          "omitted": 0,
+          "accessible": false,
+          "bays": 8,
+          "min": 2,
+          "aisle": 2,
+          "rays": 495,
+          "misses": 0,
+          "deckHits": 0,
+          "frameHits": 0,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        },
+        {
+          "name": "Ridge High",
+          "key": "south:0",
+          "lowLanding": 1.46,
+          "omitted": 0,
+          "accessible": false,
+          "bays": 5,
+          "min": 2,
+          "aisle": 2,
+          "rays": 495,
+          "misses": 0,
+          "deckHits": 0,
+          "frameHits": 495,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        },
+        {
+          "name": "Willow Track",
+          "key": "north:0",
+          "lowLanding": 1.795,
+          "omitted": 0,
+          "accessible": false,
+          "bays": 9,
+          "min": 2,
+          "aisle": 2,
+          "rays": 495,
+          "misses": 0,
+          "deckHits": 0,
+          "frameHits": 495,
+          "lowHits": 0,
+          "voids": 0,
+          "blocked": 0,
+          "landings": 0,
+          "unsupported": 0
+        }
+      ]
+    }
+  },
+  "presets": [
+    {
+      "name": "Harbor Park",
+      "id": 0,
+      "seats": 64884,
+      "gates": 10,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cores": {
+        "stair": 57,
+        "ramp": 0,
+        "lift": 20,
+        "escalator": 4
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 549,
+        "blocked": 0,
+        "landings": 549,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 236
+      },
+      "after": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 549,
+        "blocked": 0,
+        "landings": 549,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 236
+      }
+    },
+    {
+      "name": "Cedar Green",
+      "id": 1,
+      "seats": 4942,
+      "gates": 10,
+      "places": [
+        0,
+        1,
+        2
+      ],
+      "cores": {
+        "stair": 0,
+        "ramp": 0,
+        "lift": 0,
+        "escalator": 0
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 4,
+        "short": 0,
+        "rays": 1980,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 20,
+        "voids": 0,
+        "blocked": 0,
+        "landings": 0,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 27
+      },
+      "after": {
+        "levels": 4,
+        "short": 0,
+        "rays": 1980,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 0,
+        "blocked": 0,
+        "landings": 0,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 27
+      }
+    },
+    {
+      "name": "Alton Field",
+      "id": 2,
+      "seats": 12064,
+      "gates": 10,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "cores": {
+        "stair": 4,
+        "ramp": 0,
+        "lift": 4,
+        "escalator": 0
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 4,
+        "short": 0,
+        "rays": 1980,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 36,
+        "blocked": 0,
+        "landings": 36,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 56
+      },
+      "after": {
+        "levels": 4,
+        "short": 0,
+        "rays": 1980,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 36,
+        "blocked": 0,
+        "landings": 36,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 56
+      }
+    },
+    {
+      "name": "Westbridge",
+      "id": 3,
+      "seats": 34296,
+      "gates": 7,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cores": {
+        "stair": 34,
+        "ramp": 0,
+        "lift": 8,
+        "escalator": 6
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 10,
+        "short": 0,
+        "rays": 4950,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 360,
+        "blocked": 0,
+        "landings": 360,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 134
+      },
+      "after": {
+        "levels": 10,
+        "short": 0,
+        "rays": 4950,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 360,
+        "blocked": 0,
+        "landings": 360,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 134
+      }
+    },
+    {
+      "name": "Crown Lane",
+      "id": 4,
+      "seats": 33494,
+      "gates": 10,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "cores": {
+        "stair": 36,
+        "ramp": 0,
+        "lift": 14,
+        "escalator": 8
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 8,
+        "short": 0,
+        "rays": 3960,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 396,
+        "blocked": 0,
+        "landings": 396,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 145
+      },
+      "after": {
+        "levels": 8,
+        "short": 0,
+        "rays": 3960,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 396,
+        "blocked": 0,
+        "landings": 396,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 145
+      }
+    },
+    {
+      "name": "Port Union",
+      "id": 5,
+      "seats": 43190,
+      "gates": 10,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cores": {
+        "stair": 44,
+        "ramp": 0,
+        "lift": 16,
+        "escalator": 8
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 468,
+        "blocked": 12,
+        "landings": 468,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 190
+      },
+      "after": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 468,
+        "blocked": 0,
+        "landings": 468,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 190
+      }
+    },
+    {
+      "name": "Monument Field",
+      "id": 6,
+      "seats": 71008,
+      "gates": 8,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cores": {
+        "stair": 112,
+        "ramp": 0,
+        "lift": 22,
+        "escalator": 14
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 24,
+        "short": 0,
+        "rays": 11880,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 1134,
+        "blocked": 0,
+        "landings": 1134,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 356
+      },
+      "after": {
+        "levels": 24,
+        "short": 0,
+        "rays": 11880,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 1134,
+        "blocked": 0,
+        "landings": 1134,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 356
+      }
+    },
+    {
+      "name": "Liberty Bowl",
+      "id": 7,
+      "seats": 86028,
+      "gates": 7,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cores": {
+        "stair": 90,
+        "ramp": 0,
+        "lift": 13,
+        "escalator": 10
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 15,
+        "short": 0,
+        "rays": 7425,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 900,
+        "blocked": 0,
+        "landings": 900,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 279
+      },
+      "after": {
+        "levels": 15,
+        "short": 0,
+        "rays": 7425,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 900,
+        "blocked": 0,
+        "landings": 900,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 279
+      }
+    },
+    {
+      "name": "Capital Ground",
+      "id": 8,
+      "seats": 97006,
+      "gates": 4,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "cores": {
+        "stair": 124,
+        "ramp": 0,
+        "lift": 26,
+        "escalator": 14
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 24,
+        "short": 0,
+        "rays": 11880,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 1242,
+        "blocked": 0,
+        "landings": 1242,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 400
+      },
+      "after": {
+        "levels": 24,
+        "short": 0,
+        "rays": 11880,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 1242,
+        "blocked": 0,
+        "landings": 1242,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 400
+      }
+    },
+    {
+      "name": "The Lantern",
+      "id": 9,
+      "seats": 64884,
+      "gates": 10,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "cores": {
+        "stair": 57,
+        "ramp": 0,
+        "lift": 20,
+        "escalator": 4
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 549,
+        "blocked": 0,
+        "landings": 549,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 235
+      },
+      "after": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 549,
+        "blocked": 0,
+        "landings": 549,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 235
+      }
+    },
+    {
+      "name": "Summit Park",
+      "id": 10,
+      "seats": 76695,
+      "gates": 16,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "cores": {
+        "stair": 72,
+        "ramp": 0,
+        "lift": 20,
+        "escalator": 8
+      },
+      "warnings": [],
+      "placedChanges": {
+        "stand": [
+          244.16,
+          242.28
+        ],
+        "bar": [
+          464.05,
+          460.03
+        ],
+        "womenWC": [
+          526,
+          525.94
+        ],
+        "menWC": [
+          722,
+          719.81
+        ],
+        "cellar": [
+          548.38,
+          548.33
+        ]
+      },
+      "before": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 720,
+        "blocked": 24,
+        "landings": 720,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 314
+      },
+      "after": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 720,
+        "blocked": 0,
+        "landings": 720,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 317
+      }
+    },
+    {
+      "name": "The Foundry",
+      "id": 11,
+      "seats": 17884,
+      "gates": 4,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cores": {
+        "stair": 17,
+        "ramp": 0,
+        "lift": 12,
+        "escalator": 4
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 189,
+        "blocked": 0,
+        "landings": 189,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 106
+      },
+      "after": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 189,
+        "blocked": 0,
+        "landings": 189,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 106
+      }
+    },
+    {
+      "name": "Glacier Arena",
+      "id": 12,
+      "seats": 18176,
+      "gates": 6,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "cores": {
+        "stair": 20,
+        "ramp": 0,
+        "lift": 12,
+        "escalator": 8
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 252,
+        "blocked": 12,
+        "landings": 252,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 117
+      },
+      "after": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 252,
+        "blocked": 0,
+        "landings": 252,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 117
+      }
+    },
+    {
+      "name": "Courtside",
+      "id": 13,
+      "seats": 8400,
+      "gates": 2,
+      "places": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "cores": {
+        "stair": 2,
+        "ramp": 0,
+        "lift": 4,
+        "escalator": 0
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 8,
+        "short": 0,
+        "rays": 3960,
+        "misses": 396,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 18,
+        "blocked": 0,
+        "landings": 18,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 40
+      },
+      "after": {
+        "levels": 8,
+        "short": 0,
+        "rays": 3960,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 18,
+        "blocked": 0,
+        "landings": 18,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 40
+      }
+    },
+    {
+      "name": "Exchange Hall",
+      "id": 14,
+      "seats": 22634,
+      "gates": 5,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "cores": {
+        "stair": 16,
+        "ramp": 0,
+        "lift": 6,
+        "escalator": 0
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 6,
+        "short": 0,
+        "rays": 2970,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 144,
+        "blocked": 0,
+        "landings": 144,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 64
+      },
+      "after": {
+        "levels": 6,
+        "short": 0,
+        "rays": 2970,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 144,
+        "blocked": 0,
+        "landings": 144,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 64
+      }
+    },
+    {
+      "name": "Atelier",
+      "id": 15,
+      "seats": 49324,
+      "gates": 10,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cores": {
+        "stair": 44,
+        "ramp": 0,
+        "lift": 18,
+        "escalator": 8
+      },
+      "warnings": [],
+      "placedChanges": {},
+      "before": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 468,
+        "blocked": 9,
+        "landings": 468,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 201
+      },
+      "after": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 468,
+        "blocked": 0,
+        "landings": 468,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 201
+      }
+    },
+    {
+      "name": "Ridge High",
+      "id": 16,
+      "seats": 2450,
+      "gates": 6,
+      "places": [
+        0,
+        1
+      ],
+      "cores": {
+        "stair": 0,
+        "ramp": 0,
+        "lift": 0,
+        "escalator": 0
+      },
+      "warnings": [],
+      "placedChanges": {
+        "lounge": [
+          68.13,
+          63.36
+        ],
+        "womenWC": [
+          19.25,
+          11.89
+        ],
+        "menWC": [
+          8,
+          16
+        ]
+      },
+      "before": {
+        "levels": 2,
+        "short": 0,
+        "rays": 990,
+        "misses": 990,
+        "deckHits": 0,
+        "frameHits": 510,
+        "lowHits": 0,
+        "voids": 0,
+        "blocked": 0,
+        "landings": 0,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 13
+      },
+      "after": {
+        "levels": 2,
+        "short": 0,
+        "rays": 990,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 495,
+        "lowHits": 0,
+        "voids": 0,
+        "blocked": 0,
+        "landings": 0,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 13
+      }
+    },
+    {
+      "name": "Willow Track",
+      "id": 17,
+      "seats": 1220,
+      "gates": 3,
+      "places": [
+        1
+      ],
+      "cores": {
+        "stair": 0,
+        "ramp": 0,
+        "lift": 0,
+        "escalator": 0
+      },
+      "warnings": [],
+      "placedChanges": {
+        "bar": [
+          11,
+          9
+        ],
+        "womenWC": [
+          8.65,
+          8
+        ],
+        "menWC": [
+          14.42,
+          13.33
+        ]
+      },
+      "before": {
+        "levels": 1,
+        "short": 0,
+        "rays": 495,
+        "misses": 495,
+        "deckHits": 0,
+        "frameHits": 495,
+        "lowHits": 0,
+        "voids": 0,
+        "blocked": 0,
+        "landings": 0,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 9
+      },
+      "after": {
+        "levels": 1,
+        "short": 0,
+        "rays": 495,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 495,
+        "lowHits": 0,
+        "voids": 0,
+        "blocked": 0,
+        "landings": 0,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 9
+      }
+    },
+    {
+      "name": "Arrowhead Stadium",
+      "id": 18,
+      "seats": 71897,
+      "gates": 14,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "cores": {
+        "stair": 60,
+        "ramp": 20,
+        "lift": 20,
+        "escalator": 14
+      },
+      "warnings": [],
+      "placedChanges": {
+        "lounge": [
+          3979.86,
+          3732.49
+        ],
+        "stand": [
+          242.74,
+          243.86
+        ],
+        "bar": [
+          426.56,
+          431.68
+        ],
+        "womenWC": [
+          411.35,
+          400.8
+        ],
+        "menWC": [
+          212.22,
+          212.44
+        ],
+        "cellar": [
+          460.43,
+          481.48
+        ]
+      },
+      "before": {
+        "levels": 24,
+        "short": 6,
+        "rays": 11880,
+        "misses": 8472,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 846,
+        "blocked": 89,
+        "landings": 846,
+        "unsupported": 567,
+        "omitted": 0,
+        "bays": 306
+      },
+      "after": {
+        "levels": 24,
+        "short": 0,
+        "rays": 11880,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 846,
+        "blocked": 0,
+        "landings": 846,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 307
+      }
+    },
+    {
+      "name": "Hard Rock Stadium",
+      "id": 19,
+      "seats": 66136,
+      "gates": 14,
+      "places": [
+        0,
+        1,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "cores": {
+        "stair": 86,
+        "ramp": 20,
+        "lift": 20,
+        "escalator": 12
+      },
+      "warnings": [],
+      "placedChanges": {
+        "lounge": [
+          10219.82,
+          9770.24
+        ],
+        "stand": [
+          240.75,
+          237.61
+        ],
+        "bar": [
+          489.38,
+          480.6
+        ],
+        "merch": [
+          8,
+          6
+        ],
+        "womenWC": [
+          414.1,
+          416.88
+        ],
+        "menWC": [
+          206.33,
+          196.25
+        ],
+        "cellar": [
+          428.35,
+          404.26
+        ]
+      },
+      "before": {
+        "levels": 24,
+        "short": 12,
+        "rays": 11880,
+        "misses": 1992,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 184,
+        "voids": 1062,
+        "blocked": 6,
+        "landings": 1062,
+        "unsupported": 72,
+        "omitted": 0,
+        "bays": 327
+      },
+      "after": {
+        "levels": 24,
+        "short": 0,
+        "rays": 11880,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 1062,
+        "blocked": 0,
+        "landings": 1062,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 321
+      }
+    },
+    {
+      "name": "Tottenham Hotspur Stadium",
+      "id": 20,
+      "seats": 60633,
+      "gates": 14,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "cores": {
+        "stair": 84,
+        "ramp": 0,
+        "lift": 14,
+        "escalator": 9
+      },
+      "warnings": [],
+      "placedChanges": {
+        "lounge": [
+          2686,
+          2466.72
+        ],
+        "stand": [
+          259.66,
+          248.48
+        ],
+        "bar": [
+          311.74,
+          319.91
+        ],
+        "shop": [
+          143.08,
+          123.37
+        ],
+        "womenWC": [
+          109.97,
+          109.21
+        ],
+        "menWC": [
+          422.73,
+          383.13
+        ],
+        "kitchen": [
+          119.1,
+          93.13
+        ],
+        "cellar": [
+          460.98,
+          443.78
+        ]
+      },
+      "before": {
+        "levels": 16,
+        "short": 16,
+        "rays": 7920,
+        "misses": 1437,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 837,
+        "blocked": 81,
+        "landings": 837,
+        "unsupported": 48,
+        "omitted": 0,
+        "bays": 267
+      },
+      "after": {
+        "levels": 16,
+        "short": 0,
+        "rays": 7920,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 837,
+        "blocked": 0,
+        "landings": 837,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 268
+      }
+    },
+    {
+      "name": "SoFi Stadium",
+      "id": 21,
+      "seats": 72574,
+      "gates": 14,
+      "places": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "cores": {
+        "stair": 208,
+        "ramp": 0,
+        "lift": 40,
+        "escalator": 16
+      },
+      "warnings": [],
+      "placedChanges": {
+        "lounge": [
+          19078.4,
+          17859.37
+        ],
+        "stand": [
+          280.17,
+          279.44
+        ],
+        "bar": [
+          495.5,
+          492.98
+        ],
+        "shop": [
+          330.96,
+          332.91
+        ],
+        "womenWC": [
+          471.32,
+          475.07
+        ],
+        "menWC": [
+          267.31,
+          259.49
+        ],
+        "cellar": [
+          547.4,
+          566.41
+        ]
+      },
+      "before": {
+        "levels": 32,
+        "short": 32,
+        "rays": 15840,
+        "misses": 966,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 256,
+        "voids": 2016,
+        "blocked": 0,
+        "landings": 2016,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 498
+      },
+      "after": {
+        "levels": 32,
+        "short": 0,
+        "rays": 15840,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 2016,
+        "blocked": 0,
+        "landings": 2016,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 493
+      }
+    },
+    {
+      "name": "Rose Bowl",
+      "id": 22,
+      "seats": 87262,
+      "gates": 14,
+      "places": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "cores": {
+        "stair": 4,
+        "ramp": 0,
+        "lift": 10,
+        "escalator": 0
+      },
+      "warnings": [],
+      "placedChanges": {
+        "lounge": [
+          202.88,
+          211.78
+        ],
+        "stand": [
+          136.42,
+          139.89
+        ],
+        "bar": [
+          263.11,
+          240.05
+        ],
+        "shop": [
+          80.51,
+          88.18
+        ],
+        "womenWC": [
+          226.86,
+          229.22
+        ],
+        "menWC": [
+          120.97,
+          121.13
+        ],
+        "kitchen": [
+          85.88,
+          87.01
+        ],
+        "cellar": [
+          292.07,
+          292.46
+        ]
+      },
+      "before": {
+        "levels": 8,
+        "short": 7,
+        "rays": 3960,
+        "misses": 368,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 36,
+        "blocked": 9,
+        "landings": 36,
+        "unsupported": 12,
+        "omitted": 0,
+        "bays": 118
+      },
+      "after": {
+        "levels": 8,
+        "short": 0,
+        "rays": 3960,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 36,
+        "blocked": 0,
+        "landings": 36,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 115
+      }
+    },
+    {
+      "name": "Mercedes-Benz Stadium",
+      "id": 23,
+      "seats": 68263,
+      "gates": 14,
+      "places": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "cores": {
+        "stair": 138,
+        "ramp": 0,
+        "lift": 24,
+        "escalator": 12
+      },
+      "warnings": [],
+      "placedChanges": {
+        "lounge": [
+          5159,
+          4503
+        ],
+        "stand": [
+          198.08,
+          201.35
+        ],
+        "bar": [
+          348.9,
+          356.91
+        ],
+        "shop": [
+          249,
+          247.23
+        ],
+        "merch": [
+          9,
+          8
+        ],
+        "womenWC": [
+          361.32,
+          343.24
+        ],
+        "menWC": [
+          189.29,
+          175.46
+        ],
+        "kitchen": [
+          288,
+          286.58
+        ],
+        "cellar": [
+          357.12,
+          383.72
+        ]
+      },
+      "before": {
+        "levels": 24,
+        "short": 24,
+        "rays": 11880,
+        "misses": 530,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 1350,
+        "blocked": 70,
+        "landings": 1350,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 339
+      },
+      "after": {
+        "levels": 24,
+        "short": 0,
+        "rays": 11880,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 1350,
+        "blocked": 0,
+        "landings": 1350,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 338
+      }
+    },
+    {
+      "name": "Crypto.com Arena",
+      "id": 24,
+      "seats": 19171,
+      "gates": 8,
+      "places": [
+        0,
+        1,
+        2
+      ],
+      "cores": {
+        "stair": 47,
+        "ramp": 0,
+        "lift": 20,
+        "escalator": 6
+      },
+      "warnings": [],
+      "placedChanges": {
+        "stand": [
+          94.28,
+          93.86
+        ],
+        "bar": [
+          129.52,
+          129.46
+        ],
+        "womenWC": [
+          139.15,
+          138.72
+        ],
+        "menWC": [
+          65.92,
+          57.94
+        ],
+        "cellar": [
+          55.12,
+          75.12
+        ]
+      },
+      "before": {
+        "levels": 24,
+        "short": 18,
+        "rays": 11880,
+        "misses": 426,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 477,
+        "blocked": 23,
+        "landings": 477,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 153
+      },
+      "after": {
+        "levels": 24,
+        "short": 0,
+        "rays": 11880,
+        "misses": 0,
+        "deckHits": 0,
+        "frameHits": 0,
+        "lowHits": 0,
+        "voids": 477,
+        "blocked": 0,
+        "landings": 477,
+        "unsupported": 0,
+        "omitted": 0,
+        "bays": 153
+      }
+    }
+  ],
+  "browser": {
+    "before": {
+      "initial": [
+        789.6,
+        526.6,
+        714.1
+      ],
+      "rowPaint": [
+        540.4,
+        407.1,
+        490.1
+      ],
+      "orbits": {
+        "Work surface": {
+          "fps": [
+            60,
+            60.01,
+            57.54
+          ],
+          "p95": [
+            16.7,
+            16.7,
+            16.8
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            490,
+            490,
+            490
+          ],
+          "triangles": [
+            657894,
+            657894,
+            657894
+          ]
+        },
+        "Model table": {
+          "fps": [
+            60,
+            60,
+            60
+          ],
+          "p95": [
+            16.8,
+            16.8,
+            16.7
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            186,
+            186,
+            186
+          ],
+          "triangles": [
+            472418,
+            472418,
+            472418
+          ]
+        },
+        "Seattle": {
+          "fps": [
+            60,
+            60,
+            58.74
+          ],
+          "p95": [
+            16.8,
+            16.8,
+            16.8
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            499,
+            499,
+            499
+          ],
+          "triangles": [
+            718296,
+            718296,
+            718296
+          ]
+        },
+        "Monument Field": {
+          "fps": [
+            58.33,
+            60,
+            60
+          ],
+          "p95": [
+            16.8,
+            16.7,
+            16.7
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            695,
+            695,
+            695
+          ],
+          "triangles": [
+            792280,
+            792280,
+            792280
+          ]
+        },
+        "Capital Ground": {
+          "fps": [
+            60,
+            60,
+            60
+          ],
+          "p95": [
+            16.8,
+            16.7,
+            16.8
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            590,
+            590,
+            590
+          ],
+          "triangles": [
+            1035768,
+            1035768,
+            1035768
+          ]
+        },
+        "Full attendance": {
+          "fps": [
+            36.68,
+            33.47,
+            34.15
+          ],
+          "p95": [
+            150,
+            183.3,
+            150
+          ],
+          "dpr": [
+            1,
+            0.75,
+            0.75
+          ],
+          "draws": [
+            524,
+            524,
+            524
+          ],
+          "triangles": [
+            4695616,
+            4695616,
+            4695616
+          ]
+        }
+      },
+      "idle": [
+        0,
+        0,
+        0
+      ],
+      "stable": [
+        true,
+        true,
+        true
+      ]
+    },
+    "after": {
+      "initial": [
+        714.1,
+        753,
+        774.6
+      ],
+      "rowPaint": [
+        584.3,
+        475.8,
+        531.2
+      ],
+      "orbits": {
+        "Work surface": {
+          "fps": [
+            60,
+            56.76,
+            60
+          ],
+          "p95": [
+            16.7,
+            33.3,
+            16.7
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            490,
+            490,
+            490
+          ],
+          "triangles": [
+            658890,
+            658890,
+            658890
+          ]
+        },
+        "Model table": {
+          "fps": [
+            60,
+            60,
+            60
+          ],
+          "p95": [
+            16.7,
+            16.7,
+            16.8
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            186,
+            186,
+            186
+          ],
+          "triangles": [
+            472418,
+            472418,
+            472418
+          ]
+        },
+        "Seattle": {
+          "fps": [
+            57.14,
+            60,
+            59.16
+          ],
+          "p95": [
+            33.2,
+            16.8,
+            16.7
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            499,
+            499,
+            499
+          ],
+          "triangles": [
+            719292,
+            719292,
+            719292
+          ]
+        },
+        "Monument Field": {
+          "fps": [
+            60.01,
+            54.9,
+            60
+          ],
+          "p95": [
+            16.8,
+            33.3,
+            16.7
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            692,
+            692,
+            692
+          ],
+          "triangles": [
+            794172,
+            794172,
+            794172
+          ]
+        },
+        "Capital Ground": {
+          "fps": [
+            60,
+            60,
+            60
+          ],
+          "p95": [
+            16.8,
+            16.7,
+            16.8
+          ],
+          "dpr": [
+            1,
+            1,
+            1
+          ],
+          "draws": [
+            590,
+            590,
+            590
+          ],
+          "triangles": [
+            1038136,
+            1038136,
+            1038136
+          ]
+        },
+        "Full attendance": {
+          "fps": [
+            34.29,
+            33.07,
+            34.57
+          ],
+          "p95": [
+            166.6,
+            166.7,
+            166.6
+          ],
+          "dpr": [
+            0.75,
+            0.75,
+            1
+          ],
+          "draws": [
+            524,
+            524,
+            524
+          ],
+          "triangles": [
+            4696694,
+            4696694,
+            4696694
+          ]
+        }
+      },
+      "idle": [
+        0,
+        0,
+        0
+      ],
+      "stable": [
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "cpu": {
+    "ids": [
+      0,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      24
+    ],
+    "before": {
+      "layout": 53.1,
+      "draw": 96.87,
+      "total": 151.88,
+      "vertices": 357414,
+      "batches": 91
+    },
+    "after": {
+      "layout": 73.93,
+      "draw": 92.48,
+      "total": 164.81,
+      "vertices": 384666,
+      "batches": 93
+    },
+    "runs": [
+      [
+        {
+          "layout": 89.858994,
+          "draw": 142.96322799999996,
+          "total": 232.82222199999995,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 95.17416699999978,
+          "draw": 143.03748899999994,
+          "total": 238.21165599999972,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 79.2780830000006,
+          "draw": 122.24774899999966,
+          "total": 201.52583200000026,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 78.51099799999997,
+          "draw": 107.57390399999986,
+          "total": 186.08490199999983,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 67.5468509999996,
+          "draw": 115.05948200000057,
+          "total": 182.60633300000018,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 58.5514649999991,
+          "draw": 89.57984700000043,
+          "total": 148.13131199999953,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 64.5551019999998,
+          "draw": 94.1162290000002,
+          "total": 158.671331,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 51.07542999999896,
+          "draw": 96.87384899999961,
+          "total": 147.94927899999857,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 52.24033800000052,
+          "draw": 102.41508999999951,
+          "total": 154.65542800000003,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 52.13275700000031,
+          "draw": 95.32457299999987,
+          "total": 147.45733000000018,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 49.54383899999948,
+          "draw": 103.45610900000156,
+          "total": 152.99994800000104,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 54.473674000001665,
+          "draw": 97.58563999999842,
+          "total": 152.0593140000001,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 52.676916999998866,
+          "draw": 101.72497699999985,
+          "total": 154.40189399999872,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 55.3851390000018,
+          "draw": 86.50924599999871,
+          "total": 141.8943850000005,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 68.16787600000043,
+          "draw": 91.32710499999939,
+          "total": 159.49498099999983,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 51.42534400000022,
+          "draw": 84.10429399999794,
+          "total": 135.52963799999816,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 61.635661999999684,
+          "draw": 110.09735999999975,
+          "total": 171.73302199999944,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 50.090932000000976,
+          "draw": 98.46572599999945,
+          "total": 148.55665800000043,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 53.09584900000027,
+          "draw": 97.10873900000024,
+          "total": 150.2045880000005,
+          "vertices": 357414,
+          "batches": 91
+        },
+        {
+          "layout": 67.25930600000083,
+          "draw": 84.61579200000051,
+          "total": 151.87509800000134,
+          "vertices": 357414,
+          "batches": 91
+        }
+      ],
+      [
+        {
+          "layout": 147.07464700000003,
+          "draw": 161.49426799999998,
+          "total": 308.568915,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 141.23825499999987,
+          "draw": 191.47592599999984,
+          "total": 332.7141809999997,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 110.51287000000025,
+          "draw": 126.71266800000012,
+          "total": 237.22553800000037,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 99.371621,
+          "draw": 130.8504640000001,
+          "total": 230.2220850000001,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 89.4140480000001,
+          "draw": 101.2335009999997,
+          "total": 190.6475489999998,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 76.04376300000013,
+          "draw": 117.73089899999968,
+          "total": 193.7746619999998,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 70.83986800000002,
+          "draw": 100.70594400000073,
+          "total": 171.54581200000075,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 71.75929800000085,
+          "draw": 88.99925499999927,
+          "total": 160.75855300000012,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 77.6373850000009,
+          "draw": 105.69952199999943,
+          "total": 183.33690700000034,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 69.92494600000009,
+          "draw": 86.99825199999987,
+          "total": 156.92319799999996,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 81.38817199999994,
+          "draw": 94.62788199999886,
+          "total": 176.0160539999988,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 70.40298999999959,
+          "draw": 92.47896100000071,
+          "total": 162.8819510000003,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 67.86290800000006,
+          "draw": 92.26478599999973,
+          "total": 160.1276939999998,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 69.6839549999986,
+          "draw": 101.25186900000062,
+          "total": 170.93582399999923,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 69.50228600000082,
+          "draw": 101.11717699999917,
+          "total": 170.619463,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 75.05518799999936,
+          "draw": 84.53650500000003,
+          "total": 159.5916929999994,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 75.14930699999877,
+          "draw": 113.12664700000278,
+          "total": 188.27595400000155,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 74.79227699999956,
+          "draw": 86.92344999999932,
+          "total": 161.71572699999888,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 73.93367099999978,
+          "draw": 86.76586100000077,
+          "total": 160.69953200000054,
+          "vertices": 384666,
+          "batches": 93
+        },
+        {
+          "layout": 80.82214699999895,
+          "draw": 83.98985500000072,
+          "total": 164.81200199999967,
+          "vertices": 384666,
+          "batches": 93
+        }
+      ]
+    ]
+  }
+}

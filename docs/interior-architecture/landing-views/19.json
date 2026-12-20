@@ -1,0 +1,6 @@
+{"preset":19,"seed":7431,"load":{"name":"Hard Rock Stadium"},"q":2,"w":512,"h":320,"cols":2,"shots":[
+{"label":"Landing / ne:1","position":[-76.133398,24.705,-48.8180315],"target":[-79.7125698,23.055,-49.4113521],"fov":52,"isolate":[]},
+{"label":"Down stair / ne:1","position":[-80.2365151,24.405,-49.7546907],"target":[-77.1242571,22.305,-48.6428226],"fov":52,"isolate":[]},
+{"label":"Landing / se:1","position":[76.133398,24.705,-48.8180315],"target":[79.7125698,23.055,-49.4113521],"fov":52,"isolate":[]},
+{"label":"Down stair / se:1","position":[80.2365151,24.405,-49.7546907],"target":[77.1242571,22.305,-48.6428226],"fov":52,"isolate":[]}
+]}

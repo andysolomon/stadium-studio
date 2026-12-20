@@ -1,23 +1,33 @@
+import {balconyChair,balconyGuard,balconyRows} from '../engine/balcony'
+import {walkClearance,walkHeight} from '../engine/walk-section'
 import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Sample} from '../engine/plan'
 import type {Deck,Layout,Zone} from '../engine/layout'
-import {builtRoof,hasRoof,topEdge} from '../engine/layout'
-import {Frame,drawRoom} from './interiors'
+import {builtRoof,hasRoof,intervals,topEdge} from '../engine/layout'
+import {Frame,drawRoom,walkFrame} from './interiors'
 import {isCorner,type Project} from '../model/project'
-import {radial,shade,Sweep,up,mix,type Tone,type V} from './surface'
+import {blend,radial,shade,Sweep,up,mix,type Tone,type V} from './surface'
 import {Parts,tierLift,type Context} from './types'
 import {lookOf} from './naming'
+import {furnishing} from './food'
 import {flareOf} from './tunnels'
-import {intervals} from './bowl'
+import {suiteSection,suiteSlab,suiteSupport,type SuiteSection} from '../engine/suite-section'
+import {cornerFlight,landingRuns} from '../engine/corner-flight'
 
+export const columnBase=.08
 /** How wide the columns are. The rakers are as wide and half as deep again. */
-const girth=(p:Project)=>{const k=p.structure.style;return k==='Lightweight'?.21:k==='Heavy frame'?1.05:k==='Exposed steel'?.38:.72}
-export function frame(ctx:Context,z:Zone){
+export const girth=(p:Project)=>{const k=p.structure.style;return k==='Lightweight'?.21:k==='Heavy frame'?1.05:k==='Exposed steel'?.38:.72}
+// The solid audit can check a single proposed floor against the same frame builder.
+type StudySupport={section:SuiteSection;limit:Edge;includes:(tier:number,u:number)=>boolean}
+export function frame(ctx:Context,z:Zone,study?:StudySupport){
  const {p,l,q}=ctx,k=p.structure,part=z.part
  const parts=new Parts({layer:'structure',target:'structure',part})
+ const section=suiteSection(p,z)
  const light=k.style==='Lightweight',steel=k.style==='Exposed steel'||light,width=girth(p)
  const main=steel?k.steel:k.concrete,secondary=k.style==='Reinforced concrete'?k.concrete:k.steel
  const cols=new Sweep(l.plan,part)
  const outer=shifted(z.back,Math.max(.3,p.facade.offset-.94))
+ const route=section&&l.walks[z.decks[section.level].key]
+ const limit=route?.suited?route.inner:outer
  // Under a drawn roof the wall alone says how tall the columns are.
  const canopy=hasRoof(p,z.side)&&!builtRoof(p.roof.kind)
  const height=l.plan.venue?.drawn&&!canopy?200:hasRoof(p,z.side)?l.roofY-p.roof.trussDepth:Math.max(z.height+.1,.6)
@@ -58,9 +68,17 @@ export function frame(ctx:Context,z:Zone){
  if(!d.cut)raker(beams,back,end,b.d0,rear.d0,width,clear,main,1.49)
  if(k.columns){
  const legs=d.level?cols:beams
- const start={...mid,y:.08}
- legs.beam(start,mid,width,width,main)
- const node=mix(start,mid,.68),foot=mix(front,back,.27),depth=(f:number)=>a.d0+(b.d0-a.d0)*f
+ const start={...mid,y:columnBase}
+ const detour=study?.includes(d.level,u)?suiteSupport(l.plan,d,u,study.section,start,mid,width,study.limit):
+  section&&d.level>section.level?suiteSupport(l.plan,d,u,section,start,mid,width,limit):undefined
+ let prior=start
+ if(detour)for(const point of detour){
+ legs.beam(prior,point,width,width,main)
+ prior=point
+ }
+ legs.beam(prior,mid,width,width,main)
+ // Both braces still meet the raker. Keep their lower node on the upper post.
+ const node=mix(prior,mid,.68),foot=mix(front,back,.27),depth=(f:number)=>a.d0+(b.d0-a.d0)*f
  if(q&&k.bracing&&mid.y>4&&!rooms.some(([x,y])=>u>x&&u<y)&&!hangs(node,depth(columnAt(d)),foot,depth(.27),width*.4)&&!hangs(node,depth(columnAt(d)),back,b.d0,width*.4)){
  legs.beam(node,foot,width*.66,width*.76,secondary)
  legs.beam(node,back,width*.66,width*.76,secondary)
@@ -73,7 +91,12 @@ export function frame(ctx:Context,z:Zone){
  // Over a concourse it rises into the slab, or is left out if even that would leave it hanging below the ceiling.
  const along=edgeLerp(a,b,.68),over=d.rows.find(r=>along.d0>=r.front.d0-r.landing&&along.d0<r.back.d0),raise=Math.max(0,clear(along.d0)-(along.y0-width/2)),spine=shifted(along,0,raise)
  if(raise<=.4)for(const [u,v] of over?intervals(over):[[0,1]])beams.trim(spine,.5,width,secondary,u,v)
- if(t.rear>.05&&!d.cut)beams.slab(d.back,shifted(d.back,t.rear),t.thickness,k.concrete)
+ if(t.rear>.05&&!d.cut){
+ const bottom=shifted(d.back,0,-t.thickness)
+ for(const {edge,from,to} of landingRuns(d,cornerFlight(l,d))){
+ beams.slabTo(edge,shifted(edge,t.rear),shifted(bottom,t.rear),bottom,k.concrete,from,to)
+ }
+ }
  parts.emit(beams,`Tier ${d.level+1} rakers and landing`,'stone',{level:d.level,lift:tierLift(d.level)})
  }
  parts.emit(cols,'Columns and transfers')
@@ -87,16 +110,18 @@ export {concourse} from './concourse'
  */
 function headroom(l:Layout,d:Deck){
  const w=l.walks[d.key]
- if(!w?.hosts||!w.accessible||w.open)return(_:number)=>-Infinity
+ if(!w?.hosts||w.open)return(_:number)=>-Infinity
+ // Leave the existing structure intact where the landing itself is too low.
+ if(!w.accessible)return(at:number)=>w.lowLanding===undefined&&at>=d.back.d0&&at<=d.back.d0+d.config.rear?w.floor+walkClearance+.01:-Infinity
  const k=(w.outer.d0-w.inner.d0)/Math.max(.1,w.width),start=w.inner.d0+w.apron*k,end=w.outer.d0-w.bands.outer*k
  const top=(band:'inner'|'outer',low:number)=>Math.max(low,...w.bays.filter(r=>r.band===band).map(r=>r.head))
  const inner=top('inner',2.3),outer=top('outer',w.soffit.outer)
  // How far under the seats the rooms reach. On a measured outline a metre of floor there takes more than a metre of plan depth.
  const sweep=new Sweep(l.plan,d.part),reach=Math.min(start-w.bands.inner*k,...w.bays.filter(r=>r.band==='inner').flatMap(r=>{
-  const room=new Frame(sweep,w.inner,r.from,r.to,r.width,-1,w.apron,!!l.plan.ellipse)
+  const room=walkFrame(sweep,w,r.band,r.from,r.to,r.width)
   return[-1,0,1].map(side=>locate(sweep,w.inner,room.point(side*r.width/2,r.depth,0),r.from+(r.to-r.from)*(side+1)/2).d)
  }))
- return(at:number)=>at<reach-1.2||at>w.outer.d0+.3?-Infinity:w.floor+(at<start?inner:at>end?outer:w.soffit.inner+(w.soffit.outer-w.soffit.inner)*(at-start)/Math.max(.1,end-start))+.05
+ return(at:number)=>at<reach-1.2||at>w.outer.d0+.3?-Infinity:w.floor+(at<start?inner:at>end?outer:walkHeight(w,(at-start)/Math.max(.1,end-start)))+.05
 }
 /** A raker from the front of its tier to the back, its ends cut plumb. Where it would hang below a concourse's ceiling it is cut back to a shallower beam, never less than a fifth of its depth. */
 function raker(s:Sweep,front:V,back:V,from:number,to:number,width:number,clear:(at:number)=>number,color:Tone,deep=1.54){
@@ -122,14 +147,16 @@ export function frames(l:Layout,p:Project,d:Deck){
  // Rooms stand square to their wall, and rakers run out from the middle of the ground. A raker is low at the far end of a room, so it is that end it lines up with.
  const sweep=new Sweep(l.plan,d.part)
  const crossed=!w?.hosts||!w.accessible?[]:w.bays.flatMap(r=>{
-  const inner=r.band==='inner',edge=inner?w.inner:w.outer,room=new Frame(sweep,edge,r.from,r.to,r.width,inner?-1:1,inner?w.apron:-w.bands.outer,!!l.plan.ellipse)
+  const inner=r.band==='inner',edge=inner?w.inner:w.outer,room=walkFrame(sweep,w,r.band,r.from,r.to,r.width)
   const [from,to]=[-1,1].map(side=>locate(sweep,edge,room.point(side*r.width/2,inner?r.depth:0,0),side<0?r.from:r.to))
   return Math.min(under(from.d),under(to.d))<w.floor+r.head-.05?[{...r,from:from.t,to:to.t}]:[]
  }).map(r=>({from:r.from,to:r.to,parts:r.width>p.structure.bay*1.6?Math.max(3,2*Math.round((r.width/p.structure.bay-1)/2)+1):1}))
+ // Two places within a micrometre of the target are equally near: the first stays. Otherwise the last bit of a
+ // mirrored `sin` or `cos`, which differs between JavaScript engines, would choose between them.
  const at:number[]=[],free=(v:number)=>!at.some(a=>Math.abs(a-v)*long<1.2),open=(v:number)=>v>.002&&v<.998&&!runs.some(([from,to])=>v>from+1e-6&&v<to-1e-6)
- const within=(v:number)=>crossed.find(r=>v>r.from+.1/long&&v<r.to-.1/long),spots=(r:(typeof crossed)[number])=>Array.from({length:r.parts+1},(_,j)=>r.from+(r.to-r.from)*j/r.parts).filter(open),nearest=(list:number[],x:number)=>list.reduce<number|undefined>((s,v)=>s===undefined||Math.abs(v-x)<Math.abs(s-x)?v:s,undefined)
+ const within=(v:number)=>crossed.find(r=>v>r.from+.1/long&&v<r.to-.1/long),spots=(r:(typeof crossed)[number])=>Array.from({length:r.parts+1},(_,j)=>r.from+(r.to-r.from)*j/r.parts).filter(open),nearest=(list:number[],x:number)=>list.reduce<number|undefined>((s,v)=>s===undefined||(Math.abs(v-x)-Math.abs(s-x))*long<-1e-6?v:s,undefined)
  for(let i=0;i<=n;i++){
- const u=(.06+(n-.12)*i/n)/n,run=runs.find(([from,to])=>u>from&&u<to),end=run&&(u-run[0]<run[1]-u?run[0]:run[1]),x=end===undefined?u:end<.002||end>.998?(end<.5?run![1]:run![0]):end
+ const u=(.06+(n-.12)*i/n)/n,run=runs.find(([from,to])=>u>from&&u<to),end=run&&(((u-run[0])-(run[1]-u))*long<-1e-6?run[0]:run[1]),x=end===undefined?u:end<.002||end>.998?(end<.5?run![1]:run![0]):end
  if(x<=0||x>=1)continue
  const room=within(x),y=room?nearest(spots(room).filter(free),x):x
  if(y!==undefined&&free(y))at.push(y)
@@ -157,26 +184,34 @@ function locate(s:Sweep,edge:Edge,p:{x:number;z:number},t:number){
 export const columnAt=(d:Deck)=>d.level?.52:.68
 export function suites(ctx:Context,z:Zone){
  const {l,p,q}=ctx,part=z.part,a=p.suites
- const deck=z.decks[a.location],next=z.decks[a.location+1]
- if(!a.enabled||!p.stands[z.side].suites||!deck||!next)return[]
+ const section=suiteSection(p,z)
+ if(!section)return[]
  const parts=new Parts({part,target:'suites',layer:'suites',level:a.location,lift:tierLift(a.location)+.67})
  const s=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),lit=new Sweep(l.plan,part)
- const floor=shifted(deck.back,Math.max(.1,deck.config.rear-.76),.02)
- const height=Math.max(2.3,Math.min(a.height,next.front.y0-next.config.thickness-floor.y0-.15))
- const ceiling=shifted(floor,0,height),end=shifted(floor,a.depth)
+ const {floor,height,back:end}=section,ceiling=shifted(floor,0,height)
  const concrete=p.structure.concrete,dark='#3b4143',trim='#9ea2a0'
- s.slab(floor,end,.36,concrete)
- s.slab(ceiling,shifted(end,0,height),.22,concrete)
+ const tones={concrete,steel:p.structure.steel,brand:p.equipment.brand}
+ // The lounge is prelit. Suites receive scene light, so retain the light
+ // substrate on broad surfaces and use the full colour for the worktop.
+ const finish=furnishing(lookOf(p,l),tones),finished=q>0&&z.suites>0
+ const palette={
+  floorTone:blend(concrete,finish.floorTone,.5),tone:blend(shade(concrete,.83),finish.tone,.5),
+  lid:finish.lid,wood:blend('#c7ae8c',finish.wood,.5),top:finish.top,
+  seat:blend('#d7bd99',finish.seat,.7)
+ }
+ s.slab(floor,end,suiteSlab,finished?{edge:concrete,top:palette.floorTone}:concrete)
+ s.slab(ceiling,shifted(end,0,height),.22,finished?{edge:concrete,bottom:palette.lid}:concrete)
  s.band(end,shifted(end,0,height),dark)
  // A low drawn wall can leave the back of the suites in the open.
  if(l.plan.venue?.drawn)s.band(shifted(end,.07),shifted(end,.07,height),concrete)
  if(a.balcony>.05){
  const nose=shifted(floor,-a.balcony)
  s.slab(nose,floor,.21,concrete)
- glass.band(nose,shifted(nose,0,.89),'#849799')
- s.trim(shifted(nose,0,.96),.08,.08,trim)
+ const {top,cap}=balconyGuard
+ glass.band(nose,shifted(nose,0,top-cap),'#849799')
+ s.trim(shifted(nose,0,top-cap/2),cap,cap,trim)
  }
- const length=arc(l.plan,part,floor).length
+ const path=arc(l.plan,part,floor),length=path.length
  const n=isCorner(part)?Math.max(1,Math.round(length/6)):z.suites
  const span=Math.min(1,n*a.width/length),margin=(1-span)*.5
  const h=height*a.glass
@@ -185,41 +220,44 @@ export function suites(ctx:Context,z:Zone){
  s.band(shifted(floor,0,height-(height-h)*.62),ceiling,dark)
  const metal=new Sweep(l.plan,part),rooms=isCorner(part)?undefined:l.interiors?.rooms[part]
  /** What a suite holds behind its glass, and its seats on the balcony. */
- const fitOut=(at:Sample,w:number)=>{
+ const fitOut=(at:Sample,w:number,from:number,to:number)=>{
  if(isCorner(part)||!a.detail)return
- s.bay(at,1.04,2.25,.13,'#6c5544',-w*.27,a.depth-.13,1.125)
- s.bay(at,w*.61,1,.57,'#c7ae8c',0,1,.5)
+ s.bay(at,1.04,2.25,.13,palette.wood,-w*.27,a.depth-.13,1.125)
+ s.bay(at,w*.61,1,.57,palette.wood,0,1,.5,0,palette.top)
  if(q===2){
+ const sofa=Math.min(1.5,w*.46-.08)
  for(const side of [-1,1]){
- s.bay(at,1.5,.46,.78,'#d7bd99',w*.23*side,a.depth*.65,.23)
- s.bay(at,1.5,.53,.18,'#b69473',w*.23*side,a.depth*.65+.35,.67)
+ s.bay(at,sofa,.46,.78,palette.seat,w*.23*side,a.depth*.65,.23)
+ s.bay(at,sofa,.53,.18,shade(palette.seat,.85),w*.23*side,a.depth*.65+.35,.67)
  }
  }
- const count=Math.min(a.seats,Math.floor(w/.57))
- if(a.balcony>.89)for(let j=0;j<count;j++){
- const x=(j-(count-1)/2)*.55
- s.bay(at,.49,.5,.4,p.equipment.brand,x,-.64,.26)
- s.bay(at,.49,.51,.12,p.equipment.brand,x,-.48,.72)
+ const c=balconyChair
+ for(const row of balconyRows(l.plan,part,floor,{from,to},a.balcony,a.seats))for(const seat of row){
+ s.bay(seat,c.width,c.height,c.depth,p.equipment.brand,0,0,c.height/2)
+ s.bay(seat,c.width,.51,c.back,p.equipment.brand,0,c.backOffset,.72)
  }
  }
- const wall=(u:number)=>{
- const r=s.at(u,floor)
+ const partition=finished?palette.tone:shade(concrete,.83)
+ const wall=(u:number,r:Sample)=>{
  s.bay(r,.18,height,.21,trim,0,0,height/2)
- s.bay(r,.13,height,a.depth,shade(concrete,.83),0,a.depth*.5,height*.5)
+ // Survey fits can stretch the distance to the back wall independently of
+ // the glazing. Terminate the partition on that same station at the rear.
+ const rear=s.at(u,end),dx=rear.x-r.x,dz=rear.z-r.z,depth=Math.hypot(dx,dz)
+ if(depth>1e-6)s.bay({...r,nx:dx/depth,nz:dz/depth},.13,height,depth,partition,0,depth*.5,height*.5)
  }
  if(q&&rooms){
  // Suites, lounges, press and broadcast rooms in the order the interior plan gives them.
- const pens={s,glass,glow:lit,steel:metal},tones={concrete,steel:p.structure.steel,brand:p.equipment.brand},inside=rooms.filter(r=>r.kind!=='camera')
+ const pens={s,glass,glow:lit,steel:metal},inside=rooms.filter(r=>r.kind!=='camera')
  for(const [i,r] of rooms.entries()){
- const frame=new Frame(s,floor,r.from,r.to,r.width,1,0,!!l.plan.ellipse)
+ const frame=new Frame(s,floor,r.from,r.to,r.width,1,0,!!l.plan.ellipse,path)
  if(r.kind==='camera'){drawRoom(frame,pens,r,a.depth,height,q,tones,a.balcony);continue}
- const at=s.at((r.from+r.to)/2,floor),w=r.width
- wall(r.from)
- if(r===inside.at(-1)||Math.abs((rooms[i+1]?.from??2)-r.to)>1e-6)wall(r.to)
+ const at=frame.at(0),w=r.width
+ wall(r.from,frame.at(-w/2))
+ if(r===inside.at(-1)||Math.abs((rooms[i+1]?.from??2)-r.to)>1e-6)wall(r.to,frame.at(w/2))
  if(r.kind==='suite'){
  s.bay(at,.08,height,.15,dark,0,0,height/2)
  lit.bay(at,w*.68,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
- fitOut(at,w)
+ fitOut(at,w,r.from,r.to)
  }else{
  if(r.kind==='lounge'||r.kind==='press')lit.bay(at,w*.8,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
  drawRoom(frame,pens,r,a.depth,height,q,tones,a.balcony)
@@ -232,9 +270,9 @@ export function suites(ctx:Context,z:Zone){
  if(!i)continue
  const at=s.at(u-span/n/2,floor),w=length*span/n
  s.bay(at,.08,height,.15,dark,0,0,height/2)
- s.bay(at,.13,height,a.depth,shade(concrete,.83),w*.5,a.depth*.5,height*.5)
+ s.bay(at,.13,height,a.depth,partition,w*.5,a.depth*.5,height*.5)
  lit.bay(at,w*.68,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
- fitOut(at,w)
+ fitOut(at,w,u-span/n,u)
  }
  parts.emit(s,'Hospitality suites')
  parts.emit(glass,'Suite glazing','glass',{cast:false})
@@ -250,7 +288,8 @@ export function gantry(ctx:Context,z:Zone){
  const s=new Sweep(l.plan,z.part),glass=new Sweep(l.plan,z.part),lit=new Sweep(l.plan,z.part),metal=new Sweep(l.plan,z.part)
  const concrete=p.structure.concrete,steel=p.structure.steel,dark='#3b4143',trim='#9ea2a0',{depth,height:h,edge}=g,curved=!!l.plan.ellipse
  const pens={s,glass,glow:lit,steel:metal},tones={concrete,steel,brand:p.equipment.brand}
- const width=g.rooms.reduce((n,r)=>n+r.width,0),all=new Frame(s,edge,g.rooms[0].from,g.rooms.at(-1)!.to,width,1,0,curved)
+ const path=arc(l.plan,z.part,edge)
+ const width=g.rooms.reduce((n,r)=>n+r.width,0),all=new Frame(s,edge,g.rooms[0].from,g.rooms.at(-1)!.to,width,1,0,curved,path)
  all.run(s,-width/2,width/2,depth/2,-.3,depth,.3,concrete)
  all.run(s,-width/2,width/2,depth-.1,0,.2,h,dark)
  all.run(s,-width/2-.3,width/2+.3,depth/2-.3,h,depth+.9,.16,trim)
@@ -261,13 +300,13 @@ export function gantry(ctx:Context,z:Zone){
   all.box(metal,u,depth-size/2,-.3-drop,size,size,drop,steel)
  }
  for(const [i,r] of g.rooms.entries()){
-  const f=new Frame(s,edge,r.from,r.to,r.width,1,0,curved),w=r.width
+  const f=new Frame(s,edge,r.from,r.to,r.width,1,0,curved,path),w=r.width
   f.box(s,-w/2,depth/2,0,.13,depth,h,shade(concrete,.83))
   if(i===g.rooms.length-1)f.box(s,w/2,depth/2,0,.13,depth,h,shade(concrete,.83))
   if(r.kind==='camera'){
    // Open to the pitch, with a rail at the front edge.
    f.run(glass,-w/2,w/2,.04,0,.04,1.05,'#849799');f.run(metal,-w/2,w/2,.04,1.05,.08,.06,steel)
-   drawRoom(new Frame(s,edge,r.from,r.to,w,1,2.4,curved),pens,r,depth,h,q,tones,2)
+   drawRoom(new Frame(s,edge,r.from,r.to,w,1,2.4,curved,path),pens,r,depth,h,q,tones,2)
    continue
   }
   f.run(s,-w/2,w/2,.07,0,.14,.75,trim);f.run(glass,-w/2,w/2,.07,.75,.05,h-1.05,'#6e8490');f.run(s,-w/2,w/2,.07,h-.3,.14,.3,dark)

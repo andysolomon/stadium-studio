@@ -4,14 +4,14 @@
  */
 import type {Bay} from '../engine/circulation'
 import type {Deck,Layout} from '../engine/layout'
-import {sample,flat} from '../engine/plan'
-import {cuisineOf,type Cuisine} from '../geometry/food'
-import {Frame} from '../geometry/interiors'
+import {distanceAt} from '../engine/plan'
+import {carveryIsland,cuisineOf,type Cuisine} from '../geometry/food'
+import {Frame,walkFrame} from '../geometry/interiors'
 import {lookOf} from '../geometry/naming'
-import {Sweep,radial} from '../geometry/surface'
+import {Sweep} from '../geometry/surface'
 import {mannerOf,walkoutOf,type Manner} from '../geometry/walkout'
 import {clamp,isCorner,type Project} from '../model/project'
-import {vec} from './cameras'
+import {tunnelView,vec} from './cameras'
 import {deckName,planTour,type Fact,type Shot,type Stop} from './tour'
 
 export const tourIds=['visit','food','ways','rooms','team'] as const
@@ -25,9 +25,7 @@ function rooms(l:Layout):Found[]{
   const w=l.walks[d.key]
   if(!w?.hosts||!w.accessible)return[]
   const sweep=new Sweep(l.plan,d.part)
-  return w.bays.map(bay=>({d,bay,floor:w.floor,f:bay.band==='outer'
-   ?new Frame(sweep,w.outer,bay.from,bay.to,bay.width,1,-w.bands.outer,true)
-   :new Frame(sweep,w.inner,bay.from,bay.to,bay.width,-1,w.apron,true)}))
+  return w.bays.map(bay=>({d,bay,floor:w.floor,f:walkFrame(sweep,w,bay.band,bay.from,bay.to,bay.width)}))
  })
 }
 const point=(r:Found,u:number,v:number,y:number)=>vec(r.f.point(u,v,y))
@@ -40,16 +38,19 @@ function past(l:Layout,r:Found,far=3.4,y=1.35):Shot[]{
 }
 /** The same on a tall, narrow screen: walk up to a front from one end of it, so that its whole length is in view. */
 function upTo(l:Layout,r:Found,far=3.4,y=1.5):Shot[]{
- const v=-back(l,r,far),from=r.bay.width/2+2.2
+ // Leave a margin at the end of the host. Clamping the station later
+ // would pin all three poses to the joint with the neighbouring stand.
+ const start=distanceAt(l.walks[r.d.key].path,r.bay.at)
+ const v=-back(l,r,far),from=Math.min(r.bay.width/2+2.2,start-.4)
  return[[-from,-.18],[-from*.8,-.12],[-from*.62,-.05]].map(([u,k])=>({position:point(r,u,v,1.66),target:point(r,k*r.bay.width,0,y)}))
 }
 /** In at the door, then along the room. The doors are in the middle of a front. */
-function into(l:Layout,r:Found,side:1|-1=1):Shot[]{
+function into(l:Layout,r:Found,side:1|-1=1,limit=Infinity):Shot[]{
  // A shallow room is seen from the middle of its depth, or one of its long walls fills the view.
- const w=r.bay.width,d=r.bay.depth,u=Math.min(w*.3,6)*side,v=d<5.5?d*.45:clamp(d*.2,.95,1.9)
+ const w=r.bay.width,d=r.bay.depth,u=Math.min(w*.3,6)*side,v=Math.min(limit,d<5.5?d*.45:clamp(d*.2,.95,1.9))
  return[
   {position:point(r,0,-back(l,r,2.6),1.66),target:point(r,0,d*.7,1.35)},
-  {position:point(r,0,.9,1.66),target:point(r,-u*.8,d*.62,1.2)},
+  {position:point(r,0,Math.min(.9,limit),1.66),target:point(r,-u*.8,d*.62,1.2)},
   {position:point(r,u*.55,v,1.66),target:point(r,-w*.3*side,d*.62,1.05)},
  ]
 }
@@ -70,7 +71,7 @@ function food(p:Project,l:Layout,all:Found[]):Stop[]{
  for(const r of all){
   const n=named(r)
   if(n?.style==='Market')stops.push(stop(p,r,'food-'+r.bay.place,n.name,'Walk in, fill a tray from the crates, the fridges and the hot table, and scan it on the way out.',[['Checkouts',String(Math.round(r.bay.units))],['Floor',metres(r.bay.width)+' × '+metres(r.bay.depth)+' m']],into(l,r)))
-  if(n?.style==='Carvery')stops.push(stop(p,r,'food-'+r.bay.place,n.name,'A buffet to walk round, carving stations along the back, and tables to eat at.',[['Floor',metres(r.bay.width)+' × '+metres(r.bay.depth)+' m']],into(l,r,-1)))
+  if(n?.style==='Carvery')stops.push(stop(p,r,'food-'+r.bay.place,n.name,'A buffet to walk round, carving stations along the back, and tables to eat at.',[['Floor',metres(r.bay.width)+' × '+metres(r.bay.depth)+' m']],into(l,r,-1,carveryIsland(r.bay.depth).front-.4)))
  }
  const seen=new Set<Cuisine>()
  for(const r of [...all].filter(r=>r.bay.kind==='stand'&&!['Market','Carvery'].includes(named(r)?.style??'')&&r.bay.width>4).sort((a,b)=>a.d.level-b.d.level||b.bay.width-a.bay.width)){
@@ -93,14 +94,19 @@ const lined:Record<string,string>={Precast:'Precast concrete, with a stripe in t
 function ways(p:Project,l:Layout,all:Found[]):Stop[]{
  const k=lookOf(p,l),stops:Stop[]=[],most=(kind:Bay['kind'],up=false)=>all.filter(r=>r.bay.kind===kind&&(!up||r.bay.rise>0)).sort((a,b)=>a.d.level-b.d.level||Number(isCorner(a.d.part))-Number(isCorner(b.d.part))||b.bay.width-a.bay.width)[0]
  const tunnels=[0,1,2,3].flatMap(level=>{
-  const found=l.decks.filter(d=>d.level===level).flatMap(d=>{const w=l.walks[d.key],row=d.rows.findLast(r=>r.holes.some(h=>h.kind==='portal'));return w?.accessible&&w.hosts&&!w.open&&row&&w.portals.length?[{d,w,row}]:[]})
-  // Not the stand the visit walks through, if another has one: there is more than one to see.
-  return found.length?[found.find(x=>x.d.part==='west')??found.find(x=>x.d.part==='north')??found[0]]:[]
+  // Prefer a different stand from the main visit. Stop at the first drawn passage.
+  const rank=(d:Deck)=>d.part==='west'?0:d.part==='north'?1:2
+  for(const d of l.decks.filter(d=>d.level===level).sort((a,b)=>rank(a)-rank(b))){
+   const w=l.walks[d.key]
+   if(!w?.accessible||!w.hosts||w.open||!w.portals.length)continue
+   const view=tunnelView(l,d,.5,Math.min(3,w.aisle*.6))
+   if(view)return [{d,w,view}]
+  }
+  return []
  })
- const tunnel=({d,w,row}:typeof tunnels[number],i:number):Stop=>{
-  const of=[...w.portals].sort((a,b)=>Math.abs(a[0]+a[1]-1)-Math.abs(b[0]+b[1]-1))[0],t=(of[0]+of[1])/2,mouth=sample(l.plan,d.part,t,flat(row.front.d0,w.floor+1.66)),door=vec(radial(sample(l.plan,d.part,t,w.inner),0,w.apron+Math.min(3,w.aisle*.6),1.66)),inward=vec(radial(mouth,0,-14,-.5)),go=(n:number)=>vec(radial(mouth,0,n))
-  return{id:'tunnel-'+d.level,title:tunnels.length<2?'Tunnel':i?i<tunnels.length-1?'Middle tunnel':'Upper tunnel':'Lower tunnel',place:deckName(p,d),line:lined[k.tunnels],facts:[['Length',Math.hypot(door.x-mouth.x,door.z-mouth.z)-Math.min(3,w.aisle*.6)],['Tunnels in this tier',String(w.portals.length)]],
-   target:d.key,edit:'Edit tier',shots:[{position:door,target:inward},{position:go(3),target:inward},{position:go(.7),target:inward}],fov:74,hold:.3,light:'Daylight'}
+ const tunnel=({d,w,view}:typeof tunnels[number],i:number):Stop=>{
+  return{id:'tunnel-'+d.level,title:tunnels.length<2?'Tunnel':i?i<tunnels.length-1?'Middle tunnel':'Upper tunnel':'Lower tunnel',place:deckName(p,d),line:lined[k.tunnels],facts:[['Length',view.length],['Tunnels in this tier',String(w.portals.length)]],
+   target:d.key,edit:'Edit tier',shots:view.shots,fov:74,hold:.3,light:'Daylight'}
  }
  if(tunnels[0])stops.push(tunnel(tunnels[0],0))
  const stair=most('stair',true)??most('stair')
@@ -139,7 +145,7 @@ function walk(p:Project,l:Layout):Stop|undefined{
  const t=x.passage,L=t.length,at=(f:number,x=0)=>vec(t.at(f,x,1.66)),k=lookOf(p,l),beyond=L+d.rows[x.stop].back.d0-d.front.d0
  // At the field the walk stops at the last hoop, with the stand opposite in view.
  const out=vec(t.at(Math.min(beyond+.6,beyond+d.front.d0),0,1.66)),ahead=vec(t.at(L+26,0,2.6)),line=[at(x.closed?1.2:.9,x.foot?.75:0),...x.foot?[at(x.foot*.55,.75),at(x.foot+1,.6)]:[],at(x.foot+(L-x.foot)*.5),at(L-1),out]
- return{id:'walkout',title:'Players’ tunnel',place:deckName(p,d),line:finished[mannerOf(k)],facts:[['Length',beyond],...(x.drop>.1?[['Down to the field',x.drop] as Fact]:[])],target:d.key,edit:'Edit tier',
+ return{id:'walkout',descent:x.flights.length?{origin:at(0),axis:vec(t.forward),flights:x.flights,going:x.going,rise:x.rise}:undefined,title:'Players’ tunnel',place:deckName(p,d),line:finished[mannerOf(k)],facts:[['Length',beyond],...(x.drop>.1?[['Down to the field',x.drop] as Fact]:[])],target:d.key,edit:'Edit tier',
   shots:line.map((position,i)=>({position,target:i===line.length-1?ahead:i>=line.length-3?vec(t.at(L+10,0,1.5)):vec(t.at(Math.max(x.foot,0)+(L-x.foot)*.55,0,1.3))})),fov:74,hold:.5,light:'Daylight'}
 }
 /** From the dressing room to the field, and the questions afterwards. */

@@ -1,3 +1,4 @@
+import {walkClearance} from '../engine/walk-section'
 /** What is over people's heads on a concourse: the soffit, what hangs from it, its lights, and the frames that mark each bay. */
 import type {Look} from '../interiors/look'
 import {roomHeight} from '../engine/circulation'
@@ -20,7 +21,7 @@ export type Over={
 /** A bent bar through a list of places. */
 const bend=(on:Sweep,pts:V[],w:number,h:number,tone:Tone)=>{for(let i=1;i<pts.length;i++)on.beam(pts[i-1],pts[i],w,h,tone)}
 export function ceiling(pen:Pens,lit:Sweep,o:Over,k:Look,q:Detail){
- const {route:f,length:len,span,height}=o,{steel,glow}=pen,mid=span/2,top=height(mid),room=top-2.25,at=(u:number,v:number,drop:number)=>f.point(u,v,height(v)-drop)
+ const {route:f,length:len,span,height}=o,{steel,glow}=pen,mid=span/2,top=height(mid),room=Math.min(height(0),height(span),top)-walkClearance,at=(u:number,v:number,drop:number)=>f.point(u,v,height(v)-drop)
  const finished=k.ceiling==='Finished',tone:Tone=finished?'#e6e3db':k.soffit
  const vault=k.ceiling==='Vaulted'&&room>=.5&&span>3,dip=vault?Math.min(.75,room-.2):0,arch=(v:number)=>height(v)-dip*Math.pow(2*v/span-1,2)
  if(vault){for(let i=0;i<8;i++){const a=span*i/8,b=span*(i+1)/8;o.strip(a,arch(a),b,arch(b),'#ece8df')}}
@@ -36,7 +37,7 @@ export function ceiling(pen:Pens,lit:Sweep,o:Over,k:Look,q:Detail){
  // A beam across the route at every column, no deeper than leaves the hung signs in view.
  const spare=room-(o.signs?o.tall+.06:0),drop=Math.min(top>4.4?.8:.48,spare),structural=k.ceiling==='Exposed'||k.ceiling==='Open'
  if(structural&&span>3){
-  if(drop>=.15&&k.ribs==='None')for(const t of o.columns){const u=(t-.5)*len;lit.beam(at(u,.2,drop/2),at(u,span-.2,drop/2),.4,drop,shade(k.soffit,.82))}
+  if(drop>.01&&k.ribs==='None')for(const t of o.columns){const u=(t-.5)*len;lit.beam(at(u,.2,drop/2),at(u,span-.2,drop/2),.4,drop,shade(k.soffit,.82))}
   // Under the beams an air duct, a cable tray and the sprinkler main.
   if(room>=1)f.run(steel,-len/2+.8,len/2-.8,span*.27,height(span*.27)-.95,.62,.36,'#b9bec1')
   if(room>=.4){

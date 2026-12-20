@@ -3,15 +3,17 @@ import {type Project,type Target,type VisualMode,isCorner,patternFor} from '../m
 import {type Layout,type Deck} from '../engine/layout'
 import {paintInstances,seatPaint,seatTable,type SeatTable} from '../engine/artwork'
 import {type Context,type Part,type Detail,tierLift} from '../geometry/types'
+import {suiteSection} from '../engine/suite-section'
+import {cornerFlight} from '../engine/corner-flight'
 import {bowl} from '../geometry/bowl'
 import {eventFloorSeats,eventGeometry} from '../geometry/event'
 import {field} from '../geometry/field'
 import {facade} from '../geometry/facade'
-import {landmark} from '../geometry/landmarks'
+import {hasPassageWalls,landmark} from '../geometry/landmarks'
 import {roof} from '../geometry/roof'
 import {sculptedRoof} from '../geometry/sculpt'
 import {ringKey} from '../engine/form'
-import {edgeLerp,sample} from '../engine/plan'
+import {walkSection} from '../engine/walk-section'
 import {cornerFeature,frame,gantry,suites} from '../geometry/structure'
 import {concourse,drawing} from '../geometry/concourse'
 import {lookOf} from '../geometry/naming'
@@ -79,7 +81,7 @@ export class StadiumModel{
  /** Concourses that are part way through being drawn. */
  private drafts=new Map<string,{id:string;full:boolean;steps:Generator<void,Part[]>}>()
  /** The concourses the helper is drawing, by what was asked for each, and how many answers are still to come. */
- private asked=new Map<string,{id:string;full:boolean}>()
+ private asked=new Map<string,{id:string;full:boolean;wanted:boolean}>()
  private waiting=0
  /** The concourses right round the camera when it last looked: an edit draws these in full at once. */
  private near=new Set<string>()
@@ -173,7 +175,7 @@ export class StadiumModel{
   }
   help.postMessage({key,id,full})
  }catch(e){console.error('Concourse helper',e);this.fail();return false}
- this.asked.set(key,{id,full});this.waiting++
+ this.asked.set(key,{id,full,wanted:true});this.waiting++
  return true
  }
  private receive(answer:Answer){
@@ -184,7 +186,7 @@ export class StadiumModel{
  if(asked?.id!==id||asked.full!==full){this.onDrawn?.();return}
  this.asked.delete(key)
  if('error' in answer){console.error('Concourse helper',answer.error);this.fail();return}
- if(this.fitted&&this.walks.get(key)?.id===id){
+ if(asked.wanted&&this.fitted&&this.walks.get(key)?.id===id){
   this.place(key,full,unpack(answer.parts,name=>name==='signs'?this.signs?.atlas.map:skinMap(name.slice(5) as Skin)))
   this.collect();this.group.updateMatrixWorld(true)
  }
@@ -209,6 +211,9 @@ export class StadiumModel{
  else if(scale>=detailAt.load)jobs.push({key,full:true,scale})
  }
  for(const [key,draft] of this.drafts)if(draft.id!==this.walks.get(key)?.id||!jobs.some(j=>j.key===key&&j.full===draft.full))this.drafts.delete(key)
+ // A camera move can make either a fit or an outline obsolete without a design edit.
+ // Keep the request in flight so a quick return can still use the same answer.
+ for(const [key,request] of this.asked)request.wanted=jobs.some(j=>j.key===key&&j.full===request.full)
  if(!jobs.length)return false
  // A picture is taken at once, with every room it shows, so it draws them all here.
  const help=budget<Infinity?this.helper():undefined
@@ -298,7 +303,14 @@ export class StadiumModel{
  /** A drawn roof is one piece. Moving it leaves the stands as they are. */
  const drawn=p.roof.kind==='Freeform'?plan.venue?.drawn?.roof:undefined,roofY=drawn?0:l.roofY
  if(drawn)this.parts('sculpted roof',[drawn.key,plan.venue,q,p.roof.color,p.roof.steel,e.lights,l.tiers],()=>sculptedRoof(c))
- if(plan.survey&&!plan.venue?.drawn){const {opacity:_,...form}=p.roof;this.parts('landmark',[plan.survey,q,form,a,e.brand,p.structure,l.tiers],()=>landmark(c))}
+ if(plan.survey&&!plan.venue?.drawn){
+ const {opacity:_,...form}=p.roof
+ const openings=p.layout.survey&&hasPassageWalls(p.layout.survey)&&[look.tunnels,l.decks.flatMap(d=>{
+ const w=l.walks[d.key]
+ return w?.portals.length?[[d.key,geometryKey(d),d.cut,w.floor,w.inner,w.apron,w.open,w.hosts,w.portals,w.soffit]]:[]
+ })]
+ this.parts('landmark',[p.layout.survey,plan.survey,q,form,a,e.brand,p.structure,l.tiers,openings],()=>landmark(c))
+ }
  const standFlags=Object.values(p.stands).map(s=>[s.name,s.roof,s.facade,s.facadeStyle])
  const fixtures=[a.depth,a.height,a.taper,a.style,a.wave,a.frequency]
  this.parts('equipment',[stadium,e,standFlags,fixtures,p.structure.steel,p.roof.kind,p.roof.thickness,l.roofY,q,asset],()=>equipment(c))
@@ -314,8 +326,11 @@ export class StadiumModel{
  const decks=z.decks.map(geometryKey)
  const zone=[local,z.back,q]
  const stand=p.stands[z.side]
- this.parts(key+'support',[zone,decks,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.depth,b.head]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open]])],()=>frame(c,z))
- this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,decks,l.interiors?.rooms[part]],()=>suites(c,z))
+ const section=suiteSection(p,z)
+ const flights=z.decks.map(d=>cornerFlight(l,d))
+ const landings=flights.map(f=>f&&[f.end,f.inner,f.rows.at(-1)!.back.y0])
+ this.parts(key+'support',[zone,decks,landings,section,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.depth,b.head]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding]])],()=>frame(c,z))
+ this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,look.lounge,look.accent,decks,l.interiors?.rooms[part]],()=>suites(c,z))
  this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
  const {opacity:ignored,...roofForm}=p.roof
  this.parts(key+'roof',[zone,roofForm,stand.roof,stand.roofDepth,roofY,a.offset,a.taper,e.lights,l.tiers,isCorner(part)&&stadium],()=>roof(c,z))
@@ -323,11 +338,13 @@ export class StadiumModel{
  this.parts(key+'facade',[zone,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,roofY,p.seed,e.lights],()=>facade(c,z))
  for(const d of z.decks){
  const shape=signature([local,decks[d.level]])
- this.parts(d.key+' bowl',[shape,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open,d.cut&&l.walks[d.key]?.soffit,d.players],()=>bowl(c,d))
+ const flight=flights[d.level]
+ const join=flight&&[flight.end,flight.inner,flight.rows.map(r=>[r.front.d0,r.front.y0,r.back.d0,r.landing])]
+ this.parts(d.key+' bowl',[shape,join,section?.level===d.level&&section.protectedRear,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open,d.cut&&l.walks[d.key]?.soffit,d.players],()=>bowl(c,d,flight))
  {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.portals,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))
  if(w?.players)this.parts(d.key+' players',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))}
- const walk=l.walks[d.key],n=Math.max(1,Math.ceil(walk.length/10)),middle=edgeLerp(walk.inner,walk.outer,.5)
- this.walks.set(d.key,{d,c,id:signature([q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,l.zones.find(v=>v.part===part)!.decks.map(x=>l.walks[x.key]?.bays.length)]),line:Array.from({length:n},(_,i)=>{const v=sample(plan,part,(i+.5)/n,middle);return[v.x,v.y+1.5,v.z]}).flat()})
+ const walk=l.walks[d.key],n=Math.max(1,Math.ceil(walk.length/10))
+ this.walks.set(d.key,{d,c,id:signature([q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,z.decks.map(x=>{const w=l.walks[x.key];return [w.open,w.width,w.bays.filter(b=>['stair','ramp','lift','escalator'].includes(b.kind)).map(b=>[b.band,b.from,b.to])]})]),line:Array.from({length:n},(_,i)=>{const {inner:a,outer:b}=walkSection(plan,part,walk,(i+.5)/n);return[(a.x+b.x)/2,walk.floor+1.5,(a.z+b.z)/2]}).flat()})
  // An edit draws again in full only the concourses right round the camera. The others show their outlines until the helper is done.
  if(this.fitted?.has(d.key)&&!this.near.has(d.key)&&this.slots.get(d.key+' walk')?.id!==signature([this.walks.get(d.key)!.id,true])&&this.helper())this.fitted.delete(d.key)
  this.walk(d.key)

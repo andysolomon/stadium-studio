@@ -1,3 +1,4 @@
+import {chairProfile} from '../engine/chair'
 import {Color,type BufferGeometry} from 'three'
 import {randomAt,type Project} from '../model/project'
 import {occupied,seatSeed,type SeatTable} from '../engine/artwork'
@@ -8,27 +9,17 @@ import type {Detail} from './types'
 /** The front of every chair is +Z. Keep the pivot on the tread. */
 export function chair(style:Project['seating']['style'],q:Detail):BufferGeometry{
  const s=new Surface()
- const club=style==='Club',premium=club||style==='Padded',fold=style==='Folding'
- const bench=style==='Bench',terrace=style==='Terrace'
- const w=bench?.249:premium?.224:.218,h=club?1.04:premium?.96:fold?.87:.84,pan=.445
+ const {w,h,pan,front,bench,solids}=chairProfile(style)
  const c=0xffffff,shadePan=shade('#ffffff',.79),frame='#84888d'
- if(terrace){
+ if(style==='Terrace'){
  s.quad(V(-.25,.8,-.23),V(.25,.8,-.23),V(.25,.9,-.23),V(-.25,.9,-.23),c)
  if(q)s.beam(V(0,0,-.23),V(0,.85,-.23),.05,.06,frame)
  return s.finish()
  }
- const front=bench?.13:fold?.157:.208
  if(q===2){
- s.box(V(0,pan-.045,(front-.17)/2),w*2,.09,front+.17,c)
- s.box(V(0,.2,-.11),.07,.4,.08,frame)
- s.box(V(0,.03,-.11),.16,.06,.2,frame)
- if(!bench){
- s.beam(V(0,pan,-.15),V(0,h-.055,-.235),w*2,premium?.11:.06,c)
- s.beam(V(0,h-.05,-.235),V(0,h,-.23),w*1.78,.07,c)
- if(premium||fold)for(const x of [-w,w]){
- s.beam(V(x,.42,-.12),V(x,.65,-.12),.022,.048,frame)
- s.box(V(x,.65,.015),.036,.045,.32,shadePan)
- }
+ for(const {part,center,across,up,depth} of solids){
+ const paint=part==='arm'?shadePan:part==='post'||part==='stem'||part==='foot'?frame:c
+ s.prism(center,across,up,depth,paint)
  }
  }else{
  s.quad(V(-w,pan,-.18),V(-w,pan,front),V(w,pan,front),V(w,pan,-.18),shadePan)

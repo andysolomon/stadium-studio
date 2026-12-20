@@ -10,6 +10,7 @@ import type {Frame,Pens,Tones} from './interiors'
 import type {Skin} from './skins'
 import {blend,shade,type Tone} from './surface'
 import type {Detail} from './types'
+import {FurniturePlan,roomFloor} from './furniture'
 
 const dark='#2c3136',cool='#cfe6ff',warm='#ffe9bd',timber='#6d4c34',ink='#17191b'
 export const cuisines=['pizza','smokehouse','grill','chicken','coffee','bakery','tacos','noodles','seafood','sweets','market','carvery','salad','pub'] as const
@@ -45,17 +46,17 @@ function dress(c:Cuisine,k:Look|undefined,t:Tones):Style{
 export function room(f:Frame,pen:Pens,depth:number,h:number,skin:Skin,wall:Tone,floor:Tone,floorSkin:Skin='slab',lid:Tone=shade(wall,.92)){
  const {s}=pen,w=f.width
  f.run(s,-w/2,w/2,depth/2,-.28,depth,.29,floor);if(pen.skins)f.lay(pen,floorSkin,-w/2,w/2,.02,depth-.1,.014,floor)
- f.run(s,-w/2,w/2,depth-.1,0,.2,h,wall);f.clad(pen,skin,-w/2+.2,w/2-.2,depth-.235,0,h-.15,wall)
- for(const side of [-1,1])f.box(s,side*(w/2-.1),depth/2+.02,0,.2,depth-.04,h,wall)
+ f.partition(pen,-w/2,w/2,depth-.1,0,.2,h,wall);f.clad(pen,skin,-w/2+.2,w/2-.2,depth-.235,0,h-.15,wall)
+ f.returns(pen,depth,h,wall)
  f.run(s,-w/2,w/2,depth/2+.02,h-.15,depth-.04,.15,lid)
 }
 /** The sign over a counter, as a painted band, a striped awning, a box that stands out from the wall, or neon on black. */
 function header(f:Frame,pen:Pens,h:number,style:Style['fascia'],ground:Tone,second:Tone,sign:string|undefined,q:Detail){
  const {s,glow,steel}=pen,w=f.width,y=Math.min(2.25,h-.35),tall=h-y,letters=(v:number,y0:number,size:number)=>{if(!(sign&&f.sign(pen,sign,0,v,y0,size,w-.5)))f.run(glow,-w*.3,w*.3,v-.01,y0+size*.3,.03,.18,warm)}
  const size=Math.min(.95,Math.max(.3,tall*.72),tall-.12,w*.16)
- if(style==='box'){f.run(s,-w/2,w/2,.12,y,.24,tall,second);f.run(s,-w/2+.15,w/2-.15,-.1,y+.05,.24,Math.min(tall-.1,size+.14),ground);letters(-.232,y+.05+Math.max(.03,(Math.min(tall-.1,size+.14)-size*.9)/2),size*.9);f.run(glow,-w/2+.15,w/2-.15,-.1,y+.03,.2,.02,warm)}
- else if(style==='neon'){f.run(s,-w/2,w/2,.12,y,.24,tall,ink);letters(-.012,y+.06,size);for(const v of [y+.02,h-.05])f.run(glow,-w/2+.1,w/2-.1,-.012,v,.02,.035,second)}
- else f.run(s,-w/2,w/2,.12,y,.24,tall,ground)
+ if(style==='box'){f.partition(pen,-w/2,w/2,.12,y,.24,tall,second);f.run(s,-w/2+.15,w/2-.15,-.1,y+.05,.24,Math.min(tall-.1,size+.14),ground);letters(-.232,y+.05+Math.max(.03,(Math.min(tall-.1,size+.14)-size*.9)/2),size*.9);f.run(glow,-w/2+.15,w/2-.15,-.1,y+.03,.2,.02,warm)}
+ else if(style==='neon'){f.partition(pen,-w/2,w/2,.12,y,.24,tall,ink);letters(-.012,y+.06,size);for(const v of [y+.02,h-.05])f.run(glow,-w/2+.1,w/2-.1,-.012,v,.02,.035,second)}
+ else f.partition(pen,-w/2,w/2,.12,y,.24,tall,ground)
  if(style==='band')letters(-.012,y+.06,size)
  if(style==='awning'){
   letters(-.012,y+.06,size)
@@ -177,6 +178,13 @@ function market(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,sign?:string)
  for(const u of f.along(Math.max(2,Math.round(bay.units/2)),.7)){if(Math.abs(u)<1.5&&w>8)continue;f.box(s,u,.55,0,.6,.5,.86,ink);f.box(s,u,.55,.86,.66,.56,.04,o.top);f.box(s,u,.72,.9,.08,.08,.4,ink);f.box(s,u,.68,1.24,.4,.05,.3,ink);f.box(glow,u,.65,1.26,.36,.01,.26,cool);if(q>1)f.box(glow,u,.72,1.9,.05,.05,.12,'#7fd08a')}
 }
 /** A dining room with its buffet in the middle: walk round it, then sit at the tables between it and the walls. */
+const buffetDepth=1.15
+/** The near edge of the serving island bounds the route in from the door. */
+export function carveryIsland(depth:number){
+ // Keep the island clear of the carving counter even in a shallow pavilion.
+ const centre=Math.min(depth>5?depth*.56:depth*.5,depth-1.02-buffetDepth/2)
+ return {centre,front:centre-buffetDepth/2}
+}
 function carvery(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,sign?:string){
  const {s,glow,steel}=pen,w=f.width,d=bay.depth,k=t.look,o=furnishing(k,t)
  room(f,pen,d,h,o.wall,o.tone,o.floorTone,o.floor,o.lid)
@@ -190,9 +198,16 @@ function carvery(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,sign?:string
  for(let i=0;i<n;i++){const u=-w/2+.6+(w-1.2)*(i+.5)/n;if(q){f.box(s,u,d-.65,.95,.7,.45,.05,'#8a6141');f.box(s,u,d-.65,1,.34,.26,.2,['#7a3b22','#c98f4e','#e0b98a'][i%3]);steel.rod(f.point(u,d-.65,1.62),f.point(u,d-.65,1.8),.13,o.metal,8,.05);f.box(steel,u,d-.65,1.8,.02,.02,Math.max(.05,h-1.95),ink);f.box(glow,u,d-.65,1.6,.1,.1,.03,'#ffc27a')}f.lamp(pen,u,d-.9,1.6,2,.5,'#ffc27a')}
  for(let j=0,m=Math.max(1,Math.round(w/5));j<m;j++)f.sign(pen,'menu:'+j%3,-w/2+w*(j+.5)/m,d-.23,Math.min(1.95,h-1),Math.min(.66,h-2.1),w/m-.4)
  if(!q)return
- const long=Math.min(w*.46,6.5),v=d>5?d*.56:d*.5
- buffet(f,pen,0,v,Math.max(2.4,long),o,h,q)
- for(const side of [-1,1])for(let u=long/2+1.9;u<w/2-.9;u+=2.1)for(const y of d>5.4?[1.5,d-2.4]:[d*.45])dining(f,pen,side*u,y,o,q)
+ const long=Math.max(2.4,Math.min(w*.46,6.5)),v=carveryIsland(d).centre
+ const plan=new FurniturePlan(f,d)
+ plan.reserve(0,v,long+.12,buffetDepth+.38)
+ plan.reserve(0,d-.61,w,.8)
+ plan.reserve(0,.16,w,.32)
+ buffet(f,pen,0,v,long,o,h,q,d-v-1)
+ const rows=d>5.4?[1.5,d-2.4]:[d*.45]
+ for(const side of [-1,1])for(let u=long/2+1.9;u<w/2-.9;u+=2.1)for(const y of rows){
+  diningGroup(plan,pen,side*u,Math.min(y,d-1.55),o,q)
+ }
 }
 export function stand(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,i:number){
  const style=bay.place===undefined?undefined:t.look?.places[bay.place]?.style
@@ -205,9 +220,9 @@ export function stand(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,i:numbe
  const [a,b]=counter(f,pen,st)
  // The line works against a partition, with the menu over it. An open kitchen has glass there and the fire in view behind.
  if(k?.kitchens){
-  f.run(pen.glass,-f.width/2+.2,f.width/2-.2,back,.9,.04,Math.max(.2,Math.min(1.3,h-1.9)),'#a9c6cd');f.run(s,-f.width/2+.2,f.width/2-.2,back,0,.12,.9,'#3a3f43')
+  f.run(pen.glass,-f.width/2+.2,f.width/2-.2,back,.9,.04,Math.max(.2,Math.min(1.3,h-1.9)),'#a9c6cd');f.partition(pen,-f.width/2+.2,f.width/2-.2,back,0,.12,.9,'#3a3f43')
   if(d-back>1)for(const u of f.along(Math.max(1,Math.round(f.width/3)),.9)){f.box(steel,u,back+.7,0,1.4,.8,.9,'#4a5055');f.box(glow,u,back+.7,.9,1.1,.5,.1,'#ff8a3c');f.box(steel,u,back+.7,h-.9,1.5,.9,.5,'#8b9296');f.lamp(pen,u,back+.5,1.3,3,.6,'#ff9a4a')}
- }else{f.run(s,-f.width/2+.2,f.width/2-.2,back,0,.12,h,st.tone);f.clad(pen,st.wall,-f.width/2+.2,f.width/2-.2,back-.065,.9,h-.15,st.tone)}
+ }else{f.partition(pen,-f.width/2+.2,f.width/2-.2,back,0,.12,h,st.tone);f.clad(pen,st.wall,-f.width/2+.2,f.width/2-.2,back-.065,.9,h-.15,st.tone)}
  kitchen(f,pen,c,a,b,back,h,q)
  const n=Math.max(1,Math.round(bay.units)),boards=Math.max(1,Math.min(n,Math.floor((b-a)/1.7)))
  for(let j=0;j<boards;j++){
@@ -281,10 +296,17 @@ export function furnishing(k:Look|undefined,t:Tones):Set{
  * A buffet: an island to walk round, with hot wells under lamps and cold dishes under glass, plates at the end a queue
  * starts from, and a chef carving at the other.
  */
-export function buffet(f:Frame,pen:Pens,u:number,v:number,long:number,o:Set,h:number,q:Detail){
- const {s,glow,steel}=pen,a=u-long/2,b=u+long/2,deep=1.15,y=.92
- f.run(s,a,b,v,.1,deep-.2,y-.14,o.wood);f.run(s,a,b,v,0,deep-.34,.1,ink);f.run(s,a-.06,b+.06,v,y-.04,deep,.06,o.top)
- for(const side of [-1,1])f.run(steel,a,b,v+side*(deep/2+.1),y-.1,.18,.025,'#c9ced1')
+export function buffet(f:Frame,pen:Pens,u:number,v:number,long:number,o:Set,h:number,q:Detail,rearSpace=Infinity){
+ f=f.rigid(u,v)
+ const {s,glow,steel}=pen,a=u-long/2,b=u+long/2,deep=buffetDepth,y=.92,floor=roomFloor(pen)
+ f.run(s,a,b,v,.1,deep-.2,y-.14,o.wood);f.run(s,a,b,v,floor,deep-.34,.1-floor,ink);f.run(s,a-.06,b+.06,v,y-.04,deep,.06,o.top)
+ for(const side of [-1,1]){
+  // A short island can use an inset tray ledge on its back side.
+  const reach=Math.min(deep/2+.19,side>0?rearSpace:v-.32)
+  const width=Math.min(.18,reach-(deep-.2)/2),tray=reach-width/2
+  f.run(steel,a,b,v+side*tray,y-.1,width,.025,'#c9ced1')
+  for(const x of [a+.18,b-.18])f.box(steel,x,v+side*(reach-.15),y-.14,.04,.26,.04,o.metal)
+ }
  // Wells down both sides, hot at one end and cold at the other.
  const n=Math.max(2,Math.round((long-1)/.62)),foods:Tone[]=['#a8432c','#d9a441','#6f8f3f','#e6ddc4','#7a3b22','#e0b98a','#4f7a3a','#c9552f']
  for(let i=0;i<n;i++)for(const side of [-1,1]){
@@ -302,18 +324,34 @@ export function buffet(f:Frame,pen:Pens,u:number,v:number,long:number,o:Set,h:nu
  for(const side of [-1,1])for(const x of [.16,.44])steel.rod(f.point(a+x,v+side*.28,y+.02),f.point(a+x,v+side*.28,y+.2),.13,'#f4f2ec',10)
  f.box(s,b-.3,v,y+.02,.42,.6,.05,'#8a6141');f.box(s,b-.3,v,y+.07,.22,.34,.2,'#7a3b22')
 }
+/** Keep the pair on the long axis when a shallow room cannot take end chairs. */
+function diningGroup(plan:FurniturePlan,pen:Pens,u:number,v:number,o:Set,q:Detail){
+ const full=plan.nearby(u,v,1.86,1.86)
+ const table=full??plan.nearby(u,v,1.86,.86)
+ if(table)dining(table.frame,pen,table.u,table.v,o,q,!!full)
+}
 /** Tables laid for dining, with a chair on each side. */
-export function dining(f:Frame,pen:Pens,u:number,v:number,o:Set,q:Detail){
- const {s,steel}=pen
- f.box(s,u,v,.72,.85,.85,.04,o.top);f.box(steel,u,v,0,.08,.08,.72,o.metal);f.box(steel,u,v,0,.45,.45,.025,o.metal)
- for(const [du,dv] of [[-.68,0],[.68,0],[0,-.68],[0,.68]] as const){if(q<2&&dv)continue;f.box(s,u+du,v+dv,.2,.44,.44,.26,o.seat);f.box(s,u+du*(du?1.32:1),v+dv*(dv?1.32:1),.44,du?.06:.44,dv?.06:.44,.44,o.seat);if(q>1)for(const x of [-.17,.17])f.box(steel,u+du+x,v+dv,0,.03,.36,.2,ink)}
+export function dining(f:Frame,pen:Pens,u:number,v:number,o:Set,q:Detail,ends=true){
+ const {s,steel}=pen,floor=roomFloor(pen)
+ f.box(s,u,v,.72,.85,.85,.04,o.top);f.box(steel,u,v,floor+.025,.08,.08,.72-floor-.025,o.metal);f.box(steel,u,v,floor,.45,.45,.025,o.metal)
+ for(const [du,dv] of [[-.68,0],[.68,0],[0,-.68],[0,.68]] as const){
+  if((q<2||!ends)&&dv)continue
+  f.box(s,u+du,v+dv,.2,.44,.44,.26,o.seat)
+  f.box(s,u+du*1.32,v+dv*1.32,.44,du?.06:.44,dv?.06:.44,.44,o.seat)
+  if(q>1)for(const x of [-.17,.17])f.box(steel,u+du+x,v+dv,floor,.03,.36,.2-floor,ink)
+  else f.box(steel,u+du,v+dv,floor,.34,.34,.2-floor,ink)
+ }
  if(q>1)for(const [du,dv] of [[-.25,0],[.25,0]] as const)f.box(s,u+du,v+dv,.76,.22,.22,.012,'#ffffff')
 }
 /** A sofa, two chairs and a low table on a rug. */
 export function seating(f:Frame,pen:Pens,u:number,v:number,o:Set,q:Detail){
- const {s}=pen
- f.box(s,u,v,.016,2.9,2.3,.012,o.rug);f.box(s,u,v+.82,.12,2,.8,.3,o.seat);f.box(s,u,v+1.16,.4,2,.18,.42,shade(o.seat,.88));for(const x of [-1.08,1.08])f.box(s,u+x,v+.82,.12,.18,.8,.5,shade(o.seat,.88))
- f.box(s,u,v-.05,.3,1,.55,.05,o.top);f.box(s,u,v-.05,.05,.6,.3,.25,o.wood)
+ const {s}=pen,floor=roomFloor(pen),rug=floor+.012
+ f.box(s,u,v,floor,2.9,2.3,.012,o.rug)
+ // Inset bases stay wholly on the rug even where the upholstery overhangs it.
+ f.box(s,u,v+.78,rug,2.2,.62,.12-rug,o.wood)
+ for(const x of [-.75,.75])f.box(s,u+x,v-.87,rug,.6,.51,.14-rug,o.wood)
+ f.box(s,u,v+.82,.12,2,.8,.3,o.seat);f.box(s,u,v+1.16,.4,2,.18,.42,shade(o.seat,.88));for(const x of [-1.08,1.08])f.box(s,u+x,v+.82,.12,.18,.8,.5,shade(o.seat,.88))
+ f.box(s,u,v-.05,.3,1,.55,.05,o.top);f.box(s,u,v-.05,rug,.6,.3,.3-rug,o.wood)
  for(const x of [-.75,.75]){f.box(s,u+x,v-.95,.14,.72,.7,.28,shade(o.seat,1.15));f.box(s,u+x,v-1.24,.4,.72,.14,.36,shade(o.seat,1.02))}
  if(q>1){for(const x of [-.6,.6])f.box(s,u+x,v+1.02,.46,.4,.12,.3,'#e9e2d2');f.box(s,u+.2,v-.05,.35,.16,.16,.2,'#5f7a4f')}
 }
@@ -341,13 +379,28 @@ export function club(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,i:number
  const from=at>0?-w/2+.8:-w/2+1.6+bars,to=at>0?w/2-1.6-bars:w/2-.8,v=deepEnough?d-1.9:d-1.35
  // The buffet runs along the side of the room the bar leaves free.
  const run=Math.min(to-from-.4,deepEnough?7:5)
- if(run>2.4&&d>3.4)buffet(f,pen,(from+to)/2,v,run,o,h,q)
+ const plan=new FurniturePlan(f,d)
+ plan.reserve(-1.9,.75,.8,.6)
+ plan.reserve(0,1.6,2,3.2)
+ plan.reserve(at*(w/2-.7-bars/2),d-1.36,bars+.1,2.08)
+ if(run>2.4&&d>3.4){
+  plan.reserve((from+to)/2,v,run+.12,buffetDepth+.38)
+  buffet(f,pen,(from+to)/2,v,run,o,h,q)
+ }
  if(pen.atlas)for(const u of [from+.7,to-.7])if(to-from>3)f.sign(pen,'art:'+(Math.abs(Math.round(u))+i)%4,u,d-.22,1.3,Math.min(1.1,h-1.7))
  if(!deepEnough)return
  // In front of them, tables on one side of the door and sofas on the other.
  const rows=d>8?[2.2,4.5]:[2.4]
  for(const y of rows)for(const [j,u] of f.along(Math.max(1,Math.floor((w-2)/2.6)),1).entries()){
   if(Math.abs(u)<1.5&&y<3.4)continue
-  if((u>0)===(at>0)&&j%2===0&&y<3.4&&w>9)seating(f,pen,u,y+.1,o,q);else if((u>0)!==(at>0)||y>3.4)dining(f,pen,u,y,o,q)
+  const barSide=(u>0)===(at>0)
+  if(barSide&&j%2===0&&y<3.4&&w>9){
+   const atV=Math.min(y+.1,d-3.76),group=plan.nearby(u,atV,2.9,2.64)
+   if(group)seating(group.frame,pen,group.u,group.v,o,q)
+   else diningGroup(plan,pen,u,atV,o,q)
+  }else if(!barSide||y>3.4){
+   const atV=Math.min(y,barSide?d-3.35:v-buffetDepth/2-1.15)
+   diningGroup(plan,pen,u,atV,o,q)
+  }
  }
 }

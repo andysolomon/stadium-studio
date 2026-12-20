@@ -1,4 +1,4 @@
-import {BufferAttribute,BufferGeometry,Color,Vector2,ShapeUtils} from 'three'
+import {Box3,BufferAttribute,BufferGeometry,Color,Sphere,Vector2,ShapeUtils} from 'three'
 import {sample,subdivisions,shifted,type Edge,type Plan,type Sample} from '../engine/plan'
 import type {Segment} from '../model/project'
 
@@ -19,6 +19,7 @@ export const outward=(a:Sample)=>V(a.nx,0,a.nz)
 /** How far off the small faces of a room stop being drawn, in metres. A pixel of a screen 900 high is then about 9 cm across. */
 export const farOff=90
 export type Tone=Color|string|number
+type SlabTone=Tone|{edge:Tone;top?:Tone;bottom?:Tone}
 const cache=new Map<string|number,Color>()
 export function rgb(color:Tone){
  if(typeof color==='object')return color
@@ -29,8 +30,28 @@ export function rgb(color:Tone){
 export const shade=(color:Tone,brightness:number)=>rgb(color).clone().multiplyScalar(brightness)
 export const blend=(color:Tone,other:Tone,t:number)=>rgb(color).clone().lerp(rgb(other),t)
 
+/** Vertical opaque spans, in metres. For each nearby lamp, store the plane
+ * in lamp-relative coordinates and a unit interval along the partition. */
+type Partition={a:V;b:V;height:number}
+type Blocker={nx:number;nz:number;ux:number;uz:number;start:number;low:number;high:number}
+function obstructed(walls:Blocker[],dx:number,dy:number,dz:number){
+ for(const w of walls){
+  // Along the ray, 1 / distance is the fraction from the source to the wall.
+  const distance=w.nx*dx+w.nz*dz
+  if(distance<=1+1e-6)continue
+  const y=dy/distance
+  if(y<w.low||y>w.high)continue
+  const u=w.start+(w.ux*dx+w.uz*dz)/distance
+  if(u>=-1e-6&&u<=1+1e-6)return true
+ }
+ return false
+}
+
 /** The lamps of a room, kept by where they stand so each point need only ask those near it. */
 export class Lights{
+ private partitions:Partition[]=[]
+ private blockers:Blocker[][]=[]
+ private dirty=false
  private cells=new Map<number,number[]>()
  private data:number[]=[]
  /** `ambient` is the light there is everywhere, before any lamp. */
@@ -38,6 +59,7 @@ export class Lights{
  private static cell=5
  private key(x:number,z:number){return(Math.floor(x/Lights.cell)+2048)*4096+Math.floor(z/Lights.cell)+2048}
  add(p:V,reach:number,power:number,tone:Tone='#fff2dc'){
+ this.dirty=true
  const i=this.data.length,c=rgb(tone),s=Lights.cell
  this.data.push(p.x,p.y,p.z,reach*reach,c.r*power,c.g*power,c.b*power)
  for(let x=Math.floor((p.x-reach)/s);x<=Math.floor((p.x+reach)/s);x++)for(let z=Math.floor((p.z-reach)/s);z<=Math.floor((p.z+reach)/s);z++){
@@ -45,7 +67,41 @@ export class Lights{
  if(list)list.push(i);else this.cells.set(k,[i])
  }
  }
+ /** Endpoints lie on the bottom of the wall. Openings are left out. */
+ partition(a:V,b:V,height:number){
+  if(height<=0)return
+  this.partitions.push({a,b,height})
+  this.dirty=true
+ }
+ // Build once after all rooms are drawn. Reuse the lamp grid, including
+ // sources outside a room, so the order of adjoining bays is immaterial.
+ private prepare(){
+  this.dirty=false
+  const d=this.data,s=Lights.cell,seen=new Set<number>()
+  this.blockers=[]
+  for(const {a,b,height} of this.partitions){
+   const x=b.x-a.x,z=b.z-a.z,len2=x*x+z*z
+   if(len2<1e-12)continue
+   const ux=x/len2,uz=z/len2
+   seen.clear()
+   for(let cx=Math.floor(Math.min(a.x,b.x)/s);cx<=Math.floor(Math.max(a.x,b.x)/s);cx++)
+   for(let cz=Math.floor(Math.min(a.z,b.z)/s);cz<=Math.floor(Math.max(a.z,b.z)/s);cz++){
+    for(const i of this.cells.get(this.key(cx*s+.01,cz*s+.01))??[]){
+     if(seen.has(i))continue
+     seen.add(i)
+     const dx=d[i]-a.x,dz=d[i+2]-a.z,low=a.y-d[i+1],high=low+height
+     const start=ux*dx+uz*dz,t=Math.max(0,Math.min(1,start))
+     if((dx-t*x)**2+(dz-t*z)**2+Math.max(0,low,-high)**2>=d[i+3])continue
+     const cross=x*dz-z*dx
+     if(Math.abs(cross)<1e-7)continue
+     const list=this.blockers[i]??=[]
+     list.push({nx:z/cross,nz:-x/cross,ux,uz,start,low,high})
+    }
+   }
+  }
+ }
  at(x:number,y:number,z:number,nx:number,ny:number,nz:number,out:number[]){
+ if(this.dirty)this.prepare()
  const a=rgb(this.ambient),d=this.data
  // What faces down sees less of the room's light than what faces up or stands.
  const base=.9+.1*Math.abs(ny)
@@ -53,6 +109,8 @@ export class Lights{
  for(const i of this.cells.get(this.key(x,z))??[]){
  const dx=d[i]-x,dy=d[i+1]-y,dz=d[i+2]-z,q=dx*dx+dy*dy+dz*dz,f=1-q/d[i+3]
  if(f<=0)continue
+ const walls=this.blockers[i]
+ if(walls&&obstructed(walls,-dx,-dy,-dz))continue
  const facing=.3+.7*Math.abs(dx*nx+dy*ny+dz*nz)/(Math.sqrt(q)+.25),k=f*f*facing
  r+=d[i+4]*k;g+=d[i+5]*k;b+=d[i+6]*k
  }
@@ -95,16 +153,16 @@ export class Surface{
  tri(a:V,b:V,c:V,color:Tone){
  const n=cross(diff(b,a),diff(c,a)),r=length(n)
  if(r<1e-9)return
- if(this.coarse){const [,y,z]=[length(diff(b,a)),length(diff(c,b)),length(diff(a,c))].sort((a,b)=>a-b);if(this.slight(y,z))return}
+ if(this.coarse&&this.slightSolid(length(diff(b,a)),length(diff(c,b)),length(diff(a,c))))return
  this.space()
  const normal=mul(n,1/r),paint=rgb(color),i=this.size
  this.vertex(a,normal,paint,0,0);this.vertex(b,normal,paint,1,0);this.vertex(c,normal,paint,.5,1)
  this.indices[this.index++]=i;this.indices[this.index++]=i+1;this.indices[this.index++]=i+2
  }
  quad(a:V,b:V,c:V,d:V,color:Tone,u0=0,v0=0,u1=1,v1=1){
- if(this.coarse&&this.slight(Math.max(length(diff(b,a)),length(diff(c,d))),Math.max(length(diff(d,a)),length(diff(c,b)))))return
- if(this.grain<Infinity){
+ if(this.coarse||this.grain<Infinity){
  const along=Math.max(length(diff(b,a)),length(diff(c,d))),up=Math.max(length(diff(d,a)),length(diff(c,b)))
+ if(this.coarse&&this.slight(along,up))return
  // A thin strip shows little of how light falls on it, so it is divided less.
  const g=Math.min(along,up)<.25?this.grain*3:this.grain,m=Math.max(1,Math.ceil(along/g-.01)),k=Math.max(1,Math.ceil(up/g-.01))
  if(m>1||k>1){
@@ -117,6 +175,11 @@ export class Surface{
  }
  /** Whether a face this long and this wide is left out. At its sharpest, a concourse seen from outside shows 20 cm in about two pixels. */
  slight(a:number,b:number){return Math.min(a,b)<.2||Math.max(a,b)<1.2}
+ // Only the two longest edges determine whether any face survives.
+ private slightSolid(a:number,b:number,c:number){
+ const short=Math.min(a,b),long=Math.max(a,b)
+ return this.slight(long,Math.max(short,c))
+ }
  private panel(a:V,b:V,c:V,d:V,color:Tone,u0:number,v0:number,u1:number,v1:number){
  const n=cross(diff(c,a),diff(d,b)),r=length(n)
  if(r<1e-9)return
@@ -127,29 +190,35 @@ export class Surface{
  this.indices[this.index++]=i;this.indices[this.index++]=i+2;this.indices[this.index++]=i+3
  }
  /** Oriented cuboid with right-handed local axes. x, y, z are full extents. */
- prism(center:V,x:V,y:V,z:V,color:Tone){
- if(this.coarse){const [,b,c]=[length(x),length(y),length(z)].sort((a,b)=>a-b);if(this.slight(b,c))return}
- const a=diff(center,mul(add(add(x,y),z),.5)),b=add(a,x),c=add(b,z),d=add(a,z)
- const e=add(a,y),f=add(b,y),g=add(c,y),h=add(d,y)
- // A wire is two strips crossed, seen from either side. No one can tell it from a square bar.
- const wire=.031,fine=[x,y,z].filter(v=>length(v)<wire),long=[x,y,z].find(v=>length(v)>.3)
- if(fine.length===2&&long){
+ prism(center:V,x:V,y:V,z:V,color:Tone,top:Tone=color){
+ const lx=length(x),ly=length(y),lz=length(z)
+ if(this.coarse&&this.slightSolid(lx,ly,lz))return
+ // Two crossed strips for a wire. Keep their original axis order.
+ const wire=.031
+ const long=ly<wire&&lz<wire&&lx>.3?x:lx<wire&&lz<wire&&ly>.3?y:lx<wire&&ly<wire&&lz>.3?z:undefined
+ if(long){
  const start=diff(center,mul(long,.5))
- for(const v of fine){const p=diff(start,mul(v,.5)),q=add(p,v);this.quad(p,q,add(q,long),add(p,long),color)}
+ for(const v of [x,y,z]){
+ if(v===long)continue
+ const p=diff(start,mul(v,.5)),q=add(p,v)
+ this.quad(p,q,add(q,long),add(p,long),color)
+ }
  return
  }
+ const a=diff(center,mul(add(add(x,y),z),.5)),b=add(a,x),c=add(b,z),d=add(a,z)
+ const e=add(a,y),f=add(b,y),g=add(c,y),h=add(d,y)
  // The ends of a thin bar are too small to see, and there are a great many thin bars.
- const thin=.075,lx=length(x),ly=length(y),lz=length(z)
- if(!(lx<thin&&lz<thin&&ly>.3)){if(!this.standing)this.quad(a,b,c,d,color);this.quad(e,h,g,f,color)}
+ const thin=.075
+ if(!(lx<thin&&lz<thin&&ly>.3)){if(!this.standing)this.quad(a,b,c,d,color);this.quad(e,h,g,f,top)}
  if(!(lx<thin&&ly<thin&&lz>.3)){this.quad(a,e,f,b,color);this.quad(c,g,h,d,color)}
  if(!(ly<thin&&lz<thin&&lx>.3)){this.quad(b,f,g,c,color);this.quad(d,h,e,a,color)}
  }
- box(center:V,w:number,h:number,d:number,color:Tone,yaw=0){
+ box(center:V,w:number,h:number,d:number,color:Tone,yaw=0,top?:Tone){
  const sn=Math.sin(yaw),cs=Math.cos(yaw)
- this.prism(center,V(cs*w,0,-sn*w),V(0,h,0),V(sn*d,0,cs*d),color)
+ this.prism(center,V(cs*w,0,-sn*w),V(0,h,0),V(sn*d,0,cs*d),color,top)
  }
- bay(center:Sample,width:number,height:number,depth:number,color:Tone,along=0,out=0,y=0,angle=0){
- this.box(radial(center,along,out,y),width,height,depth,color,Math.atan2(-center.nx,-center.nz)+angle)
+ bay(center:Sample,width:number,height:number,depth:number,color:Tone,along=0,out=0,y=0,angle=0,top?:Tone){
+ this.box(radial(center,along,out,y),width,height,depth,color,Math.atan2(-center.nx,-center.nz)+angle,top)
  }
  beam(a:V,b:V,width:number,height:number,color:Tone){
  const axis=diff(b,a)
@@ -179,7 +248,7 @@ export class Surface{
  }
  }
  /** Triangulate plan outlines, including concavities and interior water islands. */
- polygon(rings:number[][],y:number,color:Tone,base?:number,wall:Tone=color){
+ polygon(rings:number[][],y:number,color:Tone,base?:number,wall:Tone=color,panel?:(a:V,b:V)=>void){
  const paths=rings.map(points=>{
  const path:Vector2[]=[]
  for(let i=0;i+1<points.length;i+=2)path.push(new Vector2(points[i],points[i+1]))
@@ -193,13 +262,14 @@ export class Surface{
  if(clockwise===(j===0))path.reverse()
  for(const [i,p] of path.entries()){
  const q=path[(i+1)%path.length]
- this.quad(V(p.x,base,p.y),V(p.x,y,p.y),V(q.x,y,q.y),V(q.x,base,q.y),wall)
+ if(panel)panel(V(p.x,base,p.y),V(q.x,base,q.y))
+ else this.quad(V(p.x,base,p.y),V(p.x,y,p.y),V(q.x,y,q.y),V(q.x,base,q.y),wall)
  }
  }
  }
  /**
-  * Work the light of a set of lamps into the colours, for rooms that are drawn as lit and not lit by the scene. Nothing
-  * casts a shadow here: a lamp reaches as far as it is given, and surfaces facing it take more than those side on.
+  * Work the light of a set of lamps into the colours, for rooms that are drawn as lit and not lit by the scene. Only
+  * registered opaque partitions block lamps. Keep the two-sided response for visible panels.
   */
  bake(lights:Lights,from=0,to=this.size){
  const out=[0,0,0]
@@ -214,30 +284,55 @@ export class Surface{
   * Puts the small and thin faces after the broad ones, so a model seen from far away can leave them out by drawing less
   * of the same geometry. At `farOff` a face this thin covers about a pixel.
   */
- private sort(thin=.12,small=.6){
- const p=this.vertices,from=this.indices.slice(0,this.index),to=this.indices
- const side=(a:number,b:number)=>Math.hypot(p[a*3]-p[b*3],p[a*3+1]-p[b*3+1],p[a*3+2]-p[b*3+2])
- let first=0,last=from.length
- for(let i=0;i<from.length;i+=3){
- const a=from[i],b=from[i+1],c=from[i+2],x=side(a,b),y=side(b,c),z=side(c,a),long=Math.max(x,y,z),h=(x+y+z)/2
- const height=2*Math.sqrt(Math.max(0,h*(h-x)*(h-y)*(h-z)))/(long||1)
+ private sort(to:Uint16Array|Uint32Array,thin=.12,small=.6){
+ const p=this.vertices,from=this.indices
+ let first=0,last=this.index
+ for(let i=0;i<this.index;i+=3){
+ const a=from[i]*3,b=from[i+1]*3,c=from[i+2]*3
+ const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2]
+ const u=p[c]-p[a],v=p[c+1]-p[a+1],w=p[c+2]-p[a+2]
+ const long2=Math.max(x*x+y*y+z*z,u*u+v*v+w*w,(u-x)**2+(v-y)**2+(w-z)**2)
+ // Twice the area is the longest side times the altitude. Compare squares
+ // without a square root and keep the historical tie break at both cutoffs.
+ const area2=(y*w-z*v)**2+(z*u-x*w)**2+(x*v-y*u)**2
+ let broad=long2>=small*small&&area2>=thin*thin*long2
+ if(Math.abs(long2-small*small)<1e-12||Math.abs(area2-thin*thin*long2)<1e-12*long2*long2){
+ const ab=Math.hypot(x,y,z),bc=Math.hypot(p[b]-p[c],p[b+1]-p[c+1],p[b+2]-p[c+2]),ca=Math.hypot(u,v,w)
+ const long=Math.max(ab,bc,ca),h=(ab+bc+ca)/2
+ broad=long>=small&&2*Math.sqrt(Math.max(0,h*(h-ab)*(h-bc)*(h-ca)))/(long||1)>=thin
+ }
  let j=first
- if(height<thin||long<small)j=last-=3;else first+=3
- to[j]=a;to[j+1]=b;to[j+2]=c
+ if(broad)first+=3;else j=last-=3
+ to[j]=from[i];to[j+1]=from[i+1];to[j+2]=from[i+2]
  }
  this.broad=first
  }
  finish(sorted=false){
+ const g=new BufferGeometry(),n=this.size,p=this.vertices.slice(0,n*3)
+ const index=n<65536?new Uint16Array(this.index):new Uint32Array(this.index)
+ if(sorted&&!this.coarse)this.sort(index)
+ else index.set(this.indices.subarray(0,this.index))
  if(this.coarse)this.broad=this.index
- else if(sorted)this.sort()
- const g=new BufferGeometry()
- const n=this.size
- g.setAttribute('position',new BufferAttribute(this.vertices.slice(0,n*3),3))
+ g.setAttribute('position',new BufferAttribute(p,3))
  g.setAttribute('normal',new BufferAttribute(this.normals.slice(0,n*3),3))
  g.setAttribute('color',new BufferAttribute(this.colors.slice(0,n*3),3))
  g.setAttribute('uv',new BufferAttribute(this.uv.slice(0,n*2),2))
- g.setIndex(new BufferAttribute(n<65536?new Uint16Array(this.indices.subarray(0,this.index)):this.indices.slice(0,this.index),1))
- g.computeBoundingBox();g.computeBoundingSphere()
+ g.setIndex(new BufferAttribute(index,1))
+ // These are static, tightly packed Float32 positions. Reuse their box for
+ // the sphere centre rather than scanning for the same extrema twice.
+ const box=g.boundingBox=new Box3(),sphere=g.boundingSphere=new Sphere()
+ const {min,max}=box
+ for(let i=0;i<p.length;i+=3){
+ min.x=Math.min(min.x,p[i]);min.y=Math.min(min.y,p[i+1]);min.z=Math.min(min.z,p[i+2])
+ max.x=Math.max(max.x,p[i]);max.y=Math.max(max.y,p[i+1]);max.z=Math.max(max.z,p[i+2])
+ }
+ const center=box.getCenter(sphere.center)
+ let radius2=0
+ for(let i=0;i<p.length;i+=3){
+ const x=p[i]-center.x,y=p[i+1]-center.y,z=p[i+2]-center.z
+ radius2=Math.max(radius2,x*x+y*y+z*z)
+ }
+ sphere.radius=Math.sqrt(radius2)
  return g
  }
 }
@@ -257,9 +352,14 @@ export class Sweep extends Surface{
  t=next;p=r;q=s
  }
  }
- slab(a:Edge,b:Edge,thickness:number,color:Tone,from=0,to=1,shadeBottom=.68){
- const c=shifted(b,0,-thickness),d=shifted(a,0,-thickness)
- this.band(a,b,color,from,to);this.band(b,c,color,from,to);this.band(c,d,shade(color,shadeBottom),from,to);this.band(d,a,color,from,to)
+ slab(a:Edge,b:Edge,thickness:number,color:SlabTone,from=0,to=1,shadeBottom=.68){
+ this.slabTo(a,b,shifted(b,0,-thickness),shifted(a,0,-thickness),color,from,to,shadeBottom)
+ }
+ /** Close a slab against a separately solved underside, retaining the bearing line. */
+ slabTo(a:Edge,b:Edge,c:Edge,d:Edge,finish:SlabTone,from=0,to=1,shadeBottom=.68){
+ // Finish the existing faces without overlaying a second coplanar surface.
+ const {edge:color,top,bottom}=typeof finish==='object'&&'edge' in finish?finish:{edge:finish}
+ this.band(a,b,top??color,from,to);this.band(b,c,color,from,to);this.band(c,d,bottom??shade(color,shadeBottom),from,to);this.band(d,a,color,from,to)
  this.quad(this.at(from,a),this.at(from,b),this.at(from,c),this.at(from,d),color)
  this.quad(this.at(to,d),this.at(to,c),this.at(to,b),this.at(to,a),color)
  }

@@ -77,7 +77,7 @@ describe('interiors of the presets',()=>{
     expect(b.head).toBeGreaterThanOrEqual(2.3)
     expect(b.units).toBeGreaterThanOrEqual(Math.min(spec.units[0],.6))
     // Nothing under the seats stands in the mouth of a vomitory.
-    if(b.band==='inner')for(const [from,to] of w.portals)expect(s[1]<=from*w.length-1.5+1e-3||s[0]>=to*w.length+1.5-1e-3,d.key+' '+b.kind+' at a portal').toBe(true)
+    if(b.band==='inner')for(const [from,to] of w.portals)expect(s[1]<=distanceAt(w.path,from)-1.5+1e-3||s[0]>=distanceAt(w.path,to)+1.5-1e-3,d.key+' '+b.kind+' at a portal').toBe(true)
    }
    for(const band of ['inner','outer'] as const){
     const row=at.filter(x=>x.b.band===band).sort((x,y)=>x.s[0]-y.s[0])

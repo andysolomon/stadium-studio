@@ -1,0 +1,2872 @@
+{
+  "results": [
+    {
+      "preset": 0,
+      "name": "Harbor Park",
+      "seats": 64884,
+      "total": 0,
+      "requested": 28,
+      "existing": 28,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 1,
+      "name": "Cedar Green",
+      "seats": 4942,
+      "total": 0,
+      "requested": 0,
+      "existing": 0,
+      "current": [],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 2,
+      "name": "Alton Field",
+      "seats": 12064,
+      "total": 0,
+      "requested": 0,
+      "existing": 0,
+      "current": [],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 3,
+      "name": "Westbridge",
+      "seats": 34296,
+      "total": 0,
+      "requested": 16,
+      "existing": 16,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 34.03999999999998,
+          "back": 40.53999999999998,
+          "floor": 12.739999999999991,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 6
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 34.03999999999998,
+          "back": 40.53999999999998,
+          "floor": 12.739999999999991,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 5
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 34.03999999999998,
+          "back": 40.53999999999998,
+          "floor": 12.739999999999991,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 5
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 4,
+      "name": "Crown Lane",
+      "seats": 33494,
+      "total": 0,
+      "requested": 28,
+      "existing": 28,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 29.539999999999985,
+          "back": 36.039999999999985,
+          "floor": 10.889999999999995,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 29.539999999999985,
+          "back": 36.039999999999985,
+          "floor": 10.889999999999995,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 29.539999999999985,
+          "back": 36.039999999999985,
+          "floor": 10.889999999999995,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 29.539999999999985,
+          "back": 36.039999999999985,
+          "floor": 10.889999999999995,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 5,
+      "name": "Port Union",
+      "seats": 43190,
+      "total": 0,
+      "requested": 28,
+      "existing": 28,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 28.639999999999986,
+          "back": 35.139999999999986,
+          "floor": 10.519999999999996,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 28.639999999999986,
+          "back": 35.139999999999986,
+          "floor": 10.519999999999996,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 28.639999999999986,
+          "back": 35.139999999999986,
+          "floor": 10.519999999999996,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 28.639999999999986,
+          "back": 35.139999999999986,
+          "floor": 10.519999999999996,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 6,
+      "name": "Monument Field",
+      "seats": 71008,
+      "total": 0,
+      "requested": 16,
+      "existing": 16,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 34.03999999999998,
+          "back": 40.53999999999998,
+          "floor": 12.739999999999991,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 4
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 34.03999999999998,
+          "back": 40.53999999999998,
+          "floor": 12.739999999999991,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 4
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 34.03999999999998,
+          "back": 40.53999999999998,
+          "floor": 12.739999999999991,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 4
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 34.03999999999998,
+          "back": 40.53999999999998,
+          "floor": 12.739999999999991,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 4
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 7,
+      "name": "Liberty Bowl",
+      "seats": 86028,
+      "total": 0,
+      "requested": 16,
+      "existing": 16,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 43.03999999999997,
+          "back": 49.53999999999997,
+          "floor": 16.439999999999987,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 6
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 43.03999999999997,
+          "back": 49.53999999999997,
+          "floor": 16.439999999999987,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 5
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 43.03999999999997,
+          "back": 49.53999999999997,
+          "floor": 16.439999999999987,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 5
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 8,
+      "name": "Capital Ground",
+      "seats": 97006,
+      "total": 0,
+      "requested": 8,
+      "existing": 8,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 34.939999999999976,
+          "back": 41.439999999999976,
+          "floor": 13.10999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 4
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 34.939999999999976,
+          "back": 41.439999999999976,
+          "floor": 13.10999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 4
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 9,
+      "name": "The Lantern",
+      "seats": 64884,
+      "total": 0,
+      "requested": 28,
+      "existing": 28,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 10,
+      "name": "Summit Park",
+      "seats": 76695,
+      "total": 0,
+      "requested": 28,
+      "existing": 28,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 11,
+      "name": "The Foundry",
+      "seats": 17884,
+      "total": 0,
+      "requested": 4,
+      "existing": 4,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 24.939999999999998,
+          "back": 31.439999999999998,
+          "floor": 8.319999999999997,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 1
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 24.939999999999998,
+          "back": 31.439999999999998,
+          "floor": 8.319999999999997,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 1
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 24.939999999999998,
+          "back": 31.439999999999998,
+          "floor": 8.319999999999997,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 1
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 24.939999999999998,
+          "back": 31.439999999999998,
+          "floor": 8.319999999999997,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 1
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 12,
+      "name": "Glacier Arena",
+      "seats": 18176,
+      "total": 0,
+      "requested": 4,
+      "existing": 4,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 21.340000000000003,
+          "back": 27.840000000000003,
+          "floor": 6.919999999999997,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 1
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 21.340000000000003,
+          "back": 27.840000000000003,
+          "floor": 6.919999999999997,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 1
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 21.340000000000003,
+          "back": 27.840000000000003,
+          "floor": 6.919999999999997,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 1
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 21.340000000000003,
+          "back": 27.840000000000003,
+          "floor": 6.919999999999997,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 1
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 13,
+      "name": "Courtside",
+      "seats": 8400,
+      "total": 0,
+      "requested": 0,
+      "existing": 0,
+      "current": [],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 14,
+      "name": "Exchange Hall",
+      "seats": 22634,
+      "total": 0,
+      "requested": 10,
+      "existing": 10,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 42.03999999999997,
+          "back": 48.53999999999997,
+          "floor": 14.96999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 4
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 42.03999999999997,
+          "back": 48.53999999999997,
+          "floor": 14.96999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 3
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 42.03999999999997,
+          "back": 48.53999999999997,
+          "floor": 14.96999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 3
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 15,
+      "name": "Atelier",
+      "seats": 49324,
+      "total": 0,
+      "requested": 28,
+      "existing": 28,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 32.23999999999998,
+          "back": 38.73999999999998,
+          "floor": 11.999999999999993,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 32.23999999999998,
+          "back": 38.73999999999998,
+          "floor": 11.999999999999993,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 32.23999999999998,
+          "back": 38.73999999999998,
+          "floor": 11.999999999999993,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 32.23999999999998,
+          "back": 38.73999999999998,
+          "floor": 11.999999999999993,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 7
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 16,
+      "name": "Ridge High",
+      "seats": 2450,
+      "total": 0,
+      "requested": 0,
+      "existing": 0,
+      "current": [],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 17,
+      "name": "Willow Track",
+      "seats": 1220,
+      "total": 0,
+      "requested": 0,
+      "existing": 0,
+      "current": [],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": false
+    },
+    {
+      "preset": 18,
+      "name": "Arrowhead Stadium",
+      "seats": 71897,
+      "total": 0,
+      "requested": 91,
+      "existing": 36,
+      "current": [
+        {
+          "side": "north",
+          "level": 1,
+          "front": 36.20000000000002,
+          "back": 40.70000000000002,
+          "floor": 15.37617810567733,
+          "height": 3.6,
+          "balcony": 1,
+          "count": 18
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "front": 36.20000000000002,
+          "back": 40.70000000000002,
+          "floor": 15.37617810567733,
+          "height": 3.6,
+          "balcony": 1,
+          "count": 18
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [
+        {
+          "side": "north",
+          "level": 0,
+          "reason": "Concourse overlap"
+        },
+        {
+          "side": "north",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "reason": "Concourse overlap"
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        }
+      ],
+      "remaining": 55,
+      "unknownFloors": true
+    },
+    {
+      "preset": 19,
+      "name": "Hard Rock Stadium",
+      "seats": 66136,
+      "total": 36,
+      "requested": 195,
+      "existing": 32,
+      "current": [
+        {
+          "side": "north",
+          "level": 1,
+          "front": 43.57000000000001,
+          "back": 48.07000000000001,
+          "floor": 23.054999999999993,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 16
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "front": 43.57000000000001,
+          "back": 48.07000000000001,
+          "floor": 23.054999999999993,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 16
+        }
+      ],
+      "proposals": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 31.559999999999985,
+          "back": 36.05999999999999,
+          "floor": 11.244999999999997,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 18,
+          "limit": 15.524999999999997,
+          "frontage": 92.16978090051026,
+          "landing": 37.769106666666644
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 31.559999999999985,
+          "back": 36.05999999999999,
+          "floor": 11.244999999999997,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 18,
+          "limit": 15.524999999999997,
+          "frontage": 92.16978090051028,
+          "landing": 37.769106666666644
+        }
+      ],
+      "links": [
+        {
+          "side": "north",
+          "level": 0,
+          "at": 0.05911342795260118,
+          "shaft": 65.58999999999992,
+          "stops": [
+            3.5549999999999997,
+            11.244999999999997,
+            17.014999999999997
+          ],
+          "legs": [
+            {
+              "flights": 4,
+              "drop": 1.9224999999999994,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17477272727272722,
+              "steps": 11
+            },
+            {
+              "flights": 3,
+              "drop": 1.9233333333333331,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17484848484848484,
+              "steps": 11
+            }
+          ]
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "at": 0.059113427952601216,
+          "shaft": 65.58999999999992,
+          "stops": [
+            3.5549999999999997,
+            11.244999999999997,
+            17.014999999999997
+          ],
+          "legs": [
+            {
+              "flights": 4,
+              "drop": 1.9224999999999994,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17477272727272722,
+              "steps": 11
+            },
+            {
+              "flights": 3,
+              "drop": 1.9233333333333331,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17484848484848484,
+              "steps": 11
+            }
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "side": "north",
+          "level": 0,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "north",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        }
+      ],
+      "remaining": 127,
+      "unknownFloors": true
+    },
+    {
+      "preset": 20,
+      "name": "Tottenham Hotspur Stadium",
+      "seats": 60633,
+      "total": 0,
+      "requested": 70,
+      "existing": 36,
+      "current": [
+        {
+          "side": "north",
+          "level": 1,
+          "front": 31.840000000000018,
+          "back": 36.34000000000002,
+          "floor": 16.791328869923216,
+          "height": 3,
+          "balcony": 2,
+          "count": 12
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "front": 31.840000000000018,
+          "back": 36.34000000000002,
+          "floor": 16.791328869923216,
+          "height": 3,
+          "balcony": 2,
+          "count": 12
+        },
+        {
+          "side": "west",
+          "level": 1,
+          "front": 31.840000000000018,
+          "back": 36.34000000000002,
+          "floor": 17.021900050856242,
+          "height": 3,
+          "balcony": 2,
+          "count": 12
+        }
+      ],
+      "proposals": [],
+      "links": [],
+      "rejected": [
+        {
+          "side": "north",
+          "level": 0,
+          "reason": "Concourse overlap"
+        },
+        {
+          "side": "north",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "reason": "Concourse overlap"
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "reason": "Concourse overlap"
+        },
+        {
+          "side": "west",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        }
+      ],
+      "remaining": 34,
+      "unknownFloors": true
+    },
+    {
+      "preset": 21,
+      "name": "SoFi Stadium",
+      "seats": 72574,
+      "total": 46,
+      "requested": 260,
+      "existing": 34,
+      "current": [
+        {
+          "side": "north",
+          "level": 1,
+          "front": 35.899999999999984,
+          "back": 40.399999999999984,
+          "floor": 19.819999999999993,
+          "height": 3.2,
+          "balcony": 2,
+          "count": 17
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "front": 35.899999999999984,
+          "back": 40.399999999999984,
+          "floor": 19.819999999999993,
+          "height": 3.2,
+          "balcony": 2,
+          "count": 17
+        }
+      ],
+      "proposals": [
+        {
+          "side": "north",
+          "level": 2,
+          "front": 45.260000000000026,
+          "back": 49.760000000000026,
+          "floor": 31.92999999999999,
+          "height": 3.2,
+          "balcony": 2,
+          "count": 23,
+          "limit": 36.00999999999999,
+          "frontage": 99.0102774482039,
+          "landing": 17.305592592592575
+        },
+        {
+          "side": "south",
+          "level": 2,
+          "front": 45.260000000000026,
+          "back": 49.760000000000026,
+          "floor": 31.92999999999999,
+          "height": 3.2,
+          "balcony": 2,
+          "count": 23,
+          "limit": 36.00999999999999,
+          "frontage": 99.01027744820394,
+          "landing": 17.305592592592582
+        }
+      ],
+      "links": [
+        {
+          "side": "north",
+          "level": 2,
+          "at": 0.04927467957526316,
+          "shaft": 57.7600000000001,
+          "stops": [
+            25.669999999999995,
+            31.92999999999999,
+            40.30576045269767
+          ],
+          "legs": [
+            {
+              "flights": 3,
+              "drop": 2.0866666666666647,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17388888888888873,
+              "steps": 12
+            },
+            {
+              "flights": 4,
+              "drop": 2.09394011317442,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17449500943120166,
+              "steps": 12
+            }
+          ]
+        },
+        {
+          "side": "south",
+          "level": 2,
+          "at": 0.049274679575263346,
+          "shaft": 57.7600000000001,
+          "stops": [
+            25.669999999999995,
+            31.92999999999999,
+            40.30576045269767
+          ],
+          "legs": [
+            {
+              "flights": 3,
+              "drop": 2.0866666666666647,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17388888888888873,
+              "steps": 12
+            },
+            {
+              "flights": 4,
+              "drop": 2.09394011317442,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17449500943120166,
+              "steps": 12
+            }
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "side": "north",
+          "level": 0,
+          "reason": "Concourse overlap"
+        },
+        {
+          "side": "north",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "north",
+          "level": 2,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "reason": "Concourse overlap"
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 2,
+          "reason": "Insufficient headroom"
+        }
+      ],
+      "remaining": 180,
+      "unknownFloors": true
+    },
+    {
+      "preset": 22,
+      "name": "Rose Bowl",
+      "seats": 87262,
+      "total": 0,
+      "requested": 0,
+      "existing": 0,
+      "current": [],
+      "proposals": [],
+      "links": [],
+      "rejected": [],
+      "remaining": 0,
+      "unknownFloors": true
+    },
+    {
+      "preset": 23,
+      "name": "Mercedes-Benz Stadium",
+      "seats": 68263,
+      "total": 42,
+      "requested": 180,
+      "existing": 32,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 30.019999999999985,
+          "back": 34.51999999999998,
+          "floor": 11.48,
+          "height": 3.8,
+          "balcony": 2,
+          "count": 16
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 30.019999999999985,
+          "back": 34.51999999999998,
+          "floor": 11.48,
+          "height": 3.8,
+          "balcony": 2,
+          "count": 16
+        }
+      ],
+      "proposals": [
+        {
+          "side": "north",
+          "level": 1,
+          "front": 39.09999999999998,
+          "back": 43.59999999999998,
+          "floor": 22.190000000000005,
+          "height": 3.8,
+          "balcony": 2,
+          "count": 21,
+          "limit": 26.870000000000008,
+          "frontage": 92.39491332839874,
+          "landing": 21.981474074074093
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "front": 39.09999999999998,
+          "back": 43.59999999999998,
+          "floor": 22.190000000000005,
+          "height": 3.8,
+          "balcony": 2,
+          "count": 21,
+          "limit": 26.870000000000008,
+          "frontage": 92.39491332839866,
+          "landing": 15.678881481481485
+        }
+      ],
+      "links": [
+        {
+          "side": "north",
+          "level": 1,
+          "at": 0.054779960248225276,
+          "shaft": 59.32000000000008,
+          "stops": [
+            16.89,
+            22.190000000000005,
+            33.50000000000002
+          ],
+          "legs": [
+            {
+              "flights": 3,
+              "drop": 1.7666666666666682,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.1766666666666668,
+              "steps": 10
+            },
+            {
+              "flights": 6,
+              "drop": 1.8850000000000027,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17671875000000026,
+              "steps": 11
+            }
+          ]
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "at": 0.05482232676192957,
+          "shaft": 59.32000000000008,
+          "stops": [
+            16.89,
+            22.190000000000005,
+            33.50000000000002
+          ],
+          "legs": [
+            {
+              "flights": 3,
+              "drop": 1.7666666666666682,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.1766666666666668,
+              "steps": 10
+            },
+            {
+              "flights": 6,
+              "drop": 1.8850000000000027,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17671875000000026,
+              "steps": 11
+            }
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "side": "north",
+          "level": 0,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "north",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        }
+      ],
+      "remaining": 106,
+      "unknownFloors": true
+    },
+    {
+      "preset": 24,
+      "name": "Crypto.com Arena",
+      "seats": 19171,
+      "total": 42,
+      "requested": 162,
+      "existing": 20,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 17.299999999999997,
+          "back": 21.299999999999997,
+          "floor": 6.4836703425328555,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 5
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "front": 17.299999999999997,
+          "back": 21.299999999999997,
+          "floor": 6.4836703425328555,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 5
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "front": 17.299999999999997,
+          "back": 21.299999999999997,
+          "floor": 6.4836703425328555,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 5
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "front": 17.299999999999997,
+          "back": 21.299999999999997,
+          "floor": 6.4836703425328555,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 5
+        }
+      ],
+      "proposals": [
+        {
+          "side": "north",
+          "level": 1,
+          "front": 23.579999999999995,
+          "back": 27.579999999999995,
+          "floor": 14.81159885585309,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 9,
+          "limit": 18.89159885585309,
+          "frontage": 48.424304307025324,
+          "landing": 12.877155555555554
+        },
+        {
+          "side": "east",
+          "level": 1,
+          "front": 23.579999999999995,
+          "back": 27.579999999999995,
+          "floor": 14.81159885585309,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 12,
+          "limit": 18.89159885585309,
+          "frontage": 62.0628063689376,
+          "landing": 4.038044444444455
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "front": 23.579999999999995,
+          "back": 27.579999999999995,
+          "floor": 14.81159885585309,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 9,
+          "limit": 18.89159885585309,
+          "frontage": 48.42430430702532,
+          "landing": 12.877155555555554
+        },
+        {
+          "side": "west",
+          "level": 1,
+          "front": 23.579999999999995,
+          "back": 27.579999999999995,
+          "floor": 14.81159885585309,
+          "height": 3.4,
+          "balcony": 2,
+          "count": 12,
+          "limit": 18.89159885585309,
+          "frontage": 62.06280636893765,
+          "landing": 4.038044444444455
+        }
+      ],
+      "links": [
+        {
+          "side": "north",
+          "level": 1,
+          "at": 0.12346311712450721,
+          "shaft": 32.94,
+          "stops": [
+            9.993670342532855,
+            14.81159885585309,
+            21.621282519211814
+          ],
+          "legs": [
+            {
+              "flights": 3,
+              "drop": 1.6059761711067448,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17206887547572267,
+              "steps": 10
+            },
+            {
+              "flights": 4,
+              "drop": 1.702420915839681,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17460727341945445,
+              "steps": 10
+            }
+          ]
+        },
+        {
+          "side": "east",
+          "level": 1,
+          "at": 0.09135648057137763,
+          "shaft": 32.94,
+          "stops": [
+            9.993670342532855,
+            14.81159885585309,
+            21.621282519211814
+          ],
+          "legs": [
+            {
+              "flights": 3,
+              "drop": 1.6059761711067448,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17206887547572267,
+              "steps": 10
+            },
+            {
+              "flights": 4,
+              "drop": 1.702420915839681,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17460727341945445,
+              "steps": 10
+            }
+          ]
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "at": 0.12346311712450732,
+          "shaft": 32.94,
+          "stops": [
+            9.993670342532855,
+            14.81159885585309,
+            21.621282519211814
+          ],
+          "legs": [
+            {
+              "flights": 3,
+              "drop": 1.6059761711067448,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17206887547572267,
+              "steps": 10
+            },
+            {
+              "flights": 4,
+              "drop": 1.702420915839681,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17460727341945445,
+              "steps": 10
+            }
+          ]
+        },
+        {
+          "side": "west",
+          "level": 1,
+          "at": 0.10910735493597976,
+          "shaft": 32.94,
+          "stops": [
+            9.993670342532855,
+            14.81159885585309,
+            21.621282519211814
+          ],
+          "legs": [
+            {
+              "flights": 3,
+              "drop": 1.6059761711067448,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17206887547572267,
+              "steps": 10
+            },
+            {
+              "flights": 4,
+              "drop": 1.702420915839681,
+              "run": 3.0690000000000004,
+              "going": 0.279,
+              "riser": 0.17460727341945445,
+              "steps": 10
+            }
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "side": "north",
+          "level": 0,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "north",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "east",
+          "level": 0,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "east",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 0,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "south",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "west",
+          "level": 0,
+          "reason": "Insufficient headroom"
+        },
+        {
+          "side": "west",
+          "level": 1,
+          "reason": "Insufficient headroom"
+        }
+      ],
+      "remaining": 100,
+      "unknownFloors": true
+    },
+    {
+      "preset": null,
+      "name": "Single raised stand study",
+      "seats": 64884,
+      "total": 36,
+      "requested": 50,
+      "existing": 10,
+      "current": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 13.47999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 10
+        }
+      ],
+      "proposals": [
+        {
+          "side": "north",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 18.33999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 12,
+          "limit": 33.11,
+          "frontage": 93,
+          "landing": 16.88000000000007
+        },
+        {
+          "side": "north",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 23.19999999999999,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 12,
+          "limit": 33.11,
+          "frontage": 93,
+          "landing": 16.88000000000007
+        },
+        {
+          "side": "north",
+          "level": 0,
+          "front": 35.83999999999998,
+          "back": 42.33999999999998,
+          "floor": 28.059999999999988,
+          "height": 4.5,
+          "balcony": 2,
+          "count": 12,
+          "limit": 33.11,
+          "frontage": 93,
+          "landing": 16.88000000000007
+        }
+      ],
+      "links": [
+        {
+          "side": "north",
+          "level": 0,
+          "at": 0.07142857142857144,
+          "shaft": 59.22000000000004,
+          "stops": [
+            4.950000000000001,
+            13.47999999999999,
+            18.33999999999999,
+            23.19999999999999,
+            28.059999999999988,
+            39.789999999999964
+          ],
+          "legs": [
+            {
+              "flights": 5,
+              "drop": 1.7059999999999977,
+              "run": 3.355,
+              "going": 0.305,
+              "riser": 0.1672549019607841,
+              "steps": 11
+            },
+            {
+              "flights": 3,
+              "drop": 1.6199999999999999,
+              "run": 3.355,
+              "going": 0.305,
+              "riser": 0.1675862068965517,
+              "steps": 10
+            },
+            {
+              "flights": 3,
+              "drop": 1.6199999999999999,
+              "run": 3.355,
+              "going": 0.305,
+              "riser": 0.1675862068965517,
+              "steps": 10
+            },
+            {
+              "flights": 3,
+              "drop": 1.6199999999999999,
+              "run": 3.355,
+              "going": 0.305,
+              "riser": 0.1675862068965517,
+              "steps": 10
+            },
+            {
+              "flights": 6,
+              "drop": 1.9549999999999959,
+              "run": 3.355,
+              "going": 0.305,
+              "riser": 0.16999999999999965,
+              "steps": 12
+            }
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "side": "north",
+          "level": 0,
+          "reason": "Insufficient headroom"
+        }
+      ],
+      "remaining": 4,
+      "unknownFloors": false
+    }
+  ],
+  "ms": [
+    2.122942999999964,
+    2.0489379999999073,
+    1.993669000000068,
+    1.8955369999999903,
+    1.9973760000000311,
+    1.87480400000004,
+    1.8507740000000013,
+    1.9341890000000603,
+    1.7833769999999731,
+    2.73131699999999,
+    1.9751609999999573,
+    1.856326000000081,
+    1.8224569999999858,
+    1.8848970000000236,
+    1.7804159999999456,
+    1.7865339999999605,
+    1.8123489999999265,
+    1.8609230000000707,
+    2.5779320000000325,
+    1.9648799999999937,
+    1.908629000000019,
+    1.7571000000000367,
+    1.7129129999999577,
+    1.8256210000000692,
+    1.6893300000000409,
+    1.713657000000012,
+    1.6771290000000363,
+    2.505569000000037,
+    1.8892740000000003,
+    1.8731179999999767,
+    1.754022999999961,
+    1.7043489999999792,
+    1.7710919999999533,
+    1.7400669999999536,
+    1.6887070000000222,
+    1.782030000000077,
+    1.7693069999999125,
+    2.4274849999999333,
+    1.8220019999999977,
+    1.6993790000000217,
+    1.7093419999999924,
+    1.6741309999999885,
+    1.6780919999999924,
+    1.5922590000000127,
+    1.6474000000000615,
+    1.5848790000000008,
+    2.3389210000000276,
+    1.7760809999999765,
+    1.7239449999999579,
+    1.7455250000000433
+  ],
+  "medianMs": 1.8123489999999265,
+  "total": 36360,
+  "poses": [
+    {
+      "id": 0,
+      "side": "north",
+      "seats": 64884,
+      "suites": 28,
+      "pose": "-14 -55.139818616414765 97.96000000000005 62.139818616414765",
+      "text": "Suite study \u00b7 28 modelled \u00b7 +0 possible \u00b7 0 of 28 unplaced\nThis stand \u00b7 7 modelled \u00b7 No additional demand"
+    },
+    {
+      "id": 0,
+      "side": "east",
+      "seats": 64884,
+      "suites": 28,
+      "pose": "-14 -55.139818616414765 97.96000000000005 62.139818616414765",
+      "text": "Suite study \u00b7 28 modelled \u00b7 +0 possible \u00b7 0 of 28 unplaced\nThis stand \u00b7 7 modelled \u00b7 No additional demand"
+    },
+    {
+      "id": 21,
+      "side": "north",
+      "seats": 72574,
+      "suites": 34,
+      "pose": "-20.616 -83 103.5160000000001 90",
+      "text": "Suite study \u00b7 34 modelled \u00b7 +46 possible \u00b7 180 of 260 unplaced\nThis stand \u00b7 17 modelled \u00b7 +23 at 31.93 m \u00b7 projected stair \u00b7 Actual floor levels unknown"
+    },
+    {
+      "id": 21,
+      "side": "east",
+      "seats": 72574,
+      "suites": 34,
+      "pose": "-19.136000000000003 -83 102.0360000000001 90",
+      "text": "Suite study \u00b7 34 modelled \u00b7 +46 possible \u00b7 180 of 260 unplaced\nThis stand \u00b7 0 modelled \u00b7 Suites off on this stand \u00b7 Actual floor levels unknown"
+    },
+    {
+      "id": 24,
+      "side": "north",
+      "seats": 19171,
+      "suites": 20,
+      "pose": "-13 -61 70.68 68",
+      "text": "Suite study \u00b7 20 modelled \u00b7 +42 possible \u00b7 100 of 162 unplaced\nThis stand \u00b7 5 modelled \u00b7 +9 at 14.81 m \u00b7 projected stair \u00b7 Actual floor levels unknown"
+    },
+    {
+      "id": 24,
+      "side": "east",
+      "seats": 19171,
+      "suites": 20,
+      "pose": "-13 -61 70.68 68",
+      "text": "Suite study \u00b7 20 modelled \u00b7 +42 possible \u00b7 100 of 162 unplaced\nThis stand \u00b7 5 modelled \u00b7 +12 at 14.81 m \u00b7 projected stair \u00b7 Actual floor levels unknown"
+    },
+    {
+      "id": 22,
+      "side": "north",
+      "seats": 87262,
+      "suites": 0,
+      "pose": "-28.616 -47 112.23599999999996 54",
+      "text": "Suite study \u00b7 0 modelled \u00b7 +0 possible \u00b7 0 of 0 unplaced\nThis stand \u00b7 0 modelled \u00b7 Suites off on this stand \u00b7 Actual floor levels unknown"
+    },
+    {
+      "id": 22,
+      "side": "east",
+      "seats": 87262,
+      "suites": 0,
+      "pose": "-23.136000000000003 -47 106.75599999999997 54",
+      "text": "Suite study \u00b7 0 modelled \u00b7 +0 possible \u00b7 0 of 0 unplaced\nThis stand \u00b7 0 modelled \u00b7 Suites off on this stand \u00b7 Actual floor levels unknown"
+    },
+    {
+      "id": "stack",
+      "side": "north",
+      "seats": 64884,
+      "suites": 10,
+      "pose": "-14 -69.28981861641469 97.96000000000005 76.28981861641469",
+      "text": "Suite study \u00b7 10 modelled \u00b7 +36 possible \u00b7 4 of 50 unplaced\nThis stand \u00b7 10 modelled \u00b7 +36 at 18.34 m, 23.20 m, 28.06 m \u00b7 projected stair"
+    },
+    {
+      "id": "stack",
+      "side": "east",
+      "seats": 64884,
+      "suites": 10,
+      "pose": "-14 -69.28981861641469 97.96000000000005 76.28981861641469",
+      "text": "Suite study \u00b7 10 modelled \u00b7 +36 possible \u00b7 4 of 50 unplaced\nThis stand \u00b7 0 modelled \u00b7 Suites off on this stand"
+    }
+  ],
+  "fixed": [
+    {
+      "sheet": "standard/0.jpg",
+      "frames": 27,
+      "aerial": 3,
+      "sha256": "ed517aca8f4a5775158b01946b368a838c8d96a84434fd9930c7d6c2b402e26d"
+    },
+    {
+      "sheet": "standard/18.jpg",
+      "frames": 27,
+      "aerial": 3,
+      "sha256": "a59357278e97b451c2e53983fc7c640c11e6d381dca5def4b91483ebacd57f79"
+    },
+    {
+      "sheet": "standard/20.jpg",
+      "frames": 27,
+      "aerial": 3,
+      "sha256": "f6ea41f339d207c73e21b0e8a2b4dc8e77040e50a6e22c7c0154141ee37f3d20"
+    },
+    {
+      "sheet": "standard/21.jpg",
+      "frames": 21,
+      "aerial": 3,
+      "sha256": "b1e91dd592ddfc36d7493379cdd75dae0620ef48b35f452452ac0565321f774b"
+    },
+    {
+      "sheet": "standard/24.jpg",
+      "frames": 21,
+      "aerial": 3,
+      "sha256": "340615c7ee412c27a21010979d5a2df5660f9866b90bda457bcf246b021f540f"
+    },
+    {
+      "sheet": "standard/6.jpg",
+      "frames": 27,
+      "aerial": 3,
+      "sha256": "581f93a1b6e2f5a5ea3d0eb580f09de5c4d389eddf3fdd49ec44b80724017005"
+    },
+    {
+      "sheet": "fine/0.jpg",
+      "frames": 27,
+      "aerial": 3,
+      "sha256": "72a5c9342052efa552cbcb52b11ab36b366bab84509ee7987bd9b1864edb71ed"
+    },
+    {
+      "sheet": "fine/18.jpg",
+      "frames": 27,
+      "aerial": 3,
+      "sha256": "a9565eee84b8d209ce339510d300bf15f09d13f484e7ab0648f6d968a11e9b23"
+    },
+    {
+      "sheet": "fine/20.jpg",
+      "frames": 27,
+      "aerial": 3,
+      "sha256": "c5955f7c500a5024d97384d4e499c4457b06acf420e2cdd1c94e67be161bda3d"
+    },
+    {
+      "sheet": "fine/21.jpg",
+      "frames": 21,
+      "aerial": 3,
+      "sha256": "a83df8544dad9fd973775ebdcc1cdcb460cb8f278021afb9fa12e719616a03e1"
+    },
+    {
+      "sheet": "fine/24.jpg",
+      "frames": 21,
+      "aerial": 3,
+      "sha256": "e17de17b357b7ab46867261171e7334caf4b4cfc2fa17114f42e17c23deebcab"
+    },
+    {
+      "sheet": "fine/6.jpg",
+      "frames": 27,
+      "aerial": 3,
+      "sha256": "519995b6ae40b0b39f84b5af5766618d6ab026dc21fe32915e27ee957e6ac72f"
+    }
+  ],
+  "before": [
+    {
+      "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+      "view": [
+        932,
+        848
+      ],
+      "initial": {
+        "fov": 27,
+        "calls": 490,
+        "triangles": 1048186,
+        "generation": 578.3000000119209,
+        "fps": 0,
+        "renders": 3,
+        "scale": 3.149054199688755,
+        "north": 52.58401138142214,
+        "known": "Aerial",
+        "projection": false
+      },
+      "orbits": [
+        {
+          "name": "Work surface",
+          "fps": 59.58,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 490,
+          "triangles": 658882,
+          "dpr": 1,
+          "programs": 12,
+          "geometries": 475
+        },
+        {
+          "name": "Model table",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 186,
+          "triangles": 472418,
+          "dpr": 1,
+          "programs": 14,
+          "geometries": 205
+        },
+        {
+          "name": "Seattle",
+          "fps": 57.93,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 499,
+          "triangles": 719284,
+          "dpr": 1,
+          "programs": 19,
+          "geometries": 486
+        },
+        {
+          "name": "Monument Field",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 71008,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 692,
+          "triangles": 794164,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 670
+        },
+        {
+          "name": "Capital Ground",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 97006,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 590,
+          "triangles": 1038128,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 568
+        },
+        {
+          "name": "Full attendance",
+          "fps": 34.57,
+          "p95": 133.4,
+          "seats": 82140,
+          "crowd": 82140,
+          "frames": 157,
+          "draws": 524,
+          "triangles": 4696686,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 480
+        }
+      ],
+      "edits": [
+        {
+          "name": "Rows",
+          "medianCpu": 7.3,
+          "medianPaint": 540.6,
+          "rebuilt": 63
+        },
+        {
+          "name": "Seat color",
+          "medianCpu": 0.8,
+          "medianPaint": 41.3,
+          "rebuilt": 0
+        },
+        {
+          "name": "Exposure",
+          "medianCpu": 0.7,
+          "medianPaint": 33.5,
+          "rebuilt": 0
+        },
+        {
+          "name": "Skin spacing",
+          "medianCpu": 0.6,
+          "medianPaint": 56.4,
+          "rebuilt": 8
+        }
+      ],
+      "idleRenders": 0,
+      "memoryBefore": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      },
+      "memoryAfter": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      }
+    },
+    {
+      "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+      "view": [
+        932,
+        848
+      ],
+      "initial": {
+        "fov": 27,
+        "calls": 490,
+        "triangles": 1048186,
+        "generation": 1110,
+        "fps": 0,
+        "renders": 3,
+        "scale": 3.149054199688755,
+        "north": 52.58401138142214,
+        "known": "Aerial",
+        "projection": false
+      },
+      "orbits": [
+        {
+          "name": "Work surface",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 490,
+          "triangles": 658882,
+          "dpr": 1,
+          "programs": 12,
+          "geometries": 475
+        },
+        {
+          "name": "Model table",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 186,
+          "triangles": 472418,
+          "dpr": 1,
+          "programs": 14,
+          "geometries": 205
+        },
+        {
+          "name": "Seattle",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 499,
+          "triangles": 719284,
+          "dpr": 1,
+          "programs": 19,
+          "geometries": 486
+        },
+        {
+          "name": "Monument Field",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 71008,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 692,
+          "triangles": 794164,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 670
+        },
+        {
+          "name": "Capital Ground",
+          "fps": 58.34,
+          "p95": 16.8,
+          "seats": 97006,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 590,
+          "triangles": 1038128,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 568
+        },
+        {
+          "name": "Full attendance",
+          "fps": 32.19,
+          "p95": 183.3,
+          "seats": 82140,
+          "crowd": 82140,
+          "frames": 157,
+          "draws": 524,
+          "triangles": 4696686,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 480
+        }
+      ],
+      "edits": [
+        {
+          "name": "Rows",
+          "medianCpu": 5.3,
+          "medianPaint": 471.9,
+          "rebuilt": 63
+        },
+        {
+          "name": "Seat color",
+          "medianCpu": 0.6,
+          "medianPaint": 38.5,
+          "rebuilt": 0
+        },
+        {
+          "name": "Exposure",
+          "medianCpu": 1,
+          "medianPaint": 27.1,
+          "rebuilt": 0
+        },
+        {
+          "name": "Skin spacing",
+          "medianCpu": 0.6,
+          "medianPaint": 56.1,
+          "rebuilt": 8
+        }
+      ],
+      "idleRenders": 0,
+      "memoryBefore": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      },
+      "memoryAfter": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      }
+    },
+    {
+      "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+      "view": [
+        932,
+        848
+      ],
+      "initial": {
+        "fov": 27,
+        "calls": 490,
+        "triangles": 1048186,
+        "generation": 752.4000000357628,
+        "fps": 0,
+        "renders": 3,
+        "scale": 3.149054199688755,
+        "north": 52.58401138142214,
+        "known": "Aerial",
+        "projection": false
+      },
+      "orbits": [
+        {
+          "name": "Work surface",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 490,
+          "triangles": 658882,
+          "dpr": 1,
+          "programs": 12,
+          "geometries": 475
+        },
+        {
+          "name": "Model table",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 186,
+          "triangles": 472418,
+          "dpr": 1,
+          "programs": 14,
+          "geometries": 205
+        },
+        {
+          "name": "Seattle",
+          "fps": 59.16,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 499,
+          "triangles": 719284,
+          "dpr": 1,
+          "programs": 19,
+          "geometries": 486
+        },
+        {
+          "name": "Monument Field",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 71008,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 692,
+          "triangles": 794164,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 670
+        },
+        {
+          "name": "Capital Ground",
+          "fps": 50.91,
+          "p95": 33.3,
+          "seats": 97006,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 590,
+          "triangles": 1038128,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 568
+        },
+        {
+          "name": "Full attendance",
+          "fps": 33.6,
+          "p95": 150,
+          "seats": 82140,
+          "crowd": 82140,
+          "frames": 157,
+          "draws": 524,
+          "triangles": 4696686,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 480
+        }
+      ],
+      "edits": [
+        {
+          "name": "Rows",
+          "medianCpu": 7.5,
+          "medianPaint": 488.1,
+          "rebuilt": 63
+        },
+        {
+          "name": "Seat color",
+          "medianCpu": 0.6,
+          "medianPaint": 45.3,
+          "rebuilt": 0
+        },
+        {
+          "name": "Exposure",
+          "medianCpu": 0.7,
+          "medianPaint": 29.5,
+          "rebuilt": 0
+        },
+        {
+          "name": "Skin spacing",
+          "medianCpu": 0.6,
+          "medianPaint": 47.6,
+          "rebuilt": 8
+        }
+      ],
+      "idleRenders": 0,
+      "memoryBefore": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      },
+      "memoryAfter": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      }
+    }
+  ],
+  "after": [
+    {
+      "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+      "view": [
+        932,
+        848
+      ],
+      "initial": {
+        "fov": 27,
+        "calls": 490,
+        "triangles": 1048186,
+        "generation": 573.7000000476837,
+        "fps": 0,
+        "renders": 3,
+        "scale": 3.149054199688755,
+        "north": 52.58401138142214,
+        "known": "Aerial",
+        "projection": false
+      },
+      "orbits": [
+        {
+          "name": "Work surface",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 490,
+          "triangles": 658882,
+          "dpr": 1,
+          "programs": 12,
+          "geometries": 475
+        },
+        {
+          "name": "Model table",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 186,
+          "triangles": 472418,
+          "dpr": 1,
+          "programs": 14,
+          "geometries": 205
+        },
+        {
+          "name": "Seattle",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 499,
+          "triangles": 719284,
+          "dpr": 1,
+          "programs": 19,
+          "geometries": 486
+        },
+        {
+          "name": "Monument Field",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 71008,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 692,
+          "triangles": 794164,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 670
+        },
+        {
+          "name": "Capital Ground",
+          "fps": 57.54,
+          "p95": 16.8,
+          "seats": 97006,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 590,
+          "triangles": 1038128,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 568
+        },
+        {
+          "name": "Full attendance",
+          "fps": 34.43,
+          "p95": 150,
+          "seats": 82140,
+          "crowd": 82140,
+          "frames": 157,
+          "draws": 524,
+          "triangles": 4696686,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 480
+        }
+      ],
+      "edits": [
+        {
+          "name": "Rows",
+          "medianCpu": 4.8,
+          "medianPaint": 398,
+          "rebuilt": 63
+        },
+        {
+          "name": "Seat color",
+          "medianCpu": 0.7,
+          "medianPaint": 35.4,
+          "rebuilt": 0
+        },
+        {
+          "name": "Exposure",
+          "medianCpu": 0.5,
+          "medianPaint": 26.3,
+          "rebuilt": 0
+        },
+        {
+          "name": "Skin spacing",
+          "medianCpu": 0.5,
+          "medianPaint": 41.8,
+          "rebuilt": 8
+        }
+      ],
+      "idleRenders": 0,
+      "memoryBefore": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      },
+      "memoryAfter": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      }
+    },
+    {
+      "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+      "view": [
+        932,
+        848
+      ],
+      "initial": {
+        "fov": 27,
+        "calls": 490,
+        "triangles": 1048186,
+        "generation": 1003.1000000238419,
+        "fps": 0,
+        "renders": 3,
+        "scale": 3.149054199688755,
+        "north": 52.58401138142214,
+        "known": "Aerial",
+        "projection": false
+      },
+      "orbits": [
+        {
+          "name": "Work surface",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 490,
+          "triangles": 658882,
+          "dpr": 1,
+          "programs": 12,
+          "geometries": 475
+        },
+        {
+          "name": "Model table",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 186,
+          "triangles": 472418,
+          "dpr": 1,
+          "programs": 14,
+          "geometries": 205
+        },
+        {
+          "name": "Seattle",
+          "fps": 56.38,
+          "p95": 33.3,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 499,
+          "triangles": 719284,
+          "dpr": 1,
+          "programs": 19,
+          "geometries": 486
+        },
+        {
+          "name": "Monument Field",
+          "fps": 59.15,
+          "p95": 16.8,
+          "seats": 71008,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 692,
+          "triangles": 794164,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 670
+        },
+        {
+          "name": "Capital Ground",
+          "fps": 57.54,
+          "p95": 16.7,
+          "seats": 97006,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 590,
+          "triangles": 1038128,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 568
+        },
+        {
+          "name": "Full attendance",
+          "fps": 34.57,
+          "p95": 166.6,
+          "seats": 82140,
+          "crowd": 82140,
+          "frames": 157,
+          "draws": 524,
+          "triangles": 4696686,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 480
+        }
+      ],
+      "edits": [
+        {
+          "name": "Rows",
+          "medianCpu": 8.7,
+          "medianPaint": 487.2,
+          "rebuilt": 63
+        },
+        {
+          "name": "Seat color",
+          "medianCpu": 0.6,
+          "medianPaint": 42.8,
+          "rebuilt": 0
+        },
+        {
+          "name": "Exposure",
+          "medianCpu": 0.7,
+          "medianPaint": 34.9,
+          "rebuilt": 0
+        },
+        {
+          "name": "Skin spacing",
+          "medianCpu": 0.5,
+          "medianPaint": 51.1,
+          "rebuilt": 8
+        }
+      ],
+      "idleRenders": 0,
+      "memoryBefore": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      },
+      "memoryAfter": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      }
+    },
+    {
+      "gpu": "ANGLE (Intel, Mesa Intel(R) Iris(R) Xe Graphics (RPL-U), OpenGL ES 3.2)",
+      "view": [
+        932,
+        848
+      ],
+      "initial": {
+        "fov": 27,
+        "calls": 490,
+        "triangles": 1048186,
+        "generation": 921.8000000119209,
+        "fps": 0,
+        "renders": 3,
+        "scale": 3.149054199688755,
+        "north": 52.58401138142214,
+        "known": "Aerial",
+        "projection": false
+      },
+      "orbits": [
+        {
+          "name": "Work surface",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 490,
+          "triangles": 658882,
+          "dpr": 1,
+          "programs": 12,
+          "geometries": 475
+        },
+        {
+          "name": "Model table",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 186,
+          "triangles": 472418,
+          "dpr": 1,
+          "programs": 14,
+          "geometries": 205
+        },
+        {
+          "name": "Seattle",
+          "fps": 60,
+          "p95": 16.8,
+          "seats": 64884,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 499,
+          "triangles": 719284,
+          "dpr": 1,
+          "programs": 19,
+          "geometries": 486
+        },
+        {
+          "name": "Monument Field",
+          "fps": 59.58,
+          "p95": 16.8,
+          "seats": 71008,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 692,
+          "triangles": 794164,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 670
+        },
+        {
+          "name": "Capital Ground",
+          "fps": 60,
+          "p95": 16.7,
+          "seats": 97006,
+          "crowd": 0,
+          "frames": 157,
+          "draws": 590,
+          "triangles": 1038128,
+          "dpr": 1,
+          "programs": 21,
+          "geometries": 568
+        },
+        {
+          "name": "Full attendance",
+          "fps": 33.07,
+          "p95": 166.7,
+          "seats": 82140,
+          "crowd": 82140,
+          "frames": 157,
+          "draws": 524,
+          "triangles": 4696686,
+          "dpr": 0.75,
+          "programs": 21,
+          "geometries": 480
+        }
+      ],
+      "edits": [
+        {
+          "name": "Rows",
+          "medianCpu": 6.5,
+          "medianPaint": 492.5,
+          "rebuilt": 63
+        },
+        {
+          "name": "Seat color",
+          "medianCpu": 0.6,
+          "medianPaint": 45.9,
+          "rebuilt": 0
+        },
+        {
+          "name": "Exposure",
+          "medianCpu": 0.7,
+          "medianPaint": 29.3,
+          "rebuilt": 0
+        },
+        {
+          "name": "Skin spacing",
+          "medianCpu": 0.5,
+          "medianPaint": 56.9,
+          "rebuilt": 8
+        }
+      ],
+      "idleRenders": 0,
+      "memoryBefore": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      },
+      "memoryAfter": {
+        "geometries": 478,
+        "textures": 23,
+        "programs": 22
+      }
+    }
+  ],
+  "firstRunMs": [
+    6.672738999999865,
+    9.777121999999963,
+    13.235300000000052,
+    12.619721000000027,
+    12.35932200000002,
+    12.017823000000135,
+    11.747224999999844,
+    11.392970000000105,
+    10.303792000000158,
+    10.527631000000156,
+    13.341289999999844,
+    11.29091399999993,
+    9.268207000000075,
+    10.456165000000055,
+    8.189156000000139,
+    7.853816999999935,
+    7.21320199999991,
+    12.01869600000009,
+    9.184506000000056,
+    10.949972000000116,
+    13.154298000000153,
+    10.591951999999992,
+    8.623775000000023,
+    8.158779999999979,
+    6.852015999999821,
+    7.920448999999962,
+    7.392675000000054,
+    6.9890589999999975,
+    6.386854999999969,
+    9.88178599999992,
+    6.762719999999945,
+    9.660542000000078,
+    7.904840000000149,
+    5.125129000000015,
+    6.0590870000000905,
+    4.956820000000107,
+    4.5228290000000015,
+    4.54592300000013,
+    4.790079000000105,
+    5.906169000000091,
+    4.280925000000025,
+    4.528896000000032,
+    4.111836999999923,
+    3.7277409999999236,
+    3.7342479999999796,
+    3.833930999999893,
+    3.637529000000086,
+    3.5997879999999896,
+    6.330689999999777,
+    8.843440999999984
+  ],
+  "firstRunMedianMs": 7.920448999999962,
+  "alternating": [
+    {
+      "phase": "before",
+      "i": 0,
+      "initial": 804.9000000357628,
+      "fps": 28.867169780197127,
+      "p95": 199.90000000000055,
+      "dpr": 1,
+      "triangles": 4696686
+    },
+    {
+      "phase": "after",
+      "i": 0,
+      "initial": 783.6000000238419,
+      "fps": 36.523009495982464,
+      "p95": 133.39999999999964,
+      "dpr": 1,
+      "triangles": 4696686
+    },
+    {
+      "phase": "after",
+      "i": 1,
+      "initial": 722.2999999523163,
+      "fps": 33.07268904585292,
+      "p95": 166.69999999999982,
+      "dpr": 0.75,
+      "triangles": 4696686
+    },
+    {
+      "phase": "before",
+      "i": 1,
+      "initial": 999.8000000119209,
+      "fps": 34.568754784068744,
+      "p95": 166.70000000000073,
+      "dpr": 0.75,
+      "triangles": 4696686
+    },
+    {
+      "phase": "before",
+      "i": 2,
+      "initial": 754.6000000238419,
+      "fps": 34.85621810033611,
+      "p95": 166.60000000000036,
+      "dpr": 0.75,
+      "triangles": 4696686
+    },
+    {
+      "phase": "after",
+      "i": 2,
+      "initial": 788.3999999761581,
+      "fps": 37.83886050974351,
+      "p95": 133.29999999999927,
+      "dpr": 1,
+      "triangles": 4696686
+    },
+    {
+      "phase": "after",
+      "i": 3,
+      "initial": 743.5999999642372,
+      "fps": 35.00262519688977,
+      "p95": 133.39999999999964,
+      "dpr": 0.75,
+      "triangles": 4696686
+    },
+    {
+      "phase": "before",
+      "i": 3,
+      "initial": 822.9000000357628,
+      "fps": 35.14762000401687,
+      "p95": 166.69999999999982,
+      "dpr": 1,
+      "triangles": 4696686
+    }
+  ]
+}

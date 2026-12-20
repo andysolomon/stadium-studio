@@ -1,3 +1,4 @@
+import {suiteCapacity,suiteFront} from './suite-section'
 import {planWalks,type InteriorPlan,type Walkway} from './circulation'
 import {planEvent,type EventPlan} from './event'
 import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isFieldSport,isSide,labels,tierKey} from '../model/project'
@@ -52,10 +53,16 @@ function profiles(p:Project,plan:Plan,side:Side,issues:Set<string>):Profile[]{
  prev=t;return{config:t,rows}
  })
 }
-function profileAt(prof:Profile,f:number){
- const rows=prof.rows, at=f*rows.length,j=Math.min(rows.length-1,Math.floor(at))
- const r=rows[j]
- return {d:lerp(r.d,r.end,at-j),y:r.y}
+/** Keep shared row breaks exact. Dividing first can put a boundary just inside the preceding tread. */
+function profileAt(prof:Profile,boundary:number,count:number){
+ const rows=prof.rows
+ if(boundary===count){
+ const last=rows[rows.length-1]
+ return {d:last.end,y:last.y}
+ }
+ if(count===rows.length)return rows[boundary]
+ const numerator=boundary*rows.length,r=rows[Math.floor(numerator/count)]
+ return {d:lerp(r.d,r.end,(numerator%count)/count),y:r.y}
 }
 /** The least height of a tunnel, in metres, where it comes out between the rows. The passages are drawn no lower than this anywhere. */
 export const tunnelHeight=1.9
@@ -105,7 +112,7 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  const r=a.rows[j]
  let front=flat(r.d,r.y),back=flat(r.end,r.y)
  if(b){
- const f=j/config.rows,g=(j+1)/config.rows,l=profileAt(a,f),ll=profileAt(a,g),q=profileAt(b,f),qq=profileAt(b,g)
+ const n=config.rows,l=profileAt(a,j,n),ll=profileAt(a,j+1,n),q=profileAt(b,j,n),qq=profileAt(b,j+1,n)
  front={d0:l.d,d1:q.d,y0:l.y,y1:q.y};back={...front,d0:ll.d,d1:qq.d}
  }
  const mid=edgeLerp(front,back,.5),path=arc(plan,part,mid)
@@ -248,7 +255,8 @@ export function solve(p:Project,details=true):Layout{
  const zone:Zone={part:part.key,side:part.left,enabled:part.enabled,front,back,decks:dz,capacity:dz.reduce((n,d)=>n+d.count,0),height,length,suites:0,extra:complex?part.type:undefined}
  if(!part.corner&&part.enabled&&p.stands[part.left].suites&&p.suites.enabled&&enabledCount){
  const wanted=Math.floor(p.suites.count/enabledCount)+(suiteIndex++<p.suites.count%enabledCount?1:0)
- const fit=dz[p.suites.location+1]?Math.max(0,Math.floor((length-1)/p.suites.width)):0
+ const host=dz[p.suites.location],frontage=dz[p.suites.location+1]?arc(plan,part.key,suiteFront(host)).length:0
+ const fit=suiteCapacity(frontage,p.suites.width)
  zone.suites=Math.min(wanted,fit)
  if(wanted>fit&&levels>1)warnings.add(labels[part.key]+' has room for '+fit+' suites at this width.')
  suites+=zone.suites
@@ -297,7 +305,20 @@ export function topEdge(plan:Plan,d:Deck,t:number):Sample{
  const y=lerp(r.front.y0,r.front.y1,t)+rise*clamp((limit-start)/d.config.depth,0,1)
  return {...sample(plan,d.part,t,flat(limit,y)),y}
 }
-export function findDeck(l:Layout,key:string){return l.decks.find(d=>d.key===key)}
+/** The lengths of a row left between the openings cut through it. Only those `of` the sections named count, if any are. */
+export function intervals(row:Row,of?:(h:Row['holes'][number])=>boolean){
+ const ranges:[number,number][]=[]
+ let start=0
+ for(const h of [...row.holes].sort((a,b)=>a.start-b.start)){
+ if(h.kind!=='portal'&&h.kind!=='cut'&&h.kind!=='players'||of&&!of(h))continue
+ const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end)
+ if(from>start)ranges.push([start,from])
+ start=to
+ }
+ if(start<1)ranges.push([start,1])
+ return ranges
+}
+export function findDeck(l:Pick<Layout,'decks'>,key:string){return l.decks.find(d=>d.key===key)}
 /** Seats in the selected tier, stand or corner. Any other part reports the whole venue. */
 export function seatsIn(l:Layout,target:Target){
  const deck=findDeck(l,target)
@@ -306,6 +327,7 @@ export function seatsIn(l:Layout,target:Target){
  return isCorner(target)?zoneFor(l,target).capacity:l.total
 }
 export function zoneFor(l:Layout,key:Segment){return l.zones[segments.indexOf(key)]}
+export const seatId=(deck:string,section:number,row:number,index:number)=>`${deck}:${section}:${row}:${index}`
 export function seatAt(plan:Plan,d:Deck,row:Row,span:Span,i:number,direction:Project['seating']['direction']):Seat{
  const s=span.seatOffset+i*d.config.spacing,u=atDistance(row.path,s)
  const pos=sample(plan,d.part,u,row.mid)
@@ -313,7 +335,7 @@ export function seatAt(plan:Plan,d:Deck,row:Row,span:Span,i:number,direction:Pro
  const r=Math.max(.1,Math.hypot(pos.x,pos.z))
  const yaw=Math.atan2(lerp(-pos.nx,-pos.x/r,mix),lerp(-pos.nz,-pos.z/r,mix))
  const index=span.first+i
- return{id:`${d.key}:${span.section}:${row.index}:${index}`,index:row.first+index,part:d.part,level:d.level,section:span.section,row:row.index,number:index,pos,yaw,u:s/row.path.length,v:(row.index+.5)/d.rows.length}
+ return{id:seatId(d.key,span.section,row.index,index),index:row.first+index,part:d.part,level:d.level,section:span.section,row:row.index,number:index,pos,yaw,u:s/row.path.length,v:(row.index+.5)/d.rows.length}
 }
 export function getSeat(p:Project,layout:Layout,k:SeatAddress){
  const d=findDeck(layout,tierKey(k.part,k.level))
