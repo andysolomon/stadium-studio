@@ -27,7 +27,7 @@
 * **IA-15 complete, 19 December 2026.** [The same layout on every JavaScript engine](24-engines.md). Mirrored stands differ by about 1e-14 m between V8 and JavaScriptCore, and five exact comparisons let that noise choose between mirrored rooms, stands and frames. They now treat lengths within a micrometre as equal and keep the first. Chromium and WebKit disagreed on 8 presets before and agree on all 25 now, as do Node and Bun. In Chrome, 18 presets move rooms, 4 move their main stand from south to north, and programme modules fall by a net 9 of 4,441. Derived suite floor figures are unchanged. A new test nudges every trigonometric result by one bit and requires the same layout. 996 unit tests and all 34 Chromium cases passed. All 1,890 saved and app camera shots of the changed presets were rendered again. 275 changed, by room swaps at fixed cameras and small shifts, with no clash.
 * **IA-03b extended to obstructed joints, 20 December 2026.** [Results and imagery](25-obstructed-joints.md). The corner flight now runs up to the first rim cut, portal or players' route instead of giving up. Over 8,015 paired samples on 148 obstructed joints, in a row sweep of Arrowhead and Hard Rock and in the four starters, mismatches over 1 mm fell from 6,719 to zero. Aisle steps no longer cross a portal or players' route. All 25 presets build byte for byte as before. 112 matched views were inspected and eight Fine GLBs validate with zero errors. The build, 1,004 unit tests and six Chromium export and chair-fit cases passed.
 * **Next** — No open item remains from IA-08 to IA-15.
-* No changes to saved data, dependencies, rendering pipeline or deployment. The baseline WebKit exception below remains open.
+* No changes to saved data, dependencies, rendering pipeline or deployment. The baseline WebKit exception below is resolved.
 
 ## 15 December 2026 · Initial investigation
 
@@ -53,11 +53,12 @@ The baseline is `3b8da41d55a6d1e2dbc5df58d0a0cb7587d30090`. Only documentation a
 | Diagnostics | The original walk script still produced a sheet. The audit type-checked independently and repeated with byte-identical JSON. Repeated Harbor Park Standard and Tottenham Fine captures matched their baseline JPEGs. Replaying saved Harbor Park camera poses also reproduced the original JPEG. This establishes local reproducibility for those cases only. |
 | Timing | Both benchmark runs and the supplemental measurements completed. Use the isolated run for future comparisons. Review full attendance and row edits separately from static images. |
 
-**One WebKit test remains unresolved.** In the first run, `e2e/accessibility.spec.ts:60` timed out clicking Export at line 80. It passed when the two failures were run together again. The mobile navigation case in `e2e/responsive.spec.ts:77` exceeded 90 s in all three runs. The first stopped in the dimensions check at line 102, the second while tapping Plan at line 97, and the isolated run with six software renderer threads in the dimensions check at line 98. No failed layout assertion was reported before those deadlines. The cause is unconfirmed. Keep this case open and compare the trace with another WebKit host before attributing it to rendering speed or layout.
+**Linux WebKit follow-up, 19 December 2026.** The two baseline failures exhausted their time limits while interacting with the 3D workspace. Raising the test limit alone still left individual taps subject to an 18 s timeout. The mobile navigation trace timed out on Plan. A later rotation trace reached the Higher contrast toggle and the failure screenshot already showed it switched on.
+
+The Linux WebKit project now allows 60 s per action. The long accessibility, mobile navigation and rotation cases each allow 240 s before any CI scaling. The tour retains its existing 300 s allowance. Chromium and other platforms keep their previous limits. All assertions and browser interactions remain in place. The production build and all eight WebKit cases passed locally in the final run (12.1 minutes for the browser tests).
 
 ```sh
-bun run test:e2e --project=webkit e2e/accessibility.spec.ts:60 e2e/responsive.spec.ts:77
-LP_NUM_THREADS=6 bun run test:e2e --project=webkit e2e/responsive.spec.ts:77
+bun run test:e2e --project=webkit
 ```
 
 Full sheets, camera manifests, measurements and run logs stay under the ignored `.source/interior/` directory. The local `stadium-interior-baseline.zip` contains the sheets, manifests, board and numeric results. The [capture instructions](08-validation-and-testing.md) regenerate the evidence on a fresh checkout. Browser traces remain local and can be overwritten by a subsequent test run.

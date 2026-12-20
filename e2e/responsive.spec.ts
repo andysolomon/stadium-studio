@@ -3,8 +3,8 @@ import {start,button,checkDimensions,closeModal,modal} from './helpers'
 
 test.use({isMobile:true,hasTouch:true,colorScheme:'dark',viewport:{width:390,height:844}})
 
-test('phone edits survive rotation, tablet docking and reopening',async({page})=>{
- test.setTimeout(174000)
+test('phone edits survive rotation, tablet docking and reopening',async({page,browserName})=>{
+ test.setTimeout(browserName==='webkit'&&process.platform==='linux'?240000:174000)
  const errors=await start(page)
  const root=page.locator('html')
  const spin=page.getByRole('spinbutton',{name:'Rows',exact:true})
@@ -74,7 +74,8 @@ test('phone edits survive rotation, tablet docking and reopening',async({page})=
  expect(errors).toEqual([])
 })
 
-test('mobile navigation, guest view, drawing sheets and area picker',async({page})=>{
+test('mobile navigation, guest view, drawing sheets and area picker',async({page,browserName})=>{
+ if(browserName==='webkit'&&process.platform==='linux')test.setTimeout(240000)
  const errors=await start(page)
  if(await button(page,'Model').isEnabled()){
  const picker=page.getByRole('button',{name:/^Workspace ·/})

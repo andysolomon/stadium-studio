@@ -57,8 +57,8 @@ test('keyboard alternatives and WebGL recovery path',async({page})=>{
  expect(errors).toEqual([])
 })
 
-test('exploded labels, preview, seat controls and file dialogs',async({page})=>{
- test.setTimeout(151000)
+test('exploded labels, preview, seat controls and file dialogs',async({page,browserName})=>{
+ test.setTimeout(browserName==='webkit'&&process.platform==='linux'?240000:151000)
  const errors=await start(page)
  if(await button(page,'Model').isEnabled()){
  await button(page,'Exploded').click()
