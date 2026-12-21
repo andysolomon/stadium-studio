@@ -105,8 +105,9 @@ export function bandBox(l:Layout,r:BandReview){
 export function BandSummary({review:r,name,unknown}:{review:BandReview;name:string;unknown:boolean}){
  const unit=usePrefs(s=>s.units)
  const posts=r.columns.filter(c=>c.zone==='room').length,pinch=r.pinches
+ const shut=r.rooms.filter(x=>x.blocked).length
  const issues=[posts&&posts+' posts in suites',pinch&&pinch+' corridor pinches',r.wells.length&&r.wells.length+' wells',
-  r.rooms.some(x=>x.blocked)&&r.rooms.filter(x=>x.blocked).length+' doors blocked'].filter(Boolean)
+  shut&&shut+(shut===1?' door':' doors')+' blocked'].filter(Boolean)
  const e=r.escape,s=r.stepFree
  return <div className="suite-summary" role="status">
   <div><strong>Band review</strong> · {name} · floor {lengthText(r.floor,unit,2)}{r.aligned?' · walls on post lines':''}{r.transfers?' · '+r.transfers.posts+(r.transfers.posts===1?' post':' posts')+' transferred · corridor '+lengthText(r.corridor,unit,2):''} · {r.clear} of {r.count} suites clear{r.lane?' · '+lengthText(r.lane.width,unit,2)+' clear behind posts':''}{r.bypass?' · corridor '+lengthText(r.corridor,unit,2):''}{issues.length?' · '+issues.join(' · '):''}</div>
