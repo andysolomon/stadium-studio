@@ -67,7 +67,9 @@ const sources={
  name:'Hard Rock Stadium',a:70,b:36,grade:0,eave:44,top:108,opening:[68,41],apron:26,
  front:mirror([0,2],[10,2.6],[20,4.2],[30,7.1],[40,11.8],[50,14.2],[60,13.2],[70,9.6],[80,5],[90,4]),
  rim:mirror([0,78.5],[10,79.4],[20,82],[28,86],[32,86],[36,56],[45,57],[60,56.5],[68,54],[71,63],[80,57.6],[90,55.2]),
- outer:mirror([0,81.5],[10,82.4],[20,85.1],[30,90],[40,96.5],[50,98],[60,92],[65,82.6],[70,74.5],[75,67],[80,61.4],[90,57]),
+ // The two drums project beyond the corner wall. The scan traces the
+ // outside of the drums here. Fit the concourse behind them separately.
+ outer:mirror([0,81.5],[10,82.4],[20,85.1],[30,90],[36,78],[43,75],[60,67],[63,68],[70,74.5],[75,67],[80,61.4],[90,57]),
  wall:mirror([0,38],[30,38],[36,23],[64,23],[70,36],[90,36]),
  },
  // Outline mapped, not scanned. Everything else comes from published dimensions.

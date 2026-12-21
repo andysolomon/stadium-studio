@@ -1,0 +1,68 @@
+# Stairs, lifts, escalators and ramps
+
+How people move between levels: what the generator draws, what each built venue is given, and how the result is checked. The code is `src/engine/circulation.ts` (where shafts go), `src/geometry/stairs.ts` (how they are drawn), `src/engine/spirals.ts` and `src/geometry/spirals.ts` (ramp towers), and `src/interiors/routes.ts` (the routes of the built venues).
+
+## What is drawn
+
+| Element | Rule |
+|---|---|
+| Stair | A switchback in a shaft against the outer wall: flights that turn at 1.8 m landings, in the same shaft on every raised level of the stand. Width comes from the egress code of the brief. |
+| Lift | A shaft 2.9 m deep with 2.6 m of wall for each car, the same shaft on every level it serves. |
+| Escalator | A 30° machine with flat steps and a 2.5 m landing at each end. Machines of a bank stand side by side, 1.6 m each, and the machines of consecutive storeys board at the same end. |
+| Ramp | A switchback ramp in a shaft, or a spiral tower outside the wall where the venue has one. |
+
+Rules that keep them buildable:
+
+- **A straight machine on a curved stand.** An escalator stands on the chord of the wall over its own length, set back by the bulge of the curve. Its landings follow the wall. A stand too curved to hold the chord in its outer band gets fewer machines, or none.
+- **One well for the whole bank.** The floor is cut as a rectangle square to the machine, not along the curve of the walkway.
+- **Headroom under a machine.** A machine is left out of a storey lower than 3.25 m when another machine stands over it, because the upper truss would leave less than 2.3 m.
+- **Sunken bowls.** Where the field lies below the street, stairs, ramps and escalators stop at the street or at the lowest concourse. Only a lift goes on down to the field.
+- **Corners.** A shaft keeps clear of the end of a stand where the next stand's concourse is at another level and reaches across it.
+- **Ground.** A shaft that lands where there is no concourse floor gets a slab of its own.
+- **Structure.** The perimeter frame has no tie beam or brace across a shaft. A leaning façade stands plumb beside the occupied floors and leans only above them.
+- **Signs.** A hung sign moves aside from the stairs and lifts of its own level and of the level above.
+
+## The built venues
+
+`venueRoutes` in `src/interiors/routes.ts` locates each bank once around the perimeter and names the levels it serves. The generator then fits it to the building. Changing **Connections** in the app replaces the venue's routes with the generic layout.
+
+| Venue | Routes given | Placed of brief |
+|---|---|---|
+| Arrowhead Stadium | Four corner spiral ramps. Two escalators at each of the north and south gates, to the club level only. Six lift banks. No public stairs. | Ramps 4/4, escalators 4/4, lifts 12/12 |
+| Hard Rock Stadium | Twin spiral ramps at each corner. Corner escalators to the upper decks, lobby escalators on the long sides. Two stairs a long side. One lift a side. | Ramps 8/8, stairs 4/4, lifts 4/4, escalators 16/24 |
+| Tottenham Hotspur Stadium | Two stair cores and two lift banks on each of three stands, open stairs on the fourth. An escalator bank on each long side. | Stairs 8/8, lifts 14/14, escalators 8/12 |
+| SoFi Stadium | Stairs and escalators on every side, one ramp at the southeast end, lifts at the sides and corners. | Stairs 12/12, lifts 23/23, ramp 1/1, escalators 38/50 |
+| Rose Bowl | 28 tunnels, seven to a side, and no vertical circulation but one lift to the field. | Lift 1/1 |
+| Mercedes-Benz Stadium | One ramp on the north side, a lift lobby at each corner, two stairs a side, escalator banks that each serve a different pair of levels. | Ramp 1/1, stairs 8/8, lifts 8/8, escalators 18/20 |
+| Crypto.com Arena | Two stairs, a lift bank and an escalator bank on each side, one more of each of the last two at a corner. | Stairs 8/8, lifts 10/10, escalators 9/11 |
+
+Why some escalators are missing:
+
+- **Hard Rock, Mercedes-Benz, Crypto.com.** A corner or a round end is too curved for two machines side by side on a chord inside the outer band. Hard Rock's four corner banks, Mercedes-Benz's Sky Bridge bank and Crypto.com's north bank hold one machine a storey in place of two.
+- **Tottenham.** The storey from the street to the podium is 3.0 m. The banks start at the podium.
+- **SoFi.** The table also names the storey from the field to the lowest concourse. Only lifts go there, so twelve machines are not placed. Every bank that is placed holds its pair.
+
+## Sources and their limits
+
+- **Counts.** Only SoFi (23 lifts, 50 escalators) and Crypto.com (10 lifts, 11 escalators) have published counts, held in `src/interiors/survey.ts`. `builtBrief` in `src/model/presets.ts` puts them in the venue's brief. Tottenham's published five lifts are not used, because they cover only part of the building. Every other count in the table above is what the banks of the route table add up to. Arrowhead's four escalators are its two gate pairs.
+- **Which routes a venue has** (spirals, ramps, which gate has escalators, which levels a bank serves) follows each venue's public visitor and accessibility information and photographs. It was not taken from drawings. No links were kept with this work, so check a line against the venue's current guide before relying on it.
+- **Positions** along each stand, bank sizes and widths are design estimates. So are the levels a bank serves where the venue does not publish them.
+- **Spiral towers** stand outside the corner bays the route table names. Their radii are design estimates: 17.6 m at Arrowhead, 16 to 17 m at Hard Rock. The number of turns follows from the storey heights of the model, 4.25 m a turn, so a tower has fewer turns than the real one where the model has fewer levels.
+- **The Rose Bowl** has 28 numbered tunnels. The preset has seven on each side.
+
+## Checks
+
+```
+bun scripts/circulation-audit.ts 18 19 20 21 22 23 24 > routes.json
+```
+
+The audit walks every tread, step, landing and ramp of each preset and casts rays against the triangles the generator emits: the other levels of the same shaft, floors, ceilings, the frame, the façade and the venue's own structures. A point is **blocked** if anything is less than 2.3 m over it, and **unsupported** if no surface lies within 55 mm under it.
+
+All 25 presets have no blocked and no unsupported point, and none raises a warning. `src/tests/walk-section.test.ts` and `src/tests/fitout.test.ts` cover the placement rules.
+
+## Known limits
+
+- In the sunken venues the street is not a level of the model. Arrowhead's spirals reach it. At SoFi, Mercedes-Benz and Crypto.com the stairs and escalators stop at the lowest concourse or at street height without a drawn way in from the plaza.
+- A side stand at Mercedes-Benz has no lift of its own, because the four public lobbies are at the corners. The suite study therefore reports no step-free way to a suite floor added to a side stand there.
+- Under SoFi's north stand two frames stand 2.4 m apart, either side of the way between two rooms. In the suite study their posts shut one suite door.
+- The JSON results under `docs/interior-architecture` were recorded before these routes and the Rose Bowl's 28 tunnels. They have not been run again.

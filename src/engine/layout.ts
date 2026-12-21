@@ -1,5 +1,7 @@
 import {suiteCapacity,suiteFront} from './suite-section'
 import {planWalks,type InteriorPlan,type Walkway} from './circulation'
+import {besideTower,spirals} from './spirals'
+import {walkFace} from './walk-section'
 import {planEvent,type EventPlan} from './event'
 import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isFieldSport,isSide,labels,tierKey} from '../model/project'
 import {characterOf} from '../interiors/character'
@@ -293,6 +295,14 @@ export function solve(p:Project,details=true):Layout{
  const footprint=plan.ellipse?Math.PI*(plan.a+outer)*(plan.b+outer):4*(plan.a+outer)*(plan.b+outer)-(4-Math.PI)*(plan.radius+outer)**2
  const radius=measured?.drawn?measured.drawn.reach:measured?Math.max(plan.a+Math.max(measured.outer[90],measured.outer[270]),plan.b+Math.max(measured.outer[0],measured.outer[180]))+measured.apron:Math.max(plan.a,plan.b)+outer+5
  const {walks,interiors}=details?planWalks(p,plan,zones,warnings,total):{walks:{},interiors:undefined}
+ if(plan.survey){
+  // The towers are located by the bridges onto the floors, so the ways in beside them can only be closed afterwards.
+  const towers=spirals({plan,zones,walks} as Layout)
+  if(towers.length)for(const z of zones){
+   const w=(walks as Record<string,Walkway>)[z.decks[0]?.key]
+   if(w)w.gates=w.gates.filter(g=>!besideTower(towers,walkFace(plan,z.part,w,'outer',g,w.bands.outer)))
+  }
+ }
  const clash=roofClash(plan,decks)
  if(clash)warnings.add(clash.gap<0?'The roof cuts into the seats.':'The roof is too close to the seats.')
  const event=planEvent(p,plan,zones,roofY)

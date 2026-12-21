@@ -4,7 +4,7 @@ import {makePreset,templates} from '../model/presets'
 import {readProject} from '../model/project'
 import {solve} from '../engine/layout'
 import {atDistance,distanceAt,sample} from '../engine/plan'
-import {escalatorPlan,flight,well} from '../engine/circulation'
+import {topLanding,well} from '../engine/circulation'
 import {clearWidth,frontage,rakeLimit,walkClearance,walkFace,walkSection} from '../engine/walk-section'
 import {concourse,frame} from '../geometry/structure'
 import {lookOf} from '../geometry/naming'
@@ -111,10 +111,10 @@ describe('concourse sections',()=>{
     for(const b of w.bays){
      const cut=well(w,b)
      if(!cut)continue
-     const landing=b.kind==='escalator'?(b.width-escalatorPlan(b.rise).run)/2:flight.landing
-     expect(frontage(w,cut.to,b.to)).toBeCloseTo(landing,5)
+     const landing=topLanding(b),left=b.exit===-1
+     expect(left?frontage(w,b.from,cut.from):frontage(w,cut.to,b.to)).toBeCloseTo(landing,5)
      for(const dist of [landing-.12,landing+.12]){
-      const t=atDistance(w.path,distanceAt(w.path,b.to)-dist)
+      const t=atDistance(w.path,left?distanceAt(w.path,b.from)+dist:distanceAt(w.path,b.to)-dist)
       if(carries(walkFace(l.plan,d.part,w,b.band,t,b.depth/2))!==(dist<landing))failures.push(d.key+' '+b.kind)
      }
     }
@@ -129,10 +129,13 @@ describe('concourse sections',()=>{
   for(const part of ['north','south','west'] as const){
    const shafts=[0,1,2].map(i=>{
     const w=l.walks[part+':'+i]
-    return w.bays.filter(b=>well(w,b)||b.kind==='lift').map(b=>walkFace(l.plan,part,w,b.band,b.at)).map(v=>[v.x,v.z])
+    return w.bays.filter(b=>well(w,b)||b.kind==='lift').map(b=>{const v=walkFace(l.plan,part,w,b.band,b.at);return [b.kind,v.x,v.z]})
    })
    expect(shafts[2].length).toBeGreaterThan(1)
-   expect(shafts[2]).toEqual(shafts[0])
+   expect(shafts[2]).toEqual(shafts[1])
+   // The escalators start at the podium. The 3 m storey from the street has no headroom for a machine under the next one.
+   expect(shafts[2].filter(x=>x[0]!=='escalator')).toEqual(shafts[0])
+   expect(shafts[2].some(x=>x[0]==='escalator')).toBe(part!=='west')
   }
  })
  it('reports the low pavilions and keeps their room fronts beyond the rear slab',()=>{

@@ -49,7 +49,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // Raw and reclaimed: polished concrete with the old ground's aggregate in it, bare concrete walls, oak bar tops, and
  // white lettering on navy. Pubs named for local buildings, and one bar the length of the goal line.
  tottenham:{
-  lamps:'Pendants',ribs:'None',tunnels:'Precast',stairs:'Steel',lounge:'Loft',ceiling:'Exposed',
+  lamps:'Pendants',ribs:'None',tunnels:'Precast',stairs:'Concrete',lounge:'Loft',ceiling:'Exposed',
   accent:'#132257',sign:'#132257',second:'#f4f1e8',premium:'#b48a52',walls:'Concrete',wall:'#b3b1ab',floor:'#a9a9a4',flooring:'Polished',soffit:'#8d8e8b',counter:'#b08a5b',gates:'Numbers',
   stands:['TOUCHLINE GRILL','CHICKEN HOUSE','BAGEL BAR','PIZZA','STREET FOOD','PIES'],bars:['TAP INN'],shop:'SPURS SHOP',club:'LOUNGE',
   places:[

@@ -9,6 +9,7 @@ import {planArc,planCoord,profilePath} from './profiles'
 import {hospitalityStudy} from '../engine/hospitality-study'
 import {BandOverlay,BandSummary,SuiteOverlay,SuiteSummary,bandBox} from './SuiteStudy'
 import {bandReview,planFit} from '../geometry/band-review'
+import {facadeLean,occupiedTop} from '../geometry/facade'
 import {Dropdown} from './menu'
 import {IconButton,SegmentButtons} from './controls'
 import {lengthText,usePrefs} from './preferences'
@@ -241,7 +242,7 @@ export function SectionView(){
  {measure&&<g className="measure">{[0,...decks.map(k=>k.back.y0),...(roof&&!sculpt?[roofY]:[])].map((y,i)=><g key={i}>
  <path d={`M${last-3} ${-y}h8`} strokeDasharray=".7 .6"/><circle cx={last+5} cy={-y} r=".24"/><text x={last+6} y={-y+.45}>{lengthText(y,unit)}</text></g>)}</g>}
  <g className="profile-structure">
- {p.stands[side].facade&&<path d={`M${last} 0 L${last+Math.max(-p.facade.offset*.77,p.facade.taper*top)} ${-top}`}/>}
+ {p.stands[side].facade&&<path d={`M${last} 0 L${last} ${-Math.min(top,p.facade.taper<0?occupiedTop(l,z):0)} L${last+facadeLean(p,l,z,top)} ${-top}`}/>}
  {canopy.map((run,i)=><path key={i} d={'M'+run.map(([d,y])=>`${d} ${-y}`).join('L')+'L'+[...run].reverse().map(([d,y])=>`${d} ${p.roof.thickness-y}`).join('L')+'Z'}/>)}
  {roof&&!sculpt&&<>
  <path d={`M${outer} ${-roofY} H${lip}v${p.roof.thickness} H${outer} Z M${outer} ${-roofY+p.roof.trussDepth}H${lip}V${-roofY}`}/>

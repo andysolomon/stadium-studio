@@ -1,5 +1,5 @@
 import {balconyChair,balconyGuard,balconyRows} from '../engine/balcony'
-import {walkClearance,walkHeight} from '../engine/walk-section'
+import {walkClearance,walkHeight,walkStation} from '../engine/walk-section'
 import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Sample} from '../engine/plan'
 import type {Deck,Layout,Zone} from '../engine/layout'
 import {builtRoof,hasRoof,intervals,topEdge} from '../engine/layout'
@@ -8,6 +8,7 @@ import {isCorner,type Project} from '../model/project'
 import {blend,radial,shade,Sweep,up,mix,type Tone,type V} from './surface'
 import {Parts,tierLift,type Context} from './types'
 import {lookOf} from './naming'
+import {occupiedTop} from './facade'
 import {furnishing} from './food'
 import {flareOf} from './tunnels'
 import {suiteSection,suiteSlab,suiteSupport,type SuiteSection} from '../engine/suite-section'
@@ -33,22 +34,33 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  const height=l.plan.venue?.drawn&&!canopy?200:hasRoof(p,z.side)?l.roofY-p.roof.trussDepth:Math.max(z.height+.1,.6)
  const last=z.decks.at(-1)!
  const walk=l.walks[last.key]
+ const plumb=p.facade.taper<0?occupiedTop(l,z):0,lean=(y:number)=>Math.min(0,p.facade.taper*Math.max(0,y-plumb)*.64)
+ // Nothing ties back to the wall through a shaft, and no brace crosses one.
+ const shafts=z.decks.flatMap(d=>{
+ const w=l.walks[d.key]
+ return w?.bays.filter(b=>b.band==='outer'&&!b.spiral&&(b.kind==='stair'||b.kind==='ramp'||b.kind==='escalator'||b.kind==='lift'))
+  .map(b=>({from:walkStation(w,b.from,-.5),to:walkStation(w,b.to,.5),low:w.floor-b.rise-.3,high:w.floor+b.head}))??[]
+ })
+ const shaftAt=(u:number,y:number)=>shafts.some(x=>u>x.from&&u<x.to&&y>x.low&&y<x.high)
  if(k.columns){
  for(const [i,t] of walk.columns.entries()){
- const at=cols.at(t,outer),base={...at,y:.06},tall=canopy?height:Math.min(height,wallTop(l.plan,part,t)-.3),top=radial(base,0,Math.min(0,p.facade.taper*(l.plan.venue?.drawn?tall:height)*.64),tall)
- cols.beam(base,top,width,width,main)
+ const at=cols.at(t,outer),base={...at,y:.06},tall=canopy?height:Math.min(height,wallTop(l.plan,part,t)-.3),top=radial(base,0,lean(l.plan.venue?.drawn?tall:height),tall)
+ // The post stands plumb in the wall of the occupied floors and leans with the facade above them.
+ const knee={...base,y:Math.min(tall,plumb)}
+ cols.beam(base,knee,width,width,main)
+ if(tall>plumb+.05)cols.beam(knee,top,width,width,main)
  if(!q)continue
  cols.bay(base,width*1.76,.48,width*1.8,main,0,0,.24)
- if(k.bracing&&i+1<walk.columns.length&&(i%3===1||steel)&&height>6&&!l.plan.survey){
+ if(k.bracing&&i+1<walk.columns.length&&(i%3===1||steel)&&height>6&&!l.plan.survey&&!shafts.some(x=>x.from<walk.columns[i+1]&&x.to>t)){
  const end=cols.at(walk.columns[i+1],level(outer,.2))
  const bottom=height*.48
- const c=radial(end,0,Math.min(0,p.facade.taper*height*.64),height)
- cols.beam(mix(base,top,.48),c,width*.28,width*.28,secondary)
+ const c=radial(end,0,lean(height),height)
+ cols.beam({...base,y:mix(base,top,.48).y},c,width*.28,width*.28,secondary)
  if(!light)cols.beam(radial(end,0,0,bottom),top,width*.28,width*.28,secondary)
  }
  }
  }
- if(hasRoof(p,z.side)&&!l.plan.survey)cols.trim(level(shifted(outer,Math.min(0,p.facade.taper*height*.64)),height),width*1.55,width,main)
+ if(hasRoof(p,z.side)&&!l.plan.survey)cols.trim(level(shifted(outer,lean(height)),height),width*1.55,width,main)
  // A frame that stands in a room under the seats has no struts, which would cross the room at head height.
  const rooms=z.decks.flatMap(d=>l.walks[d.key]?.bays.filter(b=>b.band==='inner').map(b=>[b.from-.5/l.walks[d.key].length,b.to+.5/l.walks[d.key].length])??[])
  for(const d of z.decks){
@@ -85,7 +97,7 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  }
  }
  // The beam back to the outer wall is left out where it would cross a concourse below its ceiling: the concourse's own roof ties the two there.
- if(q&&!d.cut&&!l.plan.survey&&!hangs(end,rear.d0,abut,outer.d0,width/2))cols.beam(end,abut,width,width,main)
+ if(q&&!d.cut&&!l.plan.survey&&!hangs(end,rear.d0,abut,outer.d0,width/2)&&!shaftAt(u,abut.y))cols.beam(end,abut,width,width,main)
  }
  // The beam along under the tier stops at each side of the tunnels that come out in front of it.
  // Over a concourse it rises into the slab, or is left out if even that would leave it hanging below the ceiling.

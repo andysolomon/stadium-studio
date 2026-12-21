@@ -2,11 +2,14 @@
  * The tours on offer: the visit from the gate to the farthest seat, and shorter ones that go through one part of the
  * building. Each is planned from the rooms the design really has, so two venues seldom have the same stops.
  */
-import type {Bay} from '../engine/circulation'
+import {flight,rampPlan,stairPlan,type Bay} from '../engine/circulation'
+import {spiralPoint,spiralFloor,spirals,type Spiral} from '../engine/spirals'
+import {routesFor} from '../interiors/routes'
+import {machine} from '../geometry/stairs'
 import type {Deck,Layout} from '../engine/layout'
 import {distanceAt} from '../engine/plan'
 import {carveryIsland,cuisineOf,type Cuisine} from '../geometry/food'
-import {Frame,walkFrame} from '../geometry/interiors'
+import {Frame,bayFrame} from '../geometry/interiors'
 import {lookOf} from '../geometry/naming'
 import {Sweep} from '../geometry/surface'
 import {mannerOf,walkoutOf,type Manner} from '../geometry/walkout'
@@ -25,7 +28,7 @@ function rooms(l:Layout):Found[]{
   const w=l.walks[d.key]
   if(!w?.hosts||!w.accessible)return[]
   const sweep=new Sweep(l.plan,d.part)
-  return w.bays.map(bay=>({d,bay,floor:w.floor,f:walkFrame(sweep,w,bay.band,bay.from,bay.to,bay.width)}))
+  return w.bays.map(bay=>({d,bay,floor:w.floor,f:bayFrame(sweep,w,bay)}))
  })
 }
 const point=(r:Found,u:number,v:number,y:number)=>vec(r.f.point(u,v,y))
@@ -90,9 +93,51 @@ function food(p:Project,l:Layout,all:Found[]):Stop[]{
 }
 const builds:Record<string,string>={Concrete:'Cast concrete flights with steel rails.',Core:'A painted core with the stair folded inside it.',Steel:'Open steel treads between trussed strings.',Glass:'Glass sides and timber treads.',Curved:'White, rounded sides that turn at the landings.',Brick:'Brick walls with a window onto the stair.'}
 const lined:Record<string,string>={Precast:'Steel handrails follow the concrete walls out to the seats.',Arched:'A vaulted passage under the seats.',Canted:'Slim lights follow the angled walls under the seats.',Hoops:'Rings of light, one after another.',Timber:'Slatted timber under a pitched ceiling.',Tiled:'Glazed tile, like a station.',Steel:'Ribbed sheet between bolted frames.',Mural:'Painted from wall to wall.'}
+/** Look from the boarding landing into a flight. From the long side
+ * of a shaft the guard and the underside hide most of the machinery. */
+function boarding(l:Layout,r:Found){
+ const {bay:b,f}=r,y=-b.rise
+ if(b.kind==='escalator'){
+  const m=machine(f,b)
+  const focus=Math.min(5.6,m.upper-m.lower),v=b.units*flight.escalator/2
+  const target=vec(m.point(m.lower+focus,v,y+.87+b.rise*focus/(m.upper-m.lower)))
+  return [0,.5,1].map(t=>({position:point(r,m.start-1.98+t*1.36,v-(1-t)*.38,y+1.66),target}))
+ }
+ const code=l.interiors!.brief.codes.egress,ramp=b.kind==='ramp'
+ const steps=stairPlan(b.rise,code,b.width),slope=rampPlan(b.rise,code)
+ const legs=ramp?slope.flights:steps.flights,entry=(b.exit??1)*(legs%2?-1:1)
+ const v=(b.depth-flight.wall)/4+(entry>0?(b.depth+flight.wall)/2:0)
+ const at=(fromEnd:number)=>entry*(b.width/2-fromEnd)
+ const rise=ramp?slope.drop:steps.counts.at(-1)!*steps.riser
+ const target=point(r,at(b.width-flight.landing),v,y+rise+1.03)
+ return [0,.5,1].map(t=>({position:point(r,at(.45+t*.96),v-(1-t)*.32,y+1.66),target}))
+}
+/** Establish the scale from outside, then follow the walking line
+ * at eye level, looking across the central light well. */
+function ringStops(p:Project,room:Found,r:Spiral,count:number){
+ const top=r.landings.at(-1)!,mid=(top.floor+r.grade)/2
+ const exterior=(distance:number)=>[-.085,-.045,0].map(t=>({
+  position:vec(spiralPoint(r,.5+t,distance,top.floor+8-35*t)),
+  target:vec({x:r.x,y:mid+1.7,z:r.z}),
+ }))
+ const path=Array.from({length:8},(_,i)=>{
+  const t=top.turn-.36+.04*i
+  return{
+   position:vec(spiralPoint(r,t,r.inner+2.1,spiralFloor(r,t)+1.66)),
+   target:vec(spiralPoint(r,t+.157,r.inner+.2,spiralFloor(r,t+.157)+1.24)),
+  }
+ })
+ const levels=r.landings.filter(k=>k.key!=='plaza')
+ return[
+  stop(p,room,'ramp','Spiral ramps',routesFor(p)!.ramp!,[['Ramps',String(count)],['Concourse levels',String(levels.length)]],exterior(42),
+   {narrow:exterior(56),target:'structure',edit:'Edit structure',place:'Corner of the bowl',fov:54,hold:.5}),
+  stop(p,room,'ramp-walk','On the ramp','Level bridges connect the rising walkway to the concourses.',[['Clear span across the center',r.inner*2]],path,
+   {target:'structure',edit:'Edit structure',place:'Upper approach',fov:78,hold:.42}),
+ ]
+}
 /** The ways up and the ways out to the seats, one on each level. */
 function ways(p:Project,l:Layout,all:Found[]):Stop[]{
- const k=lookOf(p,l),stops:Stop[]=[],most=(kind:Bay['kind'],up=false)=>all.filter(r=>r.bay.kind===kind&&(!up||r.bay.rise>0)).sort((a,b)=>a.d.level-b.d.level||Number(isCorner(a.d.part))-Number(isCorner(b.d.part))||b.bay.width-a.bay.width)[0]
+ const k=lookOf(p,l),stops:Stop[]=[],most=(kind:Bay['kind'])=>all.filter(r=>r.bay.kind===kind).sort((a,b)=>a.d.level-b.d.level||Number(isCorner(a.d.part))-Number(isCorner(b.d.part))||b.bay.width-a.bay.width)[0]
  const tunnels=[0,1,2,3].flatMap(level=>{
   // Prefer a different stand from the main visit. Stop at the first drawn passage.
   const rank=(d:Deck)=>d.part==='west'?0:d.part==='north'?1:2
@@ -109,12 +154,30 @@ function ways(p:Project,l:Layout,all:Found[]):Stop[]{
    target:d.key,edit:'Edit tier',shots:view.shots,fov:65,hold:.52,light:'Daylight'}
  }
  if(tunnels[0])stops.push(tunnel(tunnels[0],0))
- const stair=most('stair',true)??most('stair')
- if(stair)stops.push(stop(p,stair,'stair','Stairs',builds[k.stairs],[['Climb',stair.bay.rise||Math.max(0,...all.filter(r=>r.bay.kind==='stair').map(r=>r.bay.rise))],['Stairs',String(all.filter(r=>r.bay.kind==='stair').length)]],past(l,stair,3.8,1.6),{narrow:upTo(l,stair,3.8,1.6)}))
- const up=most('escalator',true)??most('escalator')
- if(up)stops.push(stop(p,up,'escalator','Escalators','Side by side from one concourse to the next.',[['Escalators',String(all.filter(r=>r.bay.kind==='escalator').length)]],past(l,up,3.8,1.6),{narrow:upTo(l,up,3.8,1.6)}))
+ const routes=routesFor(p),towers=spirals(l)
+ const r=towers.find(r=>r.part==='se')??towers[0]
+ const gate=r&&all.find(x=>x.d.part===r.part&&x.bay.spiral)
+ if(gate&&!p.hidden.includes('structure'))stops.push(...ringStops(p,gate,r,towers.length))
+ // A boarding landing on the floor below belongs to the deck below,
+ // even though its geometry is built with the arrival above it.
+ const trip=(kind:Bay['kind'])=>{
+  const group=all.filter(r=>r.bay.kind===kind&&r.bay.rise>0&&!r.bay.spiral)
+  const room=group.sort((a,b)=>Number(!a.d.level)-Number(!b.d.level)||a.d.level-b.d.level||Number(isCorner(a.d.part))-Number(isCorner(b.d.part))||b.bay.units-a.bay.units)[0]
+  if(!room)return
+  const {d,bay}=room
+  const start=l.decks.find(x=>x.part===d.part&&Math.abs(l.walks[x.key].floor-room.floor+bay.rise)<.01)
+  const place=bay.name??(start?deckName(p,start):'Ground entrance')
+  const count=group.filter(x=>x.bay.first).length
+  const machines=group.reduce((sum,x)=>sum+x.bay.units,0)
+  const moving=kind==='escalator',ramp=kind==='ramp'
+  const title=moving?'Escalators':ramp?'Ramp':'Stairs'
+  const line=moving?routes?.escalator??'Flat boarding plates lead onto the moving steps.':
+   ramp?routes?.ramp??'Sloping runs turn at level landings.':routes?.stair??builds[k.stairs]
+  stops.push(stop(p,room,kind,title,line,[['Climb',bay.rise],[moving?'Escalators':ramp?'Ramps':'Stairways',String(moving?machines:count)]],boarding(l,room),{place,fov:78,hold:.4}))
+ }
+ trip('ramp');trip('stair');trip('escalator')
  const lift=most('lift')
- if(lift)stops.push(stop(p,lift,'lift',k.words.lifts==='ELEVATORS'?'Elevators':'Lifts','Step-free to every level.',[['Cars here',String(Math.max(1,Math.round(lift.bay.units)))]],past(l,lift,3.4,1.5),{narrow:upTo(l,lift,3.4,1.5)}))
+ if(lift)stops.push(stop(p,lift,'lift',k.words.lifts==='ELEVATORS'?'Elevators':'Lifts',routes?.lift??'Step-free access between concourses.',[['Cars here',String(lift.bay.units)]],past(l,lift,3.4,1.5),{place:lift.bay.name??deckName(p,lift.d),narrow:upTo(l,lift,3.4,1.5)}))
  for(const [i,t] of tunnels.entries())if(i)stops.push(tunnel(t,i))
  return stops
 }
@@ -165,7 +228,9 @@ export function planTours(p:Project,l:Layout):TourPlan[]{
  if(!visit.length||p.hidden.includes('concourse'))return tours
  const all=rooms(l),add=(id:TourId,title:string,about:string,stops:Stop[])=>{if(stops.length>1)tours.push({id,title,about,stops})}
  add('food','Food and drink','Markets, buffets, stands and bars',food(p,l,all))
- add('ways','Tunnels and stairs','Every way up, and out to the seats',ways(p,l,all))
+ const connections=ways(p,l,all)
+ const title=connections.some(x=>x.id==='ramp')?'Tunnels and ramps':connections.some(x=>x.id==='stair')?'Tunnels and stairs':'Tunnels and access'
+ add('ways',title,'Between levels and out to the seats',connections)
  add('rooms','Clubs and suites','Clubs, suites and the shop',hospitality(p,l,all,visit))
  add('team','With the team','Dressing room, tunnel, field and press',team(p,l,all,visit))
  return tours

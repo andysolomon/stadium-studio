@@ -1,3 +1,5 @@
+import {spiralPoint,spirals,type Spiral} from '../engine/spirals'
+import {distinctStations} from '../engine/walk-section'
 import {enclosed,hasRoof,type Zone} from '../engine/layout'
 import {arc,flat,gradeOf,level,point,sample,shifted,type Plan,type Sample} from '../engine/plan'
 import {isCorner,segments,type Segment} from '../model/project'
@@ -11,12 +13,88 @@ function facadeBase(plan:Plan,part:Segment,t:number):Sample{
  const h=plan.parts[segments.indexOf(part)],{wall}=plan.survey!
  return {...point(plan,part,t,h.corner?wall[h.j]+(wall[(h.j+1)%4]-wall[h.j])*t:wall[h.j]),y:0}
 }
+/** The street wraps around the ramp towers. A sunken ramp needs an
+ * open well joined to the building all the way down to its first bridge. */
+function rampApron(ctx:Context,s:Surface,towers:Spiral[],top:string){
+ const {l}=ctx,g=gradeOf(l.plan)-.06
+ const outside:V[]=[],inside:V[]=[]
+ const retain=(a:V,b:V,guard=false)=>{
+  s.quad(a,{...a,y:-.13},{...b,y:-.13},b,shade(top,.64))
+  if(guard){
+   s.beam(up(a,.49),up(b,.49),.22,1.02,top)
+   s.beam(up(a,1.055),up(b,1.055),.14,.09,'#757976')
+  }
+ }
+ for(const z of l.zones){
+  const at=(t:number,offset:number)=>radial({...facadeBase(l.plan,z.part,t),y:g},0,offset)
+  const wells=towers.filter(x=>x.part===z.part&&x.landings[0].floor<g)
+  const inset=z.decks.some(d=>(l.walks[d.key]?.floor??g)<g)?-.05:-1.4
+  const ts=distinctStations([...Array.from({length:33},(_,i)=>i/32),...wells.flatMap(x=>{
+   const b=x.landings[0].bay
+   return [Math.max(0,b.from-.012),Math.min(1,b.to+.012)]
+  })])
+  for(let j=1;j<ts.length;j++){
+   const a=ts[j-1],b=ts[j],x=at(a,inset),y=at(b,inset)
+   outside.push(at(a,l.plan.venue!.apron))
+   const r=wells.find(r=>{const k=r.landings[0].bay;return a>=k.from-.012&&b<=k.to+.012})
+   if(!r){inside.push(x);retain(x,y);continue}
+   const k=r.landings[0].bay
+   if(a>Math.max(0,k.from-.012)+1e-7)continue
+   const end=at(Math.min(1,k.to+.012),inset)
+   const gap=r.half+.007,arc=(t:number)=>spiralPoint(r,t,r.outer+1.25,g)
+   const dist=(q:V)=>Math.hypot(q.x-x.x,q.z-x.z)
+   const street=r.landings.find(k=>k.key==='plaza')
+   const entry=street?street.turn-Math.floor(street.turn):-1
+   const cuts=distinctStations([
+    ...Array.from({length:61},(_,i)=>gap+(1-2*gap)*i/60),
+    ...entry>gap&&entry<1-gap?[entry-r.half,entry+r.half]:[],
+   ])
+   if(dist(arc(gap))>dist(arc(1-gap)))cuts.reverse()
+   const edge=[x,...cuts.map(arc),end]
+   for(let i=1;i<edge.length;i++){
+    const opening=i>1&&i<edge.length-1&&Math.abs((cuts[i-1]+cuts[i-2])/2-entry)<r.half
+    retain(edge[i-1],edge[i],!opening)
+    inside.push(edge[i-1])
+   }
+  }
+ }
+ for(const r of towers)for(let i=0;i<48;i++)outside.push(spiralPoint(r,i/48,r.outer+6,g))
+ // Tangent edges join the projecting circular bays to the paved apron.
+ const chain=(points:V[])=>{
+  const hull:V[]=[]
+  for(const c of points){
+   while(hull.length>=2){
+    const a=hull.at(-2)!,b=hull.at(-1)!
+    if((b.x-a.x)*(c.z-a.z)>(b.z-a.z)*(c.x-a.x))break
+    hull.pop()
+   }
+   hull.push(c)
+  }
+  return hull.slice(0,-1)
+ }
+ outside.sort((a,b)=>a.x-b.x||a.z-b.z)
+ const rim=[...chain(outside),...chain(outside.reverse())]
+ const ring=(points:V[])=>points.flatMap(p=>[p.x,p.z])
+ s.polygon([ring(rim),ring(inside)],g,top)
+ s.polygon([ring(inside)],-.119,shade(top,.84))
+ for(const [i,a] of rim.entries()){
+  const b=rim[(i+1)%rim.length]
+  s.quad(a,{...a,y:-.67},{...b,y:-.67},b,shade(top,.74))
+  s.beam(up(a,-.1),up(b,-.1),.3,.3,'#ceccc2')
+ }
+}
 export function platform(ctx:Context,table=false){
  const {l,p}=ctx
  const out=new Parts({target:'structure',layer:'structure'})
  const s=new Surface()
  const top='#bbb8ad'
  if(l.plan.survey&&!table){
+ const towers=spirals(l)
+ if(towers.length){
+  rampApron(ctx,s,towers,top)
+  out.emit(s,'Foundation plinth')
+  return out.list
+ }
  // The plinth is street level, with the bowl sunk into it as built.
  const g=gradeOf(l.plan)-.06,{apron,ground}=l.plan.venue!
  if(ground){

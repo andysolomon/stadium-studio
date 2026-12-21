@@ -49,6 +49,33 @@ export function walkFace(plan:Plan,part:Segment,w:Walkway,band:Band,t:number,int
  return {x:p.x+p.nx*offset,y:w.floor,z:p.z+p.nz*offset,nx:p.nx,nz:p.nz}
 }
 
+/** A machine runs straight where its band bends. Its rectangle stands behind
+ * the band front and touches it only where the wall bulges furthest, so it
+ * never reaches into the aisle. The landings at each end follow the wall, so
+ * the chord is that of the machines alone, `inset` from each end of the bay.
+ * `sag` is the extra depth the band has to give, and `length` that of the chord. */
+export type Chord={x:number;z:number;ex:number;ez:number;nx:number;nz:number;into:1|-1;shift:number;sag:number;length:number;inset:number;from:number;to:number}
+export function bayChord(plan:Plan,part:Segment,w:Walkway,band:Band,start:number,end:number,inset=0):Chord{
+ const from=walkStation(w,start,inset),to=walkStation(w,end,-inset)
+ const a=walkFace(plan,part,w,band,from),b=walkFace(plan,part,w,band,to)
+ const length=Math.hypot(b.x-a.x,b.z-a.z)||1,ex=(b.x-a.x)/length,ez=(b.z-a.z)/length
+ const m=walkFace(plan,part,w,band,(from+to)/2)
+ const side=-ez*m.nx+ex*m.nz<0?-1:1,nx=-ez*side,nz=ex*side,into=band==='outer'?1:-1
+ let lo=0,hi=0
+ for(let i=1;i<24;i++){
+ const p=walkFace(plan,part,w,band,lerp(from,to,i/24)),c=((p.x-a.x)*nx+(p.z-a.z)*nz)*into
+ lo=Math.min(lo,c);hi=Math.max(hi,c)
+ }
+ return{x:(a.x+b.x)/2,z:(a.z+b.z)/2,ex,ez,nx,nz,into,shift:hi,sag:hi-lo,length,inset,from,to}
+}
+/** `u` metres along the chord from its middle and `v` into the band from the front of the rectangle. */
+export function chordPoint(c:Chord,u:number,v:number,y:number){
+ const d=c.into*(c.shift+v)
+ return{x:c.x+c.ex*u+c.nx*d,y,z:c.z+c.ez*u+c.nz*d}
+}
+/** Escalators are the only bays that cannot follow a bend. */
+export const straight=(bay:Bay)=>bay.kind==='escalator'
+
 export const walkSlab=.28
 export const walkClearance=2.3
 export function walkHeight(w:Walkway,ratio:number){

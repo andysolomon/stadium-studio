@@ -6,13 +6,12 @@
  * Each hangs below the floor it serves, its top landing part of that floor, so it is drawn downward from `y = 0`.
  */
 import {lerp} from '../engine/plan'
-import {type Bay,escalatorPlan,flight,stairPlan,topLanding} from '../engine/circulation'
-import {rampLoop} from '../interiors/modules'
+import {type Bay,escalatorPlan,flight,rampPlan,stairPlan} from '../engine/circulation'
 import type {EgressCode} from '../interiors/standards'
 import type {Look} from '../interiors/look'
-import type {Frame,Pens,Tones} from './interiors'
+import type {Frame,Pens,Site,Tones} from './interiors'
 import type {Skin} from './skins'
-import {blend,shade,type Tone,type V} from './surface'
+import {blend,shade,mix,up,type Tone,type V} from './surface'
 import type {Detail} from './types'
 
 const ink='#1d2124',bulb='#fff0d2'
@@ -46,128 +45,308 @@ function guard(pen:Pens,a:V,b:V,o:Build,q:Detail,lit=true){
  else if(o.guard==='mesh'){steel.beam(up(a,.12),up(b,.12),.04,.04,o.rail);const m=n*(q>1?6:4);for(let i=0;i<m;i++)steel.beam(up(at(i,m),.12),up(at(i+1,m),.97),.012,.012,'#30363a');for(let i=0;i<m;i++)steel.beam(up(at(i,m),.97),up(at(i+1,m),.12),.012,.012,'#30363a')}
  else{const m=n*(q>1?9:7);for(let i=0;i<=m;i++)steel.beam(up(at(i,m),.06),up(at(i,m),.98),.018,.018,o.rail);steel.beam(up(a,.1),up(b,.1),.03,.03,o.rail)}
 }
-/** The shaft round a stair or an escalator: side walls, a back of glass or wall, a lid where nothing comes down from above, and a front where it is closed off from the concourse. */
-function shaft(f:Frame,pen:Pens,o:Build,bay:Bay,h:number,q:Detail,k:Look|undefined,sign:'stairs'|'escalator',top:boolean,land:number){
- const {s,glow,glass,steel}=pen,w=f.width,d=bay.depth,low=-bay.rise,high=top?h:0,tall=high-low,skin=o.shaft??'paint'
- for(const side of [-1,1]){
-  f.box(s,side*(w/2-.03),d/2,low,.06,d,tall,o.wall)
-  if(o.shaft&&pen.skins){const a=f.point(side*(w/2-.065),0,0),b=f.point(side*(w/2-.065),d,0),on=pen.skins.get(skin),v=(p:V,y:number)=>({...p,y:p.y+y}),size=skin==='brick'?1.8:skin==='concrete'?2.4:3;on.quad(v(a,low),v(b,low),v(b,high),v(a,high),o.wall,0,low/size,d/size,high/size)}
+/** A short blade over a level threshold. Keeping it on the aisle side
+ * leaves the rising handrails and the approach completely clear. */
+function sign(f:Frame,pen:Pens,k:Look|undefined,id:string,u:number,y:number,span:number){
+ const w=Math.min(span,id==='escalator'?2.35:1.85)
+ f.box(pen.s,u,-.075,y+2.34,w,.12,.38,k?.sign??ink)
+ f.sign(pen,id,u,-.14,y+2.38,.3,w-.12)
+}
+/** The storeys meet at the slab. Only the last one has a roof. A straight
+ * machine has its back wall and roof over `span` alone, and no end walls:
+ * its landings are closed by the wall they follow. */
+function shaft(f:Frame,pen:Pens,o:Build,bay:Bay,q:Detail,top:boolean,span?:[number,number]){
+ const {s,glow,glass,steel}=pen,d=bay.depth,low=-bay.rise,high=top?Math.max(2.8,bay.head):0,tall=high-low
+ const from=span?.[0]??-f.width/2,w=(span?.[1]??f.width/2)-from,mid=from+w/2
+ if(!span)for(const side of [-1,1]){
+  const u=mid+side*(w/2-.05)
+  const a=f.point(u,.02,low),b=f.point(u,d,low)
+  s.beam(up(a,tall/2),up(b,tall/2),.1,tall,o.wall)
+  if(q)f.box(steel,u,.06,low,.12,.14,tall,o.rail)
  }
- if(o.back==='wall'){f.box(s,0,d-.04,low,w,.08,tall,o.wall);f.clad(pen,skin,-w/2,w/2,d-.085,low,high,o.wall)}
- else{
-  // Glass to the outside, so people know where they are as they climb.
-  f.box(glass,0,d-.06,low,w,.03,tall,'#b9d0d6')
-  const cols=Math.max(2,Math.round(w/1.7)),rows=Math.max(1,Math.round(tall/1.5))
-  if(q){for(let i=0;i<=cols;i++)f.box(steel,-w/2+.06+(w-.12)*i/cols,d-.1,low,.06,.1,tall,ink);for(let i=0;i<=rows;i++)f.box(steel,0,d-.1,low+tall*i/rows-.03,w,.08,.06,ink)}
+ if(o.back==='wall'){
+  f.run(s,from,from+w,d-.05,low,.1,tall,o.wall)
+  f.clad(pen,o.shaft??'paint',from,from+w,d-.106,low,high,o.wall)
+ }else{
+  const cols=Math.ceil(w/1.6)
+  for(let i=0;i<cols;i++){
+   const a=f.point(from+w*i/cols,d-.04,low),b=f.point(from+w*(i+1)/cols,d-.04,low)
+   glass.quad(a,up(a,tall),up(b,tall),b,'#c1d4da')
+   if(q)steel.beam(a,up(a,tall),.065,.085,o.rail)
+  }
+  if(q)for(let y=low+.1;y<high;y+=2.45)f.run(steel,from,from+w,d-.072,y,.09,.075,ink)
  }
- if(top){f.box(s,0,d/2,high-.12,w,d,.12,blend(o.wall,'#ffffff',.3));f.box(glow,0,d/2,high-.145,w*.6,.14,.03,bulb);f.lamp(pen,0,d/2,high-.5,6,.7,bulb)}
- // Light all the way down.
- for(let y=-1.2;y>low+.5;y-=3.1){f.lamp(pen,0,d*.5,y,5,.62,bulb);for(const side of [-1,1])if(q)f.box(glow,side*(w/2-.09),d/2,y,.04,.9,.12,bulb)}
- f.lamp(pen,0,d*.35,low+2.3,4.6,.5,bulb)
- const open=(y:number,head:number)=>{
-  // A head over the way in, lettered.
-  f.box(s,0,.07,y+head,w,.14,.42,k?.sign??ink)
-  if(!f.sign(pen,sign,0,-.012,y+head+.04,.34,w-.4))f.box(glow,0,-.01,y+head+.1,.9,.02,.2,bulb)
+ if(top){
+  f.run(s,from,from+w,d/2,high-.12,d,.12,blend(o.wall,'#ffffff',.3))
+  f.run(glow,from+.45,from+w-.45,d/2,high-.15,.12,.03,bulb)
+  f.lamp(pen,mid,d/2,high-.38,6,.7,bulb)
  }
- if(bay.rise>2.9)open(low,2.32)
- if(o.closed){
-  // The front is walled above the way in, with the way out at the top beside a solid parapet.
-  if(bay.rise>3.1){f.box(s,0,.06,low+2.74,w,.1,bay.rise-2.74-.25,o.wall);f.clad(pen,skin,-w/2,w/2,-.002,low+2.74,-.25,o.wall)}
-  if(k?.stairs==='Brick'&&bay.rise>2.9)for(const side of [-1,1])f.box(s,side*(w/2-.16),-.03,low,.32,.14,2.32,shade(o.wall,.86))
-  const edge=w/2-land;f.box(s,(-w/2+edge)/2,.06,0,edge+w/2,.1,Math.min(h,2.32),o.wall);f.clad(pen,skin,-w/2,edge,-.002,0,Math.min(h,2.32),o.wall)
-  if(h>2.8)open(0,2.32)
-  // Openings in the wall of the stair give onto the concourse.
-  if(edge+w/2>2.2){const c=(-w/2+edge)/2,wide=Math.min(1.7,edge+w/2-.8);f.box(steel,c,-.012,.95,wide+.14,.03,1.14,k?.stairs==='Brick'?'#d8cbb6':k?.second??'#ffffff');f.box(glow,c,-.03,1.02,wide,.02,1,blend(o.wall,'#fff3dc',.72));if(q)for(const x of [-.33,0,.33])f.box(steel,c+wide*x,-.045,1.02,.03,.02,1,ink)}
- }else if(h>2.8)open(0,2.32)
+ for(let y=low+2.25;y<high-.12;y+=3.2){
+  for(const side of [-1,1]){
+   const u=mid+side*(w/2-.12)
+   f.lamp(pen,u,d*.5,y,5,.7,bulb)
+   if(q)f.box(glow,u,d/2,y,.04,.9,.12,bulb)
+  }
+ }
+}
+
+/** Horizontal slab or sloping waist between two cross sections. End
+ * sections are vertical, so adjoining runs share their full bearing. */
+function deck(f:Frame,pen:Pens,a:number,b:number,y:number,z:number,near:number,far:number,thick:number,tone:Tone,under:Tone=tone){
+ const s=pen.s,p=f.point(a,near,y),q=f.point(b,near,z),r=f.point(b,far,z),t=f.point(a,far,y),low=(v:V)=>up(v,-thick)
+ s.quad(p,q,r,t,tone);s.quad(low(t),low(r),low(q),low(p),under)
+ for(const [a,b] of [[p,q],[q,r],[r,t],[t,p]])s.quad(a,low(a),low(b),b,under)
+}
+/** A slab under the foot of a shaft that comes down to the street, level with its last tread. */
+function footing(f:Frame,pen:Pens,bay:Bay,tone:Tone){
+ if(bay.ground)deck(f,pen,-f.width/2,f.width/2,-bay.rise,-bay.rise,-.6,bay.depth,.3,tone,shade(tone,.7))
 }
 export function switchback(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:EgressCode,ramp:boolean,top=true){
- const {s,steel,glow}=pen,k=t.look,o=build(k,t),w=f.width,d=bay.depth,each=(d-flight.wall)/2,run=w-2*flight.landing,rise=bay.rise
- const plan=ramp?{flights:Math.max(1,Math.ceil(rise/(rampLoop/2)-1e-9)),steps:0}:stairPlan(rise,code,w),drop=rise/plan.flights
- const lane=(j:number)=>j%2?each+flight.wall+each/2:each/2
- for(let j=0;j<plan.flights;j++){
-  const from=j%2?-1:1,y0=-j*drop,v=lane(j),n=plan.steps,at=(u:number,out:number,y:number)=>f.point(u,v+out,y)
-  if(o.open&&n){
-   // Open treads between two channels.
-   for(const side of [-1,1])s.beam(at(from*run/2,side*(each/2-.05),y0-.16),at(-from*run/2,side*(each/2-.05),y0-drop-.16),.07,.3,o.under)
-  }else s.beam(at(from*run/2,0,y0-(n?.24:.12)),at(-from*run/2,0,y0-drop-(n?.24:.12)),each-.04,n?.16:.22,o.under)
-  if(q&&n)for(let i=0;i<n;i++){
-   const a=from*run*(.5-i/n),b=from*run*(.5-(i+1)/n),y=y0-drop*(i+1)/n,h=drop/n,e=each/2-.04,nose=a+(b-a)*.16
-   if(o.open){f.box(s,(a+b)/2,v,y-.045,Math.abs(b-a)+.03,each-.12,.045,o.tread);f.box(s,nose,v,y+.001,.05,each-.12,.006,o.edge);continue}
-   s.quad(at(a,-e,y),at(b,-e,y),at(b,e,y),at(a,e,y),o.tread);s.quad(at(a,-e,y),at(a,e,y),at(a,e,y+h),at(a,-e,y+h),o.riser)
-   // The nose of the step above is marked so each edge can be seen going down.
-   if(q>1||i%2===0||i===n-1)s.quad(at(b-(b-a)*.2,-e,y+.004),at(b,-e,y+.004),at(b,e,y+.004),at(b-(b-a)*.2,e,y+.004),o.edge)
-   if(q>1||o.guard!=='solid')for(const side of [-1,1])s.tri(at(a,side*e,y+h),at(a,side*e,y-.12),at(b,side*e,y-.12),o.riser)
+ const {s,steel,glow}=pen,k=t.look,o=build(k,t),w=f.width,d=bay.depth,each=(d-flight.wall)/2,L=flight.landing,limit=w/2-L
+ const steps=stairPlan(bay.rise,code,w),slope=rampPlan(bay.rise,code),flights=ramp?slope.flights:steps.flights
+ const exit=bay.exit??1
+ let y=0
+ for(let j=0;j<flights;j++){
+  const dir=j%2?-exit:exit,v=dir>0?each/2:each/2+each+flight.wall
+  const at=(u:number,out:number,h:number)=>f.point(u,v+out,h),e=each/2-.065
+  const n=steps.counts[j],drop=ramp?slope.drop:n*steps.riser,z=y-drop
+  const a=dir*limit,b=-a
+  const hand=(a:number,b:number,y:number,z:number)=>{
+   for(const side of [-1,1])guard(pen,at(a,side*(e-.045),y),at(b,side*(e-.045),z),o,q)
   }
-  for(const side of [-1,1]){const off=side*(each/2-(side>0===j%2>0?.2:.07));guard(pen,at(from*run/2,off,y0),at(-from*run/2,off,y0-drop),o,q)}
-  // The landing the flight comes down to, across both runs.
-  if(j<plan.flights-1){
-   const y=y0-drop,c=-from*run/2,L=flight.landing
-   if(o.round){
-    const m=q>1?14:8,p=(i:number,r:number)=>{const a=-Math.PI/2+Math.PI*i/m;return f.point(c-from*Math.cos(a)*L*r,d/2+Math.sin(a)*d/2*r,y)},hub=f.point(c,d/2,y),up=(v:V,h:number)=>({...v,y:v.y+h})
-    for(let i=0;i<m;i++){const a=p(i,.97),b=p(i+1,.97);s.tri(hub,a,b,o.tread);s.tri(up(hub,-.2),up(a,-.2),up(b,-.2),o.under);s.beam(up(a,.42),up(b,.42),.1,1.24,o.under);steel.beam(up(a,1.05),up(b,1.05),.12,.05,o.rail);if(q)glow.beam(up(a,-.215),up(b,-.215),.05,.02,'#ffedc9')}
-   }else{
-    f.box(s,c-from*L/2,d/2,y-.2,L,d,.2,o.under);f.box(s,c-from*L/2,d/2,y,L-.02,d-.14,.008,o.tread)
-    if(o.guard!=='rails'||q)guard(pen,f.point(c-from*(L-.1),.1,y),f.point(c-from*(L-.1),d-.16,y),o,q,false);guard(pen,f.point(c,.08,y),f.point(c-from*(L-.1),.08,y),o,q,false)
+  if(ramp){
+   const run=(2*limit-slope.landing*(slope.runs-1))/slope.runs
+   for(let i=0;i<slope.runs;i++){
+    const u=a-dir*i*(run+slope.landing),end=u-dir*run,h=y-drop*i/slope.runs,next=y-drop*(i+1)/slope.runs
+    deck(f,pen,u,end,h,next,v-e,v+e,.2,o.tread,o.under);hand(u,end,h,next)
+    if(i<slope.runs-1){
+     deck(f,pen,end,end-dir*slope.landing,next,next,v-e,v+e,.2,o.tread,o.under)
+     hand(end,end-dir*slope.landing,next,next)
+    }
    }
-   if(q&&o.guard!=='glass'&&!o.round)f.box(glow,c-from*L/2,d/2,y-.225,.9,.16,.025,bulb)
+  }else{
+   // n risers enclose n-1 goings. Extend a landing to take up any
+   // unused length instead of stretching the treads to fit the shaft.
+   const tread=steps.going,h=steps.riser,end=a-dir*(n-1)*tread
+   if(o.open){
+    for(const side of [-1,1])s.beam(at(a,side*(e-.06),y-.16),at(end,side*(e-.06),z-.16),.09,.28,o.under)
+   }else deck(f,pen,a,end,y-h,z,v-e,v+e,.17,o.under)
+   if(q)for(let i=0;i<n;i++){
+    const x=a-dir*tread*i,level=y-h*(i+1),next=x-dir*tread
+    if(!o.open){
+     s.quad(at(x,-e,level),at(x,e,level),at(x,e,level+h),at(x,-e,level+h),o.riser)
+     s.quad(at(x-dir*.003,-e,level+h-.055),at(x-dir*.003,e,level+h-.055),at(x-dir*.003,e,level+h),at(x-dir*.003,-e,level+h),o.edge)
+    }
+    if(i===n-1)break
+    if(o.open)f.box(s,(x+next)/2,v,level-.045,tread+.01,e*2,.045,o.tread)
+    else{
+     s.quad(at(x,-e,level),at(next,-e,level),at(next,e,level),at(x,e,level),o.tread)
+     for(const side of [-e,e])s.tri(at(x,side,level),at(next,side,level),at(next,side,level-h),o.riser)
+    }
+    s.quad(at(next+dir*.055,-e,level+.003),at(next,-e,level+.003),at(next,e,level+.003),at(next+dir*.055,e,level+.003),o.edge)
+   }
+   hand(a,end,y,z+h)
+   if(Math.abs(b-end)>.001){
+    deck(f,pen,end,b,z,z,v-e,v+e,.2,o.tread,o.under)
+    hand(end,b,z+h,z)
+   }
+  }
+  if(j<flights-1){
+   const edge=b-dir*(L-.1)
+   deck(f,pen,b,b-dir*L,z,z,.04,d-.05,.21,o.tread,o.under)
+   guard(pen,f.point(edge,.1,z),f.point(edge,d-.13,z),o,q,false)
+   for(const x of [.09,d-.14])guard(pen,f.point(b,x,z),f.point(edge,x,z),o,q,false)
+   if(q)f.box(glow,(b+edge)/2,d/2,z-.23,.8,.13,.02,bulb)
+  }
+  y=z
+ }
+ shaft(f,pen,o,bay,q,top)
+ footing(f,pen,bay,o.tread)
+ // The well and its guard change ends together after an odd flight.
+ const edge=exit*limit,other=-exit*(w/2-.08)
+ guard(pen,f.point(other,.045,0),f.point(edge,.045,0),o,q,false)
+ if(top)guard(pen,f.point(edge,exit>0?each+flight.wall:.07,0),f.point(edge,exit>0?d-.09:each,0),o,q,false)
+ for(const u of [-w/2+.12,w/2-.12]){
+  for(const v of [.13,d-.16])f.box(steel,u,v,-bay.rise,.19,.19,bay.rise,o.rail)
+ }
+ const id=ramp?'ramp':'stairs'
+ sign(f,pen,k,id,exit*(w-L)/2,0,L)
+ if(bay.first){
+  const entry=flights%2?-exit:exit
+  sign(f,pen,k,id,entry*(w-L)/2,-bay.rise,L)
+  // Close off the underside beside the entrance at the foot of a core.
+  const a=-entry*w/2,b=entry*limit
+  f.run(s,Math.min(a,b),Math.max(a,b),.035,-bay.rise,.07,1.03,o.wall)
+ }
+}
+
+/** A straight truss between the two combs, in the straight frame of its
+ * bay. The boarding landing is the same on every level of a bank, so a
+ * shorter machine leaves more floor where it lets people off. */
+export function machine(f:Frame,bay:Bay){
+ const e=escalatorPlan(bay.rise),start=-f.width/2+e.landing,end=start+e.run
+ const point=(x:number,v:number,h:number)=>f.point(x,v,h)
+ return{start,end,lower:start+e.flat,upper:end-e.flat,point}
+}
+
+/** The landings of a straight bank follow the wall behind them. Each has the end wall of the
+ * bay, glass along the outer wall and its share of the roof, and a return closes the gap
+ * between that glass and the straight glass behind the machines. */
+function landings(f:Frame,pen:Pens,o:Build,bay:Bay,q:Detail,top:boolean,site:Site,span:[number,number]){
+ const {s,glass,steel}=pen,low=-bay.rise,high=top?Math.max(2.8,bay.head):0,tall=high-low,d=site.depth,pane='#c1d4da'
+ for(const [i,g] of site.ends.entries()){
+  const w=g.width,u=(i?1:-1)*(w/2-.05),a=g.point(u,.02,low),b=g.point(u,d,low)
+  s.beam(up(a,tall/2),up(b,tall/2),.1,tall,o.wall)
+  if(q)g.box(steel,u,.06,low,.12,.14,tall,o.rail)
+  const p=g.point(-w/2,d-.04,low),r=g.point(w/2,d-.04,low)
+  glass.quad(p,up(p,tall),up(r,tall),r,pane)
+  if(q)for(const v of [p,r])steel.beam(v,up(v,tall),.065,.085,o.rail)
+  if(top)g.run(s,-w/2,w/2,d/2,high-.12,d,.12,blend(o.wall,'#ffffff',.3))
+  // From the end of the straight glass back to the wall.
+  if(site.back-bay.depth>.06){
+   const x=span[i],near=f.point(x,bay.depth-.04,low),far=f.point(x,site.back-.04,low)
+   glass.quad(near,up(near,tall),up(far,tall),far,pane)
   }
  }
- const edge=w/2-topLanding(bay)
- if(!o.closed&&!o.round&&q)for(const u of [-w/2+.17,w/2-.17])for(const v of [.17,d-.22])f.box(steel,u,v,-rise,.2,.2,rise,o.guard==='glass'?'#d9dcdc':o.rail)
- shaft(f,pen,o,bay,bay.head,q,k,'stairs',top,flight.landing)
- // What guards the well on this floor.
- if(!o.closed)guard(pen,f.point(-w/2+.06,.06,0),f.point(edge,.06,0),o,q,false)
- guard(pen,f.point(edge,each+flight.wall,0),f.point(edge,d-.14,0),o,q,false)
- f.box(s,edge+flight.landing/2,d/2,.001,flight.landing-.06,d-.16,.008,o.tread)
 }
-export function escalators(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,top=true){
- const {s,glass,steel,glow}=pen,k=t.look,o=build(k,t),w=f.width,plan=escalatorPlan(bay.rise),n=Math.max(1,Math.round(bay.units)),land=topLanding(bay),slope=plan.run-2*plan.flat,kind=k?.stairs??'Concrete'
- const truss=kind==='Steel',clad:Tone=kind==='Core'?k!.accent:kind==='Curved'||kind==='Glass'?'#eceae4':kind==='Brick'?'#5a4634':'#39424a',led=kind==='Core'||kind==='Curved'||kind==='Glass'
- for(let j=0;j<plan.legs;j++){
-  const from=j%2?-1:1,y0=-j*plan.drop
-  for(let i=0;i<n;i++){
-   const v=flight.escalator*(i+.5),end=(u:number,y:number,out=0)=>f.point(u,v+out,y),a=from*slope/2,b=-a
-   // The moving steps between a level length at each end, on a truss, between glass balustrades.
-   if(truss&&q){
-    for(const side of [-.55,.55]){for(const y of [-.06,-.86])s.beam(end(a,y0+y,side),end(b,y0-plan.drop+y,side),.09,.09,k!.accent);const m=Math.max(3,Math.round(slope/1.1));for(let x=0;x<m;x++){const u0=lerp(a,b,x/m),u1=lerp(a,b,(x+1)/m),h=(u:number)=>y0-plan.drop*(a-u)/(a-b);s.beam(end(u0,h(u0)-(x%2?.86:.06),side),end(u1,h(u1)-(x%2?.06:.86),side),.05,.05,k!.accent)}}
-   }else s.beam(end(a,y0-.45),end(b,y0-plan.drop-.45),1.15,.9,clad)
-   if(led&&q)for(const side of [-.585,.585])glow.beam(end(a,y0-.12,side),end(b,y0-plan.drop-.12,side),.02,.06,'#ffffff')
-   steel.beam(end(a,y0+.02),end(b,y0-plan.drop+.02),1,.05,ink)
-   for(const [x,y] of [[a,y0],[b,y0-plan.drop]] as const){const out=x+Math.sign(x||from)*plan.flat/2;f.box(s,out,v,y-.9,plan.flat,1.15,.9,truss?'#4a5157':clad);f.box(steel,out,v,y,plan.flat,1,.03,'#aab2b7');f.box(s,x+Math.sign(x||from)*.1,v,y+.032,.12,1,.004,'#e3b53c')}
+export function escalators(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,top=true,site?:Site){
+ const {s,glass,steel,glow}=pen,k=t.look,o=build(k,t),w=f.width,h=bay.rise
+ const {start,end,lower,upper,point}=machine(f,bay),n=Math.max(1,Math.round(bay.units))
+ const casework=blend(t.steel,'#343c42',.55),trim='#bcc6cb',rubber='#202629',step='#515b61',yellow='#f6c04a'
+ const bottom=-h,run=upper-lower
+ for(let i=0;i<n;i++){
+  const v=flight.escalator*(i+.5),at=(x:number,z:number,y:number)=>point(x,v+z,y)
+  // A boxed truss and the enclosed step return. The inclined casing and
+  // both end pits meet at vertical sections, with no exposed diagonal web.
+  const section=(a:number,b:number,y:number,z:number)=>{
+   const half=.698
+   for(const j of [-half,half]){
+    s.quad(at(a,j,y-.84),at(b,j,z-.84),at(b,j,z+.07),at(a,j,y+.07),casework)
+    steel.beam(at(a,j,y+.07),at(b,j,z+.07),.072,.066,trim)
+    s.beam(at(a,j,y-.78),at(b,j,z-.78),.04,.075,shade(casework,.74))
+   }
+   s.quad(at(a,-half,y-.84),at(b,-half,z-.84),at(b,half,z-.84),at(a,half,y-.84),casework)
    for(const side of [-1,1]){
-    glass.beam(end(a,y0+.5,side*.53),end(b,y0-plan.drop+.5,side*.53),.03,.9,'#a9c6cd')
-    steel.beam(end(a,y0+.98,side*.53),end(b,y0-plan.drop+.98,side*.53),.09,.07,'#16191c')
-    for(const [x,y] of [[a,y0],[b,y0-plan.drop]] as const){const out=x+Math.sign(x||from)*plan.flat*.8;glass.beam(end(x,y+.5,side*.53),end(out,y+.5,side*.53),.03,.9,'#a9c6cd');steel.beam(end(x,y+.98,side*.53),end(out,y+.98,side*.53),.09,.07,'#16191c')}
+    const inboard=side*.51,outboard=side*.698
+    steel.quad(at(a,inboard,y+.13),at(b,inboard,z+.13),at(b,outboard,z+.13),at(a,outboard,y+.13),trim)
+    steel.quad(at(a,inboard,y-.105),at(b,inboard,z-.105),at(b,inboard,z+.13),at(a,inboard,y+.13),'#79868e')
+    glass.quad(at(a,side*.612,y+.12),at(b,side*.612,z+.12),at(b,side*.612,z+.96),at(a,side*.612,y+.96),'#a3c8d4')
+    if(q)glow.beam(at(a,side*.558,y+.145),at(b,side*.558,z+.145),.025,.018,'#fff2ce')
    }
-   if(q)for(let x=0,m=Math.round(slope/.42);x<m;x++){const u=lerp(a,b,(x+.5)/m),y=y0-plan.drop*(x+.5)/m;s.quad(end(u-.2,y+.1,-.47),end(u+.2,y+.1,-.47),end(u+.2,y+.1,.47),end(u-.2,y+.1,.47),x%2?'#5c656b':'#6b757b')}
   }
-  if(j<plan.legs-1)f.box(s,-from*(plan.run/2+land/2),bay.depth/2,y0-plan.drop-.2,land,bay.depth,.2,o.tread)
+  section(start,lower,bottom,bottom);section(lower,upper,bottom,0);section(upper,end,0,0)
+  // Full treads and risers, with grooves across the landing plates and
+  // yellow demarcation on every nose. Keep all of the return enclosed.
+  const tread=(a:number,b:number,y:number,marked:boolean)=>{
+   steel.quad(at(a,-.504,y),at(b,-.504,y),at(b,.504,y),at(a,.504,y),step)
+   const nose=marked?.032:.012
+   s.quad(at(a,-.505,y+.004),at(a+nose,-.505,y+.004),at(a+nose,.505,y+.004),at(a,.505,y+.004),marked?yellow:rubber)
+   if(q>1)for(const side of [-1,1])s.beam(at(a,side*.479,y+.004),at(b,side*.479,y+.004),.019,.006,yellow)
+  }
+  const m=Math.ceil(h/.2)
+  if(!q)s.quad(at(lower,-.51,bottom),at(lower,.51,bottom),at(upper,.51,0),at(upper,-.51,0),step)
+  else for(let j=0;j<m;j++){
+   const a=lower+run*j/m,b=lower+run*(j+1)/m,y=bottom+h*(j+1)/m
+   steel.quad(at(a,-.505,y-h/m),at(a,.505,y-h/m),at(a,.505,y),at(a,-.505,y),'#394148')
+   tread(a,b,y,true)
+  }
+  for(const [x,y,dir] of [[start,bottom,1],[end,0,-1]]){
+   const flat=lower-start,count=Math.round(flat/.4)
+   for(let j=0;j<count;j++){
+    const a=x+dir*j*flat/count,b=a+dir*flat/count
+    tread(Math.min(a,b),Math.max(a,b),y,false)
+   }
+   s.quad(at(x,-.698,y-.84),at(x,.698,y-.84),at(x,.698,y),at(x,-.698,y),casework)
+   const plate=(a:number,b:number,c:Tone,dy:number)=>steel.quad(at(x-dir*a,-.62,y+dy),at(x-dir*a,.62,y+dy),at(x-dir*b,.62,y+dy),at(x-dir*b,-.62,y+dy),c)
+   plate(0,.85,trim,.012);plate(-.07,.02,yellow,.018)
+   if(q)for(let j=1;j<9;j++)plate(j*.09,j*.09+.009,step,.018)
+   for(const side of [-1,1]){
+    const z=side*.612
+    // The handrail wraps around the newel and returns through a boot.
+    let prev=at(x+.08*dir,z,y+.965)
+    for(let j=1;j<=10;j++){
+     const theta=Math.PI*j/10,next=at(x+dir*(.08-.37*Math.sin(theta)),z,y+.595+.37*Math.cos(theta))
+     glass.tri(at(x+.1*dir,z,y+.595),prev,next,'#a3c8d4')
+     steel.beam(prev,next,.09,.067,rubber);prev=next
+    }
+    steel.beam(prev,at(x+dir*.28,z,y+.13),.09,.067,rubber)
+    steel.beam(at(x-.17*dir,z,y+.13),at(x+.37*dir,z,y+.13),.19,.24,casework)
+    if(q){
+     const lamp=i%2===(dir===1?0:1)?'#60e3a3':'#f05f51'
+     glow.beam(at(x-.181*dir,z,y+.09),at(x-.181*dir,z,y+.17),.088,.025,lamp)
+    }
+   }
+  }
+  // Rounded transitions between the horizontal and inclined handrails.
+  for(const z of [-.612,.612]){
+   const rail=(a:V,b:V)=>steel.beam(a,b,.09,.067,rubber)
+   let prev=at(start+.08,z,bottom+.965)
+   for(const [x,y,dir] of [[lower,bottom,1],[upper,0,-1]]){
+    const c=at(x,z,y+.965),a=at(x-.32,z,y+.965-(dir<0?.32*h/run:0)),b=at(x+.32,z,y+.965+(dir>0?.32*h/run:0))
+    rail(prev,a);prev=a
+    for(let j=1;j<=5;j++){
+     const t=j/5,next=mix(mix(a,c,t),mix(c,b,t),t)
+     rail(prev,next);prev=next
+    }
+   }
+   rail(prev,at(end-.08,z,.965))
+  }
  }
- shaft(f,pen,{...o,closed:false},bay,bay.head,q,k,'escalator',top,land)
- const edge=w/2-land
- guard(pen,f.point(-w/2+.06,.06,0),f.point(edge,.06,0),o,q,false)
+ const glazed={...o,back:'glass' as const},span:[number,number]=[start,w/2-(start+w/2)]
+ if(site){
+  shaft(f,pen,glazed,bay,q,top,span)
+  landings(f,pen,glazed,bay,q,top,site,span)
+ }else shaft(f,pen,glazed,bay,q,top)
+ footing(f,pen,bay,shade(t.concrete,.9))
+ // Guard only the void. Both level approaches stay open to the aisle.
+ const g={...o,guard:'glass' as const,rail:'#606c73'}
+ const pieces=f.divisions(end-start)
+ for(let i=0;i<pieces;i++)guard(pen,f.point(lerp(start,end,i/pieces),.025,0),f.point(lerp(start,end,(i+1)/pieces),.025,0),g,q,false)
+ sign(f,pen,k,'escalator',end+1.17,0,2.28)
+ if(bay.first)sign(f,pen,k,'escalator',-w/2+1.25,-h,2.28)
+ if(!top)sign(f,pen,k,'escalator',-w/2+1.25,0,2.28)
 }
+
+/** One continuous hoistway per car. Its front has a sill, two sliding
+ * leaves, jambs and a header at each stop. Nothing spans the car path. */
 export function lift(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
  const {s,glow,glass,steel}=pen,k=t.look,w=f.width,d=bay.depth,n=Math.max(1,Math.round(bay.units)),kind=k?.stairs??'Concrete',clear=kind==='Glass'||kind==='Steel'
- const tone:Tone=kind==='Core'?k!.accent:kind==='Curved'?'#f3f0e8':kind==='Brick'?(k!.walls==='Brick'?k!.wall:'#9a5a45'):kind==='Glass'?'#e2e2dd':'#4b5964',skin:Skin=kind==='Brick'?'brick':kind==='Concrete'?'concrete':kind==='Steel'?'metal':'paint',door:Tone=kind==='Brick'?'#b08d57':kind==='Curved'?blend(k!.accent,'#f3f0e8',.35):'#aab2b7'
- // The shaft runs from the floor below to a little over this one.
- f.run(s,-w/2,w/2,d/2+(clear?.7:.1),-bay.rise,d-(clear?1.4:.2),bay.rise+h,clear?'#33393d':tone)
- for(const y of bay.rise>2.8?[0,-bay.rise]:[0]){
-  if(clear){
-   // A glass front shows the car and what it hangs on.
-   f.run(glass,-w/2,w/2,.04,y+2.25,.03,Math.max(.1,h-2.25),'#b9d0d6');for(const side of [-1,1])f.box(s,side*(w/2-.1),.3,y,.2,.6,h,tone)
-   for(const u of f.along(n)){for(const side of [-1,1])f.box(steel,u+side*.95,.35,y,.06,.06,h,'#c9ced1');if(h>2.8)for(const x of [-.2,0,.2])f.box(steel,u+x,.4,y+2.3,.02,.02,h-2.3,ink)}
-  }else f.clad(pen,skin,-w/2,w/2,-.004,y,y+h,kind==='Concrete'?'#b9b7b0':tone)
-  for(const [i,u] of f.along(n).entries()){
-   if(kind==='Brick'){f.box(s,u,-.02,y,1.5,.06,2.45,'#d8cbb6')}
-   else f.box(steel,u,-.015,y,1.36,.05,2.36,kind==='Core'?k!.second:'#7d868c')
-   for(const side of [-1,1])f.box(steel,u+side*.28,-.045,y,.54,.04,2.15,door)
-   f.box(s,u,-.07,y,.012,.01,2.15,ink);f.box(glow,u,-.065,y+2.2,.34,.03,.1,'#fff5cc')
-   // The call buttons, on the wall beside each car.
-   f.box(steel,u+.86,-.03,y+.95,.12,.04,.3,'#c9ced1');f.box(glow,u+.86,-.055,y+1.04,.05,.02,.12,'#ffd27a')
-   if(q>1&&pen.atlas)f.sign(pen,'digit:'+(i+1)%10,u-.92,-.03,y+1.5,.34)
-  }
-  if(h>2.75){f.box(s,0,-.02,y+2.46,w,.05,.4,k?.sign??ink);f.sign(pen,'lifts',0,-.05,y+2.5,Math.min(.32,h-2.5),w-.3)}
-  f.lamp(pen,0,-.8,y+2.4,3.6,.45,bulb)
+ const wall=kind==='Core'?k!.accent:kind==='Brick'?k!.wall:kind==='Curved'?'#f3f0e8':t.concrete,metal='#8b969e',door=kind==='Brick'?'#b08d57':'#b5bfc5'
+ const low=-bay.rise,high=bay.last?Math.max(3.4,h):0,height=high-low
+ f.run(s,-w/2,w/2,d-.075,low,.15,height,wall)
+ for(let j=0;j<=n;j++){
+  const u=(w-.14)*(j/n-.5)
+  s.beam(f.point(u,.02,low+height/2),f.point(u,d,low+height/2),.14,height,wall)
  }
+ if(bay.last)f.run(s,-w/2,w/2,d/2,high-.16,d,.16,wall)
+ if(bay.first)f.run(s,-w/2,w/2,d/2,low-.22,d,.22,wall)
+ for(const [i,u] of f.along(n).entries()){
+  for(const side of [-1,1]){
+   f.box(steel,u+side*1.04,d/2,low,.075,.08,height,metal)
+   if(clear)f.box(steel,u+side*.46,d-.28,low,.025,.025,height,ink)
+  }
+  const front=(y:number,head:number)=>{
+   const half=w/(2*n)
+   for(const side of [-1,1]){
+    f.box(s,u+side*(half+.6)/2,.079,y,half-.6,.15,2.18,wall)
+    f.box(steel,u+side*.63,-.014,y,.09,.14,2.25,metal)
+    f.box(steel,u+side*.298,.027,y,.589,.046,2.16,side===1?door:shade(door,.93))
+   }
+   f.box(steel,u,-.02,y,1.26,.22,.022,metal)
+   f.box(steel,u,-.015,y+2.16,1.35,.14,.1,metal)
+   f.box(clear?glass:s,u,.075,y+2.18,2*half,.15,head-2.18,clear?'#a6c6cf':wall)
+   f.box(s,u,-.03,y+2.27,.4,.075,.14,ink)
+   glow.beam(f.point(u-.059,-.075,y+2.31),f.point(u,-.075,y+2.365),.028,.025,'#fff5cc')
+   glow.beam(f.point(u,-.075,y+2.365),f.point(u+.059,-.075,y+2.31),.028,.025,'#fff5cc')
+   f.box(steel,u+.88,-.028,y+.92,.155,.05,.38,metal)
+   for(const z of [1.03,1.18])f.box(glow,u+.88,-.058,y+z,.058,.02,.055,'#ffca73')
+   if(q&&pen.atlas)f.sign(pen,'digit:'+(i+1)%10,u-.92,-.04,y+1.5,.32)
+   f.lamp(pen,u,-.8,y+2.32,3.6,.6,bulb)
+  }
+  // Each storey builds its bottom door, only the roof builds the last one.
+  front(low,bay.rise)
+  if(bay.last)front(0,high)
+ }
+ if(bay.rise>=2.8)sign(f,pen,k,'lifts',0,low,w-.2)
+ if(bay.last)sign(f,pen,k,'lifts',0,0,w-.2)
 }

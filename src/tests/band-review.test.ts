@@ -42,7 +42,7 @@ function hits(parts:Part[],o:Sample,box:Box3){
 describe('plan review of one derived suite floor',()=>{
  it('sets SoFi suites out between the posts, clear of the generated structure',()=>{
   const p=makePreset(21),{l,r}=review(p,undefined,0,postLines)
-  expect([r.side,r.level,r.count,r.aligned]).toEqual(['north',2,15,true])
+  expect([r.side,r.level,r.count,r.aligned]).toEqual(['north',2,13,true])
   const z=l.zones.find(z=>z.part===r.side)!,parts=frame({p,l,q:2,image:()=>undefined},z)
   const glazing=level(r.face,r.floor)
   for(const room of r.rooms){
@@ -52,8 +52,8 @@ describe('plan review of one derived suite floor',()=>{
   }
   // Every post in the suite depth is now a party wall. Suites run between post faces and widen to fill each bay.
   expect(r.rooms.some(x=>x.column)).toBe(false)
-  expect(r.columns.map(c=>c.zone)).toEqual(Array(10).fill('wall'))
-  expect(r.clear).toBe(15)
+  expect(r.columns.map(c=>c.zone)).toEqual(Array(3).fill('wall'))
+  expect(r.clear).toBe(13)
   expect(Math.min(...r.rooms.map(x=>x.width))).toBeGreaterThanOrEqual(p.suites.width)
   const along=arc(l.plan,r.side,r.face)
   for(const c of r.columns){
@@ -82,20 +82,21 @@ describe('plan review of one derived suite floor',()=>{
   const p=makePreset(21),l=solve(p),width=girth(p)
   const run=(corridor:number)=>{
    const setOut={transfers:true,corridor},study=hospitalityStudy(p,l,planFit(p,l,setOut))
-   return {study,r:bandReview(p,l,study,study.proposals[0],setOut)!}
+   return {study,r:bandReview(p,l,study,study.proposals[1],setOut)!}
   }
-  // At 1.8 and 2.0 m the posts pinch the corridor and cut suites off. At 2.2 m every suite is clear.
+  // The south stand. At 1.8 and 2.0 m the posts pinch the corridor and cut suites off. At 2.2 m every suite is clear.
   for(const corridor of [1.8,2]){const {r}=run(corridor);expect(r.pinches,corridor+' m').toBe(12);expect(r.escape.cut).toBeGreaterThan(0)}
   expect(run(2.2).r.clear).toBe(23)
-  const {study,r}=review(p,l)
+  const {study,r}=review(p,l,1)
   expect(study.proposals.map(x=>x.count)).toEqual([23,23])
   expect([r.count,r.clear,r.aligned,r.corridor,r.pinches]).toEqual([23,23,false,2.25,0])
   const moved=r.columns.filter(c=>c.moved!==undefined)
   expect(moved).toHaveLength(12)
   expect(r.columns.every(c=>c.zone==='corridor'&&c.passage!>=minimumRoute)).toBe(true)
   expect(r.rooms.some(x=>x.blocked)).toBe(false)
-  expect(r.rooms.filter(x=>x.door!==(x.from+x.to)/2).length).toBe(8)
-  expect([r.escape.stairs,r.escape.cut,r.stepFree.lifts,r.stepFree.reached]).toEqual([7,0,2,23])
+  expect(r.rooms.filter(x=>x.door!==(x.from+x.to)/2).length).toBe(5)
+  // SoFi has two stair cores to a side stand, as surveyed.
+  expect([r.escape.stairs,r.escape.cut,r.stepFree.lifts,r.stepFree.reached]).toEqual([2,0,2,23])
   // Each post stands where the generator's own transfer would put it.
   const z=l.zones.find(z=>z.part===r.side)!,deck=z.decks[r.level+1],{a,b}=frames(l,p,deck),k=columnAt(deck),glazing=level(r.face,r.floor)
   const col={d0:a.d0+(b.d0-a.d0)*k,d1:a.d1+(b.d1-a.d1)*k,y0:a.y0+(b.y0-a.y0)*k,y1:a.y1+(b.y1-a.y1)*k}
@@ -108,27 +109,31 @@ describe('plan review of one derived suite floor',()=>{
    const depth=glazing.d0+(glazing.d1-glazing.d0)*c.u+((crank[1].x-front.x)*(back.x-front.x)+(crank[1].z-front.z)*(back.z-front.z))/span
    expect(depth).toBeCloseTo(c.depth,3)
   }
-  expect(review(p,l,0,postLines).r.count).toBe(15)
+  expect(review(p,l,1,postLines).r.count).toBe(13)
  })
  it('reaches every SoFi suite door by stair in a measured walk and by lift step free',()=>{
-  const {r}=review(makePreset(21))
-  expect(r.escape.stairs).toBe(7)
+  const {r}=review(makePreset(21),undefined,1)
+  expect(r.escape.stairs).toBe(2)
   expect(r.exits.filter(x=>x.kind==='stair').every(x=>x.link)).toBe(true)
   expect(r.rooms.every(x=>isFinite(x.stairs)&&x.directions>0)).toBe(true)
-  expect(r.escape.oneWay).toBe(2)
-  expect(r.escape.longest).toBeCloseTo(16.8,1)
+  expect(r.escape.oneWay).toBe(5)
+  expect(r.escape.longest).toBeCloseTo(46.1,1)
   expect(r.stepFree.lifts).toBe(2)
   expect(r.stepFree.reached).toBe(23)
   expect(r.rooms.every(x=>!x.blocked)).toBe(true)
  })
  it('widens only the transferred corridor, preserving each stair and lift lane on both stands',()=>{
-  for(const [id,count,passage,lifts] of [[19,18,1.281,1],[21,23,1.264,2]]){
+  // Under SoFi's north stand two frames stand 2.4 m apart, either side of the way between two rooms of the concourse above.
+  // Their posts shut the one suite door between them.
+  const even={north:[12,0,1.281],south:[12,0,1.281]},sofi={north:[13,1,1.266],south:[12,0,1.271]}
+  for(const [id,count,stands,lifts] of [[19,18,even,1],[21,23,sofi,2]] as const){
    const p=makePreset(id),l=solve(p),study=hospitalityStudy(p,l,planFit(p,l))
    expect(study.proposals.map(b=>b.side)).toEqual(['north','south'])
    for(const band of study.proposals){
-    const r=bandReview(p,l,study,band)!,path=arc(l.plan,r.side,r.aisle)
-    expect([r.count,r.clear,r.pinches,r.escape.cut,r.stepFree.reached,r.stepFree.lifts]).toEqual([count,count,0,0,count,lifts])
-    expect(r.transfers?.posts).toBe(12)
+    const r=bandReview(p,l,study,band)!,path=arc(l.plan,r.side,r.aisle),[posts,shut,passage]=stands[r.side as 'north'|'south']
+    expect([r.count,r.clear,r.pinches,r.escape.cut,r.stepFree.reached,r.stepFree.lifts]).toEqual([count,count-shut,0,0,count,lifts])
+    expect(r.rooms.filter(x=>x.blocked)).toHaveLength(shut)
+    expect(r.transfers?.posts).toBe(posts)
     expect(r.corridor).toBe(2.25)
     expect(Math.min(...r.columns.map(c=>c.passage??Infinity))).toBeCloseTo(passage,3)
     for(const x of r.exits){
@@ -179,11 +184,13 @@ describe('plan review of one derived suite floor',()=>{
   expect(partial(3)).toMatchObject({count:3,corridor:2.25,transfers:{posts:1}})
  })
  it('walks transferred floors along the strip behind the posts, from each door to each link',()=>{
-  for(const [id,offset,width] of [[19,.969,1.281],[21,.986,1.264]]){
+  const even={north:[12,.969,1.281],south:[12,.969,1.281]},sofi={north:[13,.984,1.266],south:[12,.979,1.271]}
+  for(const [id,stands] of [[19,even],[21,sofi]] as const){
    const p=makePreset(id),l=solve(p),study=hospitalityStudy(p,l,planFit(p,l))
    for(const band of study.proposals){
     const r=bandReview(p,l,study,band)!,path=arc(l.plan,r.side,r.aisle),along=(u:number)=>distanceAt(path,u)
-    expect(r.transfers?.posts).toBe(12)
+    const [posts,offset,width]=stands[r.side as 'north'|'south']
+    expect(r.transfers?.posts).toBe(posts)
     expect(r.bypass).toBeUndefined()
     // The strip starts at the deepest post face and runs to the corridor wall, as wide as the narrowest passage.
     expect(r.lane!.offset).toBeCloseTo(offset,3)
@@ -323,13 +330,16 @@ describe('plan review of one derived suite floor',()=>{
   expect(r.stepFree.lifts).toBe(0)
   expect(r.stepFree.reached).toBe(0)
   expect(r.rooms.every(x=>x.lift===undefined)).toBe(true)
-  expect(r.escape.stairs).toBe(7)
+  expect(r.escape.stairs).toBe(2)
  })
  it('keeps every Mercedes-Benz and Crypto.com suite clear with the rakers above the ceiling',()=>{
-  for(const id of [23,24]){
+  // Mercedes-Benz has its four public lift lobbies at the corners, so no lift stands in a side stand to stop at an added floor.
+  for(const [id,lifts] of [[23,0],[24,1]]){
    const p=makePreset(id),l=solve(p),study=hospitalityStudy(p,l)
+   expect(study.proposals.length).toBeGreaterThan(1)
    for(const band of study.proposals){
     const r=bandReview(p,l,study,band)!
+    expect([r.stepFree.lifts,r.stepFree.reached]).toEqual([lifts,lifts?r.count:0])
     expect(r).toEqual(bandReview(p,l,study,band,postLines))
     expect(r.corridor).toBe(1.8)
     expect(r.clear,p.name+' '+band.side).toBe(r.count)
@@ -342,7 +352,8 @@ describe('plan review of one derived suite floor',()=>{
     for(const room of r.rooms){
      const walk=(kind:string)=>Math.min(...r.exits.filter(x=>x.kind===kind&&x.link).map(x=>Math.abs((along(x.link![0])+along(x.link![1]))/2-along(room.door))+1.8+x.distance))
      expect(room.stairs).toBeCloseTo(walk('stair'),6)
-     expect(room.lift).toBeCloseTo(walk('lift'),6)
+     if(lifts)expect(room.lift).toBeCloseTo(walk('lift'),6)
+     else expect(room.lift).toBeUndefined()
     }
    }
   }

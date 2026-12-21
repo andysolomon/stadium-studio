@@ -1,3 +1,4 @@
+import {spiralRamps} from './spirals'
 import {around,survey,type Survey,type SurveyId} from '../survey/rings'
 import {canopy,canopyHeight} from '../survey/sofi'
 import {passages} from './tunnels'
@@ -68,28 +69,7 @@ function lightBank(k:Kit,from:Vec,to:Vec,rows=2,inward=1){
 }
 function arrowhead(k:Kit){
  const {s,stone,metal,glass,ctx}=k,tone=ctx.p.structure.concrete,dark=shade(tone,.72)
- // Four spiral ramp towers stand clear of the corners. 12 m of climb in two and a quarter turns.
- const top=24.6,foot=s.grade
- for(const [cx,cz] of [[-107,85],[107,85],[107,-85],[-107,-85]]){
- const n=ctx.q?54:30,turns=2.25,outer=17.6,inner=7.2
- const at=(i:number,r:number,y=0)=>{const f=i/n,a=f*turns*turn+Math.atan2(cz,cx)+Math.PI;return V(cx+Math.cos(a)*r,foot+.4+(top-foot-.4)*f+y,cz+Math.sin(a)*r)}
- for(let i=0;i<n;i++){
- const [a,b,c,d]=[at(i,inner),at(i,outer),at(i+1,outer),at(i+1,inner)]
- stone.quad(a,b,c,d,tone);stone.quad(up(d,-.45),up(c,-.45),up(b,-.45),up(a,-.45),dark)
- stone.quad(up(b,-.6),up(b,1.35),up(c,1.35),up(c,-.6),shade(tone,.97))
- stone.quad(up(a,1.35),up(a,-.6),up(d,-.6),up(d,1.35),shade(tone,.86))
- if(i%3===0)for(const r of [inner+.5,outer-.6]){const p=at(i,r);stone.beam({...p,y:foot},p,.75,.75,dark)}
- }
- for(let i=0;i<36;i++){
- const p=(j:number,r:number)=>V(cx+Math.cos(j/36*turn)*r,top,cz+Math.sin(j/36*turn)*r)
- stone.quad(p(i,inner),p(i,outer),p(i+1,outer),p(i+1,inner),tone)
- stone.quad(up(p(i,outer),-1.2),up(p(i,outer),1.1),up(p(i+1,outer),1.1),up(p(i+1,outer),-1.2),tone)
- stone.quad(up(p(i,inner),1.1),up(p(i,inner),-1.2),up(p(i+1,inner),-1.2),up(p(i+1,inner),1.1),dark)
- }
- // Bridge from the top of the ramp to the upper concourse.
- const aim=V(Math.sign(cx)*86,top-.3,Math.sign(cz)*78),start=mix(V(cx,top-.3,cz),aim,.6)
- stone.beam(start,aim,7,.6,tone)
- }
+ const foot=s.grade
  // Concourse roof between the rim and the outer wall.
  const rim=s.rim!
  for(let deg=0;deg<360;deg+=3){
@@ -125,30 +105,25 @@ function arrowhead(k:Kit){
  }
  lightBank(k,V(-95,57,-40),V(-97.6,57,-12),2,-1);lightBank(k,V(-97.6,57,12),V(-95,57,40),2,-1)
 }
-/** Street-level decks and the eight ramp drums of the 1987 bowl. */
+/** Street-level decks of the 1987 bowl. */
 function hardrockBase(k:Kit){
- const {s,stone,metal,glass,ctx}=k,tone=ctx.p.structure.concrete,white=ctx.p.facade.color
+ const {s,metal,glass,ctx}=k,white=ctx.p.facade.color
  const flank=[[-74,117.4],[-70,120.5],[-60,123.2],[-40,126.8],[-20,129.1],[0,129.9],[20,129.1],[40,126.8],[60,123.2],[70,120.5],[74,117.4]]
  for(const d of [-1,1]){
  const arc=flank.map(([z,x])=>[x*d,z] as const)
  block(k,arc,s.grade,21.5,white,{floor:5.4,bay:6})
  const end:Flat=[[-45,127*d],[45,127*d],[45,133*d],[-45,133*d]]
  block(k,end,s.grade,22.6,white,{floor:5.6,bay:6})
- for(const z of [-1,1])for(const [cx,cz,r,a0] of [[79*d,121*z,17,Math.PI/2*z],[109*d,91*z,16,d>0?0:Math.PI]]){
- const n=26,at=(i:number,q:number,y:number)=>{const a=a0+(i/n-.5)*Math.PI*1.15;return V(cx+Math.cos(a)*q,y,cz+Math.sin(a)*q)}
- for(const [j,y] of [5.6,11.4,17.2].entries())for(let i=0;i<n;i++){
- const [p,q,u,v]=[at(i,5,y),at(i,r,y),at(i+1,r,y),at(i+1,5,y)]
- stone.quad(p,q,u,v,tone);stone.quad(up(v,-.5),up(u,-.5),up(q,-.5),up(p,-.5),shade(tone,.7))
- stone.quad(up(q,-.7),up(q,1.2),up(u,1.2),up(u,-.7),white);stone.quad(up(u,-.7),up(u,1.2),up(q,1.2),up(q,-.7),shade(white,.8))
- if(j===2&&i%4===0){const f=at(i,r-.8,y-.5);stone.beam({...f,y:s.grade},f,.8,.8,tone)}
- }
- }
  // A video board fills each gap between the four upper decks.
  for(const z of [-1,1]){
- const at=V(75*d,30,86*z),len=Math.hypot(at.x,at.z),yaw=Math.atan2(-at.x/len,-at.z/len),rx=at.z/len,rz=-at.x/len
+ const at=V(75*d,40.3,86*z),len=Math.hypot(at.x,at.z),yaw=Math.atan2(-at.x/len,-at.z/len),rx=at.z/len,rz=-at.x/len
  metal.box(at,34.2,15.2,1.8,'#20262b',yaw)
  glass.box(add(at,V(-at.x/len*1.05,0,-at.z/len*1.05)),33,14,.2,'#1d5f68',yaw)
- for(const o of [-13,0,13])stone.beam(V(at.x*1.02+rx*o,s.grade,at.z*1.02+rz*o),V(at.x*1.02+rx*o,36,at.z*1.02+rz*o),1.1,1.1,white)
+ // A head frame over the occupied corner, borne by the canopy.
+ for(const o of [-13,0,13]){
+  const back=V(at.x*1.014+rx*o,33,at.z*1.014+rz*o)
+  metal.beam(back,{...back,y:48.5},.48,.48,white)
+ }
  }
  }
 }
@@ -192,13 +167,21 @@ function hardrockRoof(k:Kit){
  const c=V(81.3*d,0,93.9*e),corner=(i:number,y:number)=>{
  const w=y<50?4.3:4.3*Math.max(.1,1-(y-50)/62),a=i*Math.PI/2;return V(c.x+Math.cos(a)*w,y,c.z+Math.sin(a)*w)
  }
- const levels=[s.grade,9,18,27,36,44,52,57,62,67,72,77,82,87,92,97,102]
+ // The mast straddles the concourse, transferring to the pair of
+ // concrete columns in the space between the two ramp towers.
+ for(const i of [-1,1]){
+  const foot=V((94+2.9*i)*d,s.grade,(106+2.9*i)*e)
+  const head={...foot,y:35.5}
+  stone.beam(foot,head,1.8,1.8,ctx.p.structure.concrete)
+  for(const j of [0,1,2,3])metal.beam(head,corner(j,44),.85,.85,r.steel)
+ }
+ const levels=[44,52,57,62,67,72,77,82,87,92,97,102]
  for(let j=1;j<levels.length;j++)for(let i=0;i<4;i++){
  const a=levels[j-1],b=levels[j]
  metal.beam(corner(i,a),corner(i,b),1.05-j*.035,1.05-j*.035,r.steel)
  metal.beam(corner(i,b),corner(i+1,b),.35,.35,r.steel);metal.beam(corner(i,a),corner(i+1,b),.3,.3,r.steel);if(q)metal.beam(corner(i+1,a),corner(i,b),.3,.3,r.steel)
  }
- metal.rod({...c,y:100},{...c,y:s.top},.5,r.steel,6,.1);stone.rod({...c,y:s.grade},{...c,y:s.grade+3},7,ctx.p.structure.concrete,8)
+ metal.rod({...c,y:100},{...c,y:s.top},.5,r.steel,6,.1)
  // Raised collar where the mast passes through the roof.
  panels.rod({...c,y:height(c.x,c.z)-.1},{...c,y:height(c.x,c.z)+2.6},12,r.color,24,3.4)
  for(const [x,z,y] of [[41,68,97],[57,40,97],[30,70,97],[41,94,99],[81,50,99],[124,137,101],[124,94,97],[81,137,97],[124,58,99],[46,137,99]])metal.beam({...c,y},at(x*d,z*e,.2),.24,.24,r.steel)
@@ -385,8 +368,8 @@ function sofi(k:Kit){
  const topPoint=net(x*.955,z*.955),base=V(x,s.grade-.2,z)
  stone.beam(base,up(topPoint,-.6),1.5,3.2,'#dfe1e2')
  }
- // Open terraces and stair cores below the canopy.
- for(const y of [s.grade+8,s.grade+16])for(let i=0;i<72;i++){
+ // The eave over the top concourse. The terraces under it are the concourse floors themselves.
+ for(const y of [s.grade+16])for(let i=0;i<72;i++){
  const p=(j:number,k:number)=>V(3+Math.cos(j/72*turn)*k,y,4+Math.sin(j/72*turn)*(k+31)),a=p(i,104),b=p(i,114),c=p(i+1,114),d=p(i+1,104)
  stone.quad(a,b,c,d,'#d8d9d8');stone.quad(up(d,-.6),up(c,-.6),up(b,-.6),up(a,-.6),'#8f9498');stone.quad(up(b,-.6),up(c,-.6),c,b,'#c7cacb')
  glass.quad(b,c,up(c,1.1),up(b,1.1),'#9fb1bb')
@@ -404,6 +387,8 @@ function hit(x:number,z:number,ring:Flat){
 function tottenhamBase(k:Kit){
  const {s,skin,glass,metal,stone,ctx}=k,f=ctx.p.facade,white=ctx.p.structure.concrete,q=ctx.q
  const out=(deg:number)=>around(s.outer,deg*Math.PI/180),at=(deg:number,off:number,y:number)=>ray(s,deg,out(deg)+off,y)
+ // The measured outline is also the back of the circulation cores.
+ // The outer skin, floor bands and mullions sit outside that line.
  const step=q?1:2,rows=q?14:8
  /** The glazed south front spans 60 degrees, centred on the pitch. */
  const south=(deg:number)=>Math.abs(deg-90)<33
@@ -416,16 +401,16 @@ function tottenhamBase(k:Kit){
  const b=deg+step,mid=deg+step/2
  if(south(mid)){
  const crank=15
- glass.quad(at(b,-3,0),at(b,-.6,crank),at(deg,-.6,crank),at(deg,-3,0),'#7d929e')
- glass.quad(at(b,-.6,crank),at(b,-3.4,40),at(deg,-3.4,40),at(deg,-.6,crank),'#8ba0ab')
- if(deg%2===0){metal.beam(at(deg,-3,0),at(deg,-.6,crank),.18,.35,white);metal.beam(at(deg,-.6,crank),at(deg,-3.4,40),.18,.35,white)}
- for(const y of [8,15,21.5,28,34.5]){const z=y<=crank?-3+2.4*y/crank:-.6-2.8*(y-crank)/25;stone.beam(at(deg,z-.7,y),at(b,z-.7,y),.8,.7,white)}
+ glass.quad(at(b,.1,0),at(b,.9,crank),at(deg,.9,crank),at(deg,.1,0),'#7d929e')
+ glass.quad(at(b,.9,crank),at(b,.1,40),at(deg,.1,40),at(deg,.9,crank),'#8ba0ab')
+ if(deg%2===0){metal.beam(at(deg,.1,0),at(deg,.9,crank),.18,.35,white);metal.beam(at(deg,.9,crank),at(deg,.1,40),.18,.35,white)}
+ for(const y of [8,15,21.5,28,34.5]){const z=.1+.8*(y<=crank?y/crank:1-(y-crank)/25);stone.beam(at(deg,z,y),at(b,z,y),.48,.7,white)}
  continue
  }
  // Concourse glazing and floor edges behind the skin.
- glass.quad(at(b,-2.6,0),at(b,-2.6,40),at(deg,-2.6,40),at(deg,-2.6,0),'#5d6f7c')
- for(const y of [4.6,9.4,14.2,19])if(y<hem(mid))stone.beam(at(deg,-2,y),at(b,-2,y),1.2,.6,white)
- if(deg%6===0)stone.beam(at(deg,-1.6,0),at(deg,-1.6,hem(deg)+1),.7,.7,white)
+ glass.quad(at(b,.02,0),at(b,.02,40),at(deg,.02,40),at(deg,.02,0),'#5d6f7c')
+ for(const y of [4.6,9.4,14.2,19])if(y<hem(mid))stone.beam(at(deg,.21,y),at(b,.21,y),.52,.6,white)
+ if(deg%6===0)stone.beam(at(deg,.24,0),at(deg,.24,hem(deg)+1),.52,.52,white)
  for(let j=0;j<rows;j++){
  const y0=40-33*(j+1)/rows,y1=40-33*j/rows,low=hem(mid)
  if(y1<=low+.2)continue
@@ -500,5 +485,5 @@ export function landmark(ctx:Context){
  out.emit(k.lamps,`Surveyed ${of} lighting`,'lamp',{layer:'lighting',cast:false});out.emit(k.plants,`Surveyed ${of} trees`,'plants')
  return out.list
  }
- return [...entry.base?draw(entry.base,false):[],...entry.roof&&ctx.p.roof.kind==='Surveyed'?draw(entry.roof,true):[]]
+ return [...spiralRamps(ctx),...entry.base?draw(entry.base,false):[],...entry.roof&&ctx.p.roof.kind==='Surveyed'?draw(entry.roof,true):[]]
 }

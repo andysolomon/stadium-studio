@@ -2,6 +2,7 @@ import {balconyReport} from '../engine/balcony'
 import {Paintbrush,PenTool} from 'lucide-react'
 import {type Target,roofTypes,facadeStyles,frameTypes,isSide,lights,seatStyles,patternTypes,sides} from '../model/project'
 import {type Interiors,type Kind,archetypes,modules,usualCodes} from '../interiors/modules'
+import {routesFor} from '../interiors/routes'
 import {briefFor} from '../interiors/brief'
 import {facings,finishes,type Finishing} from '../interiors/look'
 import {lookOf} from '../geometry/naming'
@@ -107,20 +108,22 @@ function Finishes(){
  })
  return <PanelGroup title="Finishes">
  {finishNames.map(([key,name])=><Select key={key} label={name} value={look[key] as string} items={finishes[key]} onChange={v=>choose(key,name,v)}/>)}
- <p className="help">Walk the Tunnels and stairs tour in Explore to see them.</p>
+ <p className="help">See these finishes on the concourse tours in Explore.</p>
  </PanelGroup>
 }
 export function ConcourseEditor(){
  const {choice,length,toggle}=useFields('concourse')
  const p=useEditor(e=>e.project),l=useEditor(e=>e.layout)
  // A project saved before interiors had a brief shows the one read from its building, and keeps it once edited.
- const b=p.interiors??briefFor(p),plan=l.interiors
+ const b=p.interiors??briefFor(p),plan=l.interiors,routes=routesFor(p)
  const brief=(label:string,change:(b:Interiors)=>void)=>edit(label,p=>{const next=p.interiors??briefFor(p);change(next);p.interiors=next})
  const short=plan?.fit.filter(f=>f.wanted>0&&f.placed<f.wanted*.95).sort((x,y)=>x.placed/x.wanted-y.placed/y.wanted)??[]
  const met=plan?plan.fit.filter(f=>f.wanted>0).length-short.length:0,placed=Object.values(l.walks).reduce((n,w)=>n+w.bays.length,0)
  const camera=plan?.camera,american=b.codes.egress==='IBC 2021'
  return <>
- <PanelGroup title="Circulation">{length('width','Public width',3,30)}{length('height','Floor height',2.4,12)}{choice('circulation','Connections',['Stairs','Escalators','Ramps','Lifts'])}</PanelGroup>
+ <PanelGroup title="Circulation">{length('width','Public width',3,30)}{length('height','Floor height',2.4,12)}{choice('circulation','Connections',['Stairs','Escalators','Ramps','Lifts'])}
+ {routes&&<p className="help">{routes.description} Positions and dimensions are approximate. Changing Connections replaces the venue layout.</p>}
+ </PanelGroup>
  <Finishes/>
  <PanelGroup title="Interior brief">
  <Select label="Tradition" value={b.archetype} items={archetypes} onChange={v=>brief('Tradition',n=>{n.archetype=v;n.codes={...usualCodes[v]}})}/>
@@ -132,7 +135,7 @@ export function ConcourseEditor(){
  <Numeric label="Premium seats" min={0} max={.4} step={.01} unit="%" slider value={b.premium} onChange={v=>brief('Premium seats',n=>{n.premium=v})}/>
  {toggle('furniture','Furniture')}{toggle('signs','Wayfinding')}
  <Toggle label="Players’ tunnel" checked={p.concourse.players!==false} onChange={v=>edit('Players’ tunnel',p=>{p.concourse.players=v})}/>
- <p className="help">Rooms, stairs and lifts are sized from these rules and from comparable venues, then placed on the outer wall and under the seats of each concourse.</p>
+ <p className="help">{routes?'The venue’s public routes and the calculated exit requirements are shown separately.':'Rooms and connections are sized from these rules and from comparable venues, then fitted to each concourse.'}</p>
  </PanelGroup>
  {plan&&<PanelGroup title="What fits">
  <p className="help">{placed} rooms and shafts stand on the concourses. {met} of {met+short.length} parts of the brief fit in full{short.length?'; these fall short:':'.'}</p>

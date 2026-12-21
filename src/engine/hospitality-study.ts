@@ -1,9 +1,9 @@
 /** Optional section study only. No floors or rooms are appended to the live layout. */
 import {isSide,type Project,type Side} from '../model/project'
 import {stair,type EgressCode} from '../interiors/standards'
-import {flight,stairPlan,type Bay,type Walkway} from './circulation'
+import {flight,minimumStorey,stairPlan,type Bay,type Walkway} from './circulation'
 import type {Deck,Layout,Zone} from './layout'
-import {arc,shifted,wallTop,type Edge} from './plan'
+import {arc,gradeOf,shifted,wallTop,type Edge} from './plan'
 import {suiteCapacity,suiteFront,suiteMargin,suiteSection,suiteSlab} from './suite-section'
 import {clearWidth,walkSlab,walkStations} from './walk-section'
 
@@ -14,12 +14,13 @@ type Rejection=Host & {reason:'Insufficient headroom'|'Concourse overlap'|'Clipp
 export type Link=Host & {at:number;shaft:number;stops:number[];legs:ReturnType<typeof stairPlan>[]}
 const tolerance=1e-6
 
-/** Whether the same shaft continues down through every storey below. */
-export function chained(walks:Walkway[],bay:Bay){
- return walks.every((w,i)=>w.floor<=tolerance||w.bays.some(b=>
+/** Whether the same shaft continues down through every storey below.
+ * The lowest flight lands on the street, which in a sunken bowl stands at `grade`, and a concourse at street level needs none. */
+export function chained(walks:Walkway[],bay:Bay,grade=0){
+ return walks.every((w,i)=>i===0&&w.floor-grade<minimumStorey||w.bays.some(b=>
   b.kind===bay.kind&&b.band===bay.band&&Math.abs(b.at-bay.at)<tolerance&&
   Math.abs(b.width-bay.width)<tolerance&&Math.abs(b.depth-bay.depth)<tolerance&&
-  Math.abs(w.floor-b.rise-(walks[i-1]?.floor??0))<tolerance))
+  Math.abs(w.floor-b.rise-(walks[i-1]?.floor??grade))<tolerance))
 }
 
 /** Every outer stair and lift that could stop at the floors, in bay order.
@@ -34,7 +35,7 @@ export function served(l:Layout,z:Zone,host:Host,back:Edge,stations:number[],flo
  for(const bay of upper.bays){
   if(bay.kind!=='stair'&&bay.kind!=='lift'||bay.band!=='outer'||Math.abs(upper.floor-bay.rise-lower.floor)>tolerance)continue
   // A floor is reachable only if every preceding storey has the same shaft.
-  if(!chained(walks.slice(0,-1),bay))continue
+  if(!chained(walks.slice(0,-1),bay,gradeOf(l.plan)))continue
   const landing=depth-upper.bands.outer
   if(bay.depth>upper.bands.outer+tolerance||landing<flight.landing-tolerance){if(bay.kind==='stair')narrow=true;continue}
   if(bay.kind==='lift'){lifts.push(bay);continue}
