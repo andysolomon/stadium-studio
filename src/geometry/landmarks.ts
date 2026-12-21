@@ -1,6 +1,7 @@
 import {around,survey,type Survey,type SurveyId} from '../survey/rings'
 import {canopy,canopyHeight} from '../survey/sofi'
 import {passages} from './tunnels'
+import {gallerySpans} from './gallery'
 import {lookOf} from './naming'
 import {passageFootprints,passageWall} from './passage-wall'
 import {randomAt} from '../model/project'
@@ -34,7 +35,14 @@ function block(k:Kit,plan:Flat,y0:number,y1:number,tone:Tone,options:{floor?:num
  if(!glazed){
   // A press tower or pavilion can span the same space as the upper passages.
   const {p,l}=ctx,look=lookOf(p,l)
-  const cuts=k.cuts??=passageFootprints(l.decks.flatMap(d=>l.walks[d.key]?passages(l.plan,d,l.walks[d.key],look).map(x=>x.passage):[]))
+  const corner=(v:Vec,h:number)=>({...v,y:v.y-.04,head:v.y+h+.04})
+  const cuts=k.cuts??=l.decks.flatMap(d=>{
+   const w=l.walks[d.key]
+   if(!w)return []
+   const tunnels=passageFootprints(passages(l.plan,d,w,look).map(x=>x.passage))
+   const gallery=gallerySpans(l.plan,d.part,w).map(({a,b,c,d,h,H})=>[corner(a,h),corner(b,h),corner(c,H),corner(d,H)])
+   return [...tunnels,...gallery]
+  })
   stone.polygon([plan.flat()],y1,tone,y0,tone,(a,b)=>passageWall(stone,a,b,y1,tone,cuts))
   return
  }

@@ -22,7 +22,7 @@ export const lampings=['Linear','Pendants','Rings','Zigzag','Bulkheads'] as cons
 /** What marks each structural bay of a concourse. Portals: a post each side and a beam over. Arches: the same, rounded. Fins: thin blades on the walls. Struts: inclined steel props. */
 export const ribbings=['None','Portals','Arches','Fins','Struts'] as const
 /**
- * How the passages from the concourse to the seats are built. Precast: ribbed concrete frames. Arched: a barrel vault.
+ * How the passages from the concourse to the seats are built. Precast: concrete panels and a steel handrail. Arched: a barrel vault.
  * Canted: walls that lean in, edged with light. Hoops: a dark lining with rings of light. Timber: slats over walls and
  * ceiling. Tiled: glazed tile with a coved ceiling. Steel: frames and ribbed sheet with the services on show. Mural: the
  * venue's graphics from floor to ceiling.

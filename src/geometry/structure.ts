@@ -115,9 +115,9 @@ function headroom(l:Layout,d:Deck){
  if(!w.accessible)return(at:number)=>w.lowLanding===undefined&&at>=d.back.d0&&at<=d.back.d0+d.config.rear?w.floor+walkClearance+.01:-Infinity
  const k=(w.outer.d0-w.inner.d0)/Math.max(.1,w.width),start=w.inner.d0+w.apron*k,end=w.outer.d0-w.bands.outer*k
  const top=(band:'inner'|'outer',low:number)=>Math.max(low,...w.bays.filter(r=>r.band===band).map(r=>r.head))
- const inner=top('inner',2.3),outer=top('outer',w.soffit.outer)
+ const inner=top('inner',w.gallery?w.soffit.inner:2.3),outer=top('outer',w.soffit.outer)
  // How far under the seats the rooms reach. On a measured outline a metre of floor there takes more than a metre of plan depth.
- const sweep=new Sweep(l.plan,d.part),reach=Math.min(start-w.bands.inner*k,...w.bays.filter(r=>r.band==='inner').flatMap(r=>{
+ const sweep=new Sweep(l.plan,d.part),reach=Math.min(w.gallery?.edge.d0??Infinity,start-w.bands.inner*k,...w.bays.filter(r=>r.band==='inner').flatMap(r=>{
   const room=walkFrame(sweep,w,r.band,r.from,r.to,r.width)
   return[-1,0,1].map(side=>locate(sweep,w.inner,room.point(side*r.width/2,r.depth,0),r.from+(r.to-r.from)*(side+1)/2).d)
  }))

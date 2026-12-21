@@ -6,12 +6,12 @@ import {solve,zoneFor} from '../engine/layout'
 import {concourse} from '../geometry/concourse'
 import {landmark} from '../geometry/landmarks'
 import {passageFootprints,passageWall} from '../geometry/passage-wall'
-import {suites} from '../geometry/structure'
+import {frame,suites} from '../geometry/structure'
 import {Surface,V} from '../geometry/surface'
 import {Passage,passageAxes,tunnels} from '../geometry/tunnels'
 import type {Part} from '../geometry/types'
 import {walkout} from '../geometry/walkout'
-import {interiorNear,vec} from '../render/cameras'
+import {interiorNear,route,vec} from '../render/cameras'
 import {planTour,tourPose,visitApproach,type Stop} from '../render/tour'
 import {planTours} from '../render/tours'
 
@@ -88,6 +88,7 @@ describe('paths follow their hosts',()=>{
     const d=l.decks.find(x=>x.key===stop.target)!,end=stop.shots.at(-1)!.position
     const axis=passageAxes(l.plan,d,l.walks[d.key]).find(x=>vec(x.M).setY(x.base+1.66).distanceTo(end)<1e-6)!
     expect(axis).toBeDefined()
+    if(stop.id.startsWith('tunnel-'))expect(stop.facts[0]).toEqual(['Covered length',axis.L])
     const normal=vec(axis.M).sub(vec(axis.A)).normalize()
     for(const t of [0,.15,stop.hold,.79,1]){
      const eye=tourPose(stop,t,1.6).position
@@ -96,6 +97,43 @@ describe('paths follow their hosts',()=>{
    }
   }
   expect(gated).toBe(2)
+ })
+ it('brings the Tottenham North Stand entrance up to the seats',()=>{
+  const p=makePreset(20),l=solve(p),d=l.decks.find(d=>d.key==='west:0')!,w=l.walks[d.key]
+  const entrances=passageAxes(l.plan,d,w)
+  expect(entrances).toHaveLength(2)
+  for(const x of entrances){
+   expect(x.L).toBeGreaterThan(1)
+   expect(x.L).toBeLessThan(5)
+   expect(route(l,d.part,w,(x.lobby[0]+x.lobby[1])/2).distanceTo(vec(x.A))).toBeGreaterThan(20)
+  }
+  const lower=planTours(p,l).find(t=>t.id==='ways')!.stops[0]
+  expect(lower.target).toBe(d.key)
+  expect(lower.shots[0].position.distanceTo(lower.shots.at(-1)!.position)).toBeLessThan(8)
+ })
+ it.each([[11,'north:0'],[18,'north:2'],[20,'west:0'],[22,'north:0'],[24,'east:0']] as const)('carries the walk between the rooms and every block of %i %s', (i,key)=>{
+  const p=makePreset(i),l=solve(p),d=l.decks.find(d=>d.key===key)!,w=l.walks[key]
+  const ctx={p,l,q:1 as const,image:()=>undefined},points:Probe[]=[]
+  for(const x of passageAxes(l.plan,d,w)){
+   const lane=route(l,d.part,w,(x.lobby[0]+x.lobby[1])/2),door=vec(x.A),mouth=vec(x.M)
+   const axis=mouth.clone().sub(door).normalize(),across=axis.clone().cross(new Vector3(0,1,0))
+   const approach=door.clone().addScaledVector(axis,-Math.min(3,w.gallery!.width/2))
+   for(const [a,b] of [[lane,approach],[approach,mouth]]){
+    const count=Math.ceil(a.distanceTo(b)/.05)
+    for(let j=0;j<=count;j++)for(const side of [-.55,0,.55]){
+     const position=a.clone().lerp(b,j/count).addScaledVector(across,side)
+     position.y+=1.66
+     points.push(new Probe({position,target:position.clone().add(axis),fov:74,orthographic:false,zoom:1},j/count,1.6,.03))
+    }
+   }
+  }
+  expect(points.length).toBeGreaterThan(0)
+  const parts=[...concourse(ctx,d),...tunnels(ctx,d),...frame(ctx,zoneFor(l,d.part)),...landmark(ctx)]
+  const mat=new MeshBasicMaterial()
+  inspect(parts.map(tag=>({tag,mesh:new Mesh(tag.geometry,mat)})),points)
+  expect(points.find(p=>p.risk||p.obstruction||!p.supported)).toBeUndefined()
+  for(const p of parts)p.geometry.dispose()
+  mat.dispose()
  })
  it('leaves the upper press tower tunnel and lower precast portals clear',()=>{
   const p=makePreset(18),l=solve(p),ctx={p,l,q:2 as const,image:()=>undefined}

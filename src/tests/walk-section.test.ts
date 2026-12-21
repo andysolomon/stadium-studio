@@ -5,10 +5,10 @@ import {readProject} from '../model/project'
 import {solve} from '../engine/layout'
 import {atDistance,distanceAt,sample} from '../engine/plan'
 import {escalatorPlan,flight,well} from '../engine/circulation'
-import {frontage,rakeLimit,walkClearance,walkFace,walkSection} from '../engine/walk-section'
+import {clearWidth,frontage,rakeLimit,walkClearance,walkFace,walkSection} from '../engine/walk-section'
 import {concourse,frame} from '../geometry/structure'
 import {lookOf} from '../geometry/naming'
-import {passages} from '../geometry/tunnels'
+import {passageAxes,passages} from '../geometry/tunnels'
 import {walkoutOf} from '../geometry/walkout'
 import {walkFrame} from '../geometry/interiors'
 import {mix,radial,Sweep,type V} from '../geometry/surface'
@@ -27,12 +27,43 @@ describe('concourse sections',()=>{
    }
    if(!w.accessible||w.open)continue
    if(rakeLimit(l.plan,d,w.inner,w.stations,w.soffit.inner)+w.apron<-.001)errors.push(d.key+' wall')
+   const g=w.gallery
+   if(g){
+    const width=clearWidth(l.plan,d.part,w.stations,g.edge,w.inner)+w.apron-g.depth
+    if(width<2.4||rakeLimit(l.plan,d,g.edge,w.stations,g.head)<-.001)errors.push(d.key+' gallery clearance')
+    for(const [a,b] of g.runs){
+     if(w.players&&w.players[0]<b&&w.players[1]>a)errors.push(d.key+' players')
+     if(w.bays.some(r=>r.band==='inner'&&r.from<b&&r.to>a&&r.depth>g.depth))errors.push(d.key+' room back')
+    }
+    for(const [x,y] of [...g.doors,...g.entries])if(!g.runs.some(([a,b])=>x>=a&&y<=b))errors.push(d.key+' isolated entrance')
+   }
    for(const b of w.bays){
     if(Math.abs(frontage(w,b.from,b.to)-b.width)>.0001)errors.push(d.key+' frontage')
     if(b.band==='inner'&&rakeLimit(l.plan,d,w.inner,[b.from,b.at,b.to],b.head)+w.apron<b.depth-.001)errors.push(d.key+' room')
    }
   }
   expect(errors.slice(0,5)).toEqual([])
+ })
+ it('puts extra depth at the facade into the public floor without lengthening the passage under the seats',()=>{
+  const p=makePreset(0)
+  const section=()=>{
+   const l=solve(p),d=l.decks.find(d=>d.key==='north:0')!,w=l.walks[d.key]
+   return {hall:w.gallery!.width,lengths:passageAxes(l.plan,d,w).map(x=>x.L)}
+  }
+  const before=section()
+  p.facade.offset+=8
+  const after=section()
+  expect(after.hall-before.hall).toBeCloseTo(8)
+  expect(after.lengths).toEqual(before.lengths)
+  expect(after.lengths.length).toBeGreaterThan(0)
+ })
+ it('keeps a direct doorway on a shallow stand and leaves a bowl overlook on its own level',()=>{
+  const small=solve(makePreset(2)),w=small.walks['north:0']
+  expect(w.gallery).toBeUndefined()
+  expect(passageAxes(small.plan,small.decks.find(d=>d.key==='north:0')!,w).length).toBeGreaterThan(0)
+  const overlook=solve(makePreset(21)).walks['north:0']
+  expect(overlook.open).toBe(true)
+  expect(overlook.gallery).toBeUndefined()
  })
  it.each([18,20,22])('uses a single metric position for rooms, doorways and route in preset %i',id=>{
   const p=readProject(JSON.parse(JSON.stringify(makePreset(id)))),l=solve(p)
@@ -48,12 +79,13 @@ describe('concourse sections',()=>{
      expect(Math.hypot(p.x-target.x,p.z-target.z,p.y-w.floor)).toBeLessThan(.0001)
     }
    }
-   const check=(a:number,b:number,door:V)=>{
-    const centre=mix(walkFace(l.plan,d.part,w,'inner',a),walkFace(l.plan,d.part,w,'inner',b),.5)
+   const check=(a:number,b:number,door:V,seating=false)=>{
+    const face=(t:number)=>seating&&w.gallery?sample(l.plan,d.part,t,w.gallery.edge,false):walkFace(l.plan,d.part,w,'inner',t)
+    const centre=mix(face(a),face(b),.5)
     expect(Math.hypot(door.x-centre.x,door.z-centre.z,door.y-centre.y)).toBeLessThan(.001)
     doors++
    }
-   for(const {a,b,passage} of passages(l.plan,d,w,lookOf(p,l)))check(a,b,passage.at(0,0,0))
+   for(const {a,b,passage} of passages(l.plan,d,w,lookOf(p,l)))check(a,b,passage.at(0,0,0),true)
    const teams=walkoutOf(l.plan,d,w)
    if(teams&&w.players)check(...w.players,teams.passage.at(0,0,0))
    expect(route(l,d.part,w,.37,1.65).y).toBeCloseTo(w.floor+1.65,6)

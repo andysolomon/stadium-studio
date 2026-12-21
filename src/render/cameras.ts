@@ -88,7 +88,7 @@ export function route(l:Layout,part:Zone['part'],walk:Walkway,t:number,y=0,out?:
 export function tunnelView(l:Layout,d:Deck,aim:number,setback:number){
  const w=l.walks[d.key]
  if(w.open||!w.portals.length)return
- const centre=(x:{a:number;b:number})=>(x.a+x.b)/2
+ const centre=({lobby:[a,b]}:{lobby:[number,number]})=>(a+b)/2
  const x=passageAxes(l.plan,d,w).sort((a,b)=>Math.abs(centre(a)-aim)-Math.abs(centre(b)-aim))[0]
  if(!x)return
  const {L:length}=x,eye=vec(x.A),axis=vec(x.M).sub(eye).normalize()
@@ -96,7 +96,8 @@ export function tunnelView(l:Layout,d:Deck,aim:number,setback:number){
  const target=eye.clone().addScaledVector(axis,length+14)
  target.y-=.5
  const shot=(s:number)=>({position:eye.clone().addScaledVector(axis,s),target})
- return {at:centre(x),length,shots:[shot(-setback),shot(Math.max((length-setback)/2,length-2.2)),shot(length)]}
+ const back=w.gallery?Math.min(setback,w.gallery.width/2,3):setback
+ return {at:centre(x),length,shots:[shot(-back),shot((length-back)/2),shot(length)]}
 }
 
 /** The middle gate of a stand, and how far back and to the side to stand to see it. */

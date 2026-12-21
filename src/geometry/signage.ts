@@ -202,6 +202,17 @@ function entries(look:Look,title:string):Entry[]{
  add('ahead:1',860,128,(c,width,h)=>{way('◀  '+w.exit+'   ·   FOOD & DRINK  ▶',look.sign)(c,width,h)})
  for(const p of pictograms)add('mark:'+p,128,128,(c,width,h)=>{fill(c,p==='aid'?'#1f8552':p==='accessible'?'#2456a0':look.sign,width,h);c.fillStyle=ink;pictogram(c,p,width/2,h/2,h*.74)})
  for(let i=0;i<10;i++)add('digit:'+i,62,96,(c,width,h)=>{fill(c,look.sign,width,h);c.fillStyle=ink;words(c,String(i),width/2,h*.53,h*.7,width,850)})
+ // The small enamel signs at the seat rows read dark on white. Individual
+ // numerals let each side give the actual seat range without a texture per row.
+ if(look.tunnels==='Precast'){
+  for(const label of ['Row','Seats',...'0123456789–']){
+   add('row:'+label,label.length===1?60:label==='Row'?180:220,96,(c,w,h)=>{
+    c.fillStyle='#f6f6f4';c.fillRect(-2,-2,w+4,h+4)
+    c.fillStyle=pale(look.sign)?'#15191c':look.sign
+    words(c,label,w/2,h*.53,h*(label.length===1?.72:.58),w,780)
+   })
+  }
+ }
  for(let i=0;i<3;i++)add('menu:'+i,512,288,menu(look,i))
  for(let i=0;i<2;i++)add('screen:'+i,384,216,screen(look,i))
  for(let i=0;i<3;i++)add('mural:'+i,1024,256,look.graphics==='Street art'?streetArt(look,i):mural(look,title,i))
@@ -224,8 +235,10 @@ function pack(list:Entry[]){
 export function signLayout(look:Look,title:string):Signs{
  const list=entries(look,title),{at,height}=pack(list),cells:Record<string,Cell>={},aspect:Record<string,number>={}
  for(const e of list){
-  const [x,y]=at[e.id]
-  cells[e.id]=[(x+1)/width,1-(y+e.h-1)/height,(x+e.w-1)/width,1-(y+1)/height];aspect[e.id]=e.w/e.h
+  // Small glyphs meet edge to edge. Leave more white at their borders
+  // so minification doesn't draw a dark line between consecutive digits.
+  const [x,y]=at[e.id],pad=e.id.startsWith('row:')?5:1
+  cells[e.id]=[(x+pad)/width,1-(y+e.h-pad)/height,(x+e.w-pad)/width,1-(y+pad)/height];aspect[e.id]=e.w/e.h
  }
  return{cells,aspect}
 }
