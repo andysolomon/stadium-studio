@@ -3,10 +3,11 @@ import {builtRoof,enclosed,hasRoof,roofDepth,roofLeaves,type Zone} from '../engi
 import {isCorner,segments} from '../model/project'
 import {add,blend,mix,radial,shade,Sweep,Surface,up,V,type Tone} from './surface'
 import {Parts,roofLift,type Context} from './types'
+import {facadeLean} from './facade'
 
 export function canopyRim({p,l}:Context,z:Zone){
  const roofY=l.roofY
- const taper=Math.max(-p.facade.offset*.77,p.facade.taper*roofY)
+ const taper=facadeLean(p,l,z,roofY)
  return level(shifted(z.back,p.facade.offset+taper+1.08),roofY)
 }
 export function roofSection(ctx:Context,z:Zone,t:number):Edge{

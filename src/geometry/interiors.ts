@@ -8,8 +8,8 @@ import {atDistance,distanceAt,lerp,type Arc,type Edge,type Sample} from '../engi
 import {bar,club,room,stand} from './food'
 import {dressing,press} from './players'
 import {escalators,lift,switchback} from './stairs'
-import {frontage,walkFace} from '../engine/walk-section'
-import {type Bay,type Room,type Band,type Walkway} from '../engine/circulation'
+import {bayChord,chordPoint,frontage,straight,walkFace} from '../engine/walk-section'
+import {escalatorPlan,type Bay,type Room,type Band,type Walkway} from '../engine/circulation'
 import type {EgressCode} from '../interiors/standards'
 import {lowCounter} from '../interiors/standards'
 import {blend,type Lights,type Sweep,type Tone,radial,shade} from './surface'
@@ -334,8 +334,23 @@ export function walkFrame(s:Sweep,w:Walkway,band:Band,from=0,to=1,width=frontage
  return new Frame(s,w[band],from,to,width,band==='outer'?sign:sign===1?-1:1,0,curved,w.path,
  (t,v)=>walkFace(s.plan,s.part,w,band,t,sign*v))
 }
+/** The frame a bay is drawn in. An escalator is straight from end to end, on the chord of a wall that bends. */
+export function bayFrame(s:Sweep,w:Walkway,bay:Bay){
+ if(!straight(bay))return walkFrame(s,w,bay.band,bay.from,bay.to,bay.width)
+ const c=bayChord(s.plan,s.part,w,bay.band,bay.from,bay.to,escalatorPlan(bay.rise).landing),width=c.length+2*c.inset
+ return new Frame(s,w[bay.band],-width/2,width/2,width,c.into,0,false,undefined,
+  (u,v)=>({...chordPoint(c,u,v,w.floor),nx:c.nx,nz:c.nz}))
+}
+/** Where a straight bay meets the wall it stands on: the landing at each end, which follows the wall,
+ * how deep the band is there, and how far the wall stands behind the front of the machines. */
+export type Site={ends:[Frame,Frame];depth:number;back:number}
+export function baySite(s:Sweep,w:Walkway,bay:Bay):Site|undefined{
+ if(!straight(bay))return
+ const c=bayChord(s.plan,s.part,w,bay.band,bay.from,bay.to,escalatorPlan(bay.rise).landing),depth=Math.max(w.bands[bay.band],c.shift+bay.depth)
+ return{ends:[walkFrame(s,w,bay.band,bay.from,c.from),walkFrame(s,w,bay.band,c.to,bay.to)],depth,back:depth-c.shift}
+}
 /** Draws a module. `i` counts the modules along its concourse, so neighbours take different names and colours. `top` says no shaft comes down on it from a level above. */
-export function drawBay(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:EgressCode,i=0,top=true){
+export function drawBay(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:EgressCode,i=0,top=true,site?:Site){
  const h=bay.head
  switch(bay.kind){
   case'stand':return stand(f,pen,bay,h,q,t,i)
@@ -347,8 +362,20 @@ export function drawBay(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:EgressCod
   case'kitchen':case'cellar':case'pantry':return service(f,pen,bay,h)
   case'lift':return lift(f,pen,bay,h,q,t)
   case'stair':return switchback(f,pen,bay,q,t,code,false,top)
-  case'ramp':return switchback(f,pen,bay,q,t,code,true,top)
-  case'escalator':return escalators(f,pen,bay,q,t,top)
+  case'ramp':{
+   if(!bay.spiral)return switchback(f,pen,bay,q,t,code,true,top)
+   const w=f.width,d=bay.depth
+   for(const side of [-1,1]){
+    const u=side*(w/2-.09)
+    f.box(pen.s,u,d/2,0,.18,d,h,t.concrete)
+    f.box(pen.steel,u,0,0,.19,.16,h,t.look?.accent??t.brand)
+   }
+   f.box(pen.s,0,-.06,2.34,w,.14,.36,t.look?.sign??t.steel)
+   f.sign(pen,'spiral',0,-.14,2.38,.29,w-.3)
+   f.box(pen.glow,0,d/2,h-.09,2,.16,.06,'#fff4e0')
+   return
+  }
+  case'escalator':return escalators(f,pen,bay,q,t,top,site)
  }
 }
 /** What stands in a room on the suite level, behind its glass. A suite is drawn by the suites themselves. */

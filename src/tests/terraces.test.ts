@@ -10,7 +10,7 @@ import {readProject} from '../model/project'
 
 describe('corner row correspondence',()=>{
  it.each([
- [5,0,15,43190],[6,2,15,71008],[8,2,15,97006],[11,0,13,17884],[22,0,5,87262]
+ [5,0,15,43190],[6,2,15,71008],[8,2,15,97006],[11,0,13,17884],[22,0,5,87443]
  ])('joins both sides of preset %i tier %i at row %i after reopening', (id,level,index,count)=>{
  const p=readProject(JSON.parse(JSON.stringify(makePreset(id)))),l=solve(p)
  expect(l.total).toBe(count)

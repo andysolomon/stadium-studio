@@ -107,7 +107,8 @@ function builtBrief(p:Project,name:string):Interiors{
  if(!v)return b
  const counts:Interiors['counts']={...b.counts}
  if(v.suites)counts.suite=v.suites
- if(v.lifts)counts.lift=v.lifts
+ if(v.lifts&&p.layout.survey!=='tottenham')counts.lift=v.lifts
+ if(p.layout.survey==='arrowhead')counts.escalator=4
  if(v.escalators)counts.escalator=v.escalators
  if(v.outlets)counts.stand=v.outlets
  return{...b,premium:v.premium?clamp(v.premium/v.capacity,0,.4):b.premium,counts}
@@ -230,7 +231,7 @@ export const templates:Recipe[]=[
   customize(p){
    for(const [j,side] of sides.entries()){
     // 77 rows that steepen toward the rim, as Myron Hunt took from the Yale Bowl.
-    Object.assign(p.stands[side].tiers[0],{depth:.76,rise:.26,elevation:.9,front:.4,rear:1.2,spacing:.46,rake:'Sightline',cValue:j%2?81:100,maxRake:36,sections:j%2?7:9,portals:j%2?7:9,portalRow:28,portalWidth:2.4,landing:28,crossAisle:1.1,aisle:1.1})
+    Object.assign(p.stands[side].tiers[0],{depth:.76,rise:.26,elevation:.9,front:.4,rear:1.2,spacing:.46,rake:'Sightline',cValue:j%2?81:100,maxRake:36,sections:j%2?7:9,portals:7,portalRow:28,portalWidth:2.4,landing:28,crossAisle:1.1,aisle:1.1})
    }
    for(const k of corners)p.corners[k].sections=4
    p.seating.style='Bench';p.seating.pattern.kind='Solid'

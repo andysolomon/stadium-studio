@@ -285,7 +285,11 @@ export class StadiumModel{
  const {plan}=l
  const a=p.facade,e=p.equipment
  const stadium=[plan,l.zones.map(z=>[z.part,z.back,z.extra]),a.offset]
- this.parts('foundation',[stadium,q,table,table&&l.zones.map(z=>z.decks[0]?.back)],()=>platform(c,table))
+ const ramps=l.decks.flatMap(d=>{
+  const w=l.walks[d.key],doors=w?.bays.filter(b=>b.spiral)
+  return doors?.length?[[d.key,w.floor,w.outer,doors]]:[]
+ })
+ this.parts('foundation',[stadium,q,table,ramps,table&&l.zones.map(z=>z.decks[0]?.back)],()=>platform(c,table))
  this.parts('pitch',[q,plan,p.sport,l.event,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset,l.decks.filter(d=>d.players).map(d=>[d.key,l.walks[d.key]?.players,d.front])],()=>field(c))
  if(l.event.active){
   this.parts('event',[q,l.event,e.brand,e.name,e.screen,p.roof.kind,l.roofY,asset],()=>eventGeometry(c))
@@ -309,7 +313,7 @@ export class StadiumModel{
  const w=l.walks[d.key]
  return w?.portals.length?[[d.key,geometryKey(d),d.cut,w.floor,w.inner,w.apron,w.open,w.hosts,w.portals,w.gallery,w.soffit]]:[]
  })]
- this.parts('landmark',[p.layout.survey,plan.survey,q,form,a,e.brand,p.structure,l.tiers,openings],()=>landmark(c))
+ this.parts('landmark',[p.layout.survey,plan.survey,q,form,a,e.brand,p.structure,l.tiers,openings,ramps],()=>landmark(c))
  }
  const standFlags=Object.values(p.stands).map(s=>[s.name,s.roof,s.facade,s.facadeStyle])
  const fixtures=[a.depth,a.height,a.taper,a.style,a.wave,a.frequency]
@@ -329,13 +333,13 @@ export class StadiumModel{
  const section=suiteSection(p,z)
  const flights=z.decks.map(d=>cornerFlight(l,d))
  const landings=flights.map(f=>f&&[f.end,f.inner,f.last,f.rows.at(-1)!.back.y0])
- this.parts(key+'support',[zone,decks,landings,section,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.depth,b.head]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].gallery]])],()=>frame(c,z))
+ this.parts(key+'support',[zone,decks,landings,section,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.columns,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.depth,b.head]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].gallery]])],()=>frame(c,z))
  this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,look.lounge,look.accent,decks,l.interiors?.rooms[part]],()=>suites(c,z))
  this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
  const {opacity:ignored,...roofForm}=p.roof
  this.parts(key+'roof',[zone,roofForm,stand.roof,stand.roofDepth,roofY,a.offset,a.taper,e.lights,l.tiers,isCorner(part)&&stadium],()=>roof(c,z))
  const {metalness:metal,roughness:rough,...skin}=a
- this.parts(key+'facade',[zone,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,roofY,p.seed,e.lights],()=>facade(c,z))
+ this.parts(key+'facade',[zone,ramps,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,roofY,p.seed,e.lights],()=>facade(c,z))
  for(const d of z.decks){
  const shape=signature([local,decks[d.level]])
  const flight=flights[d.level]

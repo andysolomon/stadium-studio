@@ -15,7 +15,7 @@ import {arc,atDistance,distanceAt,shifted,wallTop} from '../engine/plan'
 import type {Look} from '../interiors/look'
 import {gatesBefore,lookOf,sectionNumber} from './naming'
 import {ceiling} from './ceiling'
-import {Frame,drawBay,walkFrame,type Pens,type Tones} from './interiors'
+import {Frame,bayFrame,baySite,drawBay,walkFrame,type Pens,type Tones} from './interiors'
 import {Cladding,floorSkin,wallSkin} from './skins'
 import {flareOf} from './tunnels'
 import {wayMargin} from './walkout'
@@ -254,18 +254,18 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
   const low=(t:number)=>wallTop(l.plan,part,t)-w.floor<2.2
   const front=(band:Band,from:number,to:number)=>walkFrame(s,w,band,from,to)
   for(const [i,bay] of w.bays.entries()){
-   if(bay.band==='outer'&&low(bay.at))continue
+   if(bay.band==='outer'&&low(bay.at)&&!vertical(bay))continue
    // A room follows its wall, in short straight lengths where a measured or curved wall bends.
-   const frame=walkFrame(s,w,bay.band,bay.from,bay.to,bay.width)
-   drawBay(frame,pens,bay,fine,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from))
+   const frame=bayFrame(s,w,bay)
+   drawBay(frame,pens,bay,fine,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from),baySite(s,w,bay))
    // A room is lower than the route in front of it, under the seats and wherever the concourse is tall. Wall closes the difference.
    const over=(bay.band==='inner'?hIn:hOut)-bay.head
-   if((!vertical(bay)||bay.kind==='lift')&&over>.05){
+   if(!vertical(bay)&&over>.05){
     frame.partition(pens,-bay.width/2,bay.width/2,.12,bay.head,.24,over,over>.6?k.wall:k.soffit)
     if(over>.6)frame.run(s,-bay.width/2,bay.width/2,-.006,bay.head,.012,.1,k.accent)
     if(over>=1.7)upper(frame,pens,bay.head,over,fine,i,bay.band==='outer'&&k.walls!=='Open')
    }
-   if(well(w,bay))frame.run(s,-bay.width/2,bay.width/2,-.3,.008,.3,.006,'#d9b23c')
+   if(well(w,bay))frame.run(s,-frame.width/2,frame.width/2,-.3,.008,.3,.006,'#d9b23c')
    yield
   }
   // Seen from an open concourse below, the rooms this level has under its seats need a floor of their own.
@@ -374,7 +374,7 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
     // They hang at head clearance, under the line of lights, so the lights never stand in front of them.
     const y=2.25,R=route.reads
     // A sign that would hang before a named room, or the stairs and lifts, moves to its nearer end.
-    const aside=(t:number)=>{const b=w.bays.find(b=>(b.place!==undefined||vertical(b))&&t>b.from&&t<b.to),ends=b&&[walkStation(w,b.from,-.6),walkStation(w,b.to,.6)].filter(x=>x>.03&&x<.97);return ends?.length?ends.reduce((x,y)=>Math.abs(y-t)<Math.abs(x-t)?y:x):t}
+    const aside=(t:number)=>{const b=[...w.bays,...above?.bays.filter(vertical)??[]].find(b=>(b.place!==undefined||vertical(b))&&t>b.from&&t<b.to),ends=b&&[walkStation(w,b.from,-.6),walkStation(w,b.to,.6)].filter(x=>x>.03&&x<.97);return ends?.length?ends.reduce((x,y)=>Math.abs(y-t)<Math.abs(x-t)?y:x):t}
     for(const [i,u] of hungSigns(len).map(t=>distanceAt(w.path,aside(atDistance(w.path,t*len)))-len/2).entries()){
      route.box(s,u,centre,y-.04,.09,board+.16,tall+.08,k.sign)
      for(const x of [-1,1])route.box(metal,u,centre+x*board*.4,y+tall,.02,.02,Math.max(.02,height(centre+x*board*.4)-y-tall),steelDark)
