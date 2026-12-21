@@ -66,6 +66,9 @@ function profileAt(prof:Profile,boundary:number,count:number){
 }
 /** The least height of a tunnel, in metres, where it comes out between the rows. The passages are drawn no lower than this anywhere. */
 export const tunnelHeight=1.9
+/** Leave the first tread open to either side so the walk can turn into
+ * the seat row. A cross aisle there already provides that landing. */
+export const portalReturn=(first:Row,last:Row)=>first===last||first.landing?first.front:first.back
 /** The way the teams come out, in metres: how wide it is, and how high it is under the first row that crosses it. */
 export const playersWay={width:3.4,height:2.35}
 /** The stand the teams come out of: the one their dressing room is on. */

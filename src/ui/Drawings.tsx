@@ -249,10 +249,10 @@ export function SectionView(){
  {measure&&<Dim a={lip} b={outer} y={-roofY-3.5} label={lengthText(outer-lip,unit)}/>}
  </>}
  {decks.map(k=>{
- const walk=l.walks[k.key],x=k.back.d0-k.config.depth*7
+ const walk=l.walks[k.key],edge=walk.gallery?.edge??walk.inner,x=k.back.d0-k.config.depth*7
  return <g key={k.key}>
  <path d={`M${k.back.d0} ${-k.back.y0}H${last} M${x} 0V${-levelAt(k)}L${k.back.d0} ${-k.back.y0} M${last-1} 0V${-top+1}`}/>
- <path d={`M${deckPath(walk.inner)}H${walk.outer.d0}v.48H${walk.inner.d0}Z`}/>
+ <path d={`M${deckPath(edge)}H${walk.outer.d0}v.48H${edge.d0}Z`}/>
  <path d={`M${x-1.6} 0v-.6h3.2V0 M${last-2.5} 0v-.6h3V0`}/>
  </g>
  })}

@@ -7,10 +7,11 @@
  * fronts on the pitch side of the route and `deep` the depth of the band of rooms against the outer wall.
  */
 import type {Deck} from '../engine/layout'
-import {type Band,type Bay,gateWidth,roomHeight,well} from '../engine/circulation'
-import {walkStation,walkHeight,walkClearance} from '../engine/walk-section'
+import {type Band,type Bay,type Walkway,gateWidth,roomHeight,well} from '../engine/circulation'
+import {galleryEntry,walkStation,walkHeight,walkClearance} from '../engine/walk-section'
 import {walkFloor,walkStrip} from './walk-floor'
-import {atDistance,distanceAt,shifted,wallTop} from '../engine/plan'
+import {gallery} from './gallery'
+import {arc,atDistance,distanceAt,shifted,wallTop} from '../engine/plan'
 import type {Look} from '../interiors/look'
 import {gatesBefore,lookOf,sectionNumber} from './naming'
 import {ceiling} from './ceiling'
@@ -163,6 +164,38 @@ function cart(f:Frame,back:Frame,pen:Pens,k:Look,i:number){
  f.box(glow,0,1,2.52,2.6,1.6,.03,'#fff1d2')
  for(const u of [-.8,.8]){f.box(s,u,.3,1.07,.28,.22,.26,'#1b1e21');f.box(steel,u*1.2,1.6,1.07,.5,.4,.5,'#9aa1a5')}
 }
+/** Leave the entire approach to each block clear. Use the wall between
+ * blocks for wayfinding and the wider stretches for the same freestanding
+ * counters as an open concourse. Set them out on the shorter, inner arc. */
+function fitGallery(w:Walkway,pen:Pens,k:Look,furnish:boolean){
+ const g=w.gallery!,{s}=pen,path=arc(s.plan,s.part,g.edge)
+ const along=(t:number)=>distanceAt(path,t),at=(x:number)=>atDistance(path,x)
+ const approaches=g.doors.map(([a,b],i):[number,number]=>{
+  const [lo,hi]=galleryEntry(w,...w.portals[i])
+  return [at(along(Math.min(a,lo))-1.2),at(along(Math.max(b,hi))+1.2)]
+ })
+ let index=0
+ for(const [from,to] of g.runs){
+  for(const [a,b] of gaps([[0,from],[to,1],...approaches],path.length,0)){
+   const span=along(b)-along(a)
+   if(span<4)continue
+   const face=new Frame(s,g.edge,a,b,span,-1,0,s.plan.ellipse,path)
+   const pictures=Math.ceil(span/18)
+   for(const u of face.along(pictures,1.2)){
+    const name=span<8?'map':k.graphics==='Art'?'art:'+index%4:'mural:'+index%3
+    face.sign(pen,name,u,-.09,.72,1.45,span/pictures-2)
+    index++
+   }
+   if(!furnish||g.width<12||span<10||Math.min(g.head,w.soffit.inner)<3.15)continue
+   const rows=Math.max(1,Math.floor(g.width/16)),n=Math.ceil(span/23)
+   for(let i=0;i<n;i++)for(let j=0;j<rows;j++){
+    const x=along(a)+span*(i+.5)/n,v=g.width*(j+.5)/rows
+    const stall=(side:1|-1)=>new Frame(s,g.edge,at(x-1.6),at(x+1.6),3.2,side,v-side,s.plan.ellipse,path).rigid(0,0)
+    cart(stall(1),stall(-1),pen,k,i+j)
+   }
+  }
+ }
+}
 /** What is laid over a floor beside its finish: a running track, or a painted way with arrows, both leading along the route. */
 function markings(lane:Frame,pen:Pens,k:Look,len:number,aisle:number){
  const {s}=pen,y=.012,at=(u0:number,u1:number,v:number,w:number,tone:Tone)=>lane.run(s,u0,u1,v,y-.004,w,.006,tone)
@@ -199,6 +232,7 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
  const make=()=>{const x=new Sweep(l.plan,part);x.grain=grain;x.coarse=coarse;return x},skins=new Cladding(make),lights=new Lights('#78787a')
  if(w.floor>.05||w.accessible||w.hosts){
   walkFloor(s,w,floor,!!q)
+  if(!q)gallery({s,glow,steel:metal,glass},w,k)
   s.trim(shifted(w.outer,0,-.27),.42,.46,concrete)
   if(w.floor>.1&&!w.bands.outer){
    s.trim(shifted(w.outer,0,.94),.08,.07,steel)
@@ -237,8 +271,14 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
   // Seen from an open concourse below, the rooms this level has under its seats need a floor of their own.
   const lower=zone.decks[zone.decks.indexOf(d)-1]
   if(lower&&l.walks[lower.key]?.open&&w.bands.inner>0){
-   const edge=near-w.bands.inner-.2
-   s.ribbon(w.inner,edge,-.01,w.inner,near,-.01,floor);s.ribbon(w.inner,near,-.34,w.inner,edge,-.34,shade(concrete,.72));for(const [a,b] of gaps(w.portals.map(([a,b]):[number,number]=>[a-1/len,b+1/len]),len))s.ribbon(w.inner,edge,-.34,w.inner,edge,.5,shade(concrete,.9),a,b)
+   const edge=near-(w.gallery?.depth??w.bands.inner+.2)
+   // A gallery carries the floor through the room band at its entrances.
+   const openings=w.gallery?.entries??[]
+   for(const [a,b] of gaps(openings,len,0)){
+    s.ribbon(w.inner,edge,-.01,w.inner,near,-.01,floor,a,b)
+    s.ribbon(w.inner,near,-.34,w.inner,edge,-.34,shade(concrete,.72),a,b)
+   }
+   if(!w.gallery)for(const [a,b] of gaps(w.portals.map(([a,b]):[number,number]=>[a-1/len,b+1/len]),len))s.ribbon(w.inner,edge,-.34,w.inner,edge,.5,shade(concrete,.9),a,b)
   }
   if(covered){
    const pad=(a:number,b:number,m=0):[number,number]=>[walkStation(w,a,-m),walkStation(w,b,m)]
@@ -258,7 +298,8 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
      if(roofed)lit.ribbon(w.outer,-deep,hOut,w.outer,0,hOut,shade(soffit,.9),a,b)
     }
    }
-   const mouths=[...w.portals.map(([a,b])=>pad(a,b,flareOf(k))),...w.players?[pad(...w.players,wayMargin)]:[]],prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
+   const entries=w.gallery?.entries??w.portals.map(([a,b])=>pad(a,b,flareOf(k)))
+   const mouths=[...entries,...w.players?[pad(...w.players,wayMargin)]:[]],prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
    if(w.open){
     // Open to the bowl: a rail to lean on behind the back row, and each block of seats named over the head of its aisle.
     const sections=d.config.sections
@@ -278,6 +319,14 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
     }
    }else{
     for(const [a,b] of gaps([...taken('inner'),...landing('inner'),...mouths],len))wall(front('inner',a,b),pens,hIn,k,fine,n++,bendy,furnish)
+    if(w.gallery){
+     gallery(pens,w,k)
+     if(fine)fitGallery(w,pens,k,furnish)
+     if(p.concourse.signs&&hIn>2.9){
+      const sections=d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))!.holes.filter(h=>h.kind==='portal')
+      for(const [i,[a,b]] of w.portals.entries())numbered(front('inner',a,b),pens,hIn-.5,k,sectionNumber(l,d,sections[i].section,k.numbering==='Plain'),prefix)
+     }
+    }
    }
   }
   yield

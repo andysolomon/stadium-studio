@@ -5,7 +5,7 @@
  * that overlap.
  */
 import {type Project,type Segment,clamp,isCorner,labels,sides} from '../model/project'
-import {clearWidth,rakeLimit,walkStations,walkStation,walkClearance,type Well} from './walk-section'
+import {clearWidth,frontage,galleryEntry,rakeLimit,walkStations,walkStation,walkClearance,type Well} from './walk-section'
 import {suiteFront,suiteOffset} from './suite-section'
 import {arc,atDistance,distanceAt,flat,level,sample,shifted,wallTop,type Arc,type Plan,type Edge} from './plan'
 import type {Deck,Zone} from './layout'
@@ -21,7 +21,11 @@ export type Band='inner'|'outer'
 export type Bay={kind:Kind;band:Band;at:number;from:number;to:number;width:number;depth:number;head:number;units:number;rise:number
  /** The named place this is, as its number in the look's list of places. */
  place?:number}
+/** A cross aisle between the fitted rooms and the seats. A deep room or
+ * the teams' stair can divide it into separate stretches. */
+type SeatingGallery={edge:Edge;head:number;depth:number;width:number;runs:Free;doors:Free;entries:Free}
 export type Walkway={path:Arc;stations:number[];inner:Edge;outer:Edge;floor:number;previous:number;length:number;columns:number[];portals:[number,number][]
+ gallery?:SeatingGallery
  /** The way down to the field from here for the teams. */
  players?:[number,number]
  bays:Bay[];omitted:number;accessible:boolean
@@ -144,10 +148,47 @@ export function gatePositions(z:Zone){
 }
 /** Clear width kept at a way in. */
 export const gateWidth=4.4
-function gates(deck:Deck):[number,number][]{
- const row=deck.rows.find(r=>r.holes.some(h=>h.kind==='portal'))
+function gates(row:Deck['rows'][number]|undefined):Free{
  if(!row)return[]
  return row.holes.filter(h=>h.kind==='portal').map(h=>[atDistance(row.path,h.start),atDistance(row.path,h.end)])
+}
+/** Set the doors out from the last row over the openings. Keep two
+ * treads for the lintel and aim for room to hang the block sign. A very
+ * shallow tier may only clear that height at the rear landing. */
+function seatingGallery(plan:Plan,d:Deck,w:Walkway):SeatingGallery|undefined{
+ if(!w.accessible||w.open||!w.portals.length)return
+ const last=d.rows.findLast(r=>r.holes.some(h=>h.kind==='portal'))!
+ const head=Math.min(3.2,w.soffit.inner),height=w.floor+d.config.thickness+head+.05
+ const row=d.rows.find(r=>r.index>=last.index+2&&Math.min(r.back.y0,r.back.y1)>=height)
+ const edge=level(row?.back??shifted(d.back,d.config.rear),w.floor)
+ const span=clearWidth(plan,d.part,w.stations,edge,w.inner)+w.apron,aisle=2.4
+ if(span<aisle||edge.d0-last.back.d0<1.2||rakeLimit(plan,d,edge,w.stations,head)<-.001)return
+ // The lobby is on the original room line. On a curve the door has to
+ // line up with the actual opening through the rake, a different arc.
+ const doors=gates(last),entries=w.portals.map(([a,b])=>galleryEntry(w,a,b)),free:Free=[[0,w.length]]
+ const exclude=(a:number,b:number,pad:number)=>take(free,distanceAt(w.path,a)-pad,distanceAt(w.path,b)+pad)
+ if(w.players)exclude(...w.players,.6)
+ let depth=Math.max(0,w.apron)
+ for(const b of w.bays)if(b.band==='inner'){
+  if(b.depth+.2+aisle>span)exclude(b.from,b.to,.15)
+  else depth=Math.max(depth,b.depth+.2)
+ }
+ // A recess barely wider than the doorway isn't a second aisle. In
+ // that case the short passage goes straight to the existing concourse.
+ const runs:Free=free.map(([a,b])=>[atDistance(w.path,a),atDistance(w.path,b)])
+ const serves=([a,b]:[number,number],i:number)=>{
+  const [lo,hi]=entries[i],[x,y]=doors[i]
+  return a<=Math.min(lo,x)&&b>=Math.max(hi,y)&&frontage(w,a,b)>=frontage(w,...w.portals[i])+2*aisle
+ }
+ if(span-depth<aisle||doors.length!==w.portals.length||doors.some((_,i)=>!runs.some(r=>serves(r,i))))return
+ // Two neighbouring blocks can share one opening between the rooms.
+ const merged:Free=[]
+ for(const [a,b] of entries){
+  const previous=merged.at(-1)
+  if(previous&&previous[1]>=a)previous[1]=Math.max(b,previous[1])
+  else merged.push([a,b])
+ }
+ return{edge,head,depth,width:span-depth,doors,entries:merged,runs:runs.filter(r=>doors.some((_,i)=>serves(r,i)))}
 }
 /** Where the teams' way to the field leaves a walkway. */
 function teams(deck:Deck):[number,number]|undefined{
@@ -162,7 +203,7 @@ const tunnelLevel=(d:Deck)=>d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))?.
 export const roomHeight=3.4
 /** The walkway behind a deck, its openings and columns, and the two bands rooms can stand in. `next` is the tier above. */
 function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKind,entry:boolean,next?:Deck,outerCore=0):Lane{
- const gatesAt=gates(d),players=teams(d),look=characterOf(p)
+ const gatesAt=gates(d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))),players=teams(d),look=characterOf(p)
  // Suites behind this tier stand between its back row and the concourse.
  const suited=p.suites.enabled&&p.stands[z.side].suites&&p.suites.location===d.level&&!!next
  const behind=Math.max(d.config.rear,suited?suiteOffset(d)+p.suites.depth+.3:0)
@@ -498,6 +539,9 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
    }
   }
  }
+
+ // A seating gallery can use only the space the fitted rooms leave behind them.
+ for(const {info,deck} of hosts)info.gallery=seatingGallery(plan,deck,info)
 
  // The suite level: suites as drawn, press and broadcast on the halfway line of one touchline stand, lounges in what is left.
  const rooms:InteriorPlan['rooms']={},a=p.suites

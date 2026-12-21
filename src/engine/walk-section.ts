@@ -35,6 +35,11 @@ export function walkStation(w:Walkway,t:number,metres:number){
 export function frontage(w:Walkway,a:number,b:number){
  return distanceAt(w.path,b)-distanceAt(w.path,a)
 }
+/** Open the space the room layout leaves to either side of a portal.
+ * Of the 1.5 m each side, keep 20 cm for the wall against the room. */
+export function galleryEntry(w:Walkway,a:number,b:number):[number,number]{
+ return [walkStation(w,a,-1.3),walkStation(w,b,1.3)]
+}
 
 /** True metre offsets at the solved floor. A clamped survey depth is not a metre
  * offset and the top of the rim must not tilt or collapse an occupied floor. */
@@ -57,6 +62,11 @@ export function walkSection(plan:Plan,part:Segment,w:Walkway,t:number){
 }
 
 export type Well={from:number;to:number;bay:Bay}
+
+/** The seating-side face. Rooms and the teams' route stay on the main aisle. */
+export function seatingFace(plan:Plan,part:Segment,w:Walkway,t:number):Sample{
+ return w.gallery?sample(plan,part,t,w.gallery.edge,false):walkFace(plan,part,w,'inner',t)
+}
 
 /** Distance inwards from the walkway edge to the first point under the
  * actual soffit with the requested headroom. A landing is part of the run

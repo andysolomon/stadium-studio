@@ -229,7 +229,7 @@ A concourse is taller than its rooms. Rooms are 3.4 m at most. The route is as t
 
 Nothing behind a surveyed stand rises past the wall measured for it, so a ceiling there stops under the lowest point of that wall.
 
-Where a walkway runs under the back rows of a deep tier, as it does behind the one-tier stand at Tottenham, the tier's tunnels end at the walkway. They used to run on to the back of the tier, which put their side walls across the route.
+The main aisle follows the outer wall. Where the tier leaves room for a second aisle behind the concessions, the public floor continues under the seating to the [block entrances](#tunnels). Streaming measures distance to both aisles.
 
 A surveyed outline stores a direction at each point that can lean up to 20° from square to the wall. A frame on such an outline takes its facing from the wall itself, or boxes turn against the wall and signs sink into it.
 
@@ -273,7 +273,7 @@ At SoFi Stadium and Mercedes-Benz Stadium the main concourse looks into the bowl
 - Rooms stand on the outer wall only. The floor above covers the route in front of them, and that strip has the ceiling, lights and hung signs. The rest of the floor is under the tiers above, with their columns coming down through it.
 - Carts stand out on the floor. They are furniture and the programme does not count them.
 - Where a stand has suites behind its lowest tier, as the two long sides of Mercedes-Benz Stadium do here, the suites stand between the concourse and the bowl and the inner edge is their back wall.
-- The tier keeps its tunnels, which now come out below the concourse and lead nowhere. The tour has no tunnel stop at these two venues.
+- The lowest tier keeps its openings below the concourse, with closed doors at the back. The visit stays on the overlook. **Tunnels and stairs** visits the connected upper levels.
 
 The seats, the rooms that fit and the warnings are the same as with a walled concourse.
 
@@ -316,9 +316,13 @@ Every venue used to share one tunnel, one stair, one counter and one lounge. A l
 
 ### Tunnels
 
-`src/geometry/tunnels.ts` draws each passage in one piece from its doorway in the concourse wall to its mouth among the seats: lining, floor, lights, pictures, and the number of its block at both ends. Its ceiling follows the underside of the rows and comes down under any beam that crosses it.
+The **Covered length** in **Tunnels and stairs** runs from the block doorway to the point where the roof of the passage ends between the rows. The approach from the shops and the open landing between the seats are separate parts of the walk. The first tread at the landing stays open to either side, so the visitor can turn into the row.
 
-The concourse wall stands at least 1.2 m behind the last row an opening reaches, so every opening has a lined passage of its own and not a bare doorway. That 1.2 m is a working figure. At Hard Rock it moved the upper concourse wall back, and two upper openings that the outline cut short part of the way down are no longer opened.
+Previously the generator enclosed the entire distance from the main aisle to the seating opening. Moving the outer wall away from the pitch could add tens of metres to a lower-tier tunnel. Now `seatingGallery` in `src/engine/circulation.ts` fits a cross aisle after the rooms and stairs have been placed. It looks at least two treads behind the opening for enough headroom under the rake, allowing up to 3.2 m for the hall. It checks for 2.4 m of clear floor behind the rooms, breaks the aisle at deep rooms and the players' stair, and keeps the direct route on tiers too tight to fit the extra aisle. These are working dimensions for the model.
+
+`src/geometry/gallery.ts` connects the two aisles through wide openings between the rooms. Its floor and ceiling also set the openings through surveyed structures such as Arrowhead's press tower. On a curve the doorway follows the arc at the last row of the seating cut, while the opening between shops follows the original room layout. `src/geometry/tunnels.ts` draws the short lined passage, its fittings and the open landing. The precast finish takes its row and seat numbers from the actual seat spans to either side.
+
+At Tottenham, the [Level 1 map](https://eventshospitality.co.uk/wp-content/uploads/2022/05/Tottenham-Hotspur-Stadium-Map.pdf#page=2) shows the public concourse alongside the North Stand blocks. [Populous's wayfinding photograph](https://populous.com/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf#page=14) shows pale walls, small direction signs and metal handrails at a seating entrance. The preset uses those cues. The map and photograph give no measured length for the North Stand passage. Its roughly 4 m of cover and its seat numbers come from the generated tier.
 
 An opening runs down as many rows as it takes to leave 1.9 m under the rows behind it. It used to be set from the nominal rise of a row, which left as little as 1.5 m where the rake came out shallow. The rows given up are 0.1 to 0.5% of the seats, so a project saved earlier opens with slightly fewer. The 1.9 m is a working figure, a little under the 2.03 m (80 in) the International Building Code asks for. A walkway across a stand, and the beam under it, stop at each side of an opening.
 

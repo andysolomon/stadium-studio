@@ -185,10 +185,22 @@ function inside(p:Project,l:Layout,zone:Zone):{concourse:Stop;tunnel?:Stop}|unde
  // From a concourse that looks into the bowl, the walk is along the rail with the field in view.
  if(walk.open&&!walk.suited)along.copy(route(l,zone.part,walk,Math.min(.98,to+14/walk.length),-4,-12))
  const halfway=at(from+(to-from)*.62)
+ // Turn at the opening between the rooms before crossing the gallery.
+ // Extra points on a deep floor keep the curve out of the room corners.
+ const shots=[{position:at(from),target:along}]
+ if(portal){
+  shots.push({position:halfway,target:along})
+  const end=portal.shots[0]
+  if(walk.gallery){
+   const turn=at(to),n=Math.ceil(turn.distanceTo(end.position)/9)
+   for(let i=0;i<n;i++)shots.push({position:turn.clone().lerp(end.position,i/n),target:end.target})
+  }
+  shots.push(end)
+ }else shots.push({position:at(to),target:along})
  const concourse:Stop={
  id:'concourse',title:'Concourse',place:deckName(p,deck),line:walk.open&&!walk.suited?'The field in view all the way round to your section.':offer?'Shops and food on the way round to your section.':'The walk round to your section.',
  facts:[['Width',walk.width],...(offer?[['On this side',offer] as Fact]:[])],target:'concourse',edit:'Edit concourses',
- shots:portal?[{position:at(from),target:along},{position:halfway,target:along},portal.shots[0]]:[{position:at(from),target:along},{position:at(to),target:along}],
+ shots,
  fov:74,hold:.12,light:'Daylight',
  }
  if(!portal)return{concourse}

@@ -89,7 +89,7 @@ function food(p:Project,l:Layout,all:Found[]):Stop[]{
  return stops
 }
 const builds:Record<string,string>={Concrete:'Cast concrete flights with steel rails.',Core:'A painted core with the stair folded inside it.',Steel:'Open steel treads between trussed strings.',Glass:'Glass sides and timber treads.',Curved:'White, rounded sides that turn at the landings.',Brick:'Brick walls with a window onto the stair.'}
-const lined:Record<string,string>={Precast:'Precast concrete, with a stripe in the venue’s colour.',Arched:'A vaulted passage under the seats.',Canted:'Leaning walls that open toward the field.',Hoops:'Rings of light, one after another.',Timber:'Slatted timber under a pitched ceiling.',Tiled:'Glazed tile, like a station.',Steel:'Ribbed sheet between bolted frames.',Mural:'Painted from wall to wall.'}
+const lined:Record<string,string>={Precast:'Steel handrails follow the concrete walls out to the seats.',Arched:'A vaulted passage under the seats.',Canted:'Slim lights follow the angled walls under the seats.',Hoops:'Rings of light, one after another.',Timber:'Slatted timber under a pitched ceiling.',Tiled:'Glazed tile, like a station.',Steel:'Ribbed sheet between bolted frames.',Mural:'Painted from wall to wall.'}
 /** The ways up and the ways out to the seats, one on each level. */
 function ways(p:Project,l:Layout,all:Found[]):Stop[]{
  const k=lookOf(p,l),stops:Stop[]=[],most=(kind:Bay['kind'],up=false)=>all.filter(r=>r.bay.kind===kind&&(!up||r.bay.rise>0)).sort((a,b)=>a.d.level-b.d.level||Number(isCorner(a.d.part))-Number(isCorner(b.d.part))||b.bay.width-a.bay.width)[0]
@@ -105,8 +105,8 @@ function ways(p:Project,l:Layout,all:Found[]):Stop[]{
   return []
  })
  const tunnel=({d,w,view}:typeof tunnels[number],i:number):Stop=>{
-  return{id:'tunnel-'+d.level,title:tunnels.length<2?'Tunnel':i?i<tunnels.length-1?'Middle tunnel':'Upper tunnel':'Lower tunnel',place:deckName(p,d),line:lined[k.tunnels],facts:[['Length',view.length],['Tunnels in this tier',String(w.portals.length)]],
-   target:d.key,edit:'Edit tier',shots:view.shots,fov:74,hold:.3,light:'Daylight'}
+  return{id:'tunnel-'+d.level,title:tunnels.length<2?'Tunnel':i?i<tunnels.length-1?'Middle tunnel':'Upper tunnel':'Lower tunnel',place:deckName(p,d),line:lined[k.tunnels],facts:[['Covered length',view.length],['Tunnels in this tier',String(w.portals.length)]],
+   target:d.key,edit:'Edit tier',shots:view.shots,fov:65,hold:.52,light:'Daylight'}
  }
  if(tunnels[0])stops.push(tunnel(tunnels[0],0))
  const stair=most('stair',true)??most('stair')

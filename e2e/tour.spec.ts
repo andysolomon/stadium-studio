@@ -79,6 +79,12 @@ test('each tour shows one part of the building, and another can be chosen on the
  let shown=await stopName(page),running=await pick.inputValue()
  for(const name of names){
  await pick.selectOption({label:name})
+ // Choosing a tour starts it playing. On a slow runner it can move to its second stop before the card is read,
+ // so hold it and choose its first stop again: a paused tour stays where it is put.
+ await pause(page)
+ const start=tour(page).getByRole('group',{name:'Stops'}).getByRole('button').first()
+ await start.click()
+ await expect(start).toHaveAttribute('aria-current','step')
  // Wait for the card to change before reading it: each tour starts at a different stop.
  const chosen=await pick.inputValue()
  if(chosen!==running)await expect(title(page)).not.toHaveText(shown)

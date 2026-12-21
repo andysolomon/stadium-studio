@@ -13,10 +13,10 @@ import {hasPassageWalls,landmark} from '../geometry/landmarks'
 import {roof} from '../geometry/roof'
 import {sculptedRoof} from '../geometry/sculpt'
 import {ringKey} from '../engine/form'
-import {walkSection} from '../engine/walk-section'
+import {seatingFace,walkSection} from '../engine/walk-section'
 import {cornerFeature,frame,gantry,suites} from '../geometry/structure'
 import {concourse,drawing} from '../geometry/concourse'
-import {lookOf} from '../geometry/naming'
+import {lookOf,sectionNumber} from '../geometry/naming'
 import {farOff} from '../geometry/surface'
 import {tunnels} from '../geometry/tunnels'
 import {walkout} from '../geometry/walkout'
@@ -307,7 +307,7 @@ export class StadiumModel{
  const {opacity:_,...form}=p.roof
  const openings=p.layout.survey&&hasPassageWalls(p.layout.survey)&&[look.tunnels,l.decks.flatMap(d=>{
  const w=l.walks[d.key]
- return w?.portals.length?[[d.key,geometryKey(d),d.cut,w.floor,w.inner,w.apron,w.open,w.hosts,w.portals,w.soffit]]:[]
+ return w?.portals.length?[[d.key,geometryKey(d),d.cut,w.floor,w.inner,w.apron,w.open,w.hosts,w.portals,w.gallery,w.soffit]]:[]
  })]
  this.parts('landmark',[p.layout.survey,plan.survey,q,form,a,e.brand,p.structure,l.tiers,openings],()=>landmark(c))
  }
@@ -329,7 +329,7 @@ export class StadiumModel{
  const section=suiteSection(p,z)
  const flights=z.decks.map(d=>cornerFlight(l,d))
  const landings=flights.map(f=>f&&[f.end,f.inner,f.last,f.rows.at(-1)!.back.y0])
- this.parts(key+'support',[zone,decks,landings,section,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.depth,b.head]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding]])],()=>frame(c,z))
+ this.parts(key+'support',[zone,decks,landings,section,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.depth,b.head]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].gallery]])],()=>frame(c,z))
  this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,look.lounge,look.accent,decks,l.interiors?.rooms[part]],()=>suites(c,z))
  this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
  const {opacity:ignored,...roofForm}=p.roof
@@ -341,10 +341,21 @@ export class StadiumModel{
  const flight=flights[d.level]
  const join=flight&&[flight.end,flight.inner,flight.last,flight.rows.map(r=>[r.front.d0,r.front.y0,r.back.d0,r.landing])]
  this.parts(d.key+' bowl',[shape,join,section?.level===d.level&&section.protectedRear,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open,d.cut&&l.walks[d.key]?.soffit,d.players],()=>bowl(c,d,flight))
- {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.portals,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))
+ {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.portals,w.gallery,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))
  if(w?.players)this.parts(d.key+' players',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))}
  const walk=l.walks[d.key],n=Math.max(1,Math.ceil(walk.length/10))
- this.walks.set(d.key,{d,c,id:signature([q,local,l.walks[d.key],d.back,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,z.decks.map(x=>{const w=l.walks[x.key];return [w.open,w.width,w.bays.filter(b=>['stair','ramp','lift','escalator'].includes(b.kind)).map(b=>[b.band,b.from,b.to])]})]),line:Array.from({length:n},(_,i)=>{const {inner:a,outer:b}=walkSection(plan,part,walk,(i+.5)/n);return[(a.x+b.x)/2,walk.floor+1.5,(a.z+b.z)/2]}).flat()})
+ const block=walk.gallery||walk.open?[d.config.sections,sectionNumber(l,d,0,look.numbering==='Plain')]:undefined
+ // A camera by the seats can be several structural bays from the main aisle.
+ const line:number[]=[]
+ for(let i=0;i<n;i++){
+  const t=(i+.5)/n,{inner,outer}=walkSection(plan,part,walk,t),y=walk.floor+1.5
+  line.push((inner.x+outer.x)/2,y,(inner.z+outer.z)/2)
+  if(walk.gallery?.runs.some(([a,b])=>t>=a&&t<=b)){
+   const edge=seatingFace(plan,part,walk,t),steps=Math.ceil(Math.hypot(edge.x-inner.x,edge.z-inner.z)/10)
+   for(let j=0;j<steps;j++)line.push(edge.x+(inner.x-edge.x)*j/steps,y,edge.z+(inner.z-edge.z)*j/steps)
+  }
+ }
+ this.walks.set(d.key,{d,c,id:signature([q,local,walk,d.back,block,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,z.decks.map(x=>{const w=l.walks[x.key];return [w.open,w.width,w.bays.filter(b=>['stair','ramp','lift','escalator'].includes(b.kind)).map(b=>[b.band,b.from,b.to])]})]),line})
  // An edit draws again in full only the concourses right round the camera. The others show their outlines until the helper is done.
  if(this.fitted?.has(d.key)&&!this.near.has(d.key)&&this.slots.get(d.key+' walk')?.id!==signature([this.walks.get(d.key)!.id,true])&&this.helper())this.fitted.delete(d.key)
  this.walk(d.key)

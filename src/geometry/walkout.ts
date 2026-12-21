@@ -25,7 +25,12 @@ const steps={rise:.17,going:.3,flight:12,landing:1.5,start:2.4}
 export const manners=['Lit','Panelled','Heritage','Painted'] as const
 export type Manner=typeof manners[number]
 /** How the passage is finished, to go with the tunnels the crowd uses. */
-export const mannerOf=(k:Look):Manner=>k.tunnels==='Hoops'||k.tunnels==='Canted'?'Lit':k.tunnels==='Timber'||k.tunnels==='Precast'&&k.lounge==='Classic'?'Panelled':k.tunnels==='Arched'||k.tunnels==='Tiled'?'Heritage':'Painted'
+export function mannerOf(k:Look):Manner{
+ if(k.tunnels==='Precast')return k.lounge==='Classic'?'Panelled':k.lounge==='Loft'?'Lit':'Painted'
+ if(k.tunnels==='Hoops'||k.tunnels==='Canted')return 'Lit'
+ if(k.tunnels==='Timber')return 'Panelled'
+ return k.tunnels==='Arched'||k.tunnels==='Tiled'?'Heritage':'Painted'
+}
 type Flight={from:number;n:number;top:number}
 export function flightFloor(flights:Flight[],rise:number,going:number,far:number){
  let y=0

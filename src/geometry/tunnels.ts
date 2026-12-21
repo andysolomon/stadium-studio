@@ -6,9 +6,9 @@
  * `y` the height over the floor, all in metres, so the same drawing serves a straight stand, a curve and the way the
  * players come out.
  */
-import {tunnelHeight,type Deck} from '../engine/layout'
+import {portalReturn,tunnelHeight,type Deck} from '../engine/layout'
 import type {Walkway} from '../engine/circulation'
-import {walkFace} from '../engine/walk-section'
+import {seatingFace} from '../engine/walk-section'
 import {atDistance,level,sample,shifted,type Plan} from '../engine/plan'
 import {isCorner} from '../model/project'
 import type {Look} from '../interiors/look'
@@ -57,7 +57,7 @@ function profile(style:Look['tunnels'],w:number,h:number):Point[]{
   const rise=Math.min(w*.95,h*.42),n=10
   return[[-w,0],...Array.from({length:n+1},(_,i):Point=>{const a=Math.PI*(1-i/n);return[w*Math.cos(a),h-rise+rise*Math.sin(a)]}),[w,0]]
  }
- if(style==='Canted')return[[-w*.86,0],[-w,h*.4],[-w*.64,h],[w*.64,h],[w,h*.4],[w*.86,0]]
+ if(style==='Canted')return[[-w,0],[-w,h*.42],[-w*.88,h],[w*.88,h],[w,h*.42],[w,0]]
  if(style==='Timber')return[[-w,0],[-w,h-.24],[0,h],[w,h-.24],[w,0]]
  if(style==='Hoops'||style==='Tiled'){
   const r=Math.min(style==='Hoops'?.75:.45,w*.6),n=4,corner=(side:number)=>Array.from({length:n+1},(_,i):Point=>{const a=Math.PI/2*i/n;return[side*(w-r+r*Math.cos(a)),h-r+r*Math.sin(a)]})
@@ -98,7 +98,7 @@ type Lining={wall:Skin;tone:Tone;roof:Skin;roofTone:Tone;floor:Skin;floorTone:To
 function lining(k:Look):Lining{
  const dark=blend(k.sign,'#14171a',.4),brick=k.walls==='Brick'?k.wall:undefined
  switch(k.tunnels){
-  case'Precast':return{wall:'concrete',tone:k.walls==='Concrete'?k.wall:'#c9c7bf',roof:'concrete',roofTone:'#bab8b0',floor:'slab',floorTone:'#8d8c87',band:{y:.92,h:.24,tone:k.accent}}
+  case'Precast':return{wall:'paint',tone:blend(k.wall,'#f5f5f1',.76),roof:'concrete',roofTone:'#c2c1bd',floor:'slab',floorTone:'#9b9b98',band:{y:.02,h:.13,tone:k.accent}}
   case'Arched':return brick?{wall:'brick',tone:brick,roof:'brick',roofTone:shade(brick,1.06),floor:'paving',floorTone:'#8f887c'}:{wall:'paint',tone:'#ece7da',roof:'paint',roofTone:'#f1ede2',floor:'polished',floorTone:'#9b958a',base:k.accent}
   case'Canted':return{wall:'paint',tone:'#dfe1e1',roof:'paint',roofTone:'#eceded',floor:'polished',floorTone:'#565b60'}
   case'Hoops':return{wall:'paint',tone:dark,roof:'paint',roofTone:dark,floor:'polished',floorTone:'#3c4045'}
@@ -128,7 +128,7 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
     skins.get(kind).quad(put(a,pa[j]),put(b,pb[j]),put(b,pb[j+1]),put(a,pa[j+1]),wall?m.tone:m.roofTone,a/size,u/size,b/size,v/size)
    }
   }
-  const wa=p.half(a)*(style==='Canted'?.86:1),wb=p.half(b)*(style==='Canted'?.86:1)
+  const wa=p.half(a),wb=p.half(b)
   floor.quad(p.at(a,-wa,0),p.at(a,wa,0),p.at(b,wb,0),p.at(b,-wb,0),m.floorTone,-wa/g,a/g,wa/g,b/g)
  }
  // Daylight from the far end, and the light of the passage itself.
@@ -140,23 +140,22 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
  const both=[-1,1]
  const wash=(gap:number,power:number,reach:number,tone:Tone=lamp)=>{for(const d of spaced(gap))lights.add(p.at(d,0,p.height(d)-.35),reach,power,tone)}
  if(m.base)for(const side of both){line(s,d=>side*(p.half(d)-.012),()=>.5,.02,.98,m.base);line(s,d=>side*(p.half(d)-.02),()=>1.01,.04,.05,shade(m.base,.7))}
- if(m.band)for(const side of both)line(s,d=>side*(p.half(d)-.012),()=>m.band!.y+m.band!.h/2,.016,m.band.h,m.band.tone)
+ if(m.band)for(const side of both)for(let i=0;i<steps;i++){
+  const at=(d:number,y:number)=>p.at(d,side*(p.half(d)-.012),y)
+  const {y,h,tone}=m.band,a=ds[i],b=ds[i+1]
+  s.quad(at(a,y),at(b,y),at(b,y+h),at(a,y+h),tone)
+ }
  if(!q)return
  const clear=(d:number)=>d>1.5&&d<L-1
  switch(style){
   case'Precast':
-   wash(2.6,.62,4.6)
-   for(const d of spaced(2.6)){
-    // Recess the lintel into the lining where the rake leaves no space
-    // below it. The jambs stay on their original bearing lines.
-    const pts=section(d),raise=Math.max(0,tunnelHeight+.13-p.height(d))
-    for(let i=0;i<pts.length-1;i++){
-     const a=put(d,pts[i]),b=put(d,pts[i+1])
-     if(pts[i][1]===pts[i+1][1]){a.y+=raise;b.y+=raise}
-     strut(s,a,b,along,mid(d),.34,.13,'#d6d4cc')
-    }
+   wash(3.6,.48,4.8,'#fffaf0')
+   for(const d of spaced(3.6)){
+    const w=Math.min(.75,p.half(d)*.6),y=p.height(d)-.045
+    if(y<tunnelHeight+.06)continue
+    steel.beam(p.at(d,-w,y),p.at(d,w,y),.18,.045,steelDark)
+    glow.beam(p.at(d,-w+.04,y-.027),p.at(d,w-.04,y-.027),.13,.018,'#fffaf0')
    }
-   for(const d of spaced(2.6).map((d,i,a)=>(d+(a[i+1]??L+1.3))/2).filter(d=>d<L-.4)){const w=p.half(d)*.9;strut(glow,p.at(d,-w*.6,p.height(d)-.01),p.at(d,w*.6,p.height(d)-.01),along,mid(d),.12,.05,lamp,0)}
    break
   case'Arched':
    wash(3,.6,4.8,'#ffe3b8')
@@ -166,10 +165,11 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
    break
   case'Canted':{
    wash(2.4,.6,5,'#f2f6ff')
-   // A thread of light at each bend of the walls, and a joint every sheet.
-   for(const side of both){line(glow,d=>side*(p.half(d)-.03),d=>p.height(d)*.4,.035,.05,'#ffffff');line(glow,d=>side*(p.half(d)*.64-.02),d=>p.height(d)-.03,.05,.035,'#ffffff')}
-   for(const d of spaced(1.9))ring(d,s,.03,.008,'#8d9294')
-   for(const side of both)line(s,d=>side*p.half(d)*.7,()=>.006,.1,.01,k.accent)
+   // A recessed light at the junction of each leaning wall and the ceiling.
+   for(const side of both)for(let i=0;i<steps;i++){
+    const edge=(d:number)=>p.at(d,side*(p.half(d)*.88-.03),p.height(d)-.025)
+    glow.beam(edge(ds[i]),edge(ds[i+1]),.045,.025,'#fff8ef')
+   }
    break
   }
   case'Hoops':{
@@ -191,13 +191,15 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
    for(const d of spaced(2.4)){const h=p.height(d);glow.rod(p.at(d,0,h-.07),p.at(d,0,h-.01),.2,'#fff3da',10);steel.rod(p.at(d,0,h-.035),p.at(d,0,h-.005),.25,'#3a3f43',10)}
    for(const side of both)for(const y of [m.band!.y,m.band!.y+m.band!.h])line(s,d=>side*(p.half(d)-.018),()=>y,.02,.035,k.second)
    break
-  case'Steel':
+  case'Steel':{
    wash(2.8,.56,4.8,'#ffe9c4')
-   // Frames of rolled steel, with the services on show between them.
-   for(const d of spaced(2.8)){ring(d,s,.2,.03,k.accent);ring(d,s,.05,.17,k.accent);ring(d,s,.2,.2,k.accent)}
-   for(const [x,r,tone] of [[-.55,.05,'#a8382c'],[-.36,.035,'#c9ced1'],[.5,.09,'#b9bec1']] as const)line(s,d=>x*p.half(d),d=>p.height(d)-.16-r,r*2,r*2,tone)
-   for(const d of spaced(2.8).map(d=>d+1.4).filter(d=>d<L-.3)){const side=Math.round(d)%2?1:-1,w=p.half(d);glow.prism(p.at(d,side*(w-.07),1.98),mul(along,.3),V(0,.14,0),mul(p.across(d),.1),'#ffe9b4');steel.prism(p.at(d,side*(w-.04),1.98),mul(along,.4),V(0,.24,0),mul(p.across(d),.07),ink)}
+   // Stop the services before the rake brings them down to head height.
+   for(const d of spaced(2.8))if(p.height(d)>tunnelHeight+.2){ring(d,s,.2,.03,k.accent);ring(d,s,.05,.17,k.accent);ring(d,s,.2,.2,k.accent)}
+   const end=ds.findLast(d=>p.height(d)>=tunnelHeight+.35)??0
+   if(end>.5)for(const [x,r,tone] of [[-.55,.05,'#a8382c'],[-.36,.035,'#c9ced1'],[.5,.09,'#b9bec1']] as const)line(s,d=>x*p.half(d),d=>p.height(d)-.16-r,r*2,r*2,tone,0,end)
+   for(const d of spaced(2.8).map(d=>d+1.4).filter(d=>d<L-.3)){const side=Math.round(d)%2?1:-1,w=p.half(d),y=Math.min(1.98,p.height(d)-.14);glow.prism(p.at(d,side*(w-.07),y),mul(along,.3),V(0,.14,0),mul(p.across(d),.1),'#ffe9b4');steel.prism(p.at(d,side*(w-.04),y),mul(along,.4),V(0,.24,0),mul(p.across(d),.07),ink)}
    break
+  }
   case'Mural':{
    wash(2.2,.72,5,'#ffffff')
    for(const side of both){
@@ -220,11 +222,17 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
    break
   }
  }
- // A handrail, where the lining is one that would carry it.
- if(q>1&&['Precast','Arched','Tiled','Steel'].includes(style))for(const side of both){line(steel,d=>side*(p.half(d)-.09),()=>.98,.045,.045,'#9aa1a5');for(const d of spaced(1.8))steel.beam(p.at(d,side*p.half(d),.93),p.at(d,side*(p.half(d)-.09),.97),.025,.025,'#9aa1a5')}
+ // A tubular rail follows the actual splay, including its short return into the jamb.
+ if(style==='Precast'||style==='Canted')for(const side of both){
+  const rail=(d:number,offset=.095,y=.95)=>p.at(d,side*(p.half(d)-offset),y)
+  steel.rod(rail(.08,0),rail(.08),.025,'#bec3c7')
+  for(let i=0;i<steps;i++)steel.rod(rail(Math.max(.08,ds[i])),rail(ds[i+1]),.025,'#bec3c7')
+  for(const d of spaced(1.45))steel.beam(rail(d,0,.87),rail(d,.095,.94),.027,.035,'#888f96')
+ }
+ else if(q>1&&['Arched','Tiled','Steel'].includes(style))for(const side of both){line(steel,d=>side*(p.half(d)-.09),()=>.98,.045,.045,'#9aa1a5');for(const d of spaced(1.8))steel.beam(p.at(d,side*p.half(d),.93),p.at(d,side*(p.half(d)-.09),.97),.025,.025,'#9aa1a5')}
  // A long passage carries pictures, a service door, and its number again for people on their way back in.
  const wall=(d:number,side:number,off=.03)=>({at:(y:number)=>p.at(d,side*(p.half(d)-off),y),look:mul(p.across(d),side)})
- if(named&&!['Mural','Canted','Arched'].includes(style)&&L>3.4&&p.height(1.9)>2.3){
+ if(named&&!['Mural','Canted','Arched'].includes(style)&&L>7&&p.height(1.9)>2.3){
   const side=n%2?1:-1,w=wall(2.1,side,.05);numberBoard(pen,w.at(1.72),w.look,style==='Hoops'?.62:.44,k,named.number,named.prefix,false)
  }
  if(['Precast','Timber','Tiled','Hoops'].includes(style)&&L>7)for(const [i,d] of spaced(4.2,3.4).entries()){
@@ -264,7 +272,7 @@ function doorway(pen:PassagePens,p:Passage,k:Look,top:number,reach:number,wallTo
  let y=h+.55
  const look=along,tall=.36
  switch(style){
-  case'Precast':frame(.16,s,.34,.16,'#dad8d0');frame(.0,s,.1,.05,k.accent);break
+  case'Precast':frame(.1,s,.14,.1,'#d6d5d1');frame(.0,s,.04,.026,k.accent);break
   case'Arched':{
    // A ring of voussoirs, every other one standing proud.
    const o=outline(.02),grow=outline(.34)
@@ -329,11 +337,11 @@ export function passageAxes(plan:Plan,d:Deck,w:Walkway){
  const floor=w.open?row.front.y0:w.floor,at=(t:number,e:Parameters<typeof shifted>[0],out=0)=>radial({...sample(plan,d.part,t,e),y:floor},0,out)
  // The floor at the mouth is that of the row the opening starts at.
  return holes.map((h,i)=>{
-  const [a,b]=w.portals[i]??[0,0],edge=level(shifted(row.back,.04),floor),start=d.rows.find(r=>r.holes.some(x=>x.kind==='portal'&&x.section===h.section))!
+  const [a,b]=w.gallery?.doors[i]??w.portals[i]??[0,0],edge=level(shifted(row.back,.04),floor),start=d.rows.find(r=>r.holes.some(x=>x.kind==='portal'&&x.section===h.section))!
   const base=start.front.y0
-  const doorA=w.open?at(a,shifted(d.back,d.config.rear)):walkFace(plan,d.part,w,'inner',a),doorB=w.open?at(b,shifted(d.back,d.config.rear)):walkFace(plan,d.part,w,'inner',b)
+  const doorA=w.open?at(a,shifted(d.back,d.config.rear)):seatingFace(plan,d.part,w,a),doorB=w.open?at(b,shifted(d.back,d.config.rear)):seatingFace(plan,d.part,w,b)
   const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end),mouthA=at(from,edge),mouthB=at(to,edge),lift=(v:V)=>V(v.x,base,v.z),A=lift(mix(doorA,doorB,.5)),M=lift(mix(mouthA,mouthB,.5)),L=length(diff(M,A))
-  return {a,b,from,to,section:h.section,row,start,base,edge,A,M,L,doorA,doorB,mouthA,mouthB}
+  return {a,b,lobby:w.portals[i]??[a,b],from,to,section:h.section,row,start,base,edge,A,M,L,doorA,doorB,mouthA,mouthB}
  }).filter(x=>x.L>.6)
 }
 
@@ -343,7 +351,8 @@ export function passages(plan:Plan,d:Deck,w:Walkway,k:Look){
   const floor=w.open?row.front.y0:w.floor
   const head=Math.max(tunnelHeight,row.front.y0-d.config.thickness-.03-floor),under=headroom(d,floor),{flare,tall}=form[k.tunnels]
   const depthAt=(far:number)=>edge.d0+L-far
-  const most=Math.min(tall,w.open?Infinity:Math.max(2.25,w.soffit.inner-(w.soffit.inner>3.1?.62:.12)))
+  const top=w.gallery?.head??w.soffit.inner
+  const most=Math.min(tall,w.open?Infinity:Math.max(2.25,top-(top>3.1?.62:.12)))
   // The ceiling comes down under whatever crosses over the passage and stays down from there to the seats, at an easy slope.
   const cell=.4,n=Math.max(1,Math.ceil(L/cell)),line=Array.from({length:n+1},(_,i)=>{const far=L*i/n;return Math.min(most,head+Math.max(0,L-far)*.5,far>L-.01?head:Math.min(under(depthAt(far)),under(Math.max(edge.d0+.02,depthAt(far)-.8))))})
   for(let i=1;i<=n;i++)line[i]=Math.min(line[i],line[i-1]);for(let i=n;i--;)line[i]=Math.max(tunnelHeight,Math.min(line[i],line[i+1]+.4*L/n));line[n]=Math.max(tunnelHeight,line[n])
@@ -351,11 +360,35 @@ export function passages(plan:Plan,d:Deck,w:Walkway,k:Look){
   return{a,b,from,to,section,row,start,base,closed:w.open,passage:new Passage(A,M,unit(diff(doorB,doorA)),unit(diff(mouthB,mouthA)),length(diff(doorB,doorA))/2,length(diff(mouthB,mouthA))/2,w.open?0:flare,height)}
  })
 }
+type Entrance=ReturnType<typeof passages>[number]
+/** The seats reached by turning either way at the landing, in the seat
+ * picker's one-based numbering. Fall back to the block on a cut row. */
+function rowSign(pen:PassagePens,on:Surface,x:Entrance,side:number,c:V,look:V,across:V,tall:number,wide:number){
+ const {atlas}=pen,{start,section}=x
+ if(!atlas)return false
+ const gap=start.holes.find(h=>h.section===section&&h.kind==='portal')!
+ const span=start.spans.find(s=>s.section===section&&s.count>0&&(side?s.start===gap.end:s.end===gap.start))
+ if(!span)return false
+ const seats=span.count===1?String(span.first+1):[span.first+1,span.first+span.count].join('–')
+ const lines=[['Row',...String(start.index+1)],['Seats',...seats]]
+ const ratio=(id:string)=>atlas.aspect['row:'+id],w=Math.max(...lines.map(line=>line.reduce((s,id)=>s+ratio(id),0)))
+ const h=Math.min(tall,wide/w)
+ on.prism(add(c,mul(look,.012)),mul(across,(w+.4)*h),V(0,2.3*h,0),mul(look,.012),'#f6f6f4')
+ for(const [i,line] of lines.entries()){
+  let at=-w*h/2
+  for(const id of line){
+   const width=ratio(id)*h
+   plaque(pen,'row:'+id,add(add(c,V(0,(.5-i)*h,0)),mul(across,at+width/2)),look,h)
+   at+=width
+  }
+ }
+ return true
+}
 /**
  * The end of a passage that lies open between the rows. Its floor runs on out to the seats with a line down each side, a
- * drain where the cover stops, and a strip to show the edge of the row in front. The number is on both walls.
+ * drain where the cover stops, and a strip to show the edge of the row in front. Both walls carry directions.
  */
-function mouth(pen:PassagePens,on:Surface,plan:Plan,d:Deck,x:ReturnType<typeof passages>[number],k:Look,number:number,prefix:string|undefined){
+function mouth(pen:PassagePens,on:Surface,plan:Plan,d:Deck,x:Entrance,k:Look,number:number,prefix:string|undefined){
  const near=x.start.front,far=shifted(x.row.back,.04),end=(f:number,e:typeof near)=>radial({...sample(plan,d.part,f,e),y:x.base},0)
  const a0=end(x.from,near),b0=end(x.to,near),a1=end(x.from,far),b1=end(x.to,far),L=length(diff(mix(a1,b1,.5),mix(a0,b0,.5)))
  if(L<.6)return
@@ -365,18 +398,37 @@ function mouth(pen:PassagePens,on:Surface,plan:Plan,d:Deck,x:ReturnType<typeof p
  const bays=Math.max(1,Math.round(L/1.5))
  strip(0,L,0,1,.007,shade(floor,.45))
  for(let i=0;i<bays;i++)strip(L*i/bays+(i?.02:0),L*(i+1)/bays,0,1,.012,shade(floor,i%2?1.04:.97))
- const line=.09/wide,in0=.1/wide
+ const line=.045/wide,in0=.1/wide
  for(const u of [in0,1-in0-line])strip(.12,L,u,u+line,.018,k.accent)
  strip(0,.09,0,1,.018,'#e0b93f')
- strip(L-.34,L-.12,0,1,.018,'#22272b')
- const slots=Math.floor(wide/.16);for(let i=0;i<slots;i++)strip(L-.32,L-.14,(i+.2)/slots,(i+.62)/slots,.022,'#767f85')
- // Figures as tall as the wall allows, where it is high enough to carry them.
- const top=Math.max(tunnelHeight,x.row.front.y0-d.config.thickness+.06-x.base),height=(o:number)=>.34+(top-.34)*o/L,o=L-Math.min(.95,L*.3),tall=Math.min(.62,(height(o-.4)-.5)*.62)
- if(tall<.26)return
+ strip(L-.18,L-.08,0,1,.018,'#4c5255')
+ const slots=Math.floor(wide/.1);for(let i=0;i<slots;i++)strip(L-.17,L-.09,(i+.15)/slots,(i+.62)/slots,.022,'#a1a6a7')
+ const cheek=portalReturn(x.start,x.row)
+ const lead=length(diff(mix(end(x.from,cheek),end(x.to,cheek),.5),mix(a0,b0,.5)))
+ if(L-lead<.6)return
+ const top=Math.max(tunnelHeight,x.row.front.y0-d.config.thickness+.06-x.base),height=(o:number)=>.34+(top-.34)*(o-lead)/(L-lead)
  for(const u of [0,1]){
-  const look=unit(diff(at(o,u),at(o,1-u))),onward=unit(cross(look,upward)),c=add(at(o,u,Math.min(1.25,height(o-.35)-tall*.62-.1)),mul(look,-.045))
-  const ids=[...(prefix&&pen.atlas?.aspect[prefix]?[prefix]:[]),...String(number).split('').map(n=>'digit:'+n)],each=ids.map(id=>tall*(pen.atlas?.aspect[id]??.65)),total=each.reduce((m,n)=>m+n,0)
-  if(total>L*.6)continue
+  // The opening tapers on curved stands. Mount everything in the plane
+  // of this wall so the far end of a sign can't disappear into concrete.
+  const tangent=unit(diff(at(L,u),at(0,u))),normal=cross(tangent,upward),inward=diff(at(L,1-u),at(L,u))
+  const look=mul(normal,normal.x*inward.x+normal.z*inward.z>0?-1:1),onward=cross(look,upward)
+  const beside=(d:number,y:number,inset:number)=>add(at(d,u,y),mul(look,-inset))
+  if(k.tunnels==='Precast'||k.tunnels==='Canted'){
+   const end=lead+(L-lead)*(1.09-.34)/(top-.34),start=x.passage.at(x.passage.length,(u?1:-1)*(x.passage.half(x.passage.length)-.095),.95)
+   const foot=beside(end,.95,.115),n=Math.ceil((L-end)/1.5)
+   pen.steel.rod(start,foot,.025,'#bec3c7')
+   pen.steel.rod(foot,beside(end,.95,.01),.025,'#bec3c7')
+   for(let i=0;i<n;i++){
+    const d=end+(L-end)*(i+.5)/n
+    pen.steel.beam(beside(d,.87,.01),beside(d,.94,.105),.028,.035,'#888f96')
+   }
+  }
+  const o=L-Math.min(.88,L*.3),tall=Math.min(.28,(height(o-.46)-1.06)*.65)
+  if(tall<.16)continue
+  const c=beside(o,Math.min(1.42,height(o-.46)-tall*.7-.04),.055)
+  if(k.tunnels==='Precast'&&rowSign(pen,on,x,u,c,look,onward,Math.min(.21,tall*.75),(L-lead)*.45))continue
+  const ids=['mark:stairs',...(prefix&&pen.atlas?.aspect[prefix]?[prefix]:[]),...String(number).split('').map(n=>'digit:'+n)],each=ids.map(id=>tall*(pen.atlas?.aspect[id]??.65)),total=each.reduce((m,n)=>m+n,0)
+  if(total>L*.5)continue
   on.prism(add(c,mul(look,.012)),mul(onward,total+tall*.4),V(0,tall*1.22,0),mul(look,.012),k.sign)
   let run=-total/2
   for(const [i,id] of ids.entries()){plaque(pen,id,add(c,mul(onward,run+each[i]/2)),look,tall);run+=each[i]}
@@ -394,7 +446,7 @@ export function tunnels(ctx:Context,d:Deck){
   const {passage:t}=x,number=sectionNumber(l,d,x.section,k.numbering==='Plain'),n=x.section+d.level+['north','ne','east','se','south','sw','west','nw'].indexOf(d.part)
   drawPassage(pen,t,k,n+i%2,{number,prefix})
   if(x.closed)endWall(pen,t,k)
-  else doorway(pen,t,k,w.soffit.inner,(x.b-x.a)*w.length/2+flareOf(k)+.04,k.wall,number,prefix,n)
+  else doorway(pen,t,k,w.gallery?.head??w.soffit.inner,t.half(0)+.14,k.wall,number,prefix,n)
   // From outside it is a concrete box that spans whatever is under it.
   const cuts=t.cuts,c=shade(concrete,.72)
   for(let j=0;j<cuts.length-1;j++){
@@ -403,7 +455,7 @@ export function tunnels(ctx:Context,d:Deck){
    outer.quad(t.at(a,-r(a),h(a)),t.at(b,-r(b),h(b)),t.at(b,r(b),h(b)),t.at(a,r(a),h(a)),c);outer.quad(t.at(a,-r(a),-.24),t.at(b,-r(b),-.24),t.at(b,r(b),-.24),t.at(a,r(a),-.24),shade(concrete,.5))
   }
   // Out in the open between the rows, the walls at each side take the colour of the lining and a rail over them.
-  const front=x.start.front,back=shifted(x.row.back,.04),tone=k.tunnels==='Hoops'||k.tunnels==='Mural'?k.accent:k.tunnels==='Timber'?'#a87f56':k.tunnels==='Arched'&&k.walls==='Brick'?k.wall:blend(k.accent,'#d8d5cc',k.tunnels==='Steel'?.1:.3)
+  const front=portalReturn(x.start,x.row),back=shifted(x.row.back,.04),tone=k.tunnels==='Precast'||k.tunnels==='Canted'?lining(k).tone:k.tunnels==='Hoops'||k.tunnels==='Mural'?k.accent:k.tunnels==='Timber'?'#a87f56':k.tunnels==='Arched'&&k.walls==='Brick'?k.wall:blend(k.accent,'#d8d5cc',k.tunnels==='Steel'?.1:.3)
   for(const [side,f] of [[1,x.from],[-1,x.to]] as const){
    const a=sample(l.plan,d.part,f,front),b=sample(l.plan,d.part,f,level(back,x.base)),inn=.02*side
    const v=(e:typeof a,y:number)=>radial({...e,y:x.base},inn,0,y)

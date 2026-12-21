@@ -1,5 +1,5 @@
 import {arc,atDistance,edgeLerp,level,rowLimit,shifted,wallTop,type Edge} from '../engine/plan'
-import {intervals,playersWay,topEdge,tunnelHeight,zoneFor,type Deck,type Row} from '../engine/layout'
+import {intervals,playersWay,portalReturn,topEdge,tunnelHeight,zoneFor,type Deck,type Row} from '../engine/layout'
 import {suiteSection} from '../engine/suite-section'
 import {cornerFlight,intermediate,landingRuns,takes,type CornerFlight} from '../engine/corner-flight'
 import {drawFlight} from './corner-flight'
@@ -34,8 +34,9 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alo
  const shut=alone&&!teams,exit=shut?shifted(level(d.back,floor.y0),Math.max(1,t.rear)):shifted(level(ceiling,floor.y0),.02)
  const wall=shade(concrete,.67)
  s.slab(shifted(floor,-.045),exit,.21,wall,from,to)
+ const cheek=teams?floor:portalReturn(begin,row)
  for(const [j,k] of [from,to].entries()){
- const a=s.at(k,floor),b=s.at(k,exit),c=s.at(k,ceiling),m=s.at(k,level(ceiling,a.y))
+ const a=s.at(k,cheek),b=s.at(k,exit),c=s.at(k,ceiling),m=s.at(k,level(ceiling,a.y))
  s.quad(a,m,c,up(a,lip),concrete)
  if(shut)s.quad(m,b,up(b,c.y-b.y),c,wall)
  if(q){
