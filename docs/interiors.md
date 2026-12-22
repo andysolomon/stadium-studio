@@ -324,6 +324,10 @@ Previously the generator enclosed the entire distance from the main aisle to the
 
 At Tottenham, the [Level 1 map](https://eventshospitality.co.uk/wp-content/uploads/2022/05/Tottenham-Hotspur-Stadium-Map.pdf#page=2) shows the public concourse alongside the North Stand blocks. [Populous's wayfinding photograph](https://populous.com/uploads/2020/09/POPULOUS_THFC_Media-Kit_Digital.pdf#page=14) shows pale walls, small direction signs and metal handrails at a seating entrance. The preset uses those cues. The map and photograph give no measured length for the North Stand passage. Its roughly 4 m of cover and its seat numbers come from the generated tier.
 
+Where the roof ends, the passage ends. The lining, the wall handrails and the floor finish stop at that line. Beyond it the walk is an open landing between the seats: the seating slab's own concrete underfoot, the stepped ends of the rows to either side, and a slim steel guard on the rake that leaves the seats in view. `portals` in `src/geometry/bowl.ts` draws those sides and guards. The tour walks on from the roof edge to the first open row and stops 0.9 m short of the seats in front.
+
+The first row that spans an opening has a flat underside over it, set by `portalSoffit` in `src/engine/layout.ts`. It used to carry on the slope of the row below, which only exists to either side of the opening. Across the 25 presets this raised the ceiling at the end of 454 of 490 passages, by 0.35 m at the median, and lowered none. Tottenham's North Stand exit went from 1.97 m to 2.27 m. Seat counts and passage lengths did not change.
+
 An opening runs down as many rows as it takes to leave 1.9 m under the rows behind it. It used to be set from the nominal rise of a row, which left as little as 1.5 m where the rake came out shallow. The rows given up are 0.1 to 0.5% of the seats, so a project saved earlier opens with slightly fewer. The 1.9 m is a working figure, a little under the 2.03 m (80 in) the International Building Code asks for. A walkway across a stand, and the beam under it, stop at each side of an opening.
 
 ### Food, drink and shops

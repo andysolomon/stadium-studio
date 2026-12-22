@@ -1,8 +1,9 @@
-import {Box3,BoxGeometry,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,Ray,Triangle,Vector3} from 'three'
+import {Box3,BoxGeometry,DoubleSide,Line3,Raycaster,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,Ray,Triangle,Vector3} from 'three'
 import {describe,expect,it} from 'vitest'
 import {inspect,Probe,sweep,travel} from '../../scripts/tour-sweep'
 import {makePreset,templates} from '../model/presets'
 import {solve,zoneFor} from '../engine/layout'
+import {bowl} from '../geometry/bowl'
 import {concourse} from '../geometry/concourse'
 import {landmark} from '../geometry/landmarks'
 import {passageFootprints,passageWall} from '../geometry/passage-wall'
@@ -86,13 +87,21 @@ describe('paths follow their hosts',()=>{
    const ways=planTours(p,l).find(t=>t.id==='ways')?.stops??[]
    for(const stop of [...a?.tunnel?[a.tunnel]:[],...ways.filter(s=>s.id.startsWith('tunnel'))]){
     const d=l.decks.find(x=>x.key===stop.target)!,end=stop.shots.at(-1)!.position
-    const axis=passageAxes(l.plan,d,l.walks[d.key]).find(x=>vec(x.M).setY(x.base+1.66).distanceTo(end)<1e-6)!
+    const atEye=(p:V)=>vec(p).add(new Vector3(0,1.66,0))
+    const axis=passageAxes(l.plan,d,l.walks[d.key]).find(x=>stop.shots.some(s=>s.position.distanceTo(atEye(x.M))<1e-6))!
     expect(axis).toBeDefined()
     if(stop.id.startsWith('tunnel-'))expect(stop.facts[0]).toEqual(['Covered length',axis.L])
-    const normal=vec(axis.M).sub(vec(axis.A)).normalize()
+    const door=atEye(axis.A),mouth=atEye(axis.M),landing=atEye(axis.landing)
+    const covered=new Line3(door,mouth),open=new Line3(mouth,landing)
+    expect(end.distanceTo(landing)).toBeLessThanOrEqual(.901)
+    expect(end.distanceTo(mouth)).toBeGreaterThan(0)
+    expect(open.closestPointToPoint(end,true,new Vector3()).distanceTo(end)).toBeLessThan(1e-6)
+    // Lobbies and seats can be on different arcs. Follow each centre
+    // line through the turn at the end of the cover.
     for(const t of [0,.15,stop.hold,.79,1]){
      const eye=tourPose(stop,t,1.6).position
-     expect(eye.sub(end).cross(normal).length()).toBeLessThan(1e-6)
+     const near=(line:Line3,clamp:boolean)=>line.closestPointToPoint(eye,clamp,new Vector3()).distanceTo(eye)
+     expect(Math.min(near(covered,false),near(open,true))).toBeLessThan(.12)
     }
    }
   }
@@ -109,7 +118,23 @@ describe('paths follow their hosts',()=>{
   }
   const lower=planTours(p,l).find(t=>t.id==='ways')!.stops[0]
   expect(lower.target).toBe(d.key)
-  expect(lower.shots[0].position.distanceTo(lower.shots.at(-1)!.position)).toBeLessThan(8)
+  const eye=lower.shots[0].position
+  const x=entrances.find(x=>eye.distanceTo(vec(x.A))<5)!
+  const mouth=vec(x.M).setY(x.base+1.66)
+  expect(eye.distanceTo(mouth)).toBeLessThan(8)
+  expect(lower.shots.at(-1)!.position.distanceTo(mouth)).toBeGreaterThan(5)
+  // Measure the overhead clearance in the mesh, including the underside
+  // of the seating slab. A higher lining alone leaves the old soffit visible.
+  const ctx={p,l,q:2 as const,image:()=>undefined},material=new MeshBasicMaterial({side:DoubleSide})
+  const parts=[...bowl(ctx,d),...tunnels(ctx,d),...frame(ctx,zoneFor(l,d.part))]
+  const meshes=parts.map(part=>new Mesh(part.geometry,material))
+  for(const t of [.04,.2,.5,.8,.98]){
+   const at=vec(x.M).lerp(vec(x.A),t).setY(x.base+1)
+   const hit=new Raycaster(at,new Vector3(0,1,0)).intersectObjects(meshes)[0]
+   expect(hit.distance+1).toBeGreaterThan(2.15)
+  }
+  for(const part of parts)part.geometry.dispose()
+  material.dispose()
  })
  it.each([[11,'north:0'],[18,'north:2'],[20,'west:0'],[22,'north:0'],[24,'east:0']] as const)('carries the walk between the rooms and every block of %i %s', (i,key)=>{
   const p=makePreset(i),l=solve(p),d=l.decks.find(d=>d.key===key)!,w=l.walks[key]
