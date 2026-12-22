@@ -2,19 +2,20 @@ import {edgeLerp,sample} from '../engine/plan'
 import {currentDeck,isTable,roaming} from '../app/store'
 import {finishStop,tourStop,useTourClock} from '../app/tour'
 import {stopSeconds,tourPose} from './tour'
-import {Euler,MathUtils,OrthographicCamera,PerspectiveCamera,Raycaster,Spherical,Vector3} from 'three'
+import {Euler,MathUtils,MOUSE,OrthographicCamera,PerspectiveCamera,Raycaster,Spherical,Vector3} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {clamp} from '../model/project'
 import type {Editor} from '../app/store'
 import type {StadiumModel} from './model'
 import {boundsFor} from './picking'
 import {interiorNear,framed,fromSaved,presetPose,seatPose,type Pose} from './cameras'
+import {MapTouch} from './gestures'
 
 const up=new Vector3(0,1,0)
 export class Navigation{
  readonly perspective=new PerspectiveCamera(27,1,.1,9200)
  readonly ortho=new OrthographicCamera(-100,100,100,-100,.05,10000)
- controls:OrbitControls
+ controls:OrbitControls<PerspectiveCamera|OrthographicCamera>
  camera:PerspectiveCamera|OrthographicCamera=this.perspective
  aspect=1
  fit=true
@@ -27,8 +28,20 @@ export class Navigation{
  private changed=false
  private shot=0;private shotAt?:number;private reduce=false
  private tween?:{origin:Pose;goal:Pose;start:number;duration:number}
+ /** Metres a second the view keeps sliding at after a flick. */
+ private glide?:Vector3
+ private touch:MapTouch
+ private detach=new AbortController()
  constructor(private canvas:HTMLCanvasElement,private model:StadiumModel,private wake:()=>void){
- this.controls=new OrbitControls(this.camera,canvas)
+ this.controls=new OrbitControls<PerspectiveCamera|OrthographicCamera>(this.camera,canvas)
+ // As in map apps: drag to move, right drag (or Ctrl, ⌘ or Shift with a drag) to turn and tilt, scroll toward the pointer.
+ this.controls.mouseButtons={LEFT:MOUSE.PAN,MIDDLE:MOUSE.DOLLY,RIGHT:MOUSE.ROTATE}
+ this.controls.screenSpacePanning=false
+ this.controls.zoomToCursor=true
+ // Touch is MapTouch's: one finger drags, two pinch, twist, pan and tilt.
+ this.controls.touches={ONE:null,TWO:null}
+ this.touch=new MapTouch(this.controls,()=>({width:canvas.clientWidth,height:canvas.clientHeight}))
+ this.listen()
  this.controls.enableDamping=false
  this.controls.rotateSpeed=.71
  this.controls.panSpeed=.73;this.controls.zoomSpeed=1.045
@@ -40,7 +53,30 @@ export class Navigation{
  this.controls.addEventListener('end',()=>wake())
  this.perspective.position.set(255,246,214)
  }
- cancel(){this.tween=undefined}
+ cancel(){this.tween=undefined;this.glide=undefined}
+ private listen(){
+ const canvas=this.canvas,signal=this.detach.signal,controls=this.controls,touch=this.touch
+ const at=(ev:PointerEvent)=>{const r=canvas.getBoundingClientRect();return [ev.clientX-r.left,ev.clientY-r.top] as const}
+ canvas.addEventListener('pointerdown',ev=>{
+ if(ev.pointerType!=='touch'||!controls.enabled)return
+ if(!touch.active)controls.dispatchEvent({type:'start'})
+ touch.down(ev.pointerId,...at(ev))
+ },{signal})
+ canvas.addEventListener('pointermove',ev=>{
+ if(!touch.has(ev.pointerId))return
+ if(!controls.enabled){touch.cancel();controls.dispatchEvent({type:'end'});return}
+ if(touch.move(ev.pointerId,...at(ev),ev.timeStamp))controls.dispatchEvent({type:'change'})
+ },{signal})
+ const lift=(ev:PointerEvent)=>{
+ if(!touch.has(ev.pointerId))return
+ const fling=touch.up(ev.pointerId,ev.timeStamp)
+ if(touch.active)return
+ controls.dispatchEvent({type:'end'})
+ if(fling&&ev.type==='pointerup'&&!this.reduce&&controls.enabled){this.glide=fling;this.wake()}
+ }
+ canvas.addEventListener('pointerup',lift,{signal})
+ canvas.addEventListener('pointercancel',lift,{signal})
+ }
  pose():Pose{
  return{position:this.camera.position.clone(),target:this.controls.target.clone(),fov:this.perspective.fov,zoom:this.camera.zoom,orthographic:this.camera===this.ortho}
  }
@@ -265,6 +301,13 @@ export class Navigation{
  this.apply({position:pos,target,fov:MathUtils.lerp(origin.fov,goal.fov,ease),orthographic:goal.orthographic,zoom:MathUtils.lerp(origin.zoom,goal.zoom,ease)})
  if(f===1)this.tween=undefined
  }
+ if(this.glide){
+ const step=this.glide.clone().multiplyScalar(delta)
+ this.camera.position.add(step);this.controls.target.add(step)
+ this.glide.multiplyScalar(Math.exp(-delta*4.2))
+ if(this.inside||!this.controls.enabled||this.glide.length()<this.viewWidth*.02)this.glide=undefined
+ this.changed=true
+ }
  if(this.inside&&this.keys.size){
  const down=(key:string)=>Number(this.keys.has(key))
  const rate=delta*e.speed*(this.keys.has('shift')?2.5:1)
@@ -281,5 +324,5 @@ export class Navigation{
  get viewWidth(){
  return this.aspect*(this.camera===this.ortho?this.span/this.ortho.zoom:2*Math.tan(this.perspective.fov*Math.PI/360)*this.perspective.position.distanceTo(this.controls.target))
  }
- dispose(){this.controls.dispose()}
+ dispose(){this.detach.abort();this.controls.dispose()}
 }

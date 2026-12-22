@@ -269,7 +269,7 @@ export function ShapeView(){
  const editable=canEdit(p,layer)
  return <>
  {ready&&<><ModelHandles/>
- {!fixed(p)&&<p className="shape-hint over-model">{hasHeight(layer)&&<MoveVertical size={14}/>}{hasHeight(layer)?'Drag a point up or down to set its height. Drag the background to turn the model.':'This line follows the seats. Drag the background to turn the model.'}</p>}</>}
+ {!fixed(p)&&<p className="shape-hint over-model">{hasHeight(layer)&&<MoveVertical size={14}/>}{hasHeight(layer)?'Drag a point up or down to set its height. Right drag the background, or twist two fingers, to turn the model.':'This line follows the seats. Right drag the background, or twist two fingers, to turn the model.'}</p>}</>}
  <div className={'shape-window'+(ready?'':' only-map')}>
  <div className="shape-head between">
  <SegmentButtons label="Outline to edit" className="shape-layers" items={shapeLayers.map(value=>({value,label:about[value].name,icon:<i className="shape-dot" style={{background:about[value].color}}/>}))} value={layer} onChange={pick}/>

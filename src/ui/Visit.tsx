@@ -148,6 +148,6 @@ export function VisitEditor(){
  <button type="button" className="button wide" onClick={()=>dialog('cameras')}><BookmarkPlus size={16}/>Saved cameras</button>
  </PanelGroup>
  <LightingEditor/>
- <p className="panel-note">{e.tool==='Orbit'?'Drag to orbit. Use two fingers to pan or zoom. Select a stand’s seats to take a seat.':e.tool==='Seat'?'Drag or press the arrow keys to look around. Hold Shift with the arrows to change seats.':'Drag to look. Move with W, A, S and D. '+(e.tool==='Fly'?'Use Q and E to descend and rise.':'The walk tool follows nearby floors and steps.')}</p>
+ <p className="panel-note">{e.tool==='Orbit'?'Drag to move, as on a map. Right drag to turn and tilt. On a touch screen, pinch to zoom, twist to turn and slide two fingers up or down to tilt. Select a stand’s seats to take a seat.':e.tool==='Seat'?'Drag or press the arrow keys to look around. Hold Shift with the arrows to change seats.':'Drag to look. Move with W, A, S and D. '+(e.tool==='Fly'?'Use Q and E to descend and rise.':'The walk tool follows nearby floors and steps.')}</p>
  </>
 }
