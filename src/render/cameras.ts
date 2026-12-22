@@ -84,7 +84,7 @@ export function route(l:Layout,part:Zone['part'],walk:Walkway,t:number,y=0,out?:
  return vec(radial(walkFace(l.plan,part,walk,'inner',t),0,out!==undefined?out-walk.apron:(walk.open?Math.min(5.2,walk.aisle/2):walk.aisle/2),y))
 }
 /** Aim along the built passage, from its continuation into the aisle to
- * the first open landing. No traversal of an opening rejected by the mesh. */
+ * the seating row, crossing the end of the cover on its true centre. */
 export function tunnelView(l:Layout,d:Deck,aim:number,setback:number){
  const w=l.walks[d.key]
  if(w.open||!w.portals.length)return
@@ -93,11 +93,19 @@ export function tunnelView(l:Layout,d:Deck,aim:number,setback:number){
  if(!x)return
  const {L:length}=x,eye=vec(x.A),axis=vec(x.M).sub(eye).normalize()
  eye.y+=1.66
- const target=eye.clone().addScaledVector(axis,length+14)
- target.y-=.5
- const shot=(s:number)=>({position:eye.clone().addScaledVector(axis,s),target})
  const back=w.gallery?Math.min(setback,w.gallery.width/2,3):setback
- return {at:centre(x),length,shots:[shot(-back),shot((length-back)/2),shot(length)]}
+ const approach=eye.clone().addScaledVector(axis,-back),mouth=eye.clone().addScaledVector(axis,length)
+ const end=vec(x.landing).setY(eye.y),run=mouth.distanceTo(end)
+ // Stop short of the seats in front. Keep the roof edge as a waypoint
+ // and divide both legs at a similar spacing for an even walking pace.
+ end.lerp(mouth,Math.min(.9/Math.max(run,.01),.5))
+ const target=end.clone().addScaledVector(axis,14)
+ target.y-=1.15
+ const leg=(a:Vector3,b:Vector3)=>{
+  const n=Math.max(1,Math.round(a.distanceTo(b)/3))
+  return Array.from({length:n},(_,i)=>({position:a.clone().lerp(b,i/n),target}))
+ }
+ return {at:centre(x),length,shots:[...leg(approach,mouth),...leg(mouth,end),{position:end,target}]}
 }
 
 /** The middle gate of a stand, and how far back and to the side to stand to see it. */

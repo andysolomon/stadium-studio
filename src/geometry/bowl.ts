@@ -1,11 +1,11 @@
 import {arc,atDistance,edgeLerp,level,rowLimit,shifted,wallTop,type Edge} from '../engine/plan'
-import {intervals,playersWay,portalReturn,topEdge,tunnelHeight,zoneFor,type Deck,type Row} from '../engine/layout'
+import {intervals,playersWay,portalReturn,portalSoffit,topEdge,tunnelHeight,zoneFor,type Deck,type Row} from '../engine/layout'
 import {suiteSection} from '../engine/suite-section'
 import {cornerFlight,intermediate,landingRuns,takes,type CornerFlight} from '../engine/corner-flight'
 import {drawFlight} from './corner-flight'
 import {isCorner} from '../model/project'
 import {Parts,tierLift,type Context} from './types'
-import {blend,radial,shade,Sweep,up,type Tone} from './surface'
+import {blend,mix,radial,shade,Sweep,up,type Tone} from './surface'
 
 function guard(s:Sweep,edge:Edge,color:Tone,step:number,from=0,to=1,height=.94){
  const count=Math.max(1,Math.ceil(arc(s.plan,s.part,edge).length*(to-from)/step))
@@ -30,7 +30,8 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alo
  while(start>0&&d.rows[start-1].holes.some(a=>a.kind===h.kind&&a.section===h.section))start--
  // The teams come out on the level of the field, under the front row.
  const begin=d.rows[start],floor=teams?level(begin.front,0):begin.front,lip=begin.front.y0-floor.y0+(teams?0:.35)
- const ceiling=shifted(level(row.back,Math.max(floor.y0+(teams?playersWay.height:tunnelHeight),row.front.y0-t.thickness+.06)),.04)
+ const soffit=teams?row.front.y0-t.thickness+.06:portalSoffit(d,row)
+ const ceiling=shifted(level(row.back,Math.max(floor.y0+(teams?playersWay.height:tunnelHeight),soffit)),.04)
  const shut=alone&&!teams,exit=shut?shifted(level(d.back,floor.y0),Math.max(1,t.rear)):shifted(level(ceiling,floor.y0),.02)
  const wall=shade(concrete,.67)
  s.slab(shifted(floor,-.045),exit,.21,wall,from,to)
@@ -41,6 +42,18 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alo
  if(shut)s.quad(m,b,up(b,c.y-b.y),c,wall)
  if(q){
  const x=j?.075:-.075
+ if(!teams){
+ // A slim guard on the rake. The posts stand on the row edge,
+ // leaving the ends of the seats visible through the rails.
+ const z=radial(a,x),end=radial(c,x,0,row.back.y0-c.y)
+ const n=Math.max(1,Math.ceil((row.index-begin.index)/2))
+ for(const h of [.46,.92])trim.beam(up(z,lip+h),up(end,h),.04,.04,steel)
+ for(let i=0;i<=n;i++){
+  const p=mix(up(z,lip),end,i/n)
+  trim.beam(up(p,-.36),up(p,.92),.04,.04,steel)
+ }
+ continue
+ }
  trim.beam(radial(a,x,0,lip+.55),radial(c,x,0,1.16),.075,.075,steel)
  trim.beam(radial(a,x,0,lip-.35),radial(a,x,0,lip+.55),.065,.065,steel)
  trim.beam(radial(c,x,0,-.25),radial(c,x,0,1.16),.065,.065,steel)
@@ -96,6 +109,15 @@ export function bowl(ctx:Context,d:Deck,flight=cornerFlight(ctx.l,d)){
  const a=shifted(row.front,-row.landing)
  // Reuse the previous underside at both ends. The rises can differ and a landing may already be in the back edge.
  const under=shifted(row.back,0,-t.thickness)
+ // Keep the back edge of the first spanning tread continuous with
+ // the next slab. The step down to the previous slab only exists
+ // where that row is solid, leaving the full opening between jambs.
+ const prev=d.rows[row.index-1]
+ if(row.index===t.portalRow&&prev?.holes.some(h=>h.kind==='portal')){
+ const bridge=level(below,portalSoffit(d,prev))
+ for(const [u,v] of intervals(prev))shell.band(bridge,below,soffit,u,v)
+ below=bridge
+ }
  // A walkway across the stand stops at each side of an opening that runs on through it.
  if(row.landing)for(const [u,v] of intervals(row,h=>h.kind==='portal'&&!!d.rows[row.index-1]?.holes.some(x=>x.kind==='portal'&&x.section===h.section)))shell.band(a,row.front,concrete,Math.max(lo,u),Math.min(hi,v))
  for(const [u,v] of intervals(row)){

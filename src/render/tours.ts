@@ -144,7 +144,8 @@ function ways(p:Project,l:Layout,all:Found[]):Stop[]{
   for(const d of l.decks.filter(d=>d.level===level).sort((a,b)=>rank(a)-rank(b))){
    const w=l.walks[d.key]
    if(!w?.accessible||!w.hosts||w.open||!w.portals.length)continue
-   const view=tunnelView(l,d,.5,Math.min(3,w.aisle*.6))
+   // Show the doorway in context when there is space on the seating side.
+   const view=tunnelView(l,d,.5,w.gallery?3:Math.min(3,w.aisle*.6))
    if(view)return [{d,w,view}]
   }
   return []

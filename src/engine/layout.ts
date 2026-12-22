@@ -71,6 +71,15 @@ export const tunnelHeight=1.9
 /** Leave the first tread open to either side so the walk can turn into
  * the seat row. A cross aisle there already provides that landing. */
 export const portalReturn=(first:Row,last:Row)=>first===last||first.landing?first.front:first.back
+/**
+ * The first intact tread bridges the opening. Keep the underside flat
+ * under that tread, with room for the fascia at its front edge. The row
+ * below only exists at the sides, so its sloping soffit stops there.
+ */
+export function portalSoffit(d:Deck,last:Row){
+ const above=d.rows[last.index+1],y=last.back.y0
+ return Math.max(y-d.config.thickness,Math.min(y-.12,(above?.front.y0??y)-d.config.thickness))
+}
 /** The way the teams come out, in metres: how wide it is, and how high it is under the first row that crosses it. */
 export const playersWay={width:3.4,height:2.35}
 /** The stand the teams come out of: the one their dressing room is on. */
