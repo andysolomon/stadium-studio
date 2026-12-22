@@ -36,6 +36,7 @@ export function Shortcuts(){
  ['Project',['Save','Ctrl / ⌘ S'],['Save a copy','Ctrl / ⌘ Shift S'],['Open local projects','Ctrl / ⌘ O'],['Import a file','Ctrl / ⌘ Shift O'],['New from preset','Shift N'],['Export','Ctrl / ⌘ E'],['Undo and redo','Ctrl / ⌘ Z · Shift Z']],
  ['Design',['Model, plan, section, mosaic, shape','1 · 2 · 3 · 4 · 5'],['Search project','/'],['Project and properties','[ · ]'],['Frame all or selection','0 · F'],['Hide, isolate, explode','H · I · X'],['Multiple selection','Shift + click'],['Context menu','Shift F10'],['Presentation','P'],['Exit mode','Esc']],
  ['Shape points',['Move 1 m','Arrow keys'],['Move 10 m','Shift + arrows'],['Raise or lower','Page up · Page down'],['Remove','Delete']],
+ ['Model',['Move','Drag'],['Turn and tilt','Right drag · Ctrl drag'],['Zoom toward the pointer','Scroll']],
  ['Focused model',['Orbit or look around','Arrow keys'],['Pan','Shift + arrows'],['Zoom','+ · −'],['Walk or fly','W A S D'],['Fly down or up','Q · E'],['Move faster','Shift'],['Move between seats','Shift + arrows']],
  ['Tour',['Previous or next stop','← · →'],['Pause or play','Space'],['Take the camera','Drag, or W A S D'],['End tour','Esc']],
  ['Preferences',['Appearance & access',','],['Keyboard shortcuts','?']],
@@ -124,7 +125,7 @@ export function Guide(){
  <h3>Paint a stand</h3>
  <p>In Mosaic, choose Text, Image or Pattern. Preview its position on real seats, then apply it. Section patterns have priority over tier, stand and stadium colors.</p>
  <h3>Step inside</h3>
- <p>Choose Explore, then Seat for the view from a chair. Drag to look around. On a touch screen, use one finger to orbit and two to pan or pinch. The properties panel includes seat, row and section controls.</p>
+ <p>Choose Explore, then Seat for the view from a chair. Drag to look around. Outside a seat, the model moves like a map: drag to move, right drag to turn and tilt, and scroll to zoom. On a touch screen, drag one finger to move, pinch to zoom, twist to turn and slide two fingers up or down to tilt. The properties panel includes seat, row and section controls.</p>
  <h3>Take the tour</h3>
  <p>In Explore, choose Tour to visit the stadium stop by stop, from the gates to the farthest seat, or pick a shorter tour of the food, the tunnels and stairs, the clubs, or the team’s rooms. Drag to look around, then resume. Edit opens the part you are looking at in Design. The tour’s lighting and crowd are for show and never change your project.</p>
  <h3>Try a location</h3>

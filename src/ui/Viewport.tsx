@@ -128,7 +128,7 @@ export function Viewport({dark,reduce,drawings}:{dark:boolean;reduce:boolean;dra
  const environment=activeSite(e)
  const openTree=desk?e.panels.project:e.compactPanel==='project'
  return <main className={'scene'+(model?'':' drawing-scene')} id="workspace" aria-label="Stadium workspace" tabIndex={-1}>
- <p id="canvas-help" className="sr-only">Use arrow keys to orbit, Shift and arrows to pan, plus and minus to zoom. Press F to frame the selection or 0 for the full stadium. All components are available in the project tree.</p>
+ <p id="canvas-help" className="sr-only">Drag to move the model as on a map, right drag to turn and tilt it, and scroll to zoom. On a touch screen, pinch to zoom, twist to turn and slide two fingers up or down to tilt. Use arrow keys to orbit, Shift and arrows to pan, plus and minus to zoom. Press F to frame the selection or 0 for the full stadium. All components are available in the project tree.</p>
  <StageCanvas dark={dark} reduce={reduce}/>
  {!model&&drawings}
  {e.full?<button className="exit-present float" type="button" onClick={()=>set({full:false})}><X size={17}/>Exit presentation</button>:e.tour?<TourPlayer/>:<>
