@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test'
-import {start,button,editNumber,projectAction,closeModal,modal,checkDimensions} from './helpers'
+import {start,startTourTest,button,editNumber,projectAction,closeModal,modal,checkDimensions} from './helpers'
 
 test('edit and undo a stand, link its opposite, isolate it, view seats and preserve a camera',async({page})=>{
  test.setTimeout(168000)
@@ -151,7 +151,8 @@ test('closing a retractable roof updates the cover readout',async({page})=>{
 })
 
 test('the model stays in place while panels, drawings and controls come and go around it',async({page})=>{
- const errors=await start(page),canvas=page.locator('.scene-canvas')
+ test.setTimeout(170000)
+ const errors=await startTourTest(page),canvas=page.locator('.scene-canvas')
  // A new canvas would start the 3D view again and lose the camera.
  await canvas.evaluate(el=>{(el as HTMLElement&{first?:true}).first=true})
  const kept=()=>expect.poll(()=>canvas.evaluate(el=>(el as HTMLElement&{first?:true}).first)).toBe(true)
