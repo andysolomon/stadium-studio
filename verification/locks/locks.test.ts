@@ -14,7 +14,7 @@ import {applyForm,clearRoof,mirrorForm,movePoint,pointsOf,raiseRoof,removePoint,
 import {bowlFloor} from '../../src/engine/plan'
 import {copyStandLayout,current,edit,editStand,editTier,history,reorderTier,replace,resetSelection,select,set,toggleSection,toggleStand,type ArtworkScope} from '../../src/app/store'
 import {applyPattern,discardPattern,stagePattern} from '../../src/app/art'
-import {runCapacity} from '../../src/ui/Capacity'
+import {runCapacity} from '../../src/app/capacity'
 
 // The browser's Worker, replaced by one that holds each message until a step hands it to the real worker module.
 type Message={project:Project;side?:Side}
@@ -152,55 +152,55 @@ function act(s:Step){
  const e=current(),p=e.project
  switch(s.t){
  case 'stand':
- // TierEditor.tsx StandEditor: setValue -> editStand
+ // TierEditor.ts StandEditor: setValue -> editStand
  set({selected:s.sel.map(existing)});editStand('Stand '+s.set[0],s.side,st=>Object.assign(st,{[s.set[0]]:s.set[1]}),s.linked);return
  case 'tiers':
  set({selected:s.sel.map(existing)})
- // as TierEditor.tsx "Number of tiers", and SceneTree.tsx "Add tier"
+ // as TierEditor.ts "Number of tiers", and SceneTree.ts "Add tier"
  if(!s.add)editStand('Tier count',s.side,st=>{if(!st.tiers.slice(s.n).some(t=>t.locked))setTierCount(st,s.n)})
  else if(!p.stands[s.side].locked&&p.stands[s.side].tiers.length<4)edit('Add tier',q=>setTierCount(q.stands[s.side],p.stands[s.side].tiers.length+1),false)
  return
  case 'tier':{
  const index=s.index%p.stands[s.side].tiers.length
  set({selected:s.sel.map(existing)})
- // TierEditor.tsx TierEditor: patch -> editTier
+ // TierEditor.ts TierEditor: patch -> editTier
  editTier(s.set[0],s.side,index,t=>Object.assign(t,{[s.set[0]]:structuredClone(s.set[1])}));return
  }
  case 'section':toggleSection(s.side,s.index%p.stands[s.side].tiers.length,s.section);return
  case 'reset':select(existing(s.target));resetSelection();return
- case 'link':edit('Change linked stands',q=>linkGroup(q,s.side,s.mode),false);return // as TierEditor.tsx Linked
+ case 'link':edit('Change linked stands',q=>linkGroup(q,s.side,s.mode),false);return // as TierEditor.ts Linked
  case 'shape':
- // as Capacity.tsx "Shape", which offers Surveyed and Freeform only to a project that has their outline
+ // as Capacity.ts "Shape", which offers Surveyed and Freeform only to a project that has their outline
  if(s.kind==='Surveyed'&&!p.layout.survey||s.kind==='Freeform'&&!p.layout.form)return
  edit('Change shape',q=>setShape(q,s.kind),false);return
- case 'sport': // as TierEditor.tsx PitchEditor
+ case 'sport': // as TierEditor.ts PitchEditor
  if(s.how==='set')edit('Sport',q=>setSport(q,s.kind),false)
  else if(s.how==='default')edit('Default dimensions',q=>setSport(q,q.sport.kind),false)
  else edit('Resize bowl to sport',q=>resizeBowlToSport(q),false)
  return
- case 'vary':{ // as Projects.tsx VariationDialog
+ case 'vary':{ // as Projects.ts VariationDialog
  const v=structuredClone(p);vary(v,s.scope,s.seed)
  edit('Generate variation',q=>Object.assign(q,v),false);return
  }
- case 'reorder':reorderTier(tierKey(s.side,s.index%p.stands[s.side].tiers.length),s.action);return // SceneTree.tsx Duplicate tier, Remove tier
- case 'toggle stand':toggleStand(s.side);return // SceneTree.tsx Remove stand, Restore stand
- case 'copy layout':copyStandLayout(s.side,sides[(sides.indexOf(s.side)+2)%4]);return // TierEditor.tsx Copy layout to the opposite stand
+ case 'reorder':reorderTier(tierKey(s.side,s.index%p.stands[s.side].tiers.length),s.action);return // SceneTree.ts Duplicate tier, Remove tier
+ case 'toggle stand':toggleStand(s.side);return // SceneTree.ts Remove stand, Restore stand
+ case 'copy layout':copyStandLayout(s.side,sides[(sides.indexOf(s.side)+2)%4]);return // TierEditor.ts Copy layout to the opposite stand
  case 'paint':
  select(existing(s.sel));set({scope:s.scope,view:'Mosaic'});discardPattern()
  stagePattern({kind:s.kind as never,primary:'#aa3355'});applyPattern();return
- case 'lock':{ // as SceneTree.tsx "Lock" and "Unlock", which is disabled on a tier of a locked stand
+ case 'lock':{ // as SceneTree.ts "Lock" and "Unlock", which is disabled on a tier of a locked stand
  const [k,i]=existing(s.target).split(':') as [Side,string|undefined]
  if(!sides.includes(k)||i!==undefined&&(p.stands[k].locked||!p.stands[k].tiers[Number(i)]))return
  edit('Lock component',q=>{const st=q.stands[k],v=i===undefined?st:st.tiers[Number(i)];v.locked=!v.locked});return
  }
- case 'unlock':{ // as TierEditor.tsx LockNotice
+ case 'unlock':{ // as TierEditor.ts LockNotice
  const st=p.stands[s.side],index=s.index===undefined?undefined:s.index%st.tiers.length
  if(!st.locked&&(index===undefined||!st.tiers[index].locked))return
  edit('Unlock component',q=>{if(st.locked)q.stands[s.side].locked=false;else if(index!==undefined)q.stands[s.side].tiers[index].locked=false});return
  }
  case 'undo':history();return
  case 'redo':history(true);return
- case 'fit': // as Capacity.tsx Capacity, then the real runCapacity
+ case 'fit': // as Capacity.ts Capacity, then the real runCapacity
  if(s.target!==undefined)edit('Set target',q=>{q.layout.target=s.target!;q.layout.mode='Target'})
  edit('Spacing lock',q=>q.layout.lockSpacing=!s.spacing)
  edit('Corner lock',q=>q.layout.lockCorners=!s.corners)
@@ -225,7 +225,7 @@ function returnFit(){
  w.onmessage?.({data:reply})
 }
 
-// as Shape.tsx: formOf, apply, commit, and the "Start from", "Sculpt the roof", "Raise the roof" and "Mirror" controls, which call the real sculptRoof and applyForm
+// as Shape.ts: formOf, apply, commit, and the "Start from", "Sculpt the roof", "Raise the roof" and "Mirror" controls, which call the real sculptRoof and applyForm
 const roofed=(p:Project)=>p.layout.shape==='Freeform'?p.roof.kind==='Freeform':p.roof.kind!=='None'
 const onRoof=(l:ShapeLayer)=>l==='edge'||l==='lift'
 const formOf=()=>{const e=current();return e.project.layout.shape==='Freeform'&&e.project.layout.form?e.project.layout.form:traceForm(e.project,e.layout)}

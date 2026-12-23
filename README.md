@@ -59,19 +59,29 @@ To see many interiors at once, run `bunx vite --port 5189 --strictPort` and then
 
 ## How it fits together
 
+The app is written in TypeScript with [Effect](https://effect.website) 4. The interface uses Effect UI, the `effect/ui` part of the same package, which is still marked experimental: pin the version and read its changes before you update it.
+
 | Folder | Role |
 |---|---|
 | `src/model` | Project schema, limits, presets and seeded variation |
-| `src/engine` | Plan curves, drawn outlines, tiers, seats, capacity fitting, circulation. No React or Three.js |
+| `src/engine` | Plan curves, drawn outlines, tiers, seats, capacity fitting, circulation. Plain functions, no Effect UI or Three.js |
 | `src/survey` | Measured outlines of real venues. Sources and limits are in `docs/surveys.md` |
 | `src/geometry` | Builds meshes from a solved layout |
 | `src/render` | Scene, materials, lighting, cameras, picking |
 | `src/site` | City extracts, generic settings and GeoJSON import |
-| `src/app` | Editor state, undo history, shortcuts |
+| `src/app` | The root of the interface, editor state, undo history, shortcuts, workers and the Effect runtime |
 | `src/storage`, `src/export` | Local projects, JSON, GLB, OBJ, SVG, CSV and PNG |
-| `src/ui` | Interface |
+| `src/ui` | Interface: Effect UI components and the functions they are made of |
 
 Change the project through `edit()`, `editStand()` or `editTier()` in `src/app/store.ts`. They validate the result, respect locks and linked stands, and record undo.
+
+A control never calls such a function itself. It sends an action, which is plain data that names the function and its arguments:
+
+- `actions('part',{…})` in `src/app/actions.ts` turns a set of functions into actions. `act` holds the ones that many parts use. A component handles them with `update:acting`.
+- Shared state lives in the stores that `store()` in `src/app/registry.ts` makes. A component names what it needs under `reads`, and the renderer reads and writes the same stores outside the interface.
+- Work that waits, such as storage, workers and exports, is an Effect. `launch()` in `src/app/runtime.ts` starts work that goes on after the control that asked for it is gone.
+- Functions that can fail in a way a person should read about fail with a `Problem`, from `src/model/problem.ts`.
+- Give siblings that come and go a `.key()`. Without one, elements match by position, and the canvas could be replaced along with the whole 3D model.
 
 ## Design background
 

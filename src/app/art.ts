@@ -1,10 +1,10 @@
-import {create} from 'zustand'
+import {store} from './registry'
 import {currentDeck,current,edit,notify,type Editor,type ArtworkScope} from './store'
 import {type Pattern,type Project,patternFor,sides} from '../model/project'
 import type {Deck} from '../engine/layout'
 
 type Drafts={drafts:Record<string,Pattern>;compare:boolean}
-export const useArt=create<Drafts>(()=>({drafts:{},compare:false}))
+export const artStore=store<'Art',Drafts>('Art',{drafts:{},compare:false})
 export function artworkKey(e:Editor,d:Deck){
  const scope=e.scope
  const key=scope==='All seats'?'':scope==='Stand'?d.part:scope==='Tier'?d.key:d.key+':'+e.section
@@ -17,22 +17,22 @@ export function applied(p:Project,d:Deck,scope:ArtworkScope,section:number){
 }
 export function pending(e:Editor,d:Deck){
  const {id}=artworkKey(e,d)
- return useArt.getState().drafts[id]
+ return artStore.getState().drafts[id]
 }
 export function stagePattern(update:Partial<Pattern>){
  const e=current(),d=currentDeck(e)
  if(!d)return
  const {id}=artworkKey(e,d)
  const a=pending(e,d)??applied(e.project,d,e.scope,e.section)
- useArt.setState(s=>({drafts:{...s.drafts,[id]:{...a,...update}},compare:false}))
+ artStore.setState(s=>({drafts:{...s.drafts,[id]:{...a,...update}},compare:false}))
 }
 export function discardPattern(e=current()){
  const d=currentDeck(e)
  if(!d)return
  const {id}=artworkKey(e,d)
- const drafts={...useArt.getState().drafts}
+ const drafts={...artStore.getState().drafts}
  delete drafts[id]
- useArt.setState({drafts,compare:false})
+ artStore.setState({drafts,compare:false})
 }
 function installPattern(p:Project,e:Editor,d:Deck,a:Pattern){
  const {key}=artworkKey(e,d)
@@ -52,7 +52,7 @@ export function applyPattern(){
  notify('Seat colors applied to '+e.scope.toLowerCase()+'.')
 }
 export function previewArt(e:Editor){
- if(e.view!=='Mosaic'||useArt.getState().compare)return e.project
+ if(e.view!=='Mosaic'||artStore.getState().compare)return e.project
  const d=currentDeck(e)
  if(!d)return e.project
  const a=pending(e,d)

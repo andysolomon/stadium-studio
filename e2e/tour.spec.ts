@@ -30,6 +30,9 @@ test('a visitor can follow, stop, look round and leave the tour without changing
  await expect(button(page,'Pause')).toBeFocused()
  await expect(page.locator('.topbar')).toHaveCount(0)
  await pause(page)
+ // On a slow runner the tour can reach its second stop before the pause lands, so choose the first one again.
+ await stop(page,'Gates').click()
+ await expect(title(page)).toHaveText('Gates')
  const seen:string[]=[]
  for(const name of ['Concourse','Tunnel','Behind the goal','Suite','Farthest seat','On the pitch','Full house']){
  const last=await frame(page)

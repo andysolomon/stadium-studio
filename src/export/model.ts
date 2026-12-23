@@ -1,6 +1,8 @@
+import {Effect} from 'effect'
 import {BufferAttribute,BufferGeometry,Group,InstancedMesh,Matrix3,Matrix4,Mesh,Vector3,Color} from 'three'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {cityLocation,type Project,type Target} from '../model/project'
+import {attemptAsync,fail} from '../model/problem'
 import type {Layout} from '../engine/layout'
 import {type Detail} from '../geometry/types'
 import {relates,visible} from '../render/appearance'
@@ -62,43 +64,38 @@ function boundVertexColors(root:Group){
  }
  })
 }
-async function binary(p:Project,items:Item[],expanded:boolean,credits:string,signal:AbortSignal,progress:(v:number)=>void){
- const root=new Group(),clean:BufferGeometry[]=[]
+const binary=Effect.fnUntraced(function*(p:Project,items:Item[],expanded:boolean,credits:string,progress:(v:number)=>void){
+ const root=new Group()
+ const clean=yield* Effect.acquireRelease(Effect.sync(():BufferGeometry[]=>[]),list=>Effect.sync(()=>{for(const g of list)g.dispose()}))
  root.name=p.name;root.userData={generator:'Stadium Studio',metersPerUnit:1,attribution:credits}
  const groups=new Map<string,Group>()
- try{
  for(const [i,item] of items.entries()){
  const name=[item.tag.layer,item.tag.part].filter(Boolean).join(' / ')
  let folder=groups.get(name)
  if(!folder){folder=new Group();folder.name=name;root.add(folder);groups.set(name,folder)}
  if(expanded)bake(item,folder,clean)
  else folder.add(item.mesh)
- if(i%12===0){
- if(signal.aborted)throw new Error('Export canceled.')
- progress(.34+i*.28/items.length);await pauseUi()
- }
+ if(i%12===0){progress(.34+i*.28/items.length);yield* pauseUi}
  }
  boundVertexColors(root)
  root.updateMatrixWorld()
- progress(.69);await pauseUi()
- const result=await new GLTFExporter().parseAsync(root,{binary:true,onlyVisible:false,trs:true,maxTextureSize:4096})
- if(!(result instanceof ArrayBuffer))throw new Error('Could not build a binary glTF.')
+ progress(.69);yield* pauseUi
+ const result=yield* attemptAsync(()=>new GLTFExporter().parseAsync(root,{binary:true,onlyVisible:false,trs:true,maxTextureSize:4096}))
+ if(!(result instanceof ArrayBuffer))return yield* fail('Could not build a binary glTF.')
  return new Blob([result],{type:'model/gltf-binary'})
- }finally{for(const g of clean)g.dispose()}
-}
-export async function exportModel(source:Project,l:Layout,opt:ModelOptions,progress:(x:number)=>void,signal:AbortSignal){
+})
+/** Builds the design again, away from the one on screen, and writes it to a file. */
+export const exportModel=Effect.fnUntraced(function*(source:Project,l:Layout,opt:ModelOptions,progress:(x:number)=>void){
  const p=structuredClone(source)
  if(!opt.crowd)p.crowd.enabled=false
- const model=new StadiumModel()
- try{
- progress(.032);await pauseUi()
- await loadProjectArt(p)
- if(signal.aborted)throw new Error('Export canceled.')
+ const model=yield* Effect.acquireRelease(Effect.sync(()=>new StadiumModel()),model=>Effect.sync(()=>model.dispose()))
+ progress(.032);yield* pauseUi
+ yield* loadProjectArt(p)
  model.update(p,l,opt.quality)
- progress(.15);await pauseUi()
+ progress(.15);yield* pauseUi
  let credits=''
  if(opt.context&&opt.site.kind!=='Studio'){
- const c={p,l,q:opt.quality,image:lookup},map=await loadMap(opt.site)
+ const c={p,l,q:opt.quality,image:lookup},map=yield* loadMap(opt.site)
  if(cityLocation(opt.site.kind))credits=attribution+' · ODbL 1.0 · https://www.openstreetmap.org/copyright · https://docs.overturemaps.org/attribution/ · Esri Community Maps contributors (CC BY 4.0), Microsoft, USGS, TomTom · modified local extract '+map?.release
  model.site('context',()=>map?mappedSite(c,opt.site,map,blankStats()):generatedSite(c,opt.site,blankStats()))
  }
@@ -108,11 +105,9 @@ export async function exportModel(source:Project,l:Layout,opt:ModelOptions,progr
  if(opt.scope==='Visible')return visible(tag,p,'Realistic',opt.isolated)
  return true
  })
- if(!items.length)throw new Error('No geometry in this selection. Check the layer options.')
- progress(.31);await pauseUi()
- if(signal.aborted)throw new Error('Export canceled.')
- if(opt.format==='GLB')return await binary(p,items,opt.expanded,credits,signal,progress)
- const {objFile}=await import('./obj')
- return await objFile(items,baseName(p.name),credits,v=>progress(.31+v*.68),signal)
- }finally{model.dispose()}
-}
+ if(!items.length)return yield* fail('No geometry in this selection. Check the layer options.')
+ progress(.31);yield* pauseUi
+ if(opt.format==='GLB')return yield* binary(p,items,opt.expanded,credits,progress)
+ const {objFile}=yield* attemptAsync(()=>import('./obj'))
+ return yield* objFile(items,baseName(p.name),credits,v=>progress(.31+v*.68))
+},Effect.scoped)

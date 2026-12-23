@@ -1,6 +1,7 @@
 /** Drives the real src/storage/library.ts and src/app/store.ts through the model's steps, and compares them after each one.
  *  Only the browser is replaced: storage answers when the model says so, and the clock moves when the model says so. */
 import {readFileSync} from 'node:fs'
+import {Effect} from 'effect'
 import {beforeAll,expect,it,vi} from 'vitest'
 
 type Job={id:string;ver:number};type Read={for:'open'|'card';id:string;behind:number}
@@ -28,14 +29,15 @@ vi.stubGlobal('document',page);vi.stubGlobal('window',new EventTarget())
 vi.useFakeTimers({toFake:['setTimeout','clearTimeout']})
 
 const {current,dialog,edit,endPreview,preview,replace,settled}=await import('../../src/app/store')
-const {autoSave,openProject,projectById,save,saveCopy}=await import('../../src/storage/library')
-const {usePrefs}=await import('../../src/ui/preferences')
+const {autoSave,openProject,openStored,save,saveCopy}=await import('../../src/storage/library')
+const {launch}=await import('../../src/app/runtime')
+const {prefsStore,setPrefs}=await import('../../src/ui/preferences')
 const {makePreset,templates}=await import('../../src/model/presets')
 type Project=ReturnType<typeof makePreset>
 
 const input=JSON.parse(readFileSync(process.env.SAVING_STEPS!,'utf8')) as Input
-/** Enough turns for every `then` and `await` that can run to have run. */
-const settle=()=>new Promise(done=>setImmediate(done))
+/** Enough turns for all work that can run to have run. A fiber that waited for its turn to save resumes in a later one. */
+const settle=async()=>{for(let i=0;i<5;i++)await new Promise(done=>setImmediate(done))}
 /** The venue name stands for the content, because a copy keeps it. */
 const version=(p:Project)=>Number(p.equipment.name.slice(1))
 const template=makePreset(templates.findIndex(t=>t.name==='Willow Track'))
@@ -51,7 +53,7 @@ async function reset(start:State){
  storage.writes.shift()?.resolve();storage.gets.shift()?.resolve(undefined);vi.clearAllTimers();await settle()
  }
  clearing=false
- usePrefs.getState().update({autoSave:start.auto})
+ setPrefs({autoSave:start.auto})
  storage.data.clear()
  for(const [id,ver] of Object.entries(start.disk))if(ver>=0){storage.data.set(whole+id,project(id,ver));storage.data.set(card+id,{id})}
  replace(project(start.id,start.ver),{saved:true});vi.clearAllTimers();await settle()
@@ -69,19 +71,19 @@ const oldest=(kind:'writes'|'gets')=>{
  if(other&&other.at<storage[kind][0].at)throw new Error('The model has storage answer a later request first')
 }
 async function act(action:string,from:State,to:State){
- // As Library does in src/ui/Projects.tsx
- const library=async(id:string)=>{try{await openProject(await projectById(id))}catch(e){if(!clearing)throw e}}
+ // As Library does in src/ui/Projects.ts
+ const library=(id:string)=>launch(openStored(id).pipe(Effect.catch(e=>clearing?Effect.void:Effect.die(e))))
  switch(action){
  case'Edit':edit('Rename venue',p=>{p.equipment.name='v'+to.ver},false);break
- // As a drag in src/ui/Shape.tsx does. 9 is `Draft` in the model.
+ // As a drag in src/ui/Shape.ts does. 9 is `Draft` in the model.
  case'Drag':preview(p=>{p.equipment.name='v9'});break
  case'CancelDrag':endPreview();break
- case'PressSave':void save(true);break
- case'ToggleAutosave':usePrefs.getState().update({autoSave:to.auto});break
+ case'PressSave':launch(save(true));break
+ case'ToggleAutosave':setPrefs({autoSave:to.auto});break
  // The model names each new project by how many switches came before it.
- case'OpenNew':void openProject(project(['C','D','E'][from.switches],0));break
- case'OpenStored':void library(to.reads.at(-1)!.id);break
- case'SaveCopy':void saveCopy('Copy');break
+ case'OpenNew':launch(openProject(project(['C','D','E'][from.switches],0)));break
+ case'OpenStored':library(to.reads.at(-1)!.id);break
+ case'SaveCopy':launch(saveCopy('Copy'));break
  case'LeaveWithoutSaving':current().confirmation!.run();break
  case'Stay':dialog();break
  case'TimerFires':vi.runOnlyPendingTimers();break
@@ -99,7 +101,7 @@ function code(to:State){
  const disk:Record<string,number>={A:-1,B:-1,C:-1,D:-1,E:-1}
  for(const [k,v] of storage.data)if(k.startsWith(whole)){const real=k.slice(whole.length);disk[letter(real,to.jobs[0]?.id??to.id)]=version(v as Project)}
  return{
- id:letter(e.project.id,to.id),ver:version(settled().project),shown:version(e.project),dirty:e.dirty,status:e.status,auto:usePrefs.getState().autoSave,timer:vi.getTimerCount()>0,disk,
+ id:letter(e.project.id,to.id),ver:version(settled().project),shown:version(e.project),dirty:e.dirty,status:e.status,auto:prefsStore.getState().autoSave,timer:vi.getTimerCount()>0,disk,
  saving:write&&{id:letter(write.id,to.jobs[0]?.id),ver:version(write)},writes:storage.writes.length,
  reads:storage.gets.map(g=>g.key.startsWith(card)?'card '+letter(g.key.slice(card.length),to.id):'open '+g.key.slice(whole.length)),
  asked:e.dialog==='confirm',
@@ -120,7 +122,7 @@ async function walk(start:State,path:{action:string;from:State;to:State}[]){
  expect(code(to),'The code and the model differ after: '+(start.auto?'autosave on, ':'autosave off, ')+done.join(', ')).toEqual(model(to))
  }
 }
-beforeAll(()=>{autoSave()})
+beforeAll(()=>{launch(Effect.scoped(Effect.andThen(autoSave,Effect.never)))})
 
 it.each(input.graphs.map((g,i)=>[i+1,g] as const))('the code takes every step of model %i, with the same result',async(_,{states,steps,starts})=>{
  const out=new Map<string,Step[]>(),left=new Set(steps)

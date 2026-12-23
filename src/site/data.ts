@@ -1,4 +1,6 @@
+import {Cache,Effect,Exit} from 'effect'
 import {cityLocation,type Project,type Location,clamp} from '../model/project'
+import {attempt,attemptAsync,fail,type Problem} from '../model/problem'
 
 export type SiteConfig=Project['site']
 export type MapData={release:string;center:[number,number];radius:number;buildings:[number,number[]][];roads:[number,number[]][];water:number[][][];green:number[][][]}
@@ -7,22 +9,16 @@ export function siteKey(s:SiteConfig){
 }
 export const mapName=(location:Location)=>location.toLowerCase().replaceAll(' ','-')
 export const attribution='© OpenStreetMap contributors, Overture Maps Foundation'
-const fetched=new Map<string,Promise<MapData>>()
-export function loadMap(s:SiteConfig):Promise<MapData|undefined>{
- if(s.kind==='Custom map'){
- if(!s.custom)return Promise.reject(new Error('Choose a local GeoJSON map.'))
- try{return Promise.resolve(importMap(s.custom))}catch(err){return Promise.reject(err)}
- }
- if(!cityLocation(s.kind))return Promise.resolve(undefined)
- const k=mapName(s.kind)
- if(!fetched.has(k)){
- const path=import.meta.env.BASE_URL+'context/'+k+'.json'
- fetched.set(k,fetch(path).then(async r=>{
- if(!r.ok)throw new Error('The local city example is unavailable.')
- return await r.json() as MapData
- }).catch(e=>{fetched.delete(k);throw e}))
- }
- return fetched.get(k)!
+/** The city examples, each read once. One that could not be read is asked for again. */
+const cities=Effect.runSync(Cache.makeWith((name:string)=>attemptAsync(async signal=>{
+ const answer=await fetch(import.meta.env.BASE_URL+'context/'+name+'.json',{signal})
+ if(!answer.ok)throw new Error('The local city example is unavailable.')
+ return await answer.json() as MapData
+}),{capacity:Infinity,timeToLive:exit=>Exit.isSuccess(exit)?Infinity:0}))
+/** The map of a place, or nothing where the surroundings are made up. */
+export function loadMap({kind,custom}:SiteConfig):Effect.Effect<MapData|undefined,Problem>{
+ if(kind==='Custom map')return custom?attempt(()=>importMap(custom)):fail('Choose a local GeoJSON map.')
+ return cityLocation(kind)?Cache.get(cities,mapName(kind)):Effect.succeed(undefined)
 }
 type Pair=[number,number]
 const isPoint=(v:unknown):v is Pair=>Array.isArray(v)&&v.length>=2&&Number.isFinite(v[0])&&Number.isFinite(v[1])&&Math.abs(v[0])<=180&&Math.abs(v[1])<=90

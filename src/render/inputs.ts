@@ -1,6 +1,6 @@
 import {Vector2, type Plane} from 'three'
 import {lookAround,stepTour} from '../app/tour'
-import {active,roaming as free,changeTool,command,contextMenu,current,selectPick,set,stepSeat,useEditor,type Editor, type Pick} from '../app/store'
+import {active,roaming as free,changeTool,command,contextMenu,current,selectPick,set,stepSeat,editorStore,type Editor, type Pick} from '../app/store'
 import type {Navigation} from './navigation'
 import type {StadiumModel} from './model'
 import {pickAt} from './picking'
@@ -101,6 +101,6 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  canvas.addEventListener('blur',clear,{signal})
  window.addEventListener('keyup',ev=>nav.keys.delete(ev.key.toLowerCase()),{signal})
  window.addEventListener('blur',clear,{signal})
- const un=useEditor.subscribe((e,t)=>{if(e.view!==t.view||e.workspace!==t.workspace||e.dialog)clear()})
+ const un=editorStore.subscribe((e,t)=>{if(e.view!==t.view||e.workspace!==t.workspace||e.dialog)clear()})
  return()=>{detach.abort();cancelAnimationFrame(hoverFrame);un()}
 }

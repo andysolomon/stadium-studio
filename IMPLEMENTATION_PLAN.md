@@ -12,6 +12,7 @@ The selected workspace combines Model Table's architectural maquette and separat
 4. Connect model editing, explosion, sections, stand linking, seat artwork, target planning, saved cameras and immersive exploration. First pass complete.
 5. Add local persistence, portable JSON, component and model exports, screenshots, and reproducible quality checks. First pass verified.
 6. Refine Model Table, small-screen access, site placement, and responsive navigation. Measure rendering, review visual results and package the local app. Done, except a check on physical touch devices.
+7. Rewrite the interface, state, storage and exports in Effect 4 and Effect UI, in place of React, Zustand and Zod, with the same look and behavior. Done.
 
 ## Acceptance checks
 

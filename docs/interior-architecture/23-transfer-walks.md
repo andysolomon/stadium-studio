@@ -85,7 +85,7 @@ The capture command needs the development server on port 5189. The local folder 
 
 ## Files and limits
 
-* [Plan review](../../src/geometry/band-review.ts), [overlay and summary](../../src/ui/SuiteStudy.tsx), [solid audit](../../scripts/band-review-audit.ts).
+* [Plan review](../../src/geometry/band-review.ts), [overlay and summary](../../src/ui/SuiteStudy.ts), [solid audit](../../scripts/band-review-audit.ts).
 * [Unit tests](../../src/tests/band-review.test.ts), [Chromium tests](../../e2e/suite-study.spec.ts).
 * [Index](README.md), [geometry specification](04-geometry-specification.md), [validation](08-validation-and-testing.md), [progress](10-progress.md), [transfer review](21-band-review.md), [fixed posts](22-fixed-posts.md), this record, [data](band-review.json) and [captures](ia-14-transfer-walks.jpg).
 

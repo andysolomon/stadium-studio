@@ -13,7 +13,7 @@
   ],
   "bounds": "Seed 7. 600 projects for edits_keep_locks, 300 for fit_keeps_locks and 150 for each shape property, each a template (all 25 for edits, fitting and shape edits, the 18 not surveyed for drawn shape edits) with random links, settings, paint and locks, then up to 6 random steps, with the rule checked after every step. The slowest breaks were caught after 159 projects of edits_keep_locks, and after 77 of fit_keeps_locks for the late fit reply (seeds 7 to 10). LOCKS_RUNS sets the first number, with half of it for fitting and a quarter for each shape property; LOCKS_SEED sets the seed.",
   "assumptions": [
-    "The controls named in the test as 'as <file>' call the engine as the test does. The test repeats their one-line handlers, because they live inside React components: linked stands, shape, sport, variation, lock and unlock, tier count and add tier, the capacity panel's toggles, the canopy, facade and hospitality toggles by stand in Systems.tsx (a call of editStand), and the shape editor's commit, mirror and raise, and the one-line calls of sculptRoof from Start from and Sculpt the roof. A change to those lines makes the claim stale and is not run.",
+    "The controls named in the test as 'as <file>' call the engine as the test does. The test repeats their one-line handlers, because they live inside the interface files: linked stands, shape, sport, variation, lock and unlock, tier count and add tier, the capacity panel's toggles, the canopy, facade and hospitality toggles by stand in Systems.ts (a call of editStand), and the shape editor's commit, mirror and raise, and the one-line calls of sculptRoof from Start from and Sculpt the roof. A change to those lines makes the claim stale and is not run.",
     "A control the app shows as disabled is never used where the code itself has no lock check. The test does not lock a tier of a locked stand, add a tier to a locked stand, or offer a shape or a tier that the panel would not. Every control that changes a stand or tier now also checks the lock in code.",
     "The capacity worker answers each message once, and the page gets the answer as the worker sent it. The test runs the real worker module in the same thread and structured-clones the message.",
     "The guard in fitCapacity that skips a locked stand when it tries one tier more or less is not tested on its own: setTierCount refuses a locked stand and keeps every locked tier, so removing that guard changes nothing.",
@@ -88,7 +88,7 @@
     },
     {
       "model": "runCapacity drops a reply to an older project",
-      "code": "src/ui/Capacity.tsx",
+      "code": "src/app/capacity.ts",
       "anchor": "if(current().revision!==e.revision)"
     },
     {
@@ -145,12 +145,16 @@
   "covers": [
     "verification/locks",
     "src/workers/capacity.worker.ts",
+    "src/app/workers.ts",
+    "src/app/registry.ts",
+    "src/app/runtime.ts",
+    "src/ui/Capacity.ts",
     "src/model/project.ts",
-    "src/ui/Shape.tsx",
-    "src/ui/TierEditor.tsx",
-    "src/ui/SceneTree.tsx",
-    "src/ui/Projects.tsx",
-    "src/ui/Systems.tsx",
+    "src/ui/Shape.ts",
+    "src/ui/TierEditor.ts",
+    "src/ui/SceneTree.ts",
+    "src/ui/Projects.ts",
+    "src/ui/Systems.ts",
     "package.json"
   ],
   "breaks": [
@@ -247,7 +251,7 @@
     },
     {
       "name": "a fit started before an edit is applied after it",
-      "in": "src/ui/Capacity.tsx",
+      "in": "src/app/capacity.ts",
       "find": "if(current().revision!==e.revision)",
       "replace": "if(false)",
       "fails": "run"

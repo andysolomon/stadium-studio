@@ -1,6 +1,6 @@
 ---
 name: verify-saving
-description: Formal check that no edit is lost when Stadium Studio saves a project or switches to another one. Use before and after any change to src/storage/library.ts, to replace, install, edit, preview, endPreview, settled, copyProject or confirmAction in src/app/store.ts, to Library or ProjectName in src/ui/Projects.tsx, or to the autosave preference, and when someone reports lost work or a wrong "Saved" label.
+description: Formal check that no edit is lost when Stadium Studio saves a project or switches to another one. Use before and after any change to src/storage/library.ts, to replace, install, edit, preview, endPreview, settled, copyProject or confirmAction in src/app/store.ts, to src/storage/documents.ts, to Library or ProjectName in src/ui/Projects.ts, or to the autosave preference, and when someone reports lost work or a wrong "Saved" label.
 ---
 
 # Verify saving
@@ -14,7 +14,7 @@ Saving is asynchronous. An edit, an autosave, a manual save, a project switch an
 Look at what changed since the sync commit:
 
 ```sh
-git diff 5fc7c98 -- src/storage/library.ts src/app/store.ts src/ui/Projects.tsx src/ui/preferences.ts
+git diff 5fc7c98 -- src/storage/library.ts src/storage/documents.ts src/app/store.ts src/ui/Projects.ts src/ui/preferences.ts
 ```
 
 Run the check if the diff touches anything in this table. Changes to other functions in those files do not need it.
@@ -22,19 +22,19 @@ Run the check if the diff touches anything in this table. Changes to other funct
 | Code | In `Saving.tla` |
 | --- | --- |
 | `save` in `library.ts` | `Save` with `Kept`, then `WriteIsStored` or `WriteIsRefused`, then `SaveReturns` |
-| `queue` in `library.ts` | `jobs` and `head` |
+| `turn`, the semaphore in `library.ts` that lets one save go to storage at a time | `jobs` and `head` |
 | `autoSave` in `library.ts`: the 630 ms timer and the preference switch | `timer`, `TimerFires`, `ToggleAutosave` |
 | `openProject` in `library.ts` | `Open`, `Show`, the `"open"` case of `SaveReturns`, `CardReturns` |
 | `saveCopy` in `library.ts` | `SaveCopy`, `ShowCopy`, the `"copy"` case of `SaveReturns` |
-| `projectById` in `library.ts`, and `open` inside `Library` in `Projects.tsx` | `OpenStored`, `ReadReturns`, and `Waiting` for the read that waits for `queue` |
-| The order of `get` and `setMany` calls in `library.ts` | `reads`, `behind`, `Sent`, `InStore`, `Late`, `ReadsFirst` |
+| `projectById` and `openStored` in `library.ts` | `OpenStored`, `ReadReturns`, and `Waiting` for the read that waits for `turn` |
+| The order in which `library.ts` uses `get` and `put` of `Documents` | `reads`, `behind`, `Sent`, `InStore`, `Late`, `ReadsFirst` |
 | `replace` in `store.ts`: `revision`, `dirty`, `status`, `dialog` | `Show`, `ShowCopy` |
 | `edit` and `install` in `store.ts`: the same fields | `Edit` |
 | `copyProject` in `store.ts` | `NewId` |
 | `confirmAction` in `store.ts`, as `openProject` uses it | `asked`, `LeaveWithoutSaving`, `Stay` |
-| `preview`, `endPreview` and `settled` in `store.ts`, as a drag in `Shape.tsx` uses them | `drag`, `Drag`, `CancelDrag`, `Kept` |
+| `preview`, `endPreview` and `settled` in `store.ts`, as a drag in `Shape.ts` uses them | `drag`, `Drag`, `CancelDrag`, `Kept` |
 
-**Sync commit: `5fc7c98`.** The model was last confirmed against the code at this commit with the `drag` repair below on top: `settled` in `store.ts`, and its two uses in `library.ts`. Until the sync commit names a commit that holds that repair, the diff above shows it too. Move the commit forward, here and in the command above, only after you have confirmed that the model describes the code at the new commit: the check passes, and you have read the diff against the table.
+**Sync commit: `5fc7c98`.** The rewrite in Effect came after it. The check passed on the rewritten `library.ts` with the model unchanged. The model was last confirmed against the code at this commit with the `drag` repair below on top: `settled` in `store.ts`, and its two uses in `library.ts`. Until the sync commit names a commit that holds that repair, the diff above shows it too. Move the commit forward, here and in the command above, only after you have confirmed that the model describes the code at the new commit: the check passes, and you have read the diff against the table.
 
 ## Run it
 
@@ -69,7 +69,7 @@ The first run of this check found four bugs in `library.ts`, and the shape edito
 | `open` | You create, import or open a project while the current one has unsaved changes. An edit made during that save was dropped. | `openProject` calls itself again after a successful save, so it saves a newer edit first. |
 | `copy` | You save a copy. An edit made while the original was saved was dropped. | `saveCopy` reads `current().project` after the save. |
 | `card` | With autosave off you open a stored project and edit it at once. It was marked as saved, so you could leave it without a warning. | `show` sets `Saved` only if `revision` has not changed since `replace`. |
-| `reopen` | You open the same stored project twice, such as with a double click, and edit between the two. The second one put the old version back and stored it. | `openProject` and `show` do nothing if that project is on screen. `projectById` waits for `queue` before it reads. |
+| `reopen` | You open the same stored project twice, such as with a double click, and edit between the two. The second one put the old version back and stored it. | `openProject` and `show` do nothing if that project is on screen. `projectById` waits for its turn after the saves before it reads. |
 | `drag` | You save, or autosave runs, while you drag a point in the shape editor. The dragged design was stored. If you then pressed Escape, the screen showed the old design and "Saved" while storage held the other one. A copy saved during a drag took the dragged design too. | `save` and `saveCopy` read `settled()`, which is the design without the drag. |
 
 A new bug that you report and do not fix becomes a known finding: give it a name, model its repair behind that name in `Fixed`, add it to `findings` in `check.mjs`, and leave the name out of `Fixed` in `Saving.cfg` until the code is repaired. Never hide a finding in the model.
@@ -79,7 +79,7 @@ A new bug that you report and do not fix becomes a known finding: give it a name
 1. **"The code and the model differ after: …"** The steps are the order in which the real code was driven. `-` is the model and `+` is the code.
    - If you did not mean to change that behavior, you have found a bug in your change. Fix the code.
    - If you did mean it, change the model to match, as below. The rules then decide whether the new behavior is safe.
-2. **"… breaks in a way that is not a known finding"** The model has a path to lost work. Follow the steps in the code, one `await` at a time.
+2. **"… breaks in a way that is not a known finding"** The model has a path to lost work. Follow the steps in the code, one `yield*` that waits at a time.
    - If the code can do every step in that order, it is a real bug. Report it with the steps. Add a replay of it before you change the code.
    - If one step is impossible, the model is wrong. Name the rule that forbids it (for example, IndexedDB runs reads and writes in the order they were issued), then correct the action.
    - "The model has storage answer a later request first" is this case: the replay's stand-in for IndexedDB answers in the order it was asked, and the model asked for another order. Correct `behind` or the place of the read in `reads`. Never weaken a rule or add a condition only to make a failure go away.
@@ -87,8 +87,8 @@ A new bug that you report and do not fix becomes a known finding: give it a name
 
 ## Change the model with the code
 
-- One action is one piece of code up to its next `await`. A new `await` means a new action, and everything after it must be able to see edits made in between.
-- When a save returns, its caller runs on before the next save in `queue` goes to storage, and before `projectById` goes on. A new `get` or `setMany` after an `await` needs its place in that order, in `Show` or `SaveReturns`.
+- One action is one piece of code up to the next `yield*` that waits for storage or for a turn. A new one means a new action, and everything after it must be able to see edits made in between.
+- When a save returns, its caller runs on before the next save that waits for `turn` goes to storage, and before `projectById` goes on. A new `get` or `put` after such a `yield*` needs its place in that order, in `Show` or `SaveReturns`.
 - Anything new that stores the project or makes a copy of it reads `settled()`, not `current().project`, and is `Kept` in the model. During a drag the two differ.
 - A new way to leave a project needs its own action in `Next`, a case in `act` in `replay.test.ts`, and words in `check.mjs`.
 - A new field that decides whether work is safe goes into the model, and into both `code` and `model` in `replay.test.ts`.

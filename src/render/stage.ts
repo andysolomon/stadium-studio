@@ -1,7 +1,9 @@
-import {previewArt,useArt} from '../app/art'
+import {Effect,type Fiber} from 'effect'
+import {previewArt,artStore} from '../app/art'
+import {launch} from '../app/runtime'
 import {Fog,Group,Plane,Scene,Vector3,WebGLRenderer,MeshStandardMaterial,Vector2} from 'three'
-import {type Editor,useEditor,current,useMetrics,set,notify,active,isTable,type Pick} from '../app/store'
-import {usePrefs} from '../ui/preferences'
+import {type Editor,editorStore,current,metricsStore,set,notify,active,isTable,type Pick} from '../app/store'
+import {prefsStore} from '../ui/preferences'
 import {tourProject} from '../app/tour'
 import {StadiumModel} from './model'
 import {Navigation} from './navigation'
@@ -42,7 +44,7 @@ export class Stage{
  private saved?:Editor;private art=0;private force=true;private wasMoving=false
  private theme=false;private reduce=false;private quality:Detail=1;private grid=false
  private time=0;private frames=0;private lastMeter=0;private fps=0;private generation=0;private measured=0
- private siteId='';private site?:MapData;private mapKey=''
+ private siteId='';private site?:MapData;private mapKey='';private reading?:Fiber.Fiber<void>
  private point=new Vector3();private hoverKey='';private scenery='';private ratio=1
  private at=new Vector3(Infinity);private loading=0
  constructor(public canvas:HTMLCanvasElement){
@@ -58,17 +60,17 @@ export class Stage{
  this.un.push(inputs(canvas,this.nav,this.model,this.drawSoon,()=>r.clippingPlanes,(k)=>this.over(k)))
  const observer=new ResizeObserver(()=>this.drawSoon());observer.observe(canvas)
  this.un.push(()=>observer.disconnect())
- this.un.push(useEditor.subscribe((e,prev)=>{
+ this.un.push(editorStore.subscribe((e,prev)=>{
  if(e.project!==prev.project||e.view!==prev.view||e.workspace!==prev.workspace||e.site!==prev.site||e.tool!==prev.tool||e.command!==prev.command||e.visual!==prev.visual||e.selected!==prev.selected||e.exploded!==prev.exploded||e.explodeBy!==prev.explodeBy||e.assembly!==prev.assembly||e.labels!==prev.labels||e.isolate!==prev.isolate||e.cut!==prev.cut||e.seat!==prev.seat||e.eye!==prev.eye||e.seatHeight!==prev.seatHeight||e.section!==prev.section||e.scope!==prev.scope||e.filter!==prev.filter||e.siteMood!==prev.siteMood||e.tour!==prev.tour||e.fadeCity!==prev.fadeCity||e.shape!==prev.shape)this.drawSoon()
  }))
- this.un.push(useArt.subscribe(()=>{if(current().view==='Mosaic'){this.force=true;this.drawSoon()}}))
- this.un.push(usePrefs.subscribe(()=>this.drawSoon()))
+ this.un.push(artStore.subscribe(()=>{if(current().view==='Mosaic'){this.force=true;this.drawSoon()}}))
+ this.un.push(prefsStore.subscribe(()=>this.drawSoon()))
  const abort=new AbortController()
- canvas.addEventListener('webglcontextlost',ev=>{ev.preventDefault();this.lost=true;useMetrics.setState({webgl:'lost'});set({view:'Plan',workspace:'Design'});notify('Graphics paused. Drawing views are available.',true)},{signal:abort.signal})
- canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.force=true;useMetrics.setState({webgl:'available'});this.drawSoon();notify('3D graphics are available again.')},{signal:abort.signal})
+ canvas.addEventListener('webglcontextlost',ev=>{ev.preventDefault();this.lost=true;metricsStore.setState({webgl:'lost'});set({view:'Plan',workspace:'Design'});notify('Graphics paused. Drawing views are available.',true)},{signal:abort.signal})
+ canvas.addEventListener('webglcontextrestored',()=>{this.lost=false;this.force=true;metricsStore.setState({webgl:'available'});this.drawSoon();notify('3D graphics are available again.')},{signal:abort.signal})
  this.un.push(()=>abort.abort())
  this.nav.controls.addEventListener('change',()=>{this.motion=performance.now()+125})
- useMetrics.setState({webgl:'available'})
+ metricsStore.setState({webgl:'available'})
  this.drawSoon()
  }
  appearance(dark:boolean,reduce:boolean){
@@ -91,17 +93,19 @@ export class Stage{
  if(this.mapKey!==mapKey){
  this.mapKey=mapKey;this.site=undefined;this.siteId=''
  this.model.site('',()=>[])
- useMetrics.setState({cityLoading:true,cityError:'',mapCenter:'',cityStats:undefined,siteId:siteKey(site)})
- loadMap(site).then(data=>{
- if(!this.alive||this.mapKey!==mapKey)return
+ metricsStore.setState({cityLoading:true,cityError:'',mapCenter:'',cityStats:undefined,siteId:siteKey(site)})
+ this.reading?.interruptUnsafe()
+ this.reading=launch(Effect.match(loadMap(site),{
+ onSuccess:data=>{
  this.site=data
  if(data){this.siteId='';this.force=true;this.drawSoon()}
- else useMetrics.setState({cityLoading:false})
- }).catch(err=>{
- if(!this.alive||this.mapKey!==mapKey)return
- useMetrics.setState({cityLoading:false,cityError:err.message})
- notify('Unable to display this map. '+err.message,true)
- })
+ else metricsStore.setState({cityLoading:false})
+ },
+ onFailure:({message})=>{
+ metricsStore.setState({cityLoading:false,cityError:message})
+ notify('Unable to display this map. '+message,true)
+ },
+ }))
  }
  if(id===this.siteId)return false
  this.siteId=id
@@ -109,7 +113,7 @@ export class Stage{
  const named=['Miami','Atlanta','Los Angeles','New York','Seattle','Custom map'].includes(site.kind)
  const data=this.site
  this.model.site(data?id+'map':id,()=>data?mappedSite(c,site,data,stats):named?[]:generatedSite(c,site,stats))
- useMetrics.setState({cityStats:named&&!data?undefined:stats,cityLoading:named&&!data&&!useMetrics.getState().cityError,mapCenter:data?centerText(data,site):'',siteId:siteKey(site)})
+ metricsStore.setState({cityStats:named&&!data?undefined:stats,cityLoading:named&&!data&&!metricsStore.getState().cityError,mapCenter:data?centerText(data,site):'',siteId:siteKey(site)})
  return true
  }
  private style(e:Editor,p:Project,site:SiteConfig,q:Detail,g:boolean){
@@ -134,7 +138,7 @@ export class Stage{
  }
  private update(e:Editor,time:number){
  const prev=this.saved,r=this.renderer,cn=this.canvas
- const pref=usePrefs.getState(),quality=pref.quality
+ const pref=prefsStore.getState(),quality=pref.quality
  const w=cn.clientWidth,h=cn.clientHeight
  const resized=w!==this.width||h!==this.height
  if(w<1||h<1)return false
@@ -152,10 +156,10 @@ export class Stage{
  const before=performance.now()
  if(reset){
  this.quality=q;this.scenery=scenery(p)
- if(!prev||prev.project!==e.project){
- const art=loadProjectArt(p)
- if(art)art.then(()=>{if(this.alive){this.art++;this.force=true;this.drawSoon()}}).catch(()=>notify('An uploaded graphic could not be decoded.',true))
- }
+ if(!prev||prev.project!==e.project)launch(Effect.match(loadProjectArt(p),{
+ onSuccess:fresh=>{if(fresh&&this.alive){this.art++;this.force=true;this.drawSoon()}},
+ onFailure:()=>notify('An uploaded graphic could not be decoded.',true),
+ }))
  if(prev?.project.id!==e.project.id)this.model.fitted!.clear()
  this.model.update(p,e.layout,q,this.art,isTable(e))
  if(q)this.lights.environment()
@@ -207,7 +211,7 @@ export class Stage{
  return this.model.stream(camera,this.height*Math.max(1,picture),picture?Infinity:budget,jumped)
  }
  private meter(now:number){
- const r=this.renderer,nav=this.nav,prev=useMetrics.getState().stats
+ const r=this.renderer,nav=this.nav,prev=metricsStore.getState().stats
  if(!this.wasMoving){
  this.lastMeter=0;this.frames=0;this.measured=0
  }else if(!this.lastMeter||now-this.lastMeter>1150){
@@ -220,7 +224,7 @@ export class Stage{
  const call=current().command
  const known=nav.fit?'Aerial':call?.type==='camera'?call.name:undefined
  const stats={fov:nav.perspective.fov,calls:r.info.render.calls,triangles:r.info.render.triangles,generation:this.generation,fps,renders:prev.renders+1,scale:this.width/Math.max(.01,nav.viewWidth),north:nav.heading-activeSite(current()).rotation,known,projection:nav.camera===nav.ortho}
- useMetrics.setState({stats})
+ metricsStore.setState({stats})
  }
  drawSoon=()=>{
  if(!this.alive||this.raf||this.lost)return
@@ -253,7 +257,7 @@ export class Stage{
  still.getContext('2d')?.drawImage(r.domElement,0,0)
  runtime.onCut(still)
  }
- async snapshot(scale=1,transparent=false){
+ snapshot(scale=1,transparent=false){
  const r=this.renderer
  const priorSize=r.getSize(new Vector2()),priorRatio=r.getPixelRatio(),bg=this.scene.background
  const helpers=[this.hover,this.selected,this.lights.grid,...(transparent?[this.lights.ground,this.lights.sky,this.lights.contact]:[])]
@@ -274,7 +278,7 @@ export class Stage{
  }
  }
  dispose(){
- this.alive=false;cancelAnimationFrame(this.raf);clearTimeout(this.idle)
+ this.alive=false;this.reading?.interruptUnsafe();cancelAnimationFrame(this.raf);clearTimeout(this.idle)
  this.un.forEach(un=>un());this.nav.dispose()
  this.model.dispose();this.ghost.dispose();this.lights.dispose()
  clearGroup(this.hover);clearGroup(this.selected)

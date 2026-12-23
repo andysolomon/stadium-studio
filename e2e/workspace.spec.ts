@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test'
-import {start,button,editNumber,projectAction,closeModal,modal,checkDimensions} from './helpers'
+import {start,startTourTest,button,editNumber,projectAction,closeModal,modal,checkDimensions} from './helpers'
 
 test('edit and undo a stand, link its opposite, isolate it, view seats and preserve a camera',async({page})=>{
  test.setTimeout(168000)
@@ -147,5 +147,27 @@ test('closing a retractable roof updates the cover readout',async({page})=>{
  await expect(cover).toHaveText('Roof100%')
  await button(page,'Undo').click()
  await expect(cover).toHaveText('Roof73%')
+ expect(errors).toEqual([])
+})
+
+test('the model stays in place while panels, drawings and controls come and go around it',async({page})=>{
+ test.setTimeout(170000)
+ const errors=await startTourTest(page),canvas=page.locator('.scene-canvas')
+ // A new canvas would start the 3D view again and lose the camera.
+ await canvas.evaluate(el=>{(el as HTMLElement&{first?:true}).first=true})
+ const kept=()=>expect.poll(()=>canvas.evaluate(el=>(el as HTMLElement&{first?:true}).first)).toBe(true)
+ for(const view of ['Plan','Section','Mosaic','Shape','Model']){
+ await button(page,view).click()
+ await expect(button(page,view)).toHaveAttribute('aria-pressed','true')
+ await expect(button(page,view)).toBeFocused()
+ await kept()
+ }
+ await button(page,'Present').click();await kept()
+ await button(page,'Exit presentation').click();await kept()
+ await button(page,'Explore').click();await button(page,'Tour').click()
+ await button(page,'Start tour').click()
+ await expect(page.locator('.tour-card')).toBeVisible();await kept()
+ await button(page,'End tour').click();await kept()
+ await page.locator('.back-design').click();await kept()
  expect(errors).toEqual([])
 })

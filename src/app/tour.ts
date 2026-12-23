@@ -1,12 +1,12 @@
-import {create} from 'zustand'
+import {store} from './registry'
 import type {Project} from '../model/project'
 import {stopSeconds,type Stop,type StopId} from '../render/tour'
-import {usePrefs} from '../ui/preferences'
+import {prefsStore} from '../ui/preferences'
 import type {TourId} from '../render/tours'
-import {current,notify,openPanel,select,set,tourStops,useMetrics,workspace,type Editor,type Tour} from './store'
+import {current,notify,openPanel,select,set,tourStops,metricsStore,workspace,type Editor,type Tour} from './store'
 
 /** Moves every frame, so it lives outside the editor state. */
-export const useTourClock=create<{share:number;x:number;z:number;heading:number}>(()=>({share:0,x:0,z:0,heading:0}))
+export const tourClock=store<'TourClock',{share:number;x:number;z:number;heading:number}>('TourClock',{share:0,x:0,z:0,heading:0})
 
 export const tourStop=(e:Editor):Stop|undefined=>e.tour&&tourStops(e).find(s=>s.id===e.tour!.stop)
 export const stopTitle=(s:Stop,filled:boolean)=>filled&&s.fullTitle||s.title
@@ -23,7 +23,7 @@ export function chooseTour(route:TourId){
  if(playing)startTour()
 }
 export function startTour(stop?:StopId){
- if(useMetrics.getState().webgl!=='available'){notify('The tour needs WebGL 2.');return}
+ if(metricsStore.getState().webgl!=='available'){notify('The tour needs WebGL 2.');return}
  const first=stop??tourStops(current())[0]?.id
  if(!first){notify('Add a stand with seats to take a tour.');return}
  set({workspace:'Explore',view:'Model',tool:'Tour',full:false,compactPanel:undefined,context:undefined,selecting:false,projection:false,tour:{stop:first,phase:'playing',take:0,joined:false}})
@@ -69,7 +69,7 @@ export function editStop(){
 export function tourProject(e:Editor):Project{
  const stop=tourStop(e)
  if(!stop)return e.project
- const {project:p}=e,{tourLight,tourCrowd}=usePrefs.getState()
+ const {project:p}=e,{tourLight,tourCrowd}=prefsStore.getState()
  const filled=!!stop.full&&tourCrowd
  const enabled=!stop.seated&&(filled||p.crowd.enabled)
  return{

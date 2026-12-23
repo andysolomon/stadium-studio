@@ -61,7 +61,7 @@ bun run test:e2e --project=chromium e2e/suite-study.spec.ts
 
 ## Files and limits
 
-* [Plan review](../../src/geometry/band-review.ts), [overlay and summary](../../src/ui/SuiteStudy.tsx), [lane styling](../../src/ui/drawings.css).
+* [Plan review](../../src/geometry/band-review.ts), [overlay and summary](../../src/ui/SuiteStudy.ts), [lane styling](../../src/ui/drawings.css).
 * [Unit tests](../../src/tests/band-review.test.ts), [Chromium tests](../../e2e/suite-study.spec.ts), [solid audit](../../scripts/band-review-audit.ts), [capture script](../../scripts/band-plan.mjs).
 * [Index](README.md), [geometry specification](04-geometry-specification.md), [roadmap](07-implementation-roadmap.md), [validation](08-validation-and-testing.md), [progress](10-progress.md), [prior review](21-band-review.md), this record, [data](band-review.json) and [captures](ia-13-fixed-posts.jpg).
 

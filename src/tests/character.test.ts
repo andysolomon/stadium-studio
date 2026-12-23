@@ -6,6 +6,7 @@ import {solve} from '../engine/layout'
 import {gateWidth,placeModule,roomHeight} from '../engine/circulation'
 import {arc,distanceAt} from '../engine/plan'
 import {character,characterOf} from '../interiors/character'
+import {Schema} from 'effect'
 import {lookFor,lookSchema} from '../interiors/look'
 import {concourse,gaps,hungSigns} from '../geometry/concourse'
 import {gatesBefore,lookOf,sectionNumber} from '../geometry/naming'
@@ -34,7 +35,7 @@ describe('the look of a venue',()=>{
  it('holds a look for each of the seven surveyed venues, and each is one the project can save',()=>{
   expect(Object.keys(character).sort()).toEqual(['arrowhead','crypto','hardrock','mercedes','rosebowl','sofi','tottenham'])
   for(const [id,look] of Object.entries(character)){
-   expect(lookSchema.safeParse(look).success,id).toBe(true)
+   expect(Schema.is(lookSchema)(look),id).toBe(true)
    for(const pl of look!.places??[])expect(pl.name.length,pl.name).toBeLessThanOrEqual(28)
   }
  })

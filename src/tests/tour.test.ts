@@ -3,17 +3,17 @@ import {makePreset,setShape,setTierCount,templates} from '../model/presets'
 import {shapes,sides,type Project} from '../model/project'
 import {getSeat,solve} from '../engine/layout'
 import {farthestSeat,planTour,stopSeconds,tourPose} from '../render/tour'
-import {changeTool,current,edit,goView,history,replace,set,setSeat,tourPlan,tourStops,useEditor,useMetrics,workspace,type Editor} from '../app/store'
+import {changeTool,current,edit,goView,history,replace,set,setSeat,tourPlan,tourStops,editorStore,metricsStore,workspace,type Editor} from '../app/store'
 import {chooseTour,editStop,endTour,finishStop,goToStop,lookAround,startTour,stepTour,tourLength,tourProject,toggleTour} from '../app/tour'
 import {planTours} from '../render/tours'
-import {usePrefs} from '../ui/preferences'
+import {prefsStore} from '../ui/preferences'
 
 const ids=(p:Project)=>planTour(p,solve(p)).map(s=>s.id)
 const everything=['gate','concourse','tunnel','end','suite','farthest','field','house']
 beforeEach(()=>{
  replace(makePreset(),{initial:true})
- useMetrics.setState({webgl:'available'})
- usePrefs.setState({tourLight:true,tourCrowd:true})
+ metricsStore.setState({webgl:'available'})
+ prefsStore.setState({tourLight:true,tourCrowd:true})
 })
 
 describe('planning the route',()=>{
@@ -169,7 +169,7 @@ describe('what the tour shows',()=>{
  expect(tourProject(current())).toBe(project)
  })
  it('follows the switches, and keeps spectators out of seat views even when the project has a crowd',()=>{
- usePrefs.setState({tourLight:false,tourCrowd:false})
+ prefsStore.setState({tourLight:false,tourCrowd:false})
  edit('Crowd',p=>{p.crowd.enabled=true;p.lighting.preset='Overcast'},false)
  startTour()
  expect(at('gate')).toMatchObject({lighting:{preset:'Overcast'},crowd:{enabled:true}})
@@ -209,7 +209,7 @@ describe('moving through the tour',()=>{
  expect(current().tour).toBeUndefined();expect(current().tool).toBe('Tour')
  })
  it('does not start without 3D graphics',()=>{
- useMetrics.setState({webgl:'lost'});startTour()
+ metricsStore.setState({webgl:'lost'});startTour()
  expect(current().tour).toBeUndefined();expect(current().notice?.message).toMatch('WebGL')
  })
 })
@@ -227,15 +227,15 @@ describe('every order of events',()=>{
  'go to Design':()=>workspace('Design'),'go to Explore':()=>workspace('Explore'),'go to Site preview':()=>workspace('Site preview'),
  'orbit':()=>changeTool('Orbit'),'walk':()=>changeTool('Walk'),'tour mode':()=>changeTool('Tour'),
  'take a seat':()=>setSeat({part:'north',level:0,row:4,index:4}),'open the plan':()=>goView('Plan'),'present':()=>set({full:true}),
- 'graphics lost':()=>{useMetrics.setState({webgl:'lost'});set({view:'Plan',workspace:'Design'})},
- 'graphics return':()=>useMetrics.setState({webgl:'available'}),
+ 'graphics lost':()=>{metricsStore.setState({webgl:'lost'});set({view:'Plan',workspace:'Design'})},
+ 'graphics return':()=>metricsStore.setState({webgl:'available'}),
  'a saved project opens':()=>replace(small,{saved:true}),'the first project opens':()=>replace(plain,{saved:true}),
  'suites are removed':()=>{edit('No suites',p=>{p.suites.enabled=false},false)},'undo':()=>history(),
  }
  type Situation={editor:Editor;webgl:'available'|'lost'}
  const key=({editor:e,webgl}:Situation)=>JSON.stringify([webgl,e.workspace,e.view,e.tool,e.full,e.tour?.stop,e.tour?.phase,e.project.name,e.project.suites.enabled,Math.min(1,e.undo.length)])
- const restore=({editor,webgl}:Situation)=>{useEditor.setState({...editor,tour:editor.tour});useMetrics.setState({webgl})}
- const take=():Situation=>({editor:current(),webgl:useMetrics.getState().webgl as Situation['webgl']})
+ const restore=({editor,webgl}:Situation)=>{editorStore.setState({...editor,tour:editor.tour});metricsStore.setState({webgl})}
+ const take=():Situation=>({editor:current(),webgl:metricsStore.getState().webgl as Situation['webgl']})
  it('never strands the tour, and never lets it change the project',()=>{
  const first=take(),found=new Map([[key(first),first]]),queue=[first]
  let steps=0
