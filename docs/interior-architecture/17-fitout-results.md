@@ -101,7 +101,7 @@ Type checking, the production build and 911 tests in 20 files passed. The 22 new
 ## Files and next step
 
 * Geometry and fit in [balcony](../../src/engine/balcony.ts), [suite structure](../../src/geometry/structure.ts), [frames](../../src/geometry/interiors.ts), [furniture](../../src/geometry/furniture.ts), [food and lounges](../../src/geometry/food.ts) and [team and press](../../src/geometry/players.ts).
-* Capacity and readout in [modules](../../src/interiors/modules.ts) and [Hospitality](../../src/ui/Systems.tsx).
+* Capacity and readout in [modules](../../src/interiors/modules.ts) and [Hospitality](../../src/ui/Systems.ts).
 * Verification in [audit](../../scripts/fitout-audit.ts), [replay](../../scripts/interior-baseline.mjs) and [tests](../../src/tests/fitout-contact.test.ts).
 * Updated the [project README](../../README.md), [index](README.md), [geometry](04-geometry-specification.md), [interior rules](05-interior-specification.md), [roadmap](07-implementation-roadmap.md), [validation](08-validation-and-testing.md), [performance budgets](09-performance-budgets.md) and [progress](10-progress.md). This chapter includes the three boards, measurements and 32 replay manifests.
 

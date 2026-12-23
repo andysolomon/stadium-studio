@@ -17,13 +17,14 @@ try {
   )
   const result = await page.evaluate(async () => {
     const { runtime } = await import('/src/render/stage.ts')
-    const { useMetrics, current } = await import('/src/app/store.ts')
+    const { metricsStore, current } = await import('/src/app/store.ts')
     const { startTour, endTour } = await import('/src/app/tour.ts')
     const { makePreset } = await import('/src/model/presets.ts')
     const { solve } = await import('/src/engine/layout.ts')
     const { exportModel } = await import('/src/export/model.ts')
+    const { runtime: effects } = await import('/src/app/runtime.ts')
     const { renderer, model } = runtime.stage
-    const stats = () => useMetrics.getState().stats
+    const stats = () => metricsStore.getState().stats
     const tick = () => new Promise((resolve) => requestAnimationFrame(resolve))
     const now = () => Math.round(performance.now())
     const snapshot = () => ({
@@ -63,23 +64,24 @@ try {
       const p = makePreset(id),
         l = solve(p),
         start = now()
-      const blob = await exportModel(
-        p,
-        l,
-        {
-          format,
-          scope: 'Everything',
-          quality: 1,
-          seats: true,
-          crowd: false,
-          context: false,
-          expanded: false,
-          isolated: [],
-          selection: [],
-          site: p.site,
-        },
-        () => {},
-        new AbortController().signal,
+      const blob = await effects.runPromise(
+        exportModel(
+          p,
+          l,
+          {
+            format,
+            scope: 'Everything',
+            quality: 1,
+            seats: true,
+            crowd: false,
+            context: false,
+            expanded: false,
+            isolated: [],
+            selection: [],
+            site: p.site,
+          },
+          () => {},
+        ),
       )
       exports.push({ format, id, seats: l.total, bytes: blob.size, ms: now() - start })
     }

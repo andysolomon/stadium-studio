@@ -5,12 +5,10 @@
  * floor area by arithmetic. Dimensions that follow a design rule carry its id; `assumed` says in words what no source
  * fixed. Frontage runs along the concourse, depth is across it, all in metres.
  */
-import {z} from 'zod'
+import {Schema} from 'effect'
+import {integer,list,n,oneOf,type Plain} from '../model/checks'
 import {lookSchema} from './look'
 import {type Rule,accessCodes,booth,cubicle,egressCodes,escalator,firstAidArea,loungeArea,nflProgramme,pressBox,queueDepth,ramp,saleCodes,sales,sanitaryCodes,stair,suite,uefa} from './standards'
-
-// Compiled validators need eval, which the content security policy forbids. Repeated from model/project.ts so the order of imports cannot matter.
-z.config({jitless:true})
 
 export const kinds=['stand','market','kiosk','bar','islandBar','womenWC','menWC','accessibleWC','changingPlaces','shop','merch','suite','loge','lounge','pantry','commentary','studio','camera','press','stair','escalator','lift','ramp','firstAid','control','kitchen','cellar'] as const
 export type Kind=typeof kinds[number]
@@ -147,19 +145,21 @@ export const offered=(level:LevelKind)=>kinds.filter(k=>modules[k].levels.includ
 /** Building traditions the survey separates. Each brings its usual codes and its own benchmarks for what no code sets. */
 export const archetypes=['European football','American football','Ballpark','Arena','World football'] as const
 export type Archetype=typeof archetypes[number]
-const codes=z.object({sanitary:z.enum(sanitaryCodes),access:z.enum(accessCodes),egress:z.enum(egressCodes),sales:z.enum(saleCodes)})
-export type Codes=z.infer<typeof codes>
+const codes=Schema.Struct({sanitary:oneOf(sanitaryCodes),access:oneOf(accessCodes),egress:oneOf(egressCodes),sales:oneOf(saleCodes)})
+export type Codes=Plain<typeof codes>
+/** How many of each room, where the design fixes it. */
+const counts=Schema.Record(Schema.String,integer(0,5000)).check(Schema.isPropertyNames(oneOf(kinds),{message:'Expected kinds of room.'}))
 /**
  * The interior brief saved with a project. Everything is derived from the seat count unless `counts` fixes it.
  * `levels` names each concourse from the ground up; `premium` is the share of seats in suites and clubs.
  */
-export const interiorsSchema=z.object({
- archetype:z.enum(archetypes),codes,uefa:z.int().min(1).max(4),premium:z.number().min(0).max(.4),served:z.number().min(.3).max(.5),queue:z.int().min(2).max(20),
- levels:z.array(z.enum(levelKinds)).max(8),counts:z.partialRecord(z.enum(kinds),z.int().min(0).max(5000)),
+export const interiorsSchema=Schema.Struct({
+ archetype:oneOf(archetypes),codes,uefa:integer(1,4),premium:n(0,.4),served:n(.3,.5),queue:integer(2,20),
+ levels:list(oneOf(levelKinds),8),counts,
  /** Finishes and names, where the venue has its own. */
- look:lookSchema.optional(),
+ look:Schema.optional(lookSchema),
 })
-export type Interiors=z.infer<typeof interiorsSchema>
+export type Interiors=Omit<Plain<typeof interiorsSchema>,'counts'>&{counts:Partial<Record<Kind,number>>}
 export const usualCodes:Record<Archetype,Codes>={
  'European football':{sanitary:'UEFA 2025',access:'Accessible Stadia',egress:'Green Guide',sales:'FIFA'},
  'American football':{sanitary:'IPC 2021',access:'ADA 2010',egress:'IBC 2021',sales:'NFL programme 2002'},

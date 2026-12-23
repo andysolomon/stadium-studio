@@ -1,109 +1,139 @@
-import {createStore,get,setMany,delMany,entries} from 'idb-keyval'
+import {Effect,Schema,Semaphore,type Fiber} from 'effect'
 import {readProject,type Project} from '../model/project'
-import {copyProject,current,notify,problem,replace,set,settled,useEditor,confirmAction} from '../app/store'
-import {usePrefs} from '../ui/preferences'
+import {attempt,attemptAsync,fail} from '../model/problem'
+import {confirmAction,copyProject,current,editorStore,notify,problem,replace,set,settled} from '../app/store'
+import {prefsStore} from '../ui/preferences'
 import {importMap} from '../site/data'
+import {Documents} from './documents'
+import {pickFile} from './files'
 
-export type ProjectCard={id:string;name:string;kind:string;capacity:number;modified:number;colors:[string,string]}
-const database=createStore('stadium-studio-v1','documents')
+export const ProjectCard=Schema.Struct({id:Schema.String,name:Schema.String,kind:Schema.String,capacity:Schema.Finite,modified:Schema.Finite,colors:Schema.Tuple([Schema.String,Schema.String])})
+export type ProjectCard=typeof ProjectCard.Type
 const key=(id:string)=>'project/'+id
 const summary=(id:string)=>'card/'+id
 const pointer='recent'
-export async function library():Promise<ProjectCard[]>{
- const data=await entries<string,ProjectCard>(database)
- return data.filter(([k])=>k.startsWith('card/')).map(([,v])=>v).sort((a,b)=>b.modified-a.modified)
-}
-export async function remove(id:string){
- if(id===current().project.id)throw new Error('Open a different project first.')
- await delMany([key(id),summary(id)],database)
-}
+const saves=()=>prefsStore.getState().autoSave
+
+/** The saved projects, latest first. */
+export const library=Effect.gen(function*(){
+ const {all}=yield* Documents
+ return (yield* all).filter(([k])=>k.startsWith('card/')).map(([,card])=>card as ProjectCard).sort((a,b)=>b.modified-a.modified)
+})
+export const remove=Effect.fnUntraced(function*(id:string){
+ if(id===current().project.id)return yield* fail('Open a different project first.')
+ const documents=yield* Documents
+ yield* documents.remove(key(id),summary(id))
+})
 export function parseFile(value:unknown){
  const p=readProject(value)
  if(p.site.custom)importMap(p.site.custom)
  if(p.site.kind==='Custom map'&&!p.site.custom)throw new Error('This project needs a local GeoJSON file.')
  return p
 }
-export async function projectById(id:string){await queue.catch(()=>{});return parseFile(await get(key(id),database))}
-export async function initialLoad(){
- try{
- const id=await get<string>(pointer,database)
- if(id)replace(await projectById(id),{initial:true,saved:true})
- }catch{
+/** One save goes to storage at a time, in the order they were asked for. */
+const turn=Semaphore.makeUnsafe(1)
+/** Reads a project once the saves that wait have run, so it is never an older version than the one just saved. */
+export const projectById=Effect.fnUntraced(function*(id:string){
+ const documents=yield* Documents
+ yield* turn.withPermit(Effect.void)
+ const stored=yield* documents.get(key(id))
+ return yield* attempt(()=>parseFile(stored))
+})
+/** Opens the project that was open last. */
+export const initialLoad=Effect.gen(function*(){
+ const documents=yield* Documents
+ const id=yield* documents.get(pointer)
+ if(typeof id!=='string'||!id)return
+ const p=yield* projectById(id)
+ yield* attempt(()=>replace(p,{initial:true,saved:true}))
+}).pipe(Effect.catch(()=>Effect.sync(()=>{
  set({status:'Unavailable'})
  notify('Saved projects could not be opened. You can still work and export a project file.',true)
- }
-}
-let queue:Promise<unknown>=Promise.resolve()
-let pending:ReturnType<typeof setTimeout>|undefined
-export async function save(manual=false){
- clearTimeout(pending)
+})))
+
+/** The autosave that waits for a pause in the work. */
+let pending:Fiber.Fiber<void>|undefined
+const forget=()=>{pending?.interruptUnsafe();pending=undefined}
+/** Stores the design. Answers whether it was stored. */
+export const save=Effect.fnUntraced(function*(manual=false){
+ const documents=yield* Documents
+ forget()
  const {project:p,layout}=settled(),{revision}=current()
  set({status:'Saving'})
  const card:ProjectCard={id:p.id,name:p.name,kind:p.sport.kind,capacity:layout.total,modified:Date.now(),colors:[p.seating.pattern.primary,p.seating.pattern.secondary]}
- const result=queue.catch(()=>{}).then(()=>setMany([[key(p.id),p],[summary(p.id),card],[pointer,p.id]],database))
- queue=result
- try{
- await result
+ return yield* turn.withPermit(documents.put([key(p.id),p],[summary(p.id),card],[pointer,p.id])).pipe(Effect.match({
+ onSuccess:()=>{
  if(current().revision===revision){
  set({dirty:false,status:'Saved'})
  if(manual)notify('Saved '+p.name+' in this browser.')
  }
  return true
- }catch{
+ },
+ onFailure:()=>{
  if(current().revision===revision){set({status:'Unavailable'});notify('Local save failed. Export a project file to keep your changes.',true)}
  return false
- }
-}
-export function autoSave(){
+ },
+ }))
+})
+/** Saves a moment after each change, and at once when the page is hidden or closed, until its Scope closes. */
+export const autoSave=Effect.gen(function*(){
+ const start=Effect.runForkWith(yield* Effect.context<Documents>())
  const schedule=()=>{
- clearTimeout(pending)
- if(usePrefs.getState().autoSave&&current().dirty)pending=setTimeout(()=>void save(),630)
+ forget()
+ if(saves()&&current().dirty)pending=start(Effect.andThen(Effect.sleep(630),Effect.sync(()=>{pending=undefined;start(save())})))
  }
- const un=useEditor.subscribe((state,prev)=>{if(state.revision!==prev.revision)schedule()})
- const unpref=usePrefs.subscribe((s,t)=>{if(s.autoSave!==t.autoSave)schedule()})
- const flush=()=>{if(current().dirty&&usePrefs.getState().autoSave)void save()}
- const vis=()=>{if(document.visibilityState==='hidden')flush()}
- const unload=(e:BeforeUnloadEvent)=>{if(current().dirty){flush();if(!usePrefs.getState().autoSave||current().status==='Unavailable'){e.preventDefault();e.returnValue=true}}}
- document.addEventListener('visibilitychange',vis)
+ const flush=()=>{if(current().dirty&&saves())start(save())}
+ const hidden=()=>{if(document.visibilityState==='hidden')flush()}
+ const unload=(e:BeforeUnloadEvent)=>{if(current().dirty){flush();if(!saves()||current().status==='Unavailable'){e.preventDefault();e.returnValue=true}}}
+ yield* Effect.acquireRelease(Effect.sync(()=>{
+ const stops=[
+ editorStore.subscribe((state,prev)=>{if(state.revision!==prev.revision)schedule()}),
+ prefsStore.subscribe((s,t)=>{if(s.autoSave!==t.autoSave)schedule()}),
+ ]
+ document.addEventListener('visibilitychange',hidden)
  window.addEventListener('pagehide',flush);window.addEventListener('beforeunload',unload)
- return()=>{un();unpref();clearTimeout(pending);document.removeEventListener('visibilitychange',vis);window.removeEventListener('pagehide',flush);window.removeEventListener('beforeunload',unload)}
-}
-export async function openProject(p:Project,copy=false,then?:()=>void){
- const show=async()=>{
- try{
+ return stops
+ }),stops=>Effect.sync(()=>{
+ for(const stop of stops)stop()
+ forget()
+ document.removeEventListener('visibilitychange',hidden)
+ window.removeEventListener('pagehide',flush);window.removeEventListener('beforeunload',unload)
+ }))
+})
+/** Shows a project in place of the one on screen, which is saved first. Asks before it leaves work that is not saved. */
+export const openProject:(p:Project,copy?:boolean,then?:()=>void)=>Effect.Effect<void,never,Documents>=Effect.fnUntraced(function*(p:Project,copy=false,then?:()=>void){
+ const show=Effect.gen(function*(){
+ const documents=yield* Documents
  const next=copy?copyProject(p,p.name):p
  if(next.id===current().project.id)return
- replace(next)
+ yield* attempt(()=>replace(next))
  const {revision}=current()
- if(usePrefs.getState().autoSave)await save()
- else if(!copy&&await get(summary(next.id),database)){if(current().revision===revision)set({status:'Saved',dirty:false});await setMany([[pointer,next.id]],database)}
+ if(saves())yield* save()
+ else if(!copy&&(yield* documents.get(summary(next.id)))){
+ if(current().revision===revision)set({status:'Saved',dirty:false})
+ yield* documents.put([pointer,next.id])
+ }
  notify('Opened '+next.name)
  then?.()
- }catch(err){problem(err)}
- }
+ }).pipe(Effect.catch(error=>Effect.sync(()=>problem(error._tag==='StorageError'?error.cause:error))))
  if(!copy&&p.id===current().project.id)return
- if(!current().dirty)return show()
- if(usePrefs.getState().autoSave&&await save())return openProject(p,copy,then)
- confirmAction({title:'Leave this project?',detail:'You have unsaved changes in '+current().project.name+'. Save or export it first to keep them.',action:'Leave without saving',run:()=>void show(),danger:true})
-}
-export async function loadFile(file:File){
- try{
- if(file.size>40_000_000)throw new Error('Choose a project smaller than 40 MB.')
- const input=JSON.parse(await file.text())
- await openProject(parseFile(input),true)
- }catch(e){problem(e)}
-}
-export function pickFile(accept:string,onFile:(f:File)=>void){
- const input=document.createElement('input')
- input.type='file';input.accept=accept
- input.addEventListener('change',()=>{const f=input.files?.[0];if(f)onFile(f)},{once:true})
- input.click()
-}
-export function importProject(){pickFile('.json,.stadium,application/json',loadFile)}
-export async function saveCopy(name:string){
- const e=current()
- if(e.dirty&&usePrefs.getState().autoSave&&!(await save()))return
- replace(copyProject(settled().project,name))
- await save(true)
-}
-
+ if(!current().dirty)return yield* show
+ // An edit made during that save is saved first too.
+ if(saves()&&(yield* save()))return yield* openProject(p,copy,then)
+ const start=Effect.runForkWith(yield* Effect.context<Documents>())
+ confirmAction({title:'Leave this project?',detail:'You have unsaved changes in '+current().project.name+'. Save or export it first to keep them.',action:'Leave without saving',run:()=>void start(show),danger:true})
+})
+/** Opens a saved project, or a copy of it. */
+export const openStored=(id:string,copy=false)=>Effect.flatMap(projectById(id),p=>openProject(copy?copyProject(p):p))
+/** Opens a project file as a new project. */
+export const loadFile=Effect.fnUntraced(function*(file:File){
+ if(file.size>40_000_000)return yield* fail('Choose a project smaller than 40 MB.')
+ const text=yield* attemptAsync(()=>file.text())
+ yield* openProject(yield* attempt(()=>parseFile(JSON.parse(text))),true)
+},Effect.catch(error=>Effect.sync(()=>problem(error))))
+export const importProject=Effect.flatMap(pickFile('.json,.stadium,application/json'),file=>file?loadFile(file):Effect.void)
+export const saveCopy=Effect.fnUntraced(function*(name:string){
+ if(current().dirty&&saves()&&!(yield* save()))return
+ yield* Effect.sync(()=>replace(copyProject(settled().project,name)))
+ yield* save(true)
+})

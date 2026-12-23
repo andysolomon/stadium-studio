@@ -2,6 +2,7 @@
 import {mappedSite,blankStats} from '../src/site/map.ts'
 import {generatedSite} from '../src/site/illustrative.ts'
 import {loadMap,siteWith} from '../src/site/data.ts'
+import {runtime} from '../src/app/runtime.ts'
 import {WebGLRenderer,Scene,PerspectiveCamera} from 'three'
 import {presetPose} from '../src/render/cameras.ts'
 import {StadiumModel} from '../src/render/model.ts'
@@ -22,7 +23,7 @@ m.update(p,l,q)
 const c={p,l,q,image:()=>{}}
 const stats=blankStats()
 if(kind){
-const site=siteWith(kind,p.site),data=await loadMap(site)
+const site=siteWith(kind,p.site),data=await runtime.runPromise(loadMap(site))
 m.site(kind,()=>data?mappedSite(c,site,data,stats):generatedSite(c,site,stats))
 }
 m.style(mode,[],lift)

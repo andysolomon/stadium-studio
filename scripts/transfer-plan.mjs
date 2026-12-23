@@ -13,13 +13,13 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  const view=page.locator('.drawing-view.Plan'),manifest=[]
- // A fresh page each time: the swapped overlay is outside React's own tree.
+ // A fresh page each time: the swapped overlay is outside the app's own tree.
  const open=async()=>{
   await page.goto('http://127.0.0.1:5189/scripts/performance.html')
   await page.waitForSelector('.render-stats')
   await page.evaluate(async({id,side})=>{
-   const {usePrefs}=await import('/src/ui/preferences.ts')
-   usePrefs.getState().update({autoSave:false})
+   const {setPrefs}=await import('/src/ui/preferences.ts')
+   setPrefs({autoSave:false})
    const {replace,goView,select}=await import('/src/app/store.ts')
    const {makePreset}=await import('/src/model/presets.ts')
    replace(makePreset(id));goView('Plan');select(side)
@@ -31,12 +31,12 @@ try{
   await view.locator('.band-study').waitFor()
  }
  await open()
- const posts=await page.evaluate(async side=>(await import('/scripts/transfer-overlay.tsx')).showSetOut(side,{transfers:false}),side)
+ const posts=await page.evaluate(async side=>(await import('/scripts/transfer-overlay.ts')).showSetOut(side,{transfers:false}),side)
  await view.screenshot({path:`${out}/${id}-${side}-posts.png`})
  manifest.push({setOut:'post lines',text:posts})
  for(const corridor of corridors){
   await open()
-  const text=await page.evaluate(async({side,corridor})=>(await import('/scripts/transfer-overlay.tsx')).showSetOut(side,{transfers:true,corridor}),{side,corridor})
+  const text=await page.evaluate(async({side,corridor})=>(await import('/scripts/transfer-overlay.ts')).showSetOut(side,{transfers:true,corridor}),{side,corridor})
   await page.mouse.move(0,0)
   await view.screenshot({path:`${out}/${id}-${side}-transfers-${corridor}.png`})
   manifest.push({setOut:'transfers '+corridor,text})

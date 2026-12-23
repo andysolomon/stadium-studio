@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {describe,expect,it} from 'vitest'
 import {benchmark,enough,peers,seatsPer,seatsPerSuite} from '../interiors/benchmarks'
+import {Schema} from 'effect'
 import {archetypes,brief,footprint,interiorsSchema,kinds,levelKinds,modules,offered} from '../interiors/modules'
 import {liftsFor,program} from '../interiors/program'
 import * as s from '../interiors/standards'
@@ -198,7 +199,7 @@ describe('module catalogue',()=>{
  })
 
  it('saves a brief with a project and still reads projects without one',()=>{
-  for(const a of archetypes)expect(interiorsSchema.parse(brief(a))).toEqual(brief(a))
+  for(const a of archetypes)expect(Schema.decodeUnknownSync(interiorsSchema)(brief(a))).toEqual(brief(a))
   const p=makePreset(0)
   expect(readProject(JSON.parse(JSON.stringify(p))).interiors).toBeUndefined()
   const saved=readProject(JSON.parse(JSON.stringify({...p,interiors:{...brief('American football'),counts:{suite:120}}})))

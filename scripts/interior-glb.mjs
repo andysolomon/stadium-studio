@@ -13,26 +13,28 @@ try {
   for (const id of [19, 20]) {
     const { url, duration } = await page.evaluate(async (id) => {
       const { exportModel } = await import('/src/export/model.ts')
+      const { runtime } = await import('/src/app/runtime.ts')
       const { makePreset } = await import('/src/model/presets.ts')
       const { solve } = await import('/src/engine/layout.ts')
       const p = makePreset(id),
         l = solve(p)
       const start = performance.now()
-      const blob = await exportModel(
-        p,
-        l,
-        {
-          format: 'GLB',
-          scope: 'Selection',
-          quality: 2,
-          seats: false,
-          crowd: false,
-          context: false,
-          expanded: false,
-          selection: ['structure', 'ne', 'se', 'sw', 'nw'],
-        },
-        () => {},
-        new AbortController().signal,
+      const blob = await runtime.runPromise(
+        exportModel(
+          p,
+          l,
+          {
+            format: 'GLB',
+            scope: 'Selection',
+            quality: 2,
+            seats: false,
+            crowd: false,
+            context: false,
+            expanded: false,
+            selection: ['structure', 'ne', 'se', 'sw', 'nw'],
+          },
+          () => {},
+        ),
       )
       return { url: URL.createObjectURL(blob), duration: performance.now() - start }
     }, id)

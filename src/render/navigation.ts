@@ -1,6 +1,6 @@
 import {edgeLerp,sample} from '../engine/plan'
 import {currentDeck,isTable,roaming} from '../app/store'
-import {finishStop,tourStop,useTourClock} from '../app/tour'
+import {finishStop,tourStop,tourClock} from '../app/tour'
 import {stopSeconds,tourPose} from './tour'
 import {Euler,MathUtils,MOUSE,OrthographicCamera,PerspectiveCamera,Raycaster,Spherical,Vector3} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -285,7 +285,7 @@ export class Navigation{
  this.frame(e)
  }else this.shotAt=undefined
  const g=this.camera.getWorldDirection(new Vector3())
- useTourClock.setState({share:clamp(this.shot/stopSeconds,0,1),x:position.x,z:position.z,heading:Math.atan2(g.x,-g.z)*180/Math.PI})
+ tourClock.setState({share:clamp(this.shot/stopSeconds,0,1),x:position.x,z:position.z,heading:Math.atan2(g.x,-g.z)*180/Math.PI})
  if(playing&&this.shot>=stopSeconds)finishStop()
  return playing
  }

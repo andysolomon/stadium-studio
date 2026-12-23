@@ -49,7 +49,7 @@ A production build passed with the existing bundle-size warning. All 967 serial 
 
 ### Changed files
 
-* [Floor fit and review](../../src/geometry/band-review.ts), [frame builder](../../src/geometry/structure.ts) and [study readout](../../src/ui/SuiteStudy.tsx).
+* [Floor fit and review](../../src/geometry/band-review.ts), [frame builder](../../src/geometry/structure.ts) and [study readout](../../src/ui/SuiteStudy.ts).
 * [Geometry tests](../../src/tests/band-review.test.ts) and [export and browser tests](../../e2e/suite-study.spec.ts).
 * [Solid audit](../../scripts/band-review-audit.ts), [width sweep](../../scripts/suite-width-sweep.ts), [transfer trial](../../scripts/transfer-trial.ts) and [plan capture](../../scripts/transfer-plan.mjs).
 * [Index](README.md), [geometry rules](04-geometry-specification.md), [roadmap](07-implementation-roadmap.md), [validation](08-validation-and-testing.md), [tracker](10-progress.md), [section study](20-hospitality-study.md), this review, [floor data](band-review.json) and [matched captures](ia-12-adoption.jpg).

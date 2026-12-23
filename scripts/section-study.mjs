@@ -13,8 +13,8 @@ try{
  await page.goto('http://127.0.0.1:5189/scripts/performance.html')
  await page.waitForSelector('.render-stats')
  await page.evaluate(async()=>{
-  const {usePrefs}=await import('/src/ui/preferences.ts')
-  usePrefs.getState().update({autoSave:false})
+  const {setPrefs}=await import('/src/ui/preferences.ts')
+  setPrefs({autoSave:false})
   await document.fonts.ready
  })
  const manifest=[]

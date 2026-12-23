@@ -1,4 +1,4 @@
-import {create} from 'zustand'
+import {byIdentity,store} from './registry'
 import {boundsKey,findDeck,getSeat,middleSeat,navigateSeat,solve,type Deck,type Layout,type SeatAddress} from '../engine/layout'
 import {type Project,type Target,type ViewName,type VisualMode,type Side,type Stand,type Tier,type SavedCamera,type CameraName,readProject,targetInfo,scopedName,isSide,isCorner,isSegment,tierKey,sides,corners,newId,clamp} from '../model/project'
 import {defaultEventConfig,makePreset,makeTier} from '../model/presets'
@@ -28,7 +28,7 @@ export type Tour={stop:StopId;phase:'playing'|'paused'|'looking'|'done';take:num
 export type Command={type:'fit'|'focus'|'camera'|'restore'|'zoom'|'rotate'|'pan'|'move'|'projection'|'site'|'aim'|'look'|'fov';name?:CameraName;camera?:SavedCamera;x?:number;y?:number;z?:number}
 export type CamState={fov:number;generation:number;calls:number;triangles:number;fps:number;renders:number;scale:number;north:number;known?:CameraName;projection:boolean}
 export type Metrics={stats:CamState;webgl:'checking'|'available'|'fallback'|'lost';cityStats?:SiteStats;cityLoading:boolean;cityError:string;mapCenter:string;siteId:string}
-export const useMetrics=create<Metrics>(()=>({stats:{fov:27,generation:0,calls:0,triangles:0,fps:0,renders:0,scale:1,north:0,known:'Aerial',projection:false},webgl:'checking',cityLoading:false,mapCenter:'',siteId:'',cityError:''}))
+export const metricsStore=store<'Metrics',Metrics>('Metrics',{stats:{fov:27,generation:0,calls:0,triangles:0,fps:0,renders:0,scale:1,north:0,known:'Aerial',projection:false},webgl:'checking',cityLoading:false,mapCenter:'',siteId:'',cityError:''})
 
 type Snapshot={project:Project;selected:Target[];label:string}
 type Status='Local'|'Modified'|'Saving'|'Saved'|'Unavailable'
@@ -68,24 +68,20 @@ export const tourPlan=(e:{project:Project;layout:Layout;route?:TourId}):TourPlan
 export const tourStops=(e:{project:Project;layout:Layout;route?:TourId}):Stop[]=>tourPlan(e).stops
 /** A tour runs only over the visible model, in Explore, at a stop the design still has. */
 const canTour=(e:Editor)=>!e.full&&e.workspace==='Explore'&&e.tool==='Tour'&&e.view==='Model'&&tourStops(e).some(s=>s.id===e.tour?.stop)
-export const useEditor=create<Editor>((_set,_get,api)=>{
- // Every state change passes here, so leaving Explore by any route also ends the tour.
- const apply=api.setState
- api.setState=(change)=>apply(prev=>{
- const next={...prev,...(typeof change==='function'?change(prev):change)}
- return next.tour&&!canTour(next)?{...next,tour:undefined}:next
- },true)
- return({
+export const editorStore=store<'Editor',Editor>('Editor',{
  project:initial,layout:solve(initial),selected:[chooseStart(initial)],undo:[],redo:[],isolate:[],
  section:0,scope:'Tier',editTab:'Geometry',
  workspace:'Design',view:'Model',tool:'Orbit',visual:'Realistic',filter:'Component',
  panels:{project:true,properties:true},mode:'desktop',full:false,selecting:false,
  site:previewFor(initial),fadeCity:false,exploded:false,explodeBy:50,assembly:'Model table',labels:true,cut:{type:'Vertical',angle:0,offset:0,invert:false},
  shape:{layer:'edge',point:0,inside:false},route:'visit',speed:8,eye:1.68,projection:false,status:'Local',dirty:false,revision:0,busy:'',seatHeight:1.15,siteMood:'Daylight'
- })
+},next=>{
+ byIdentity(next.project);byIdentity(next.layout)
+ // Every change passes here, so leaving Explore by any route also ends the tour.
+ return next.tour&&!canTour(next)?{...next,tour:undefined}:next
 })
-export const current=useEditor.getState
-export const set=useEditor.setState
+export const current=editorStore.getState
+export const set=editorStore.setState
 /** The camera stands inside the stadium instead of orbiting it. */
 export const roaming=(e:Editor)=>e.workspace==='Explore'&&(e.tool==='Tour'?!!e.tour:e.tool!=='Orbit')
 export const active=(e:Editor)=>e.selected.at(-1)??'root'
@@ -98,6 +94,7 @@ let noticeId=0
 export function notify(message:string,error=false){set({notice:{id:++noticeId,message,error}})}
 export function problem(e:unknown){notify(e instanceof Error?e.message:'Unable to complete that operation.',true)}
 export function dialog(which?:Dialog){set({dialog:which,context:undefined})}
+export const closeDialog=()=>set({dialog:undefined,exportSelection:false})
 export function confirmAction(confirmation:Confirmation){set({confirmation,dialog:'confirm',context:undefined})}
 export function command(type:Command['type'],data:Omit<Command,'type'>={}){set({command:{type,...data}})}
 export const camera=(name:CameraName)=>{
@@ -147,7 +144,7 @@ export function replace(project:Project,{initial=false,saved=false}:{initial?:bo
  lastEdit={key:'',at:0}
  set(e=>({
  project:p,layout:l,selected:[chooseStart(p)],section:0,seat:undefined,isolate:[],undo:[],redo:[],dirty:!saved&&!initial,status:saved?'Saved':initial?'Local':'Modified',revision:e.revision+1,
- context:undefined,workspace:'Design',tool:'Orbit',view:['lost','fallback'].includes(useMetrics.getState().webgl)?'Plan':'Model',exportSelection:false,selecting:false,visual:'Realistic',filter:'Component',full:false,
+ context:undefined,workspace:'Design',tool:'Orbit',view:['lost','fallback'].includes(metricsStore.getState().webgl)?'Plan':'Model',exportSelection:false,selecting:false,visual:'Realistic',filter:'Component',full:false,
  exploded:false,assembly:l.tiers===1&&p.roof.kind==='None'?'All parts':'Model table',projection:false,site:previewFor(p),siteMood:'Daylight',fadeCity:false,compactPanel:undefined,editTab:'Geometry',
  dialog:undefined,command:{type:'fit'},scope:'Tier',notice:undefined,shape:{layer:'edge',point:0,inside:false},
  }))
@@ -324,7 +321,7 @@ export function resetSelection(){
 }
 export function goView(view:ViewName){
  const e=current(),deck=currentDeck(e)
- const enabled=useMetrics.getState().webgl==='available'
+ const enabled=metricsStore.getState().webgl==='available'
  if(view==='Model'&&!enabled){notify('WebGL 2 is unavailable. Plan, section and mosaic editing still work.');return}
  if(view==='Mosaic'||view==='Section'){
  if(view==='Section'&&deck&&isCorner(deck.part))select(tierKey(deck.side,Math.min(deck.level,e.project.stands[deck.side].tiers.length-1)))
@@ -336,11 +333,11 @@ export function goView(view:ViewName){
 export function workspace(workspace:Workspace){
  const e=current()
  if(e.workspace===workspace)return
- if(useMetrics.getState().webgl!=='available'&&workspace!=='Design'){notify('This view needs WebGL 2.');return}
+ if(metricsStore.getState().webgl!=='available'&&workspace!=='Design'){notify('This view needs WebGL 2.');return}
  set({workspace,tool:'Orbit',view:'Model',full:false,compactPanel:undefined,context:undefined,projection:false,command:{type:'fit'},filter:'Component',selecting:false})
 }
 export function setSeat(key:SeatAddress){
- if(useMetrics.getState().webgl!=='available'){notify('Seat views need WebGL 2.');return}
+ if(metricsStore.getState().webgl!=='available'){notify('Seat views need WebGL 2.');return}
  const e=current(),seat=getSeat(e.project,e.layout,key)
  if(!seat)return
  set({workspace:'Explore',view:'Model',tool:'Seat',seat:key,section:seat.section,selected:[tierKey(key.part,key.level)],selecting:false,projection:false,command:{type:'aim'}})
@@ -364,7 +361,7 @@ export function adjustSite(update:Partial<SiteConfig>){set(e=>({site:{...e.site,
 export const isTable=(e:Editor)=>e.workspace==='Design'&&e.view==='Model'&&e.exploded&&e.assembly==='Model table'
 export function setExplosion(exploded:boolean){
  const e=current()
- if(e.workspace!=='Design'||useMetrics.getState().webgl!=='available')return
+ if(e.workspace!=='Design'||metricsStore.getState().webgl!=='available')return
  if(e.exploded===exploded&&e.view==='Model')return
  set({exploded,view:'Model',command:{type:'fit'}})
 }

@@ -94,7 +94,7 @@ node scripts/benchmark.mjs 1
 ## Files and scope
 
 * `src/engine/hospitality-study.ts` derives possible floors, stair stops and remaining demand from the solved layout. It reuses the shared suite section, slab and clearance helpers in `src/engine/suite-section.ts`.
-* `src/ui/SuiteStudy.tsx` draws the overlay and summary. `src/ui/Drawings.tsx` holds the temporary toggle and computes the study only while it is on. `src/export/files.ts` strips study-only nodes from the SVG.
+* `src/ui/SuiteStudy.ts` draws the overlay and summary. `src/ui/Drawings.ts` holds the temporary toggle and computes the study only while it is on. `src/export/files.ts` strips study-only nodes from the SVG.
 * `src/tests/hospitality-study.test.ts`, `e2e/suite-study.spec.ts`, `scripts/hospitality-audit.ts` and `scripts/section-study.mjs` contain the checks above.
 
 No project field, schema migration, saved level, 3D geometry, render pass, dependency or export option changed.

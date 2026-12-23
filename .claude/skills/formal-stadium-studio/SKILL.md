@@ -57,6 +57,6 @@ A break's `find` text must be in the code once. When the code around it changes,
 
 ## Limits
 
-- The test repeats the one-line handlers that live inside React components, such as the shape editor's commit and the variation dialog's apply. A change to those lines makes the claim stale but is not run.
+- The test repeats the one-line handlers that live inside the interface files, such as the shape editor's commit and the variation dialog's apply. A change to those lines makes the claim stale but is not run.
 - Every control that changes a stand or tier checks the lock in code, not only by `disabled` in the page. Keep it that way: a new control goes through `editStand`, `editTier` or a store function the test can call, with a break for its lock check.
 - Seat colours in `seating.overrides` and hidden parts are outside the promise. A tier's own `paint` is inside it.

@@ -3,10 +3,10 @@
  * called and the places a visitor knows it by. A brief may fix any of it. What it leaves out follows the tradition the
  * venue belongs to and its own colour.
  */
-import {z} from 'zod'
+import {Schema,Struct} from 'effect'
+import {color,integer,list,n,named,oneOf,text,type Plain} from '../model/checks'
 
-z.config({jitless:true})
-const color=z.string().regex(/^#[a-f0-9]{6}$/i),name=z.string().min(1).max(28)
+const name=named(28)
 /**
  * Exposed: the slab above with ducts, trays and hung lights. Finished: a light ceiling with the lights set in. Open: as
  * Exposed, but the highest concourse of each stand is open to the sky or to a roof far above. Baffles: a dark soffit
@@ -51,28 +51,28 @@ const parts=['north','ne','east','se','south','sw','west','nw'] as const
  * and its size in that room's own unit (metres of counter, guests, square metres, points of sale). `at` is how far
  * along the stand it stands, as a fraction.
  */
-export const placeSchema=z.object({name,kind:z.enum(placeKinds),stand:z.enum(parts),level:z.int().min(0).max(3),units:z.number().min(1).max(5000),at:z.number().min(0).max(1).optional(),style:z.enum(placeStyles).optional()})
-export type Place=z.infer<typeof placeSchema>
-export const lookSchema=z.object({
+export const placeSchema=Schema.Struct({name,kind:oneOf(placeKinds),stand:oneOf(parts),level:integer(0,3),units:n(1,5000),at:Schema.optional(n(0,1)),style:Schema.optional(oneOf(placeStyles))})
+export type Place=Plain<typeof placeSchema>
+export const lookSchema=Schema.Struct({
  floor:color,inlay:color,wall:color,dado:color,soffit:color,accent:color,second:color,sign:color,counter:color,
  /** The colour of lettering in clubs and lounges, where it differs from the rest. */
  premium:color,
- ceiling:z.enum(ceilings),walls:z.enum(wallings),flooring:z.enum(floorings),graphics:z.enum(graphics),
- lamps:z.enum(lampings),ribs:z.enum(ribbings),tunnels:z.enum(tunnelings),stairs:z.enum(stairings),lounge:z.enum(clubbings),
- gates:z.enum(gateNames),gateWord:name,section:name,numbering:z.enum(numberings),
+ ceiling:oneOf(ceilings),walls:oneOf(wallings),flooring:oneOf(floorings),graphics:oneOf(graphics),
+ lamps:oneOf(lampings),ribs:oneOf(ribbings),tunnels:oneOf(tunnelings),stairs:oneOf(stairings),lounge:oneOf(clubbings),
+ gates:oneOf(gateNames),gateWord:name,section:name,numbering:oneOf(numberings),
  /** A letter before the number on each level's signs, from the ground up. */
- prefixes:z.array(z.string().max(2)).max(4),
- stands:z.array(name).min(1).max(16),bars:z.array(name).min(1).max(8),shop:name,club:name,
+ prefixes:list(text(2),4),
+ stands:list(name,16,1),bars:list(name,8,1),shop:name,club:name,
  /** Food cooked in view behind glass, not behind a partition. */
- kitchens:z.boolean(),
+ kitchens:Schema.Boolean,
  /** How high the main concourse is from floor to ceiling, in metres, where the building leaves it that much. Left out, a concourse is twice the height of its rooms. */
- height:z.number().min(2.4).max(14),
+ height:n(2.4,14),
  /** The main concourse stands at the top of the lowest tier and looks over its back row into the bowl, with no wall and no tunnels between. */
- overlook:z.boolean(),
- menu:z.array(z.tuple([name,z.string().max(6)])).min(4).max(12),
- places:z.array(placeSchema).max(24),
-}).partial()
-export type LookBrief=z.infer<typeof lookSchema>
+ overlook:Schema.Boolean,
+ menu:list(Schema.Tuple([name,text(6)]),12,4),
+ places:list(placeSchema,24),
+}).mapFields(Struct.map(Schema.optional))
+export type LookBrief=Plain<typeof lookSchema>
 /** Words on the signs that differ between an American venue and one anywhere else. */
 export type Words={toilets:string;women:string;men:string;lifts:string;section:string;firstAid:string;exit:string;guest:string;stairs:string;accessible:string;staff:string;gate:string;day:string;menu:[string,string][];currency:string
  /** What is written over the doors on the players' side. */

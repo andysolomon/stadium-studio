@@ -1,4 +1,5 @@
 /** Edits made while a save or a read is on its way. `bun run verify:saving` tries every order; these are the ones that once lost work or stored the wrong design. */
+import {Effect} from 'effect'
 import {beforeEach,expect,it,vi} from 'vitest'
 
 /** IndexedDB, with each answer held back until the test sends it. */
@@ -10,8 +11,9 @@ vi.mock('idb-keyval',()=>({
 }))
 
 const {current,edit,endPreview,preview,replace}=await import('../app/store')
-const {openProject,projectById,save,saveCopy}=await import('../storage/library')
-const {usePrefs}=await import('../ui/preferences')
+const {openProject,openStored,save,saveCopy}=await import('../storage/library')
+const {launch}=await import('../app/runtime')
+const {setPrefs}=await import('../ui/preferences')
 const {makePreset}=await import('../model/presets')
 type Project=ReturnType<typeof makePreset>
 
@@ -23,7 +25,7 @@ const keep=(p:Project)=>{storage.data.set('project/'+p.id,structuredClone(p));st
 /** Storage finishes the oldest save, or answers the oldest read. */
 const write=async()=>{const w=storage.writes.shift()!;for(const [k,v] of w.entries)storage.data.set(k,structuredClone(v));w.done();await settle()}
 const read=async()=>{const g=storage.gets.shift()!;g.done(storage.data.get(g.key));await settle()}
-const autosave=(on:boolean)=>usePrefs.getState().update({autoSave:on})
+const autosave=(on:boolean)=>setPrefs({autoSave:on})
 
 beforeEach(async()=>{
  while(storage.writes.length||storage.gets.length){storage.writes.shift()?.done();storage.gets.shift()?.done(undefined);await settle()}
@@ -33,7 +35,7 @@ beforeEach(async()=>{
 
 it('keeps an edit made while the project is saved before another one opens',async()=>{
  autosave(true);rename('second')
- void openProject(named('C','new'));await settle()
+ launch(openProject(named('C','new')));await settle()
  rename('third')
  await write()
  expect(current().project.id).toBe('A')
@@ -43,7 +45,7 @@ it('keeps an edit made while the project is saved before another one opens',asyn
 })
 it('puts an edit made while the original is saved into the copy',async()=>{
  autosave(true);rename('second')
- void saveCopy('Copy');await settle()
+ launch(saveCopy('Copy'));await settle()
  rename('third')
  await write()
  expect(current().project.name).toBe('Copy')
@@ -51,7 +53,7 @@ it('puts an edit made while the original is saved into the copy',async()=>{
 })
 it('does not mark an edit as saved when it is made just after a project opens',async()=>{
  autosave(false);keep(named('B','stored'))
- void openProject(named('B','stored'));await settle()
+ launch(openProject(named('B','stored')));await settle()
  rename('changed')
  await read()
  expect(current().dirty).toBe(true)
@@ -59,8 +61,7 @@ it('does not mark an edit as saved when it is made just after a project opens',a
 })
 it('keeps an edit when the same project is opened a second time',async()=>{
  autosave(true);keep(named('B','stored'))
- const open=async()=>openProject(await projectById('B'))
- void open();void open();await settle()
+ launch(Effect.orDie(openStored('B')));launch(Effect.orDie(openStored('B')));await settle()
  await read();await write()
  rename('changed')
  await read()
@@ -70,7 +71,7 @@ it('keeps an edit when the same project is opened a second time',async()=>{
 it('stores the design as it was before a drag that is still going on',async()=>{
  autosave(false);rename('second')
  preview(p=>{p.equipment.name='dragged'})
- void save(true);await settle();await write()
+ launch(save(true));await settle();await write()
  expect(stored('A')).toBe('second')
  endPreview()
  expect(current().project.equipment.name).toBe('second')
@@ -79,7 +80,7 @@ it('stores the design as it was before a drag that is still going on',async()=>{
 it('copies the design as it was before a drag that is still going on',async()=>{
  autosave(false)
  preview(p=>{p.equipment.name='dragged'})
- void saveCopy('Copy');await settle();await write()
+ launch(saveCopy('Copy'));await settle();await write()
  expect(current().project.name).toBe('Copy')
  expect(current().project.equipment.name).toBe('first')
  expect(stored(current().project.id)).toBe('first')

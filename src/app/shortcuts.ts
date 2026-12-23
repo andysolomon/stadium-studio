@@ -1,17 +1,16 @@
-import {useEffect} from 'react'
-import {current,dialog,history,command,set,openPanel,goView,toggleHidden,isolateTargets,workspace,reveal,active,select,setExplosion,changeTool,notify} from './store'
-import {save,importProject} from '../storage/library'
+import {openFile,saveNow} from './actions'
+import {active,changeTool,command,current,goView,history,isolateTargets,notify,openPanel,reveal,select,set,setExplosion,toggleHidden,workspace,dialog} from './store'
 import {endTour,stepTour,toggleTour} from './tour'
-export function useShortcuts(){
- useEffect(()=>{
- function onKey(e:KeyboardEvent){
+
+/** What the keys do everywhere in the app. Fields, menus and dialogs keep the keys they use themselves. */
+export function onKey(e:KeyboardEvent){
  const k=e.key.toLowerCase(),s=current()
  const el=e.target as HTMLElement
  const field=el.matches('input,textarea,select,[contenteditable=true]')
  const mod=e.ctrlKey||e.metaKey
  if(e.defaultPrevented||el.closest('[role=menu]')||s.dialog||e.altKey)return
  if(s.tour){
- if(mod){if(k==='s'&&!e.shiftKey){e.preventDefault();void save(true)}return}
+ if(mod){if(k==='s'&&!e.shiftKey){e.preventDefault();saveNow()}return}
  if(k==='escape')endTour()
  else if(k==='arrowright')stepTour(1)
  else if(k==='arrowleft')stepTour(-1)
@@ -34,8 +33,8 @@ export function useShortcuts(){
  if(mod&&['s','o','e'].includes(k)){
  e.preventDefault()
  if(field)el.blur()
- if(k==='s')e.shiftKey?dialog('duplicate'):void save(true)
- if(k==='o')e.shiftKey?importProject():dialog('library')
+ if(k==='s')e.shiftKey?dialog('duplicate'):saveNow()
+ if(k==='o')e.shiftKey?openFile():dialog('library')
  if(k==='e')dialog('export')
  return
  }
@@ -55,8 +54,4 @@ export function useShortcuts(){
  p:()=>set({full:!s.full}),n:()=>{if(e.shiftKey)dialog('presets')},
  }
  if(shortcuts[k]){e.preventDefault();shortcuts[k]()}
- }
- document.addEventListener('keydown',onKey)
- return()=>document.removeEventListener('keydown',onKey)
- },[])
 }
