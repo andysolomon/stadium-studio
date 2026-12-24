@@ -332,7 +332,8 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
   yield
   const aisle=w.aisle,lane=walkFrame(s,w,'inner',0,1,len,true)
   // An open concourse has a ceiling only where the level above is over it, along the rooms. What hangs from a ceiling is set out across that.
-  const span=w.open?Math.min(aisle,Math.max(3,(above?.width??0)-deep)):aisle
+  // To the micrometre: a route set out at 3 m must not come out wider in one browser than in another, as the ceiling depends on it.
+  const span=Math.round((w.open?Math.min(aisle,Math.max(3,(above?.width??0)-deep)):aisle)*1e6)/1e6
   const route=w.open?walkFrame(s,w,'outer',0,1,len,true):lane,height=(v:number)=>walkHeight(w,v/Math.max(.1,aisle))
   if(aisle>2.4){
    // The floor: a dark border and a line of the venue's colour along each wall, and joints as its finish is laid.

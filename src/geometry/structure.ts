@@ -137,7 +137,7 @@ function headroom(l:Layout,d:Deck){
 }
 /** A raker from the front of its tier to the back, its ends cut plumb. Where it would hang below a concourse's ceiling it is cut back to a shallower beam, never less than a fifth of its depth. */
 function raker(s:Sweep,front:V,back:V,from:number,to:number,width:number,clear:(at:number)=>number,color:Tone,deep=1.54){
- const run=Math.hypot(back.x-front.x,back.z-front.z),n=Math.max(4,Math.ceil(run/.4)),k=Math.hypot(run,back.y-front.y)/Math.max(.1,run),full=width*deep*k,lift=full/2
+ const run=Math.hypot(back.x-front.x,back.z-front.z),n=Math.max(4,Math.ceil(run/.4-1e-6)),k=Math.hypot(run,back.y-front.y)/Math.max(.1,run),full=width*deep*k,lift=full/2
  const drop=Array.from({length:n+1},(_,i)=>{const f=i/n,y=front.y+(back.y-front.y)*f+lift;return Math.max(full*.2,Math.min(full,y-Math.max(...[-.6,0,.6].map(o=>clear(from+(to-from)*f+o)))))})
  // Its ends are cut plumb, so the foot of the end at the back does not reach out past the rim into the concourse.
  if(drop.every(h=>h>=full-1e-6))return s.haunch(up(front,lift),up(back,lift),width*1.04,full,full,color)
