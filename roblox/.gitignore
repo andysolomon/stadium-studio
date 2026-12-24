@@ -1,0 +1,6 @@
+# Written by compile/build.ts from the web app's own source.
+/src/studio/
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+sourcemap.json

@@ -1,0 +1,7 @@
+# Tools for building and checking the Roblox game. Install them with `mise install` in this folder.
+[tools]
+"github:rojo-rbx/rojo" = "7.8.1"
+"github:luau-lang/luau" = "0.751"
+"github:lune-org/lune" = "0.11.2"
+"github:JohnnyMorganz/luau-lsp" = "1.71.0"
+"github:JohnnyMorganz/StyLua" = "2.7.0"

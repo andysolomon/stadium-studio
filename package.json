@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "verify:saving": "node verification/saving/check.mjs",
+    "roblox:build": "bun roblox/compile/build.ts && cd roblox && mise exec -- rojo build default.project.json -o stadium-studio.rbxl",
+    "roblox:test": "bun roblox/tests/run.ts",
     "plan": "alchemy plan alchemy.run.ts --stage prod",
     "deploy": "alchemy deploy alchemy.run.ts --stage prod"
   },
@@ -41,6 +43,7 @@
     "pngjs": "^7.0.0",
     "prettier": "3.10.2",
     "typescript": "5.9.3",
+    "typescript-to-lua": "1.34.0",
     "vite": "8.1.5",
     "vitest": "4.1.10"
   }

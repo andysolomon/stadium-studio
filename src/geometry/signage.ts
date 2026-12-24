@@ -5,7 +5,7 @@
  */
 import type {Texture} from 'three'
 import type {Look,Place} from '../interiors/look'
-import {paintCanvas} from './textures'
+import {paintCanvas} from './canvas'
 
 /** A sign's place in the image, as texture coordinates: left, bottom, right, top. */
 export type Cell=readonly [number,number,number,number]

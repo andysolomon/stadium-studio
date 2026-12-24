@@ -1,0 +1,41 @@
+{
+  "name": "Stadium Studio",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Stadium": {
+        "$className": "Folder",
+        "shared": { "$path": "src/shared" },
+        "studio": { "$path": "src/studio" },
+        "designs": { "$path": "designs" }
+      }
+    },
+    "ServerScriptService": {
+      "Stadium": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 90,
+        "CharacterWalkSpeed": 18,
+        "EnableMouseLockOption": true
+      },
+      "StarterPlayerScripts": {
+        "Stadium": { "$path": "src/client" }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true,
+        "FallenPartsDestroyHeight": -400
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
+        "GlobalShadows": true,
+        "ClockTime": 14.5
+      }
+    }
+  }
+}

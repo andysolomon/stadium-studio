@@ -1,0 +1,265 @@
+--!strict
+-- The player's part of the game: asks the server for the design, draws it, and passes on what the player does.
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local root = ReplicatedStorage:WaitForChild("Stadium")
+local Scale = require(root.shared.Scale)
+local plan = require(root.studio.engine.plan)
+local Builder = require(script.Parent.Builder)
+local Hud = require(script.Parent.Hud)
+local Lights = require(script.Parent.Lights)
+local Mesher = require(script.Parent.Mesher)
+local Pictures = require(script.Parent.Pictures)
+local Signs = require(script.Parent.Signs)
+local Sounds = require(script.Parent.Sounds)
+local Sky = require(script.Parent.Sky)
+
+local K = Scale.metre
+local player = Players.LocalPlayer
+local remotes = root:WaitForChild("Remotes")
+local getDesign: RemoteFunction = remotes:WaitForChild("Design") :: any
+local changed: RemoteEvent = remotes:WaitForChild("Changed") :: any
+local edit: RemoteEvent = remotes:WaitForChild("Edit") :: any
+local refused: RemoteEvent = remotes:WaitForChild("Refused") :: any
+local kick: RemoteEvent = remotes:WaitForChild("Kick") :: any
+local resetBall: RemoteEvent = remotes:WaitForChild("ResetBall") :: any
+local scored: RemoteEvent = remotes:WaitForChild("Scored") :: any
+
+Hud.start()
+
+local design: any, layout: any
+local shown = 0
+local function show(encoded: string, revision: number)
+	if revision <= shown then
+		return
+	end
+	shown = revision
+	design = HttpService:JSONDecode(encoded)
+	layout = Builder.show(design)
+	Sky.show(design)
+	Sounds.show(design)
+	Hud.venue(design, layout)
+end
+
+for _, name in HttpService:JSONDecode(remotes:GetAttribute("Own") or "[]") do
+	table.insert(Hud.own, { name = name })
+end
+Builder.picture = Pictures.tiles
+Builder.stamp = Pictures.stamp
+Builder.dressed = function(part: any, _meshes: { MeshPart }, p: any): { Instance }
+	return Signs.dress(part, p)
+end
+
+local able, why = Mesher.allowed()
+if not able then
+	-- The owner has not let this game make meshes. What can be stood on is still there, so it is shown instead.
+	warn("Stadium Studio: meshes cannot be made here. " .. tostring(why))
+	Hud.say("This game's owner needs to turn on “Allow Mesh / Image APIs” in Experience Settings › Security.", 600)
+	local function reveal(part: Instance)
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = -1
+			part.Transparency = 0
+			part.Color = Color3.fromRGB(197, 195, 188)
+			part.Material = Enum.Material.Concrete
+		end
+	end
+	local solid = workspace:WaitForChild("Stadium"):WaitForChild("Solid")
+	for _, part in solid:GetDescendants() do
+		reveal(part)
+	end
+	solid.DescendantAdded:Connect(reveal)
+else
+	Builder.start()
+end
+Lights.start(function()
+	return Builder.lamps
+end)
+
+show(getDesign:InvokeServer())
+changed.OnClientEvent:Connect(function(encoded: string, revision: number, by: string?)
+	show(encoded, revision)
+	if by and by ~= player.DisplayName then
+		Hud.say(by .. " changed the stadium")
+	end
+end)
+refused.OnClientEvent:Connect(function(reason: string)
+	Hud.say(reason, 4)
+end)
+Hud.onEdit = function(change: any)
+	edit:FireServer(change)
+end
+Hud.onReset = function()
+	resetBall:FireServer()
+end
+
+local function score()
+	local home, away = remotes:GetAttribute("Home") or 0, remotes:GetAttribute("Away") or 0
+	Hud.score(home, away)
+	Signs.score(home, away)
+end
+remotes:GetAttributeChangedSignal("Home"):Connect(score)
+remotes:GetAttributeChangedSignal("Away"):Connect(score)
+score()
+scored.OnClientEvent:Connect(function(side: string, points: number)
+	Hud.say(if points == 3 then "FIELD GOAL!" else "GOAL!", 3)
+	Sounds.goal()
+end)
+
+-- Getting about.
+local function place(name: string): Vector3?
+	local l = layout
+	if not l then
+		return nil
+	end
+	local function on(part: string, edge: any, up: number, t: number?): Vector3
+		local s = plan.sample(nil, l.plan, part, t or 0.5, edge)
+		return Vector3.new(s.x, s.y + up, s.z)
+	end
+	local south: any = nil
+	for _, zone in l.zones do
+		if zone.enabled and #zone.decks > 0 and (zone.part == "south" or not south) then
+			south = zone
+		end
+	end
+	if name == "Pitch" then
+		return Vector3.new(4, l.event.platformH + 1.6, l.event.centerZ)
+	elseif name == "Outside" or not south then
+		local back = if south then south.back.d0 else 30
+		return on(if south then south.part else "south", plan.flat(nil, back + design.facade.offset + 26, 0), 1.6)
+	elseif name == "Lower tier" or name == "Upper tier" then
+		local deck = if name == "Lower tier" then south.decks[1] else south.decks[#south.decks]
+		local r = deck.rows[math.max(1, math.ceil(#deck.rows * 0.6))]
+		return on(south.part, r.front, 1.7, 0.5)
+	elseif name == "Concourse" then
+		for _, deck in south.decks do
+			local walk = l.walks[deck.key]
+			if walk then
+				return on(south.part, plan.shifted(nil, walk.inner, 1.5, walk.floor - walk.inner.y0), 1.7, 0.5)
+			end
+		end
+	end
+	return nil
+end
+Hud.onGo = function(name: string)
+	local to = place(name)
+	local character = player.Character
+	if not to or not character then
+		return
+	end
+	local at = to * K
+	Hud.toggle(nil)
+	task.spawn(function()
+		pcall(function()
+			player:RequestStreamAroundAsync(at, 5)
+		end)
+		character:PivotTo(CFrame.lookAt(at, Vector3.new(0, at.Y, 0)))
+		local body = character.PrimaryPart
+		if body then
+			body.AssemblyLinearVelocity = Vector3.zero
+		end
+	end)
+end
+
+-- Playing. Hold the key to wind up, let go to kick: where the camera looks is where it goes.
+local walk, run = 18, 29
+local charging: number? = nil
+local function ball(): BasePart?
+	local world = workspace:FindFirstChild("Stadium")
+	return world and world:FindFirstChild("Ball") :: any
+end
+local function strike()
+	local started = charging
+	charging = nil
+	local camera = workspace.CurrentCamera
+	if not started or not camera then
+		return
+	end
+	local power = math.clamp((os.clock() - started) / 0.9, 0.12, 1)
+	local look = camera.CFrame.LookVector
+	local level = Vector3.new(look.X, 0, look.Z)
+	if level.Magnitude < 1e-3 then
+		return
+	end
+	-- A harder kick goes higher, and looking up lifts it more.
+	local loft = math.rad(6 + 26 * power * power) + math.max(0, math.asin(math.clamp(look.Y, -1, 1))) * 0.6
+	local aim = level.Unit * math.cos(loft) + Vector3.yAxis * math.sin(loft)
+	local curl = (if UserInputService:IsKeyDown(Enum.KeyCode.E) then 1 else 0) - (if UserInputService:IsKeyDown(Enum.KeyCode.Q) then 1 else 0)
+	kick:FireServer(aim, power, curl)
+end
+local function sprint(on: boolean)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.WalkSpeed = if on then run else walk
+	end
+end
+
+-- One set of actions for keys, pads and thumbs.
+local inputs = Instance.new("InputContext")
+inputs.Name = "StadiumPlay"
+local function action(name: string, keys: { Enum.KeyCode }, touch: GuiButton?, down: () -> (), up: () -> ())
+	local a = Instance.new("InputAction")
+	a.Name = name
+	a.Type = Enum.InputActionType.Bool
+	for _, key in keys do
+		local binding = Instance.new("InputBinding")
+		binding.KeyCode = key
+		binding.Parent = a
+	end
+	if touch then
+		local binding = Instance.new("InputBinding")
+		binding.UIButton = touch
+		binding.Parent = a
+	end
+	a.Pressed:Connect(down)
+	a.Released:Connect(up)
+	a.Parent = inputs
+end
+action("Kick", { Enum.KeyCode.F, Enum.KeyCode.ButtonX }, Hud.kickButton, function()
+	charging = os.clock()
+end, strike)
+action("Sprint", { Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3 }, Hud.sprintButton, function()
+	sprint(true)
+end, function()
+	sprint(false)
+end)
+action("Venues", { Enum.KeyCode.V }, nil, function()
+	Hud.toggle("Venues")
+end, function() end)
+action("Design", { Enum.KeyCode.B }, nil, function()
+	Hud.toggle("Design")
+end, function() end)
+action("Go", { Enum.KeyCode.G }, nil, function()
+	Hud.toggle("Go to")
+end, function() end)
+inputs.Parent = player:WaitForChild("PlayerGui")
+
+local function thumbs()
+	Hud.thumbs(UserInputService.PreferredInput == Enum.PreferredInput.Touch)
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(thumbs)
+thumbs()
+
+-- What is being drawn, and how hard the next kick will be.
+RunService.Heartbeat:Connect(function()
+	local progress = Builder.progress
+	local b = ball()
+	local character = player.Character
+	local body = character and character.PrimaryPart
+	local words = ""
+	if Builder.failed then
+		words = "Drawing stopped: " .. Builder.failed
+	elseif progress.done < progress.total then
+		words = `Drawing {progress.done} of {progress.total}`
+	end
+	if charging then
+		words = "Power " .. string.rep("●", math.clamp(math.ceil((os.clock() - charging) / 0.9 * 8), 1, 8))
+	elseif words == "" and b and body and (b.Position - body.Position).Magnitude < 2.6 * K then
+		words = "Hold F to kick · Q and E curl it"
+	end
+	Hud.state(words)
+end)
