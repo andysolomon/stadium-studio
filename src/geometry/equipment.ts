@@ -5,7 +5,8 @@ import {arc,flat,gradeOf,level,point,sample,shifted,type Plan,type Sample} from 
 import {isCorner,segments,type Segment} from '../model/project'
 import {Parts,type Context} from './types'
 import {Surface,Sweep,V,mix,up,radial,shade} from './surface'
-import {paintCanvas,signTexture} from './textures'
+import {paintCanvas} from './canvas'
+import {signTexture} from './textures'
 import {doorPositions,exteriorHeight,facadeSample} from './facade'
 
 /** Foot of the measured wall. */

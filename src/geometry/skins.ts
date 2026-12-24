@@ -5,7 +5,7 @@
  */
 import {RepeatWrapping,type Texture} from 'three'
 import type {Look} from '../interiors/look'
-import {paintCanvas} from './textures'
+import {paintCanvas} from './canvas'
 import type {Sweep} from './surface'
 
 export const skinKinds=['brick','tile','timber','metal','concrete','paint','slab','polished','terrazzo','paving','checker','boards','acoustic','block'] as const

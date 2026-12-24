@@ -15,6 +15,15 @@ bun run preview    # serve the build
 
 `dist/` can be hosted on any static host. It must be served over HTTP, not opened as a file.
 
+## Roblox
+
+The same stadiums as a Roblox game you can walk round and play in: see [roblox/README.md](roblox/README.md).
+
+```sh
+bun run roblox:build   # writes roblox/stadium-studio.rbxl, to open in Roblox Studio
+bun run roblox:test    # holds the game's engine against the app's
+```
+
 ## Deploy
 
 Live at https://stadium-studio.andrewsolomon-edu.workers.dev, public, with no sign-in.

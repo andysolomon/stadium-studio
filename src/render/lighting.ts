@@ -4,7 +4,7 @@ import {type Project,isCorner} from '../model/project'
 import {flat,sample} from '../engine/plan'
 import type {Layout} from '../engine/layout'
 import type {Detail} from '../geometry/types'
-import {paintCanvas} from '../geometry/textures'
+import {paintCanvas} from '../geometry/canvas'
 
 type Sky={sky:string;haze:string;sun:string;hemi:string;power:number;ambient:number;alt:number;exposure:number}
 export const moods:Record<Project['lighting']['preset'],Sky>={

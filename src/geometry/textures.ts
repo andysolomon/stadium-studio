@@ -1,15 +1,7 @@
-import {CanvasTexture,SRGBColorSpace} from 'three'
+import {paintCanvas} from './canvas'
 import type {Context} from './types'
 import {rgb} from './surface'
 
-export function paintCanvas(width:number,height:number,draw:(c:CanvasRenderingContext2D)=>void){
- const canvas=document.createElement('canvas')
- canvas.width=Math.ceil(width);canvas.height=Math.ceil(height)
- const c=canvas.getContext('2d')!
- draw(c)
- const t=new CanvasTexture(canvas);t.colorSpace=SRGBColorSpace;t.anisotropy=8
- return t
-}
 const tone=(color:string,s:number)=>'#'+rgb(color).clone().multiplyScalar(s).getHexString()
 function pitchLines(c:CanvasRenderingContext2D,L:number,W:number){
  const z=L/2,x=W/2
