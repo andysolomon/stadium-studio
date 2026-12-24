@@ -260,6 +260,7 @@ function Hud.start()
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 5
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local card = Instance.new("Frame")
@@ -324,6 +325,9 @@ function Hud.start()
 	panelBox.Position = UDim2.new(1, -12, 0, 152)
 	panelBox.Size = UDim2.new(0, 300, 1, -164)
 	panelBox.Visible = false
+	-- Above the buttons for thumbs, and solid to a touch, so that a tap on the menu is not also a jump.
+	panelBox.ZIndex = 10
+	panelBox.Active = true
 	round(panelBox, 14)
 	panelBox.Parent = gui
 	panelTitle = text(panelBox, "", 18, Enum.FontWeight.Bold)
@@ -349,19 +353,33 @@ function Hud.start()
 	panelPad.PaddingLeft, panelPad.PaddingRight, panelPad.PaddingBottom = UDim.new(0, 16), UDim.new(0, 16), UDim.new(0, 16)
 	panelPad.Parent = panel
 
-	-- For thumbs: the two things a keyboard does with keys.
+	-- For thumbs: the two things a keyboard does with keys. They sit in a row to the left of Roblox's jump button,
+	-- which is 70 px on a phone and 120 px on a tablet, so that they cover neither it nor the menu above.
 	local kick = button(gui, "Kick", function() end)
 	kick.AutomaticSize = Enum.AutomaticSize.None
-	kick.Size = UDim2.fromOffset(84, 84)
 	kick.AnchorPoint = Vector2.new(1, 1)
-	kick.Position = UDim2.new(1, -110, 1, -150)
-	round(kick, 42)
 	local sprint = button(gui, "Run", function() end)
 	sprint.AutomaticSize = Enum.AutomaticSize.None
-	sprint.Size = UDim2.fromOffset(64, 64)
 	sprint.AnchorPoint = Vector2.new(1, 1)
-	sprint.Position = UDim2.new(1, -200, 1, -110)
-	round(sprint, 32)
+	local kickRound, sprintRound = kick:FindFirstChildOfClass("UICorner") :: UICorner, sprint:FindFirstChildOfClass("UICorner") :: UICorner
+	local function place()
+		local camera = workspace.CurrentCamera
+		local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+		local phone = math.min(view.X, view.Y) <= 500
+		local jump, left, up = if phone then 70 else 120, if phone then 95 else 170, if phone then 90 else 210
+		local k, r, foot = if phone then 64 else 84, if phone then 52 else 64, up - jump
+		kick.Size, sprint.Size = UDim2.fromOffset(k, k), UDim2.fromOffset(r, r)
+		kick.Position = UDim2.new(1, -(left + 10), 1, -foot)
+		sprint.Position = UDim2.new(1, -(left + 10 + k + 10), 1, -foot)
+		kickRound.CornerRadius, sprintRound.CornerRadius = UDim.new(0, k / 2), UDim.new(0, r / 2)
+		-- A phone is too short for a menu under the buttons, so there the open menu takes the whole height.
+		panelBox.Position = UDim2.new(1, -12, 0, if phone then 12 else 152)
+		panelBox.Size = UDim2.new(0, 300, 1, if phone then -24 else -164)
+	end
+	place()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(place)
+	end
 	Hud.kickButton, Hud.sprintButton = kick, sprint
 
 	task.spawn(function()
