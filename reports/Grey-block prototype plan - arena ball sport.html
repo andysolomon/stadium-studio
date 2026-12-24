@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Three-week grey-block prototype: arena ball sport on Roblox</title>
+<meta name="description" content="A day-by-day plan for a three-week grey-block prototype of a 3-a-side physics ball game on Roblox, with settings, code layout, tests and pass/fail gates.">
+<style>:root{color-scheme:light dark;--bg:#fbfaf7;--fg:#1c1b19;--mut:#5f5b54;--line:#dedad2;--acc:#0b5cad;--th:#f1eee8}
+@media(prefers-color-scheme:dark){:root{--bg:#161514;--fg:#ebe8e2;--mut:#a39e94;--line:#34312d;--acc:#7db7f0;--th:#211f1d}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.62 Charter,"Iowan Old Style",Georgia,serif}
+main{max-width:46rem;margin:0 auto;padding:3rem 1.25rem 5rem}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 .4rem;letter-spacing:-.01em}
+h2{font-size:1.45rem;line-height:1.25;margin:2.8rem 0 .8rem;padding-top:1.4rem;border-top:1px solid var(--line)}
+h3{font-size:1.12rem;line-height:1.3;margin:2rem 0 .5rem}
+p{margin:0 0 1.05rem}li{margin:0 0 .45rem}ul,ol{padding-left:1.3rem;margin:0 0 1.1rem}
+a{color:var(--acc);text-underline-offset:2px}
+code{font:0.86em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--th);padding:.08em .3em;border-radius:3px}
+pre{background:var(--th);border:1px solid var(--line);border-radius:6px;padding:.9rem 1rem;overflow-x:auto;margin:1.2rem 0 1.6rem;tab-size:2}
+pre code{background:none;padding:0;font-size:13.5px;line-height:1.5}
+.meta{color:var(--mut);font:14px/1.5 system-ui,sans-serif;margin:0 0 2rem}
+.tw{overflow-x:auto;margin:1.2rem 0 1.6rem;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font:14.5px/1.45 system-ui,sans-serif;min-width:32rem}
+th,td{text-align:left;vertical-align:top;padding:.55rem .7rem;border-bottom:1px solid var(--line)}
+th{background:var(--th);font-weight:600}tr:last-child td{border-bottom:0}
+@media(max-width:520px){body{font-size:16px}h1{font-size:1.7rem}}</style></head><body><main>
+<h1>Three-week grey-block prototype: arena ball sport on Roblox</h1>
+<p class="meta">Prototype plan · Roblox as of 23 December 2026 · companion to the report <a href="https://upi7bfv3dtp3.postplan.dev">Roblox ships the physics, not the light</a></p>
+<p>This plan builds a 3-a-side ball game in an enclosed grey arena and uses it to answer three questions before any money goes on art:</p>
+<ol>
+<li><strong>Feel.</strong> Does kicking a physics ball feel instant and fair when the server decides everything, at the 100 to 300 ms of latency most players have?</li>
+<li><strong>Phones.</strong> Does a full match hold its frame rate on an Android phone with 2 to 4 GB of memory?</li>
+<li><strong>Fun.</strong> Do people ask for another match when everything is grey?</li>
+</ol>
+<p>The plan ends on day 15 with a decision: continue, change the design, change the networking, or stop.</p>
+<p>It is written for the state of Roblox on 23 December 2026. Settings and API names were checked against Roblox&#39;s documentation of that date. Nothing here has been run in Studio, so treat the code as a sketch. Numbers marked <em>(target)</em> are thresholds I chose for this plan; Roblox publishes none.</p>
+<h2>The game, fixed for three weeks</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Players</td>
+<td>3 against 3, one server per match</td>
+<td>Published games on this networking mode stop at about 12 players per server; 6 leaves room</td>
+</tr>
+<tr>
+<td>Arena</td>
+<td>Enclosed box, about 110 × 64 studs (31 × 18 m), walls 24 studs high, with a ceiling</td>
+<td>The ball never leaves play, so there are no throw-in rules to write</td>
+</tr>
+<tr>
+<td>Goals</td>
+<td>11 studs wide, 7 high (3 × 2 m)</td>
+<td>Futsal proportions</td>
+</tr>
+<tr>
+<td>Characters</td>
+<td>Standard Roblox characters, unchanged</td>
+<td>Their movement is predicted automatically, with no code</td>
+</tr>
+<tr>
+<td>Ball</td>
+<td>One plain sphere part, 2 studs across</td>
+<td>Parts under 1 stud lose collision accuracy; mesh balls cost more than plain parts</td>
+</tr>
+<tr>
+<td>Actions</td>
+<td>Move, jump, kick (tap to pass, hold to shoot)</td>
+<td>One mechanic to tune</td>
+</tr>
+<tr>
+<td>Match</td>
+<td>First to 5 goals or 3 minutes</td>
+<td>Short enough to play several in a session</td>
+</tr>
+</tbody></table></div>
+<p>A stud is Roblox&#39;s length unit, 28 cm. Everything is built from untextured grey blocks.</p>
+<p><strong>Not in the prototype:</strong> art, textures, lighting work, menus, shop, progression, saved data, matchmaking, bots, more than one arena, anti-cheat beyond the networking mode itself.</p>
+<h2>Before day 1</h2>
+<ul>
+<li><strong>A Windows or Mac machine for Roblox Studio.</strong> Studio, Roblox&#39;s free editor, does not run on Linux.</li>
+<li><strong>A Roblox account that can publish.</strong> It needs an age check, and it must be at least 2 days old before a game can go to players aged 16 and over. Start this first because of the wait.</li>
+<li><strong>One Android phone with 2 to 4 GB of memory.</strong> By Roblox&#39;s rough figures, about two in five players are on such a phone. Borrowed or second-hand is fine.</li>
+<li><strong>Five people for two playtests in week 3.</strong> Roblox lets you invite up to 10 friends as early testers before a game is public; for an adult creator they must be 16 or older.</li>
+<li><strong>Source control.</strong> Turn on Script Sync, which keeps scripts as files on disk, and commit them to Git. Put <code>--!strict</code> at the top of every script for type checking.</li>
+<li><strong>Optional: an AI coding agent.</strong> Roblox&#39;s Studio MCP server lets an agent edit, run and screenshot the game. Point it at a test copy only.</li>
+</ul>
+<h2>Settings to fix on day 3</h2>
+<p>All of these are properties of <code>Workspace</code>, set in Studio. Scripts cannot change the first two.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AuthorityMode</code></td>
+<td><code>Server</code></td>
+<td>Turns on Server Authority: the server runs the simulation, each device predicts its own result and corrects itself. It also switches on five companion settings, including <code>UseFixedSimulation</code> and <code>StreamingEnabled</code></td>
+</tr>
+<tr>
+<td><code>PhysicsSteppingMethod</code></td>
+<td><code>Fixed</code></td>
+<td>Always 240 physics steps a second. The default drops to 60, where a hard shot can pass through a thin wall</td>
+</tr>
+<tr>
+<td><code>Gravity</code></td>
+<td>Start at 35</td>
+<td>The realistic value. The default, 196.2, is 5.6 times real</td>
+</tr>
+<tr>
+<td><code>NextGenerationPhysicsSolver</code></td>
+<td>Leave off</td>
+<td>It cannot be published yet</td>
+</tr>
+</tbody></table></div>
+<p>Two build rules follow from the physics:</p>
+<ul>
+<li><strong>Walls, floor and goal backs at least 4 studs thick,</strong> and kick speed capped at 150 studs a second (42 m/s). Roblox checks collisions only at each step, so thin walls and very fast balls leak.</li>
+<li><strong>Give the ball its own density, bounce and friction.</strong> Default plastic is slippery and far too heavy for a ball. Start near density 0.08, bounce 0.7 and friction 0.5 <em>(starting values to tune)</em>.</li>
+</ul>
+<h2>How the code is laid out</h2>
+<p>Server Authority needs the gameplay code to run identically on the server and on every device, because a device re-runs it when the server corrects a prediction. Roblox&#39;s pattern is one shared module with two one-line loaders.</p>
+<ul>
+<li><code>ReplicatedStorage/Simulation</code> (ModuleScript): all gameplay, inside <code>RunService:BindToSimulation</code>, which calls it 60 times a second.</li>
+<li><code>Simulation/ServerLoader</code> (Script) and <code>Simulation/ClientLoader</code> (LocalScript): each calls <code>Simulation.Initialize()</code>.</li>
+<li><code>ReplicatedStorage/Config</code> (ModuleScript): every tunable number in one place.</li>
+<li><code>ReplicatedStorage/Inputs</code> (folder holding an <code>InputContext</code> with a <code>Kick</code> action): a server script clones it under each player.</li>
+<li>A client render script: draws the visible ball and plays sounds, outside the simulation.</li>
+</ul>
+<p>Five rules keep predictions correct:</p>
+<ol>
+<li><strong>State lives in attributes, not variables.</strong> Attributes on predicted objects are rolled back and replayed; plain Luau variables are not.</li>
+<li><strong>Read input only through <code>InputAction:GetState()</code>,</strong> never through <code>UserInputService</code> events.</li>
+<li><strong>Use <code>time()</code> for all timing.</strong> It is synchronised and rewinds during a replay.</li>
+<li><strong>Never call <code>Destroy()</code> or use Roblox&#39;s built-in Tools inside the simulation.</strong> Neither is supported there.</li>
+<li><strong>Decide goals on the server only,</strong> and tell devices with a remote event. A device then never shows a goal that is later withdrawn.</li>
+</ol>
+<p>A sketch of the kick, following the pattern in Roblox&#39;s documentation:</p>
+<pre><code class="language-lua">--!strict
+local Players = game:GetService(&quot;Players&quot;)
+local RunService = game:GetService(&quot;RunService&quot;)
+local Config = require(game.ReplicatedStorage.Config)
+
+local Simulation = {}
+
+function Simulation.Initialize()
+	local ball = workspace.Ball :: BasePart
+
+	RunService:BindToSimulation(function(deltaTime: number)
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			if not character then continue end
+			local root = (character :: any).HumanoidRootPart :: BasePart
+			local kick = (player :: any).Inputs.Play.Kick :: InputAction
+
+			local now = time()
+			local readyAt = root:GetAttribute(&quot;KickReadyAt&quot;) or 0
+			if kick:GetState() and now &gt;= readyAt then
+				local reach = (ball.Position - root.Position).Magnitude
+				if reach &lt;= Config.KickReach then
+					local aim = (root.CFrame.LookVector + Vector3.new(0, Config.KickLift, 0)).Unit
+					ball.AssemblyLinearVelocity = aim * Config.KickSpeed
+				end
+				root:SetAttribute(&quot;KickReadyAt&quot;, now + Config.KickCooldown)
+			end
+		end
+	end)
+end
+
+return Simulation
+</code></pre>
+<p>Two additions make the ball look right:</p>
+<ul>
+<li><strong>Force the ball to be predicted.</strong> On each device call <code>RunService:SetPredictionMode(ball, Enum.PredictionMode.On)</code>. Otherwise it is predicted only while it is near that player.</li>
+<li><strong>Draw a copy.</strong> Make the simulated ball invisible and render a second, non-colliding ball that follows it. Roblox&#39;s own soccer template smooths the copy only after the simulated ball jumps a long way, so there is no visual delay in normal play.</li>
+</ul>
+<h2>The schedule</h2>
+<h3>Week 1: baseline, then the kick alone</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Work</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Set up Studio, Script Sync, Git and the phone. Open Roblox&#39;s Soccer Server Authority Template and play it</td>
+<td>You have played a match against yourself with two test clients</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Run the unmodified template through the test routine below and write the numbers down</td>
+<td>You have a baseline for latency feel and phone frame rate</td>
+</tr>
+<tr>
+<td>3</td>
+<td>New empty place. Apply the settings. Build the grey arena, the ball and the three-script skeleton</td>
+<td>A ball drops and bounces in an empty arena</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Add the <code>Kick</code> input action, the kick code and an on-screen kick button for touch</td>
+<td>You can dribble and shoot alone on PC and phone</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Tuning day. Change only <code>Config</code>: gravity with jump height, ball size, density, bounce, friction, kick speed and lift</td>
+<td>One set of values you would defend, committed</td>
+</tr>
+</tbody></table></div>
+<p>Day 2 is the cheapest test in the plan. If Roblox&#39;s own template feels bad on your phone, your game will too, and you learn it before writing code.</p>
+<p>For tuning, try gravity and jump height as pairs: 35 with a jump of 2.5 studs, 70 with 4, and the default 196.2 with 7.2 <em>(starting pairs)</em>. Lower gravity gives slower, more readable ball arcs.</p>
+<h3>Week 2: networked and fair</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Work</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>6</td>
+<td>Force ball prediction on. Add the invisible simulated ball and the smoothed visible copy</td>
+<td>Your own kicks show with no delay at 200 ms of added latency</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Goals, score, kick-off reset and match clock, decided on the server, with match state in attributes</td>
+<td>A full match runs start to finish</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Contested ball. Add a short wind-up before the kick lands (100 to 150 ms), with the wind-up stored in an attribute</td>
+<td>Two clients fighting for the ball see the same outcome</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Latency day. Run the test routine with 6 local clients at 100, 200 and 300 ms</td>
+<td>Numbers recorded for each latency</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Publish privately and repeat the routine on a real Roblox server with the phone</td>
+<td>Numbers recorded; mid-point check below</td>
+</tr>
+</tbody></table></div>
+<p>Day 8 targets the known weak point. A device cannot predict another player&#39;s kick, so the ball snaps when an opponent shoots. A wind-up gives other devices warning. Whether that hides the snap at 200 ms is not known in advance; it is what the day measures.</p>
+<p>Day 10 matters because developers report that real servers feel worse than Studio at the same latency.</p>
+<p><strong>Mid-point check, end of day 10.</strong> If the server cannot hold its step rate with 6 players, or the phone is under 30 frames a second in an empty grey arena, stop adding features and spend week 3 on that problem alone.</p>
+<h3>Week 3: real phone, real people</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Day</th>
+<th>Work</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>11</td>
+<td>15-minute phone session so the phone heats up. Record a MicroProfiler capture and fix the largest cost</td>
+<td>Frame rate after 15 minutes is recorded</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Touch controls and camera on the phone. Add kick sound and a small camera nudge on the kicking player&#39;s device only</td>
+<td>A phone player can pass and shoot on purpose</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Playtest 1 with five invited testers, at least one on a phone</td>
+<td>Notes on every moment someone complained or laughed</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Fix the top three complaints. Try one match at 5 against 5 to find the ceiling</td>
+<td>Playtest 2 completed</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Score the prototype against the gates and write the decision down</td>
+<td>A one-page result with the numbers</td>
+</tr>
+</tbody></table></div>
+<h2>The test routine</h2>
+<p>Run it on days 2, 9, 10 and 14 so the numbers can be compared.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How</th>
+<th>Pass</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Server keeps up</td>
+<td>Server Authority visualizer (Ctrl+Shift+F6, or ⌘+Shift+F6 on Mac), line &quot;RCC heartbeat FPS&quot;, with a full server</td>
+<td>59 or higher. Roblox says the game degrades below that</td>
+</tr>
+<tr>
+<td>Inputs arrive on time</td>
+<td>Same visualizer, &quot;Input accept rate&quot;</td>
+<td>95% or higher <em>(target)</em></td>
+</tr>
+<tr>
+<td>Predictions hold</td>
+<td>Same visualizer, &quot;Instance prediction success rate&quot;</td>
+<td>90% or higher in open play at 100 ms <em>(target)</em></td>
+</tr>
+<tr>
+<td>Bad connection</td>
+<td>Studio&#39;s Network Simulator at 300 ms latency with 100 ms jitter, Roblox&#39;s example of a poor connection</td>
+<td>Still playable: your own kick shows at once, and the ball snaps visibly no more than a few times a match <em>(target)</em></td>
+</tr>
+<tr>
+<td>Phone frame rate</td>
+<td>2 to 4 GB Android phone, full match, after 15 minutes</td>
+<td>40 frames a second on average and never under 30 <em>(target)</em>. One live sports game averaged 25 on phones after adopting this mode, and its developer wanted to revert</td>
+</tr>
+<tr>
+<td>Incoming data</td>
+<td>Studio&#39;s network stats, per player</td>
+<td>Under 50 KB/s <em>(target, from a widely used community budget)</em></td>
+</tr>
+<tr>
+<td>Tunnelling</td>
+<td>Fire 100 maximum-power shots at each wall and goal back</td>
+<td>No ball leaves the arena</td>
+</tr>
+</tbody></table></div>
+<p>Two notes on the tools. The Network Simulator&#39;s latency setting is one-way and separate for each direction, so check what round trip you are actually testing. If the simulator is missing, enable the &quot;New Device Simulator&quot; beta feature in Studio.</p>
+<h2>The decision on day 15</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>All checks pass, and at least four of six testers ask for another match <em>(target)</em></td>
+<td>Continue: add a first-session flow and sound, then release to players aged 16 and over, which is free</td>
+</tr>
+<tr>
+<td>Feel and fun pass, phone fails</td>
+<td>Cut to 2 against 2, lower the kick speed, shrink the arena, and retest before going on</td>
+</tr>
+<tr>
+<td>Fun passes, latency feel fails even with the wind-up</td>
+<td>Rebuild the ball on Roblox&#39;s default networking, where the nearest player&#39;s device owns the ball and the server checks the result. Roblox&#39;s engineers call that mode more responsive; it is also easier to cheat</td>
+</tr>
+<tr>
+<td>Fun fails</td>
+<td>Change the game, not the technology. Try one rule change per playtest (ball size, arena size, a dash move) for one more week, then stop</td>
+</tr>
+</tbody></table></div>
+<h2>Risks known in advance</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Evidence</th>
+<th>What the plan does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Phones run it slowly</td>
+<td>A correction at 100 ms latency costs 6.25 times the normal simulation work, and everything predicted is re-run</td>
+<td>One ball, six characters, phone tested from day 2</td>
+</tr>
+<tr>
+<td>Other players&#39; kicks cannot be predicted</td>
+<td>Roblox does not forward other players&#39; inputs by default</td>
+<td>Wind-up on day 8; smoothed ball copy</td>
+</tr>
+<tr>
+<td>Fast shots pass through walls</td>
+<td>Roblox has no continuous collision detection</td>
+<td>Fixed stepping, thick walls, capped kick speed, 100-shot test</td>
+</tr>
+<tr>
+<td>No official player limit</td>
+<td>Roblox staff gave &quot;20 or lower&quot; for colliding cars, and nothing for ball games</td>
+<td>Start at 6, probe 10 on day 14</td>
+</tr>
+<tr>
+<td>Documentation disagrees with itself</td>
+<td>A July 2026 announcement says Tools are supported; today&#39;s documentation says they are not</td>
+<td>The prototype uses no Tools</td>
+</tr>
+<tr>
+<td>Studio flatters the result</td>
+<td>Developers report real servers feel worse</td>
+<td>Real-server test on day 10, not day 15</td>
+</tr>
+</tbody></table></div>
+<h2>Sources</h2>
+<ul>
+<li>Roblox, <a rel="noopener" href="https://create.roblox.com/docs/projects/server-authority">Server authority model</a> and <a rel="noopener" href="https://create.roblox.com/docs/projects/server-authority/techniques">Server authority techniques</a>: settings, code pattern, prediction, visualizer.</li>
+<li>Roblox, <a rel="noopener" href="https://www.roblox.com/games/110687099504272/Soccer-Server-Authority-Template">Soccer Server Authority Template</a>.</li>
+<li>Roblox, <a rel="noopener" href="https://create.roblox.com/docs/physics/adaptive-timestepping">Adaptive timestepping</a> and <a rel="noopener" href="https://create.roblox.com/docs/physics/units">Units</a>: stepping modes and gravity.</li>
+<li>Roblox, <a rel="noopener" href="https://devforum.roblox.com/t/4727993">Server Authority full release</a>, <a rel="noopener" href="https://devforum.roblox.com/t/5035614">improvements of 16 December 2026</a> and the staff post on <a rel="noopener" href="https://devforum.roblox.com/t/4624565">correction cost</a>.</li>
+<li>Roblox, <a rel="noopener" href="https://create.roblox.com/docs/production/publishing/publish-games-and-places">Publish games and places</a>: early testers.</li>
+<li>Developer reports of <a rel="noopener" href="https://devforum.roblox.com/t/4728153/9">phone frame rate after adopting the mode</a> and of <a rel="noopener" href="https://devforum.roblox.com/t/4727993/144">real servers feeling worse than Studio</a>.</li>
+<li>The community <a rel="noopener" href="https://devforum.roblox.com/t/3127146">performance budget</a> behind the 50 KB/s figure.</li>
+</ul>
+
+</main></body></html>
