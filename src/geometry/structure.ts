@@ -1,6 +1,6 @@
 import {balconyChair,balconyGuard,balconyRows} from '../engine/balcony'
 import {walkClearance,walkHeight,walkStation} from '../engine/walk-section'
-import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Sample} from '../engine/plan'
+import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Plan,type Sample} from '../engine/plan'
 import type {Deck,Layout,Zone} from '../engine/layout'
 import {builtRoof,hasRoof,intervals,topEdge} from '../engine/layout'
 import {Frame,drawRoom,walkFrame} from './interiors'
@@ -73,10 +73,11 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  if(d.cut&&rowLimit(l.plan,part,u)<d.front.d0+1.5)continue
  const front=beams.at(u,a),back=d.cut?up(topEdge(l.plan,d,u),-t.thickness-.24):beams.at(u,b),end=beams.at(u,rear)
  const abut=beams.at(u,level(outer,Math.max(.2,back.y-.28)))
- const mid=mix(front,back,columnAt(d))
  // A tier the outline cuts short ends its raker at the rim, short of the back row: its depth there is found from its height.
  const full=beams.at(u,b),last=d.cut?a.d0+(b.d0-a.d0)*Math.min(1,Math.max(0,(back.y-front.y)/Math.max(.1,full.y-front.y))):b.d0
- raker(beams,front,back,a.d0,last,width,clear,main)
+ // A post and the beam along the tier meet the raker where it is, which is lower than a straight line on a tier that sags.
+ const slab=slabOver(l.plan,d,u,front,back,a.d0,last),chord=mix(front,back,columnAt(d)),sag=Math.max(0,chord.y+width*.77-slab(a.d0+(last-a.d0)*columnAt(d))),mid=up(chord,sag>.2?-sag:0)
+ raker(beams,front,back,a.d0,last,width,clear,main,1.54,slab)
  if(!d.cut)raker(beams,back,end,b.d0,rear.d0,width,clear,main,1.49)
  if(k.columns){
  const legs=d.level?cols:beams
@@ -101,7 +102,8 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  }
  // The beam along under the tier stops at each side of the tunnels that come out in front of it.
  // Over a concourse it rises into the slab, or is left out if even that would leave it hanging below the ceiling.
- const along=edgeLerp(a,b,.68),over=d.rows.find(r=>along.d0>=r.front.d0-r.landing&&along.d0<r.back.d0),raise=Math.max(0,clear(along.d0)-(along.y0-width/2)),spine=shifted(along,0,raise)
+ const straight=edgeLerp(a,b,.68),dip=[0,1].map(u=>{const sag=straight[u?'y1':'y0']+width*.77-slabOver(l.plan,d,u,beams.at(u,a),beams.at(u,b),a.d0,b.d0)(straight.d0);return sag>.2?sag:0}),along={...straight,y0:straight.y0-dip[0],y1:straight.y1-dip[1]}
+ const over=d.rows.find(r=>along.d0>=r.front.d0-r.landing&&along.d0<r.back.d0),raise=Math.max(0,clear(along.d0)-(along.y0-width/2)),spine=shifted(along,0,raise)
  if(raise<=.4)for(const [u,v] of over?intervals(over):[[0,1]])beams.trim(spine,.5,width,secondary,u,v)
  if(t.rear>.05&&!d.cut){
  const bottom=shifted(d.back,0,-t.thickness)
@@ -136,12 +138,28 @@ function headroom(l:Layout,d:Deck){
  return(at:number)=>at<reach-1.2||at>w.outer.d0+.3?-Infinity:w.floor+(at<start?inner:at>end?outer:walkHeight(w,(at-start)/Math.max(.1,end-start)))+.05
 }
 /** A raker from the front of its tier to the back, its ends cut plumb. Where it would hang below a concourse's ceiling it is cut back to a shallower beam, never less than a fifth of its depth. */
-function raker(s:Sweep,front:V,back:V,from:number,to:number,width:number,clear:(at:number)=>number,color:Tone,deep=1.54){
+function raker(s:Sweep,front:V,back:V,from:number,to:number,width:number,clear:(at:number)=>number,color:Tone,deep=1.54,cap?:(at:number)=>number){
  const run=Math.hypot(back.x-front.x,back.z-front.z),n=Math.max(4,Math.ceil(run/.4-1e-6)),k=Math.hypot(run,back.y-front.y)/Math.max(.1,run),full=width*deep*k,lift=full/2
- const drop=Array.from({length:n+1},(_,i)=>{const f=i/n,y=front.y+(back.y-front.y)*f+lift;return Math.max(full*.2,Math.min(full,y-Math.max(...[-.6,0,.6].map(o=>clear(from+(to-from)*f+o)))))})
+ const line=Array.from({length:n+1},(_,i)=>front.y+(back.y-front.y)*i/n+lift),held=cap?line.map((y,i)=>Math.min(y,cap(from+(to-from)*i/n))):line
+ // A long tier that steepens towards the back sags below a straight line from its first row to its last. Where a straight raker
+ // would come up through the steps, its top follows them instead.
+ const bent=held.some((y,i)=>line[i]-y>.2),top=bent?held:line
+ const drop=top.map((y,i)=>Math.max(full*.2,Math.min(full,y-Math.max(...[-.6,0,.6].map(o=>clear(from+(to-from)*i/n+o))))))
  // Its ends are cut plumb, so the foot of the end at the back does not reach out past the rim into the concourse.
- if(drop.every(h=>h>=full-1e-6))return s.haunch(up(front,lift),up(back,lift),width*1.04,full,full,color)
- for(let i=0;i<n;i++)s.haunch(up(mix(front,back,i/n),lift),up(mix(front,back,(i+1)/n),lift),width*1.04,drop[i],drop[i+1],color)
+ if(!bent&&drop.every(h=>h>=full-1e-6))return s.haunch(up(front,lift),up(back,lift),width*1.04,full,full,color)
+ for(let i=0;i<n;i++)s.haunch({...mix(front,back,i/n),y:top[i]},{...mix(front,back,(i+1)/n),y:top[i+1]},width*1.04,drop[i],drop[i+1],color)
+}
+/**
+ * How high the top of a raker may stand under a tier, at a depth between those of its two ends: just into the slab of the steps
+ * over it. The rows are taken where they are built, which a measured bowl does not space evenly from front to back.
+ */
+function slabOver(plan:Plan,d:Deck,u:number,front:V,back:V,from:number,to:number){
+ const dx=back.x-front.x,dz=back.z-front.z,run=Math.max(.01,dx*dx+dz*dz),into=d.config.thickness-.07
+ const rows=d.rows.map(r=>{const p=sample(plan,d.part,u,r.mid,false);return[((p.x-front.x)*dx+(p.z-front.z)*dz)/run,p.y] as const})
+ return(at:number)=>{
+  const f=(at-from)/Math.max(.01,to-from),i=rows.findIndex(r=>r[0]>=f),a=rows[Math.max(0,i<0?rows.length-1:i-1)],b=rows[i<0?rows.length-1:i]
+  return a[1]+(b[1]-a[1])*Math.min(1,Math.max(0,(f-a[0])/Math.max(1e-4,b[0]-a[0])))-into
+ }
 }
 /**
  * The frames that carry a tier: the two lines each raker runs between, and where along the tier the frames stand, as

@@ -1,8 +1,8 @@
 import {edgeLerp,sample} from '../engine/plan'
-import {currentDeck,isTable,roaming} from '../app/store'
+import {currentDeck,isTable,notify,roaming,walkStore} from '../app/store'
 import {finishStop,tourStop,tourClock} from '../app/tour'
 import {stopSeconds,tourPose} from './tour'
-import {Euler,MathUtils,MOUSE,OrthographicCamera,PerspectiveCamera,Raycaster,Spherical,Vector3} from 'three'
+import {Euler,MathUtils,MOUSE,OrthographicCamera,PerspectiveCamera,Spherical,Vector3} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {clamp} from '../model/project'
 import type {Editor} from '../app/store'
@@ -10,6 +10,9 @@ import type {StadiumModel} from './model'
 import {boundsFor} from './picking'
 import {interiorNear,framed,fromSaved,presetPose,seatPose,type Pose} from './cameras'
 import {MapTouch} from './gestures'
+import {meets,Walker} from './walker'
+import {belts,beltSpeed,carried,liftAt,lifts,type Belt,type Lift} from './transit'
+import type {Layout} from '../engine/layout'
 
 const up=new Vector3(0,1,0)
 export class Navigation{
@@ -24,7 +27,9 @@ export class Navigation{
  private priorArt?:Pose
  private span=200
  private inside=false
- private walkQuery=new Raycaster()
+ private walker=new Walker()
+ /** The lifts and moving stairs of the design last walked in. */
+ private transit?:{layout:Layout;lifts:Lift[];belts:Belt[]}
  private changed=false
  private shot=0;private shotAt?:number;private reduce=false
  private tween?:{origin:Pose;goal:Pose;start:number;duration:number}
@@ -98,6 +103,7 @@ export class Navigation{
  this.resizeOrtho()
  this.perspective.updateProjectionMatrix()
  camera.lookAt(p.target);camera.updateMatrixWorld()
+ this.walker.reset()
  this.wake()
  }
  go(p:Pose,animate=false,duration=480){
@@ -149,19 +155,38 @@ export class Navigation{
  this.wake()
  }
  private walk(v:Vector3,eye:number){
- const camera=this.camera,position=camera.position
- const solids=this.model.items.filter(i=>i.mesh.visible&&!['seats','lighting','crowd'].includes(i.tag.layer)&&i.tag.finish!=='lamp'&&i.tag.finish!=='graphic').map(i=>i.mesh)
- const ray=this.walkQuery
- // Horizontal obstruction at torso level, then a short downward step to a walkable surface.
- ray.set(position.clone().addScaledVector(up,-eye*.37),v.clone().normalize());ray.far=v.length()+.32
- if(ray.intersectObjects(solids,false).length)return
- const next=position.clone().add(v)
- ray.set(next.clone().addScaledVector(up,.23),new Vector3(0,-1,0));ray.far=eye+1.6
- const floor=ray.intersectObjects(solids,false).find(hit=>hit.face&&Math.abs(hit.face.normal.y)>.59)
- const ground=(floor?.point.y??-.67)+eye
- if(Math.abs(ground-position.y)>.81)return
- v.y=ground-position.y
- position.add(v);this.controls.target.add(v)
+ const moved=this.walker.move(this.model.items.filter(meets).map(i=>i.mesh),this.camera.position,v,eye)
+ this.controls.target.add(new Vector3(moved.x,moved.y,moved.z))
+ }
+ private ways(layout:Layout){
+ if(this.transit?.layout!==layout)this.transit={layout,lifts:lifts(layout),belts:belts(layout)}
+ return this.transit
+ }
+ /** The height of a visitor's feet, who may be stooping under something. */
+ private feet(eye:number){return this.camera.position.y-eye+this.walker.stoop}
+ private onFoot(e:Editor){return this.inside&&this.camera===this.perspective&&(e.tool==='Walk'||e.tour?.phase==='looking')}
+ /** Take the lift a visitor is standing at up or down a floor. They step out facing the way its doors open. */
+ private ride(e:Editor,by:number){
+ if(!this.onFoot(e))return
+ const p=this.camera.position,here=liftAt(this.ways(e.layout).lifts,p.x,this.feet(e.eye),p.z),to=here?.lift.stops[here.stop+Math.sign(by)]
+ if(!here||!to)return
+ const position=new Vector3(to.x,to.y+e.eye,to.z)
+ this.cancel()
+ this.apply({position,target:new Vector3(to.x-to.nx*25,position.y,to.z-to.nz*25),fov:this.perspective.fov,orthographic:false,zoom:1})
+ this.fit=false
+ notify('Lift to floor '+(here.stop+Math.sign(by)+1)+' of '+here.lift.stops.length+'.')
+ }
+ /** Tell the page which lift a visitor has walked up to, if any. */
+ private hail(e:Editor){
+ const p=this.camera.position,at=this.onFoot(e)?liftAt(this.ways(e.layout).lifts,p.x,this.feet(e.eye),p.z):undefined,shown=walkStore.getState().lift
+ if(shown?.stop!==at?.stop||shown?.stops!==at?.lift.stops.length)walkStore.setState({lift:at&&{stop:at.stop,stops:at.lift.stops.length}})
+ }
+ /** Moving stairs carry whoever stands on them. True while someone is being carried. */
+ private carry(e:Editor,delta:number){
+ const p=this.camera.position,way=this.onFoot(e)&&carried(this.ways(e.layout).belts,p.x,this.feet(e.eye),p.z)
+ if(!way)return false
+ this.walk(new Vector3(way.x,0,way.z).multiplyScalar(beltSpeed*delta),e.eye)
+ return true
  }
  move(x:number,y:number,z:number,e:Editor){
  const cam=this.camera
@@ -258,6 +283,7 @@ export class Navigation{
  if(type==='look')this.look(x,y)
  if(type==='pan')this.pan(x,y)
  if(type==='move')this.move(x,y,z,e)
+ if(type==='ride')this.ride(e,y)
  }
  /** Put the camera on the tour's current stop. A new take or a changed design sets it again. */
  private follow(e:Editor,prev:Editor|undefined,c?:Editor['command']){
@@ -270,6 +296,7 @@ export class Navigation{
  }
  if(tour.phase!=='looking'||!c)return
  if(c.type==='move')this.move(c.x??0,c.y??0,c.z??0,e)
+ if(c.type==='ride')this.ride(e,c.y??0)
  if(c.type==='look')this.look(c.x??0,c.y??0)
  if(c.type==='zoom')this.zoom(c.x??1)
  }
@@ -314,11 +341,13 @@ export class Navigation{
  const x=(down('d')-down('a'))*rate,y=(down('e')-down('q'))*rate,z=(down('w')-down('s'))*rate
  if(x||y||z)this.move(x,y,z,e)
  }
+ const carried=this.carry(e,delta)
+ this.hail(e)
  const touring=!!e.tour&&this.play(e,time)
  const near=this.inside?interiorNear:clamp(this.camera.position.distanceTo(this.controls.target)/236,.05,4)
  if(Math.abs(this.camera.near-near)>.001){this.camera.near=near;this.camera.updateProjectionMatrix()}
  this.camera.updateMatrixWorld()
- return !!this.tween||changed||touring||this.keys.size>0
+ return !!this.tween||changed||touring||carried||this.keys.size>0
  }
  get heading(){return Math.atan2(this.camera.matrixWorld.elements[8],this.camera.matrixWorld.elements[10])*180/Math.PI}
  get viewWidth(){

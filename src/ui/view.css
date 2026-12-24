@@ -48,6 +48,8 @@
 .dpad button:nth-child(2){grid-area:2/1}
 .dpad button:nth-child(3){grid-area:2/2}
 .dpad button:nth-child(4){grid-area:2/3}
+.lift-pad{position:absolute;left:calc(var(--edge) + 3*var(--hit) + 12px);bottom:calc(var(--edge) + 72px);z-index:2;gap:2px}
+.lift-pad span{padding:0 9px 0 11px;font-size:.92rem;color:var(--secondary);white-space:nowrap}
 .cut-strip{position:absolute;left:calc(var(--edge) + var(--hit) + 20px);top:50%;transform:translateY(-50%);flex-direction:column;align-items:stretch;padding:9px 13px;width:min(221px,65%);z-index:4}
 .cut-strip .drop{min-width:0;justify-content:flex-start;padding-inline:0}
 .attribution{position:absolute;bottom:0;left:0;color:var(--secondary);font-size:.79rem;background:var(--floating);padding:4px 9px;z-index:2;border-radius:0 6px 0 0;text-decoration:none}

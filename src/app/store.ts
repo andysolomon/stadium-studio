@@ -25,10 +25,13 @@ export type EditorMode='desktop'|'tablet'|'phone'
 export type Pick={target:Target;seat?:SeatAddress;section?:number}
 /** `take` counts camera cuts. A joined take carries on from where the last stop ended. */
 export type Tour={stop:StopId;phase:'playing'|'paused'|'looking'|'done';take:number;joined:boolean}
-export type Command={type:'fit'|'focus'|'camera'|'restore'|'zoom'|'rotate'|'pan'|'move'|'projection'|'site'|'aim'|'look'|'fov';name?:CameraName;camera?:SavedCamera;x?:number;y?:number;z?:number}
+export type Command={type:'fit'|'focus'|'camera'|'restore'|'zoom'|'rotate'|'pan'|'move'|'ride'|'projection'|'site'|'aim'|'look'|'fov';name?:CameraName;camera?:SavedCamera;x?:number;y?:number;z?:number}
 export type CamState={fov:number;generation:number;calls:number;triangles:number;fps:number;renders:number;scale:number;north:number;known?:CameraName;projection:boolean}
 export type Metrics={stats:CamState;webgl:'checking'|'available'|'fallback'|'lost';cityStats?:SiteStats;cityLoading:boolean;cityError:string;mapCenter:string;siteId:string}
 export const metricsStore=store<'Metrics',Metrics>('Metrics',{stats:{fov:27,generation:0,calls:0,triangles:0,fps:0,renders:0,scale:1,north:0,known:'Aerial',projection:false},webgl:'checking',cityLoading:false,mapCenter:'',siteId:'',cityError:''})
+
+/** What a visitor on foot is standing at. It changes as they walk and not with the design, so it lives outside the editor state. */
+export const walkStore=store<'Walk',{lift?:{stop:number;stops:number}}>('Walk',{})
 
 type Snapshot={project:Project;selected:Target[];label:string}
 type Status='Local'|'Modified'|'Saving'|'Saved'|'Unavailable'

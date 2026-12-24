@@ -83,6 +83,8 @@ export function inputs(canvas:HTMLCanvasElement,nav:Navigation,model:StadiumMode
  if(free(e)&&e.tool!=='Seat'&&['w','a','s','d','q','e','shift'].includes(k)){
  nav.keys.add(k);wake();ev.preventDefault();ev.stopPropagation();return
  }
+ // At a lift, Page Up and Page Down ride it.
+ if(free(e)&&(k==='pageup'||k==='pagedown')){command('ride',{y:k==='pageup'?1:-1});ev.preventDefault();ev.stopPropagation();return}
  const x=Number(k==='arrowright')-Number(k==='arrowleft'),y=Number(k==='arrowup')-Number(k==='arrowdown')
  if(x||y){
  ev.preventDefault();ev.stopPropagation()
