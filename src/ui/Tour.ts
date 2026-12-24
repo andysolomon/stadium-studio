@@ -6,7 +6,7 @@ import {Vector3} from 'three'
 import {act,acting,Acting,actions,Action} from '../app/actions'
 import {part} from '../app/registry'
 import {remember} from '../app/remember'
-import {editorStore,metricsStore,tourPlan,toursFor,tourStops,type Editor} from '../app/store'
+import {editorStore,metricsStore,tourPlan,toursFor,tourStops,walkStore,type Editor} from '../app/store'
 import {chooseTour,editStop,endTour,goToStop,lookAround,startTour,stepTour,stopTitle,toggleTour,tourClock,tourLength} from '../app/tour'
 import type {Layout} from '../engine/layout'
 import {point,type Plan} from '../engine/plan'
@@ -112,6 +112,18 @@ export const MovePad=<M>(h:Html.H<M|Action>,fly=false)=>h.div.class('float dpad'
  IconButton(h,'Move right',Icon(h,ArrowRight,17)).on('click',act.command('move',{x:1.6})),
  fly&&[IconButton(h,'Ascend',Icon(h,Plus,17)).on('click',act.command('move',{y:3})),IconButton(h,'Descend',Icon(h,Minus,17)).on('click',act.command('move',{y:-3}))])
 
+/** Shown to a visitor who has walked up to a lift: which floor its car is at, and the way up and down from there. */
+export const LiftPad=Html.component({name:'LiftPad',model:Schema.Null,message:Action,reads:{lift:part('Lift',walkStore,w=>w.lift)}}).make({
+ init:()=>null,update:acting,
+ view:h=>{
+  const lift=h.reads.lift
+  return !lift?h.text(''):h.div.class('float lift-pad').attrs({role:'group','aria-label':'Lift'}).children(
+   h.span.attrs({'aria-live':'polite'}).children('Lift · Floor '+(lift.stop+1)+' of '+lift.stops),
+   IconButton(h,'Lift up',Icon(h,ChevronUp,17)).disabled(lift.stop>=lift.stops-1).on('click',act.command('ride',{y:1})),
+   IconButton(h,'Lift down',Icon(h,ChevronDown,17)).disabled(lift.stop<1).on('click',act.command('ride',{y:-1})))
+ },
+})
+
 /** Puts the focus on the play button for the length of the tour, and fades the last view out where the tour jumps. */
 const Playing=Mount.make('PlayTour',{},(el:HTMLElement)=>Effect.acquireRelease(Effect.sync(()=>{
  el.querySelector<HTMLElement>('.tour-play')?.focus({preventScroll:true})
@@ -143,7 +155,7 @@ export const TourPlayer=Html.component({
  list.length>1&&h.select.class('float tour-pick').attr('aria-label','Choose a tour').value(tourPlan(e).id).on('change',({value})=>tours.chooseTour(value as TourId)).children(list.map(t=>h.option.key(t.id).attr('value',t.id).children(t.title)))),
  TourMap(h,e),
  phase==='looking'?[
- MovePad(h),
+ MovePad(h),LiftPad(h,{}),
  h.div.class('float tour-free').children(h.span('Drag to look. Use the arrows or W, A, S and D to walk.'),h.button.class('button primary').attr('type','button').on('click',tours.toggleTour()).children(Icon(h,Play,16),'Resume tour')),
  ]:folded?h.div.key('folded').class('tour-card folded').children(
  h.div.attrs({'aria-live':'polite','aria-atomic':'true'}).children(h.h1(stopTitle(stop,filled))),

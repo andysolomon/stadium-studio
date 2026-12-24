@@ -364,8 +364,8 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
    if(tall<.3){board=Math.min(board,Math.max(2,span*.45));centre=hOut>hIn?span-.4-board/2:.4+board/2;tall=fit(centre,board)}
    tall=Math.min(tall,board/6.7);board=tall*6.7
    const signs=p.concourse.signs&&span>3.2&&tall>=.26
-   // Posts keep off the doorways, the ways in and the fronts of the rooms.
-   const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(band==='inner'?[...w.portals,...w.players?[w.players]:[]].map(([a,b])=>[walkStation(w,a,-1),walkStation(w,b,1)]):w.gates.map(g=>[walkStation(w,g,-gateWidth/2),walkStation(w,g,gateWidth/2)]))]
+   // Posts keep off the doorways, the ways in, the fronts of the rooms and the foot of what comes down from the level above.
+   const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(above?.bays??[]).filter(b=>b.band===band&&vertical(b)).map(b=>[b.from,b.to]),...(band==='inner'?[...w.portals,...w.players?[w.players]:[]].map(([a,b])=>[walkStation(w,a,-1),walkStation(w,b,1)]):w.gates.map(g=>[walkStation(w,g,-gateWidth/2),walkStation(w,g,gateWidth/2)]))]
    const inner=spots('inner'),outer=spots('outer'),post=(u:number,side:-1|1)=>{const t=atDistance(w.path,len/2+u),pads=.3/len,far=w.open?side<0:side>0;if(w.open&&!far)return false;return!(far?outer:inner).some(([a,b])=>t>a-pads&&t<b+pads)}
    ceiling(pens,lit,{route,length:len,span,height,columns:w.columns.map(t=>distanceAt(w.path,t)/len),post,signs,tall,
     strip:(v0,y0,v1,y1,tone)=>walkStrip(lit,w,v0,y0,v1,y1,tone,w.open)},k,fine)

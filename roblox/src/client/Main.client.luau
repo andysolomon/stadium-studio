@@ -128,6 +128,11 @@ local function place(name: string): Vector3?
 	if name == "Pitch" then
 		return Vector3.new(4, l.event.platformH + 1.6, l.event.centerZ)
 	elseif name == "Outside" or not south then
+		-- Where people arrive, which is on the street and not always at the height of the field.
+		local arrival = remotes:GetAttribute("Arrival")
+		if typeof(arrival) == "Vector3" then
+			return arrival + Vector3.new(0, 1.2, 0)
+		end
 		local back = if south then south.back.d0 else 30
 		return on(if south then south.part else "south", plan.flat(nil, back + design.facade.offset + 26, 0), 1.6)
 	elseif name == "Lower tier" or name == "Upper tier" then
@@ -189,6 +194,18 @@ local function strike()
 	local aim = level.Unit * math.cos(loft) + Vector3.yAxis * math.sin(loft)
 	local curl = (if UserInputService:IsKeyDown(Enum.KeyCode.E) then 1 else 0) - (if UserInputService:IsKeyDown(Enum.KeyCode.Q) then 1 else 0)
 	kick:FireServer(aim, power, curl)
+end
+-- A character climbs anything shaped like the rung of a ladder, and a handrail is: left to it, people go over the
+-- guard of a stair and the side of an escalator. There are no ladders here, so nobody climbs.
+local function grounded(character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:IsA("Humanoid") then
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
+	end
+end
+player.CharacterAdded:Connect(grounded)
+if player.Character then
+	task.spawn(grounded, player.Character)
 end
 local function sprint(on: boolean)
 	local character = player.Character

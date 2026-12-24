@@ -6,6 +6,8 @@ import {gallerySpans} from './gallery'
 import {lookOf} from './naming'
 import {passageFootprints,passageWall} from './passage-wall'
 import {randomAt} from '../model/project'
+import {sample,subdivisions} from '../engine/plan'
+import {walkFace} from '../engine/walk-section'
 import {Parts,roofLift,type Context} from './types'
 import {Surface,V,type V as Vec,add,blend,diff,mix,mul,shade,up,type Tone} from './surface'
 
@@ -31,8 +33,8 @@ function wall(to:Surface,points:readonly Vec[],y0:number|((p:Vec)=>number),color
  }
 }
 /** Glazed block on any plan, with floor lines and mullions. */
-function block(k:Kit,plan:Flat,y0:number,y1:number,tone:Tone,options:{floor?:number;bay?:number;glazed?:boolean}={}){
- const {floor=4.2,bay=6,glazed=true}=options,{stone,glass,metal,ctx}=k
+function block(k:Kit,plan:Flat,y0:number,y1:number,tone:Tone,options:{floor?:number;bay?:number;glazed?:boolean;/** What its roof is left open around, such as the bowl it stands about. */well?:Flat}={}){
+ const {floor=4.2,bay=6,glazed=true,well}=options,{stone,glass,metal,ctx}=k
  if(!glazed){
   // A press tower or pavilion can span the same space as the upper passages.
   const {p,l}=ctx,look=lookOf(p,l)
@@ -42,12 +44,16 @@ function block(k:Kit,plan:Flat,y0:number,y1:number,tone:Tone,options:{floor?:num
    if(!w)return []
    const tunnels=passageFootprints(passages(l.plan,d,w,look).map(x=>x.passage))
    const gallery=gallerySpans(l.plan,d.part,w).map(({a,b,c,d,h,H})=>[corner(a,h),corner(b,h),corner(c,H),corner(d,H)])
-   return [...tunnels,...gallery]
+   // A concourse runs on through the walls of the tower as a passage does.
+   const n=Math.max(8,subdivisions(l.plan,d.part)),head=w.floor+Math.max(w.soffit.inner,w.soffit.outer)+.04
+   const near=(t:number)=>({...walkFace(l.plan,d.part,w,'inner',t,.3),y:w.floor-.04,head}),far=(t:number)=>({...sample(l.plan,d.part,t,w.outer,false),y:w.floor-.04,head})
+   const hall=w.accessible||w.hosts?Array.from({length:n},(_,i)=>[near(i/n),near((i+1)/n),far((i+1)/n),far(i/n)]):[]
+   return [...tunnels,...gallery,...hall]
   })
   stone.polygon([plan.flat()],y1,tone,y0,tone,(a,b)=>passageWall(stone,a,b,y1,tone,cuts))
   return
  }
- stone.polygon([plan.flat()],y1,tone,y1-.9)
+ stone.polygon([plan.flat(),...well?[well.flat()]:[]],y1,tone,y1-.9)
  const ring=plan.map(([x,z])=>V(x,y1-.9,z))
  wall(glass,ring,y0,blend('#3b4854',tone,.12))
  const floors=Math.max(1,Math.round((y1-y0)/floor))
@@ -67,6 +73,11 @@ function lightBank(k:Kit,from:Vec,to:Vec,rows=2,inward=1){
  for(let i=0;i<n;i++)lamps.box(add(up(mix(from,to,(i+.5)/n),y),V(nx*.4,.1,nz*.4)),1.15,1,.5,'#fff6d8',Math.atan2(nx,nz))
  }
 }
+/** The floor of the highest concourse at a bearing round the bowl. */
+function highestFloor({l}:Context,t:number){
+ const z=l.zones[l.plan.parts.findIndex(h=>[t,t-turn].some(a=>a>=h.from&&a<=h.to))]
+ return Math.max(-Infinity,...z?.decks.map(d=>{const w=l.walks[d.key];return w&&(w.hosts||w.accessible)?w.floor:-Infinity})??[])
+}
 function arrowhead(k:Kit){
  const {s,stone,metal,glass,ctx}=k,tone=ctx.p.structure.concrete,dark=shade(tone,.72)
  const foot=s.grade
@@ -75,7 +86,8 @@ function arrowhead(k:Kit){
  for(let deg=0;deg<360;deg+=3){
  const edge=(d:number,outside:boolean)=>{const t=d*Math.PI/180,y=around(s.wall,t)-.25;return ray(s,d,outside?around(s.outer,t)-.2:Math.min(around(s.rim!,t)+.4,around(s.outer,t)-.3),y)}
  const t=deg*Math.PI/180
- if(around(s.outer,t)-around(rim,t)<2.2||around(s.wall,t)>31)continue
+ // It stops where the wall is too low for it to clear the heads of people on the top concourse, which has a ceiling of its own.
+ if(around(s.outer,t)-around(rim,t)<2.2||around(s.wall,t)>31||Math.min(around(s.wall,t),around(s.wall,t+Math.PI/60))-1.05<highestFloor(ctx,t+Math.PI/120)+2.3)continue
  const [a,b,c,d]=[edge(deg,false),edge(deg,true),edge(deg+3,true),edge(deg+3,false)]
  stone.quad(a,b,c,d,shade(tone,1.02));stone.quad(up(d,-.8),up(c,-.8),up(b,-.8),up(a,-.8),dark)
  if(ctx.q)stone.beam(up(a,.02),up(b,.02),.12,.06,dark)
@@ -300,8 +312,9 @@ function crypto(k:Kit){
  const disc=(u:number,v:number)=>lift+34+6*(u/70)+2.75*Math.abs(v/70)-2.2*(v/70)**2-.28*(u/70)**2
  const blade=(u:number)=>lift+40+5.8*(u/70)-2.9*(u/70)**2
  const width=(u:number)=>Math.max(.1,10.8*Math.sqrt(Math.max(0,1-((u-5)/88)**2)))
- block(k,podium,foot,lift+22,f.color,{floor:7,bay:5})
  const R=71.2,n=72
+ // The podium's roof is a ring about the drum. Inside the drum the round roof is the only one over the seats.
+ block(k,podium,foot,lift+22,f.color,{floor:7,bay:5,well:Array.from({length:n},(_,i)=>[Math.cos(i/n*turn)*(R-.2),Math.sin(i/n*turn)*(R-.2)] as const)})
  for(let i=0;i<n;i++){
  const point=(j:number,f:number)=>{const a=j/n*turn,u=Math.cos(a)*R*f,v=Math.sin(a)*R*f;return at(u,v,disc(u,v))}
  for(let j=0;j<8;j++)panels.quad(point(i,j/8),point(i,(j+1)/8),point(i+1,(j+1)/8),point(i+1,j/8),r.color)

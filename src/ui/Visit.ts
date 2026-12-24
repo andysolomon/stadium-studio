@@ -151,5 +151,5 @@ export const VisitEditor=(h:H,e:Editor,prefs:Preferences)=>e.tool==='Tour'?TourP
  FieldOfView(h,{}),
  Button(h,'button wide',Icon(h,BookmarkPlus,16),'Saved cameras').on('click',act.dialog('cameras'))]),
  LightingEditor(h,e),
- h.p.class('panel-note').children(e.tool==='Orbit'?'Drag to move, as on a map. Right drag to turn and tilt. On a touch screen, pinch to zoom, twist to turn and slide two fingers up or down to tilt. Select a stand’s seats to take a seat.':e.tool==='Seat'?'Drag or press the arrow keys to look around. Hold Shift with the arrows to change seats.':'Drag to look. Move with W, A, S and D. '+(e.tool==='Fly'?'Use Q and E to descend and rise.':'The walk tool follows nearby floors and steps.')),
+ h.p.class('panel-note').children(e.tool==='Orbit'?'Drag to move, as on a map. Right drag to turn and tilt. On a touch screen, pinch to zoom, twist to turn and slide two fingers up or down to tilt. Select a stand’s seats to take a seat.':e.tool==='Seat'?'Drag or press the arrow keys to look around. Hold Shift with the arrows to change seats.':'Drag to look. Move with W, A, S and D. '+(e.tool==='Fly'?'Use Q and E to descend and rise.':'The walk tool follows floors and steps, and stops at walls and rails. Stand on an escalator to be carried. At a lift, press Page Up or Page Down to ride it.')),
 ]

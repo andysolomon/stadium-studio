@@ -37,7 +37,7 @@ function Solid.plates(parts: { any }): Plates
 			total += part.geometry.panels
 		end
 	end
-	local boxes, triangles = buffer.create(max(1, total) * 60), buffer.create(max(1, total) * 36)
+	local boxes, triangles = buffer.create(max(1, total) * 60), buffer.create(max(1, total) * 72)
 	local n, t = 0, 0
 	for _, part in parts do
 		if not Solid.takes(part) then
@@ -89,27 +89,77 @@ function Solid.plates(parts: { any }): Plates
 			reach(cx, cy, cz)
 			reach(dx, dy, dz)
 			local long, wide = u1 - u0, w1 - w0
-			local thick
+			-- How thick the plate is, and how far its face stands back from what is drawn.
+			local thick, back = 0, 0
+			-- A floor that is not square, where a concourse or a ramp turns a corner, would as a box reach past its own
+			-- edges, into a stairwell beside it or over the run below. It is made as its two halves.
+			local px, py, pz, qx, qy, qz = cx - ax, cy - ay, cz - az, dx - bx, dy - by, dz - bz
+			local sx, sy, sz = py * qz - pz * qy, pz * qx - px * qz, px * qy - py * qx
+			local spare = long * wide - sqrt(sx * sx + sy * sy + sz * sz) / 2
+			if floor and spare > 0.25 and spare > long * wide * 0.07 then
+				buffer.copy(triangles, t * 36, data, at, 36)
+				buffer.copy(triangles, t * 36 + 36, data, at, 12)
+				buffer.copy(triangles, t * 36 + 48, data, at + 24, 24)
+				t += 2
+				continue
+			end
 			if floor then
-				if min(long, wide) < 0.2 or long * wide < 0.15 then
+				-- A narrow strip is kept when it is long: floors are drawn in strips, and a gap between two is a hole. So
+				-- is the top of a handrail, which under it becomes the bar that keeps people on a stair.
+				if min(long, wide) < 0.01 or long * wide < 0.15 and (max(long, wide) < 1 or min(long, wide) < 0.04) then
 					continue
 				end
 				thick = Solid.floor
 			else
-				local tall = max(ay, by, cy, dy) - min(ay, by, cy, dy)
+				-- How tall it stands at any one place along it. The side of a sloping rail or trim climbs a long way from
+				-- end to end and is still only a hand's width tall, so it is measured straight up through its middle.
+				local tall = min(long / max(abs(uy), 1e-6), wide / max(abs(wy), 1e-6))
 				if tall < 0.9 or max(long, wide) < 0.6 or min(long, wide) < 0.5 then
 					continue
 				end
 				thick = Solid.wall
+				-- A sheet of glass or a thin partition is drawn with two faces. A plate behind each would stand out past
+				-- the other by most of its thickness and narrow the stair or the passage beside it, so the two share one
+				-- plate, about the middle of what is drawn. The other face is drawn within a few panels of this one.
+				local shared = false
+				for j = max(0, k - 8), min(part.geometry.panels - 1, k + 8) do
+					local other = j * 80
+					if j == k or read(data, other + 76) == 3 then
+						continue
+					end
+					if nx * read(data, other + 48) + ny * read(data, other + 52) + nz * read(data, other + 56) > -0.98 then
+						continue
+					end
+					local ex, ey, ez = read(data, other) - ax, read(data, other + 4) - ay, read(data, other + 8) - az
+					local gap = -(ex * nx + ey * ny + ez * nz)
+					local u, w = ex * ux + ey * uy + ez * uz, ex * wx + ey * wy + ez * wz
+					-- Its far corner too: the other face of this wall is as large as this one, where a sign on it is not.
+					local fx, fy, fz = read(data, other + 24) - ax, read(data, other + 28) - ay, read(data, other + 32) - az
+					local fu, fw = fx * ux + fy * uy + fz * uz, fx * wx + fy * wy + fz * wz
+					local within = u > u0 - 0.1 and u < u1 + 0.1 and w > w0 - 0.1 and w < w1 + 0.1 and fu > u0 - 0.1 and fu < u1 + 0.1 and fw > w0 - 0.1 and fw < w1 + 0.1
+					local size = (fu - u) * (fu - u) + (fw - w) * (fw - w)
+					if gap > 0 and gap < Solid.wall and within and size > 0.64 * (long * long + wide * wide) then
+						if j < k then
+							shared = true
+						else
+							thick = max(gap, Solid.wall / 2)
+							back = (gap - thick) / 2
+						end
+						break
+					end
+				end
+				if shared then
+					continue
+				end
 			end
 			local mu, mw = (u0 + u1) / 2, (w0 + w1) / 2
 			local to = n * 60
 			local function put(i: number, x: number)
 				buffer.writef32(boxes, to + i * 4, x)
 			end
-			put(0, ax + ux * mu + wx * mw - nx * thick / 2)
-			put(1, ay + uy * mu + wy * mw - ny * thick / 2)
-			put(2, az + uz * mu + wz * mw - nz * thick / 2)
+			put(0, ax + ux * mu + wx * mw - nx * (thick / 2 + back))
+			put(1, ay + uy * mu + wy * mw - ny * (thick / 2 + back))
+			put(2, az + uz * mu + wz * mw - nz * (thick / 2 + back))
 			put(3, ux)
 			put(4, uy)
 			put(5, uz)

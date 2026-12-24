@@ -39,7 +39,7 @@ const keyGroups=[
  ['Design',['Model, plan, section, mosaic, shape','1 · 2 · 3 · 4 · 5'],['Search project','/'],['Project and properties','[ · ]'],['Frame all or selection','0 · F'],['Hide, isolate, explode','H · I · X'],['Multiple selection','Shift + click'],['Context menu','Shift F10'],['Presentation','P'],['Exit mode','Esc']],
  ['Shape points',['Move 1 m','Arrow keys'],['Move 10 m','Shift + arrows'],['Raise or lower','Page up · Page down'],['Remove','Delete']],
  ['Model',['Move','Drag'],['Turn and tilt','Right drag · Ctrl drag'],['Zoom toward the pointer','Scroll']],
- ['Focused model',['Orbit or look around','Arrow keys'],['Pan','Shift + arrows'],['Zoom','+ · −'],['Walk or fly','W A S D'],['Fly down or up','Q · E'],['Move faster','Shift'],['Move between seats','Shift + arrows']],
+ ['Focused model',['Orbit or look around','Arrow keys'],['Pan','Shift + arrows'],['Zoom','+ · −'],['Walk or fly','W A S D'],['Ride a lift','Page up · Page down'],['Fly down or up','Q · E'],['Move faster','Shift'],['Move between seats','Shift + arrows']],
  ['Tour',['Previous or next stop','← · →'],['Pause or play','Space'],['Take the camera','Drag, or W A S D'],['End tour','Esc']],
  ['Preferences',['Appearance & access',','],['Keyboard shortcuts','?']],
 ] as const

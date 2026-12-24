@@ -18,7 +18,8 @@ Rules that keep them buildable:
 - **Headroom under a machine.** A machine is left out of a storey lower than 3.25 m when another machine stands over it, because the upper truss would leave less than 2.3 m.
 - **Sunken bowls.** Where the field lies below the street, stairs, ramps and escalators stop at the street or at the lowest concourse. Only a lift goes on down to the field.
 - **Corners.** A shaft keeps clear of the end of a stand where the next stand's concourse is at another level and reaches across it.
-- **Ground.** A shaft that lands where there is no concourse floor gets a slab of its own.
+- **Ground.** A shaft that lands where there is no concourse floor gets a slab of its own. Where shafts land at street height inside the wall of a sunken venue, the street runs in under the lowest concourse to meet them.
+- **Kept clear.** Ceiling posts stay off the foot of a shaft that comes down from the level above. Floodlight masts stand on the pavement outside the wall, beside a way in and not in it. A scoreboard over a roofed stand hangs under the front of the roof; over an open stand it stands behind the wall. A surveyed tower is opened where a concourse runs through its walls.
 - **Structure.** The perimeter frame has no tie beam or brace across a shaft. A leaning façade stands plumb beside the occupied floors and leans only above them.
 - **Signs.** A hung sign moves aside from the stairs and lifts of its own level and of the level above.
 
@@ -60,9 +61,23 @@ The audit walks every tread, step, landing and ramp of each preset and casts ray
 
 All 25 presets have no blocked and no unsupported point, and none raises a warning. `src/tests/walk-section.test.ts` and `src/tests/fitout.test.ts` cover the placement rules.
 
+```
+bun scripts/roam-audit.ts > roam.json
+```
+
+The roam audit builds each preset as the app draws it and sends a visitor through it on foot, moved by the Walk tool's own rules (`src/render/walker.ts`): along every concourse, down and up every stair, ramp and escalator, out to the seats and back through every entrance, and to every lift door. It also pushes the visitor at the guards of the stairs, the balustrades of the escalators and the outer wall of each concourse, which have to hold. A trip fails where the visitor is stopped, and the result names the part that stopped them. `--before` runs the same trips by the Walk tool's old rules. All 25 presets pass every trip. `src/tests/roam.test.ts` keeps five of them passing and `src/tests/walker.test.ts` and `src/tests/navigation.test.ts` cover the rules, the lifts and the escalators.
+
+The same trips are walked in the Roblox game's solid ground, which is made of blocks worked out from the drawing (`roblox/src/shared/Solid.luau`) and is not the drawing itself. `bun run roblox:test` walks four venues and `bun run roblox:test --full` all 25. There a foot bridges a crack of up to 6 cm between two blocks. All 25 pass every trip.
+
+## On foot
+
+The Walk tool, and looking around during a tour, move a visitor as a body and not as a point. They stand on the floor under their hips, climb a step of up to 0.62 m, will not step off a drop of more than 0.81 m, stop at anything between knee and head height across their shoulders, slide along a wall they meet at an angle, and stoop under anything lower than their eyes down to 1.3 m. An escalator carries whoever stands on it at 0.5 m/s, the first machine of a bank up and the next down. A lift is ridden from door to door with Page Up and Page Down, or the lift buttons shown at its door.
+
 ## Known limits
 
-- In the sunken venues the street is not a level of the model. Arrowhead's spirals reach it. At SoFi, Mercedes-Benz and Crypto.com the stairs and escalators stop at the lowest concourse or at street height without a drawn way in from the plaza.
+- In the sunken venues the street is not a level of the model. Arrowhead's spirals reach it. At SoFi and Crypto.com the stairs and escalators stop at the lowest concourse. At Mercedes-Benz they stop on the street, which runs in under the lowest concourse, but the wall has no door drawn from there to the plaza.
+- Behind a stand of five or six rows (Ridge High's south stand, Willow Track's north), the rear landing is 1.5 to 1.8 m over the ground and its rakers lower still. The strip under it, in front of the pavilion's rooms, cannot be walked upright. The layout records it as `lowLanding` and the roam audit does not walk it.
+- The roam audit does not yet walk the players' tunnels, the spiral ramps and their bridges, or the ways in from outside.
 - A side stand at Mercedes-Benz has no lift of its own, because the four public lobbies are at the corners. The suite study therefore reports no step-free way to a suite floor added to a side stand there.
 - Under SoFi's north stand two frames stand 2.4 m apart, either side of the way between two rooms. In the suite study their posts shut one suite door.
 - The JSON results under `docs/interior-architecture` were recorded before these routes and the Rose Bowl's 28 tunnels. They have not been run again.

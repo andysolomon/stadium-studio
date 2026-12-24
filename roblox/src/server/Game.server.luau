@@ -12,6 +12,7 @@ local Designs = require(root.shared.Designs)
 local Flight = require(root.shared.Flight)
 local Scale = require(root.shared.Scale)
 local Solid = require(root.shared.Solid)
+local Arrival = require(root.shared.Arrival)
 local Venue = require(root.shared.Venue)
 local plan = require(root.studio.engine.plan)
 
@@ -201,10 +202,7 @@ local function solidify()
 	local seen: { [string]: boolean } = {}
 	local made, kept = 0, 0
 	local slice = os.clock()
-	for _, job in Venue.jobs(design, layout, 0) do
-		if job.name == "seats" or job.name == "crowd" then
-			continue
-		end
+	for _, job in Venue.ground(design, layout) do
 		local plates = Solid.plates(job.draw(false))
 		local mark = Solid.mark(plates)
 		seen[job.key] = true
@@ -487,31 +485,13 @@ spawn.CanQuery = false
 spawn.Size = Vector3.new(8, 1, 8)
 spawn.Parent = world
 local function placeSpawn()
-	local back = 0
-	for _, zone in layout.zones do
-		if zone.part == "south" and zone.back then
-			back = zone.back.d0
-		end
-	end
-	local far = back + design.facade.offset + 26
-	local at = plan.sample(nil, layout.plan, "south", 0.5, plan.flat(nil, far, 0))
-	local here = Vector3.new(at.x, 0.4, at.z) * K
+	local at = Arrival.place(design, layout)
+	local here = Vector3.new(at.x, at.y, at.z) * K
 	spawn.CFrame = CFrame.lookAt(here, Vector3.new(0, here.Y, 0))
-	-- How far the building reaches, which is its plinth; the trees start beyond it and beyond where people arrive.
-	local reach = math.max(layout.radius, math.sqrt(at.x * at.x + at.z * at.z) + 6)
-	for _, job in Venue.jobs(design, layout, 0) do
-		if job.name == "platform" then
-			for _, part in job.draw(true) do
-				local g = part.geometry
-				for k = 0, g.panels - 1 do
-					for corner = 0, 3 do
-						local x, z = read(g.data, k * 80 + corner * 12), read(g.data, k * 80 + corner * 12 + 8)
-						reach = math.max(reach, math.sqrt(x * x + z * z))
-					end
-				end
-			end
-		end
-	end
+	-- The page's way back outside comes here too, wherever the street is.
+	remotes:SetAttribute("Arrival", Vector3.new(at.x, at.y, at.z))
+	-- The trees start beyond the plinth and beyond where people arrive.
+	local reach = at.reach
 	plant(reach, design.seed or 1)
 end
 

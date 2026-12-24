@@ -1,4 +1,5 @@
 -- Checks the game's own sums from the command line: flight, changes to a design, and collision plates.
+local Arrival = require("../src/shared/Arrival")
 local Designs = require("../src/shared/Designs")
 local Flight = require("../src/shared/Flight")
 local Solid = require("../src/shared/Solid")
@@ -82,15 +83,19 @@ end) ~= nil)
 -- Plates.
 local l = Venue.solve(p)
 local parts = {}
-for _, job in Venue.jobs(p, l, 0) do
-	if job.name ~= "seats" and job.name ~= "crowd" then
-		for _, part in job.draw(false) do
-			table.insert(parts, part)
-		end
+local rooms = 0
+for _, job in Venue.ground(p, l) do
+	local drawn = job.draw(false)
+	for _, part in drawn do
+		table.insert(parts, part)
+	end
+	if job.rooms then
+		rooms += Solid.plates(drawn).count
 	end
 end
 local plates = Solid.plates(parts)
-check("Harbor Park has between 20,000 and 60,000 plates", plates.count > 20000 and plates.count < 60000, plates.count .. " and " .. plates.triangleCount .. " triangles")
+check("Harbor Park has between 60,000 and 110,000 plates", plates.count > 60000 and plates.count < 110000, plates.count .. " and " .. plates.triangleCount .. " triangles")
+check("its concourses are made close up, with their stairs and the walls of their rooms", rooms > 15000, rooms)
 local level, square = true, true
 local f = buffer.readf32
 for i = 0, plates.count - 1 do
@@ -115,6 +120,111 @@ for i = 0, plates.count - 1 do
 	end
 end
 check("the pitch is one of them, with its top at the grass", pitch)
+
+-- Plates from single panels. A panel faces the way its first, second and last corners turn.
+local function drawn(list: { { { number } } }): { any }
+	local data = buffer.create(#list * 80)
+	for i, corners in list do
+		local at = (i - 1) * 80
+		for corner = 1, 4 do
+			for axis = 1, 3 do
+				buffer.writef32(data, at + (corner - 1) * 12 + (axis - 1) * 4, corners[corner][axis])
+			end
+		end
+		local a, b, d = corners[1], corners[2], corners[4]
+		local ux, uy, uz, vx, vy, vz = b[1] - a[1], b[2] - a[2], b[3] - a[3], d[1] - a[1], d[2] - a[2], d[3] - a[3]
+		local nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+		local size = math.sqrt(nx * nx + ny * ny + nz * nz)
+		buffer.writef32(data, at + 48, nx / size)
+		buffer.writef32(data, at + 52, ny / size)
+		buffer.writef32(data, at + 56, nz / size)
+		buffer.writef32(data, at + 76, 4)
+	end
+	return { { name = "Test", layer = "concourse", finish = "stone", geometry = { data = data, panels = #list } } }
+end
+local function floor(long: number, wide: number): { { number } }
+	return { { 0, 0, 0 }, { 0, 0, long }, { wide, 0, long }, { wide, 0, 0 } }
+end
+local glass = Solid.plates(drawn({
+	{ { 0, 0, 0 }, { 0, 0, 3 }, { 0, 1, 3 }, { 0, 1, 0 } },
+	{ { 0.025, 0, 0 }, { 0.025, 1, 0 }, { 0.025, 1, 3 }, { 0.025, 0, 3 } },
+}))
+check(
+	"a sheet of glass with two faces is one plate about its middle, not one behind each face",
+	glass.count == 1 and math.abs(f(glass.boxes, 0) - 0.0125) < 1e-4 and math.abs(f(glass.boxes, 40) - Solid.wall / 2) < 1e-4,
+	glass.count .. " plates, the first at x " .. f(glass.boxes, 0) .. ", " .. f(glass.boxes, 40) .. " thick"
+)
+local trim = Solid.plates(drawn({ { { 0, 0, 0 }, { 0, 5, 10 }, { 0, 5.2, 10 }, { 0, 0.2, 0 } } }))
+local guard = Solid.plates(drawn({ { { 0, 0, 0 }, { 0, 5, 10 }, { 0, 6, 10 }, { 0, 1, 0 } } }))
+check("the side of a sloping trim a hand tall is no wall, and a sloping guard a metre tall is", trim.count == 0 and guard.count == 1, trim.count .. " and " .. guard.count)
+local skew = Solid.plates(drawn({ { { 0, 0, 0 }, { 0, 0, 4 }, { 3, 0, 6 }, { 3, 0, 0 } } }))
+check(
+	"a floor that is not square is made as its two halves, and a square one as a box",
+	skew.count == 0 and skew.triangleCount == 2 and Solid.plates(drawn({ floor(4, 3) })).count == 1
+)
+local strips = Solid.plates(drawn({ floor(3, 0.05), floor(0.5, 0.05), floor(5, 0.005), floor(30, 0.03) }))
+check("a long strip the width of a handrail is kept, and so is a sliver of floor; a scrap and a hairline are not", strips.count == 2, strips.count)
+
+-- Arrival. People come in on the street, which is the top of the plinth and can be well above a field sunk into the ground.
+local plan = require("../src/studio/engine/plan")
+for i = 1, #choices do
+	local design = Designs.open(i)
+	local solved = Venue.solve(design)
+	local street = plan.gradeOf(nil, solved.plan)
+	if street < 0.5 and i ~= 1 then
+		continue
+	end
+	local at = Arrival.place(design, solved)
+	local out = math.sqrt(at.x * at.x + at.z * at.z)
+	-- What the server makes solid there: a floor plate or a level triangle with its top under their feet.
+	local ground = {}
+	for _, job in Venue.jobs(design, solved, 0) do
+		if job.name == "platform" then
+			for _, part in job.draw(false) do
+				table.insert(ground, part)
+			end
+		end
+	end
+	local made = Solid.plates(ground)
+	local solid = false
+	for k = 0, made.count - 1 do
+		local b = k * 60
+		local cx, cy, cz, ux, uz, ny = f(made.boxes, b), f(made.boxes, b + 4), f(made.boxes, b + 8), f(made.boxes, b + 12), f(made.boxes, b + 20), f(made.boxes, b + 28)
+		local along, across = (at.x - cx) * ux + (at.z - cz) * uz, (at.x - cx) * uz - (at.z - cz) * ux
+		if ny > 0.99 and math.abs(along) <= f(made.boxes, b + 36) / 2 and math.abs(across) <= f(made.boxes, b + 44) / 2 and math.abs(cy + Solid.floor / 2 - (at.y - 0.4)) < 0.2 then
+			solid = true
+		end
+	end
+	for k = 0, made.triangleCount - 1 do
+		local t = k * 36
+		local ax, ay, az, bx, bz, cx, cz =
+			f(made.triangles, t),
+			f(made.triangles, t + 4),
+			f(made.triangles, t + 8),
+			f(made.triangles, t + 12),
+			f(made.triangles, t + 20),
+			f(made.triangles, t + 24),
+			f(made.triangles, t + 32)
+		local s1 = (bx - ax) * (at.z - az) - (bz - az) * (at.x - ax)
+		local s2 = (cx - bx) * (at.z - bz) - (cz - bz) * (at.x - bx)
+		local s3 = (ax - cx) * (at.z - cz) - (az - cz) * (at.x - cx)
+		if ((s1 >= 0 and s2 >= 0 and s3 >= 0) or (s1 <= 0 and s2 <= 0 and s3 <= 0)) and math.abs(ay - (at.y - 0.4)) < 0.2 then
+			solid = true
+		end
+	end
+	check(
+		choices[i].name .. ": people arrive standing on the street, outside the wall, on solid ground",
+		-- On level ground the land itself is under them, beyond the plinth.
+		math.abs(at.y - (street + 0.4)) < 0.2 and out > 40 and at.reach >= out and (solid or street < 0.5),
+		string.format(
+			"street %.1f m, feet at %.2f m, %.0f m out%s",
+			street,
+			at.y - 0.4,
+			out,
+			if solid then ", on the plinth" elseif street < 0.5 then ", on the land beyond the plinth" else ", nothing solid under them"
+		)
+	)
+end
 
 print(if failed == 0 then "all passed" else failed .. " failed")
 if failed > 0 then

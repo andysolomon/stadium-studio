@@ -17,7 +17,7 @@ import {Icon} from './icons'
 import {Dropdown,MenuButton} from './menu'
 import {lengthText,Units,type Access,type Preferences} from './preferences'
 import {at} from './profiles'
-import {MovePad,TourPlayer,TourRoute,tours} from './Tour'
+import {LiftPad,MovePad,TourPlayer,TourRoute,tours} from './Tour'
 
 /** Draws the model for as long as its canvas is on the page. Without WebGL 2 the drawings still work. */
 const ShowStage=Mount.make('ShowStage',{args:{dark:Schema.Boolean,reduce:Schema.Boolean}},(canvas:HTMLCanvasElement,_,changes)=>Effect.gen(function*(){
@@ -141,6 +141,7 @@ const Tools=(h:Html.H<Action>,e:Editor,ready:boolean,prefs:Preferences)=>{
  design&&e.filter!=='Component'&&h.button.key('filter').class('float filter-note').on('click',act.set({filter:'Component'})).children(`${e.filter} selection `,Icon(h,X,14)),
  overview&&CompassDial(h,{}),
  visit&&ExplorePrompts(h,e,properties),
+ visit&&e.tool==='Walk'&&LiftPad(h,{}),
  visit&&e.tool==='Tour'&&TourRoute(h,{}),
  site&&h.button.key('location').class('float location-chip').attr('type','button').on('click',act.openPanel('properties',true)).children(Icon(h,MapPinned,16),e.site.kind),
  h.div.key('bottom').class('view-bottom').children(
