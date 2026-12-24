@@ -272,4 +272,22 @@ function Venue.jobs(p: any, l: any, detail: Detail): { Job }
 	return jobs
 end
 
+--- The pieces the ground is made from: the building in outline, and each concourse as it is seen close up, since that
+--- is where the stairs, the escalators and the walls between the rooms are, and where a floor is cut open for them.
+function Venue.ground(p: any, l: any): { Job }
+	local near: { [string]: Job } = {}
+	for _, job in Venue.jobs(p, l, 1) do
+		if job.rooms then
+			near[job.key] = job
+		end
+	end
+	local jobs: { Job } = {}
+	for _, job in Venue.jobs(p, l, 0) do
+		if job.name ~= "seats" and job.name ~= "crowd" then
+			table.insert(jobs, near[job.key] or job)
+		end
+	end
+	return jobs
+end
+
 return Venue

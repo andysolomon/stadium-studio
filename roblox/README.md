@@ -52,7 +52,7 @@ In the web app, export a project as JSON and put the file in `roblox/designs/`. 
 One stud is 0.28 m, so a player is about the height of a person and a 105 m pitch is 375 studs long. Gravity is set to match.
 
 - **The engine is the app's own.** `compile/build.ts` compiles the TypeScript that lays out and draws a stadium (`src/engine`, `src/geometry`, `src/model`) to Luau, into `src/studio/` (generated, not committed). The game does not reimplement it.
-- **The server** holds the one design everybody is in, checks every change with the app's rules, builds what can be stood on as invisible blocks, and runs the ball.
+- **The server** holds the one design everybody is in, checks every change with the app's rules, builds what can be stood on as invisible blocks, and runs the ball. The blocks come from the drawing itself (`src/shared/Solid.luau`): the building in outline, and every concourse as it is seen close up, so the stairs, ramps and escalators can be walked, a floor is open where a stair comes up through it, and the walls of the rooms and the guards of the stairs stop people. People arrive on the street outside (`src/shared/Arrival.luau`), which at a venue sunk into the ground is well above the pitch.
 - **Each player's device** draws the stadium from the design: all of it in outline first, nearest pieces first, then each piece in full as the camera comes near. Nothing is uploaded to Roblox, so any design works without assets.
 - **The ball** is a Roblox part with real weight, drag and spin lift applied every step (`src/shared/Flight.luau`). A 30 m/s kick at 45° lands about 50 m away, not the 92 m it would without air, and sidespin bends a free kick by several metres.
 - **The pitch** is painted on the device from the app's own drawing of the markings (`src/shared/Canvas.luau`).
@@ -70,8 +70,8 @@ roblox/
 ## Checks
 
 ```sh
-bun run roblox:test           # about 30 seconds
-bun run roblox:test --full    # also compares the close-up drawing, a few minutes
+bun run roblox:test           # about a minute
+bun run roblox:test --full    # also compares the close-up drawing and walks every venue, several minutes
 ```
 
 These run the compiled engine in the Luau command line and hold it against the app:
@@ -79,7 +79,10 @@ These run the compiled engine in the Luau command line and hold it against the a
 - all 25 venues solve to the same layout, number for number;
 - all 25 draw the same parts with the same area, position, facing and colour;
 - every seat of every venue comes out the same colour;
-- the ball's flight, the edits a player may make, and the blocks players stand on.
+- the ball's flight, the edits a player may make, and the blocks players stand on;
+- a visitor on foot gets round the game's blocks: `scripts/roam-audit.ts`, which walks the app's drawing, is sent
+  along every concourse, up and down every stair, ramp and escalator, out to the seats through every entrance, and
+  at the walls, guards and balustrades, in four venues, or all 25 with `--full`.
 
 They need the tools from `mise install`, so they are not part of `bun run test`.
 
@@ -88,5 +91,7 @@ They need the tools from `mise install`, so they are not part of `bun run test`.
 - Lettering is not painted: yard numbers, end-zone names and the small signs inside. The scoreboard and the stadium name are real text.
 - Night is lit by a raised moon and sky, not by the floodlights themselves. Roblox lights reach 17 m at most.
 - Every player in a server can change the stadium. There are no saved designs between sessions.
-- A large venue is 35,000 to 70,000 invisible blocks on the server. Roblox streams in only the ones near each player.
+- A large venue is 80,000 to 145,000 invisible blocks on the server, made in two or three seconds. Roblox streams in only the ones near each player.
+- Lifts are not ridden and escalators do not move: their steps are walked like a stair. The web app's Walk tool does both.
+- Nobody climbs: a character treats a handrail as the rung of a ladder and goes over it, so climbing is switched off.
 - Phone and tablet layouts were checked in Studio's device simulator only. Not yet tried on a real phone or in a published game, where a device's memory for drawing may be tighter than Studio's.

@@ -3,13 +3,16 @@
  *
  * The game uses the app's own engine, compiled to Luau. These checks run that compiled engine in the Luau command
  * line and hold it against the app: every venue must solve to the same layout and draw the same parts. Then the
- * game's own sums are checked: the ball's flight, changes to a design, what can be stood on, and the seats.
- * `--full` also compares the close-up drawing, which takes a few minutes.
+ * game's own sums are checked: the ball's flight, changes to a design, what can be stood on, and the seats. Last, a
+ * visitor is walked round the game's solid ground in four venues.
+ * `--full` also compares the close-up drawing and walks all 25 venues, which takes several minutes.
  */
 import {execFileSync,spawnSync} from 'node:child_process'
 import {join} from 'node:path'
 import {differences,luau,luauBin} from './compare'
 import {drawing} from './drawing'
+import {ground} from './ground'
+import {roam} from '../../scripts/roam-audit'
 import {seatPaint,seatTable} from '../../src/engine/artwork'
 import {solve} from '../../src/engine/layout'
 import {makePreset,templates} from '../../src/model/presets'
@@ -61,6 +64,13 @@ for(const [file,what] of [['game.luau','Flight, edits and solid ground'],['seats
  const r=spawnSync(luauBin(),['-O2','--codegen',join(here,file)],{encoding:'utf8',maxBuffer:2**30})
  console.log((r.stdout+r.stderr).trim())
  if(r.status)failed++
+}
+// A visitor on foot, sent round the game's solid ground as the app's own audit sends one round its drawing: along
+// every concourse, up and down every stair, ramp and escalator, out to the seats, and at the walls and guards.
+console.log('\nOn foot in the game')
+for(const id of full?templates.map((_,i)=>i):[3,12,18,21]){
+ const r=roam(id,1.68,8/60,ground(id))
+ say(!r.failed.length&&!r.pokes,`${r.name}: ${r.passed} of ${r.trips} walks`,r.failed.slice(0,4).map(t=>`${t.key} ${t.way}: ${t.note}`).join('\n     ')+(r.pokes?`\n     ${r.pokes} places where something was left between knee and eye`:''))
 }
 console.log(failed?`\n${failed} failed`:'\nAll passed')
 process.exit(failed?1:0)
