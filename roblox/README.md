@@ -89,4 +89,4 @@ They need the tools from `mise install`, so they are not part of `bun run test`.
 - Night is lit by a raised moon and sky, not by the floodlights themselves. Roblox lights reach 17 m at most.
 - Every player in a server can change the stadium. There are no saved designs between sessions.
 - A large venue is 35,000 to 70,000 invisible blocks on the server. Roblox streams in only the ones near each player.
-- Not yet tried on a phone or in a published game, where a device's memory for drawing may be tighter than Studio's.
+- Phone and tablet layouts were checked in Studio's device simulator only. Not yet tried on a real phone or in a published game, where a device's memory for drawing may be tighter than Studio's.
