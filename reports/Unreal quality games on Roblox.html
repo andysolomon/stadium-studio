@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roblox ships the physics, not the light</title>
+<meta name="description" content="What it takes to build a Roblox game with a high-quality environment and strong physics, compared with Unreal Engine, as of December 2026.">
+<style>:root{color-scheme:light dark;--bg:#fbfaf7;--fg:#1c1b19;--mut:#5f5b54;--line:#dedad2;--acc:#0b5cad;--th:#f1eee8}
+@media(prefers-color-scheme:dark){:root{--bg:#161514;--fg:#ebe8e2;--mut:#a39e94;--line:#34312d;--acc:#7db7f0;--th:#211f1d}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.62 Charter,"Iowan Old Style",Georgia,serif}
+main{max-width:46rem;margin:0 auto;padding:3rem 1.25rem 5rem}
+h1{font-size:2.1rem;line-height:1.15;margin:0 0 .4rem;letter-spacing:-.01em}
+h2{font-size:1.45rem;line-height:1.25;margin:2.8rem 0 .8rem;padding-top:1.4rem;border-top:1px solid var(--line)}
+h3{font-size:1.12rem;line-height:1.3;margin:2rem 0 .5rem}
+p{margin:0 0 1.05rem}a{color:var(--acc);text-underline-offset:2px}
+code{font:0.86em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--th);padding:.08em .3em;border-radius:3px}
+.meta{color:var(--mut);font:14px/1.5 system-ui,sans-serif;margin:0 0 2rem}
+.tw{overflow-x:auto;margin:1.2rem 0 1.6rem;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font:14.5px/1.45 system-ui,sans-serif;min-width:34rem}
+th,td{text-align:left;vertical-align:top;padding:.55rem .7rem;border-bottom:1px solid var(--line)}
+th{background:var(--th);font-weight:600}tr:last-child td{border-bottom:0}
+@media(max-width:520px){body{font-size:16px}h1{font-size:1.7rem}}</style></head><body><main>
+<h1>Roblox ships the physics, not the light</h1>
+<p class="meta">Research report · state of Roblox and Unreal Engine on 23 December 2026 · compiled from nine research notes with linked sources</p>
+<p>As of 23 December 2026, a published Roblox game can have a dense, physically shaded environment and good networked rigid-body physics, but it cannot have Unreal Engine 5&#39;s lighting: bounced light, baked lightmaps, ray tracing, lit fog, custom shaders and Nanite-style geometry are all absent, and none has a release date. What it takes is mostly discipline, not exotic technology: change the handful of defaults that make a new project look flat and fall like a toy, build the world from repeated modules under a hard limit of <strong>20,000 triangles per mesh</strong>, choose a networking model on purpose, and hold a memory budget set by 2 GB Android phones, because <strong>83% of daily players were on phones or tablets in 2025</strong>. Physics is the stronger half of the answer. Every object is simulated at up to 240 steps a second with no setup, and Server Authority, which a game can switch on since 9 July 2026, gives the prediction and rollback that standalone Unreal makes you write in C++; the costs are no cloth, soft bodies, liquids or protection against fast objects passing through walls, and published evidence that stops at about 12 players per server. Most of the upgrades that would feel most like Unreal (a new physics solver, smooth terrain, motion-matched character movement, clear-coat materials) work only in the editor or by invitation today and are aimed at 2027. The market does not reward realism by itself: the best-known realistic shooter had about 220 people playing on the evening this was measured, against about 166,000 for the leading stylised one. The sensible first move is a three-week grey-block prototype of the hardest physics, tested on a cheap Android phone and released to players aged 16 and over, before any money goes on art. If the photoreal environment is itself the point, standalone Unreal is the honest choice.</p>
+<h2>The look stops at a well-made web 3D scene</h2>
+<p>Six status labels run through this report, and only the first two can be in a game players can open today. <strong>LIVE</strong> means published games use it now. <strong>OPT-IN</strong> means it is live but off until you switch it on. <strong>STUDIO BETA</strong> means it works in Studio, Roblox&#39;s free editor, but cannot be published. <strong>EARLY ACCESS</strong> means by application or selection. <strong>ROADMAP</strong> means announced with a target. <strong>ABSENT</strong> means not available, with no announcement found on 23 December 2026. Lengths are in studs, Roblox&#39;s unit: <strong>1 stud is 28 cm</strong> (<a rel="noopener" href="https://create.roblox.com/docs/physics/units">Roblox units</a>). &quot;Unreal&quot; means Unreal Engine 5.9, released on 10 December 2026 (<a rel="noopener" href="https://forums.unrealengine.com/t/unreal-engine-5-9-released/2880274">Epic</a>).</p>
+<p>For someone who knows Three.js, the material model is familiar. <code>SurfaceAppearance</code> (for one mesh) and <code>MaterialVariant</code> (for tiling surfaces) take colour, normal, roughness, metalness and emissive maps, which is the metal/rough model of a basic glTF material; normal maps must be OpenGL style, and all of this is LIVE (<a rel="noopener" href="https://create.roblox.com/docs/art/modeling/texture-specifications">texture specifications</a>). <strong>4K textures have been LIVE since 30 January 2026</strong>, loaded only when the device can hold them (<a rel="noopener" href="https://devforum.roblox.com/t/4316229">announcement</a>). Shadow maps, screen-space ambient occlusion, indoor reflection probes and exactly six post effects (bloom, blur, colour correction, depth of field, sun rays and a two-option colour grade) complete the kit (<a rel="noopener" href="https://create.roblox.com/docs/environment/post-processing-effects">post-processing docs</a>). The research judged the result on a gaming PC to be about what a well-made web 3D scene looks like; that judgement rests on features and documents, not on scenes anyone ran.</p>
+<p>Lighting is one system, Unified Lighting, with two switches that scripts cannot change. The first decision is the one new developers miss: &quot;Studio begins every game with Soft lighting&quot;, so realism is a setting you turn on by changing <code>LightingStyle</code> to <code>Realistic</code> and enabling <code>PrioritizeLightingQuality</code> (<a rel="noopener" href="https://create.roblox.com/docs/tutorials/use-case-tutorials/lighting/enhance-outdoor-environments">outdoor lighting tutorial</a>, <a rel="noopener" href="https://devforum.roblox.com/t/3401512">Unified Lighting announcement</a>). The notes give two dates for when Unified Lighting became fully live (23 July 2025 in one line, while a reply in the same announcement thread is dated 21 January 2025), and they cannot settle it, so this report gives no exact date: it went live during 2025 and is the only lighting system now. Roblox&#39;s tutorials then set both environment scales to 1, raise <code>ExposureCompensation</code> instead of <code>Brightness</code>, and wall rooms in with blocks at least 1 stud thick because outdoor light leaks inside (<a rel="noopener" href="https://create.roblox.com/docs/tutorials/use-case-tutorials/lighting/enhance-indoor-environments">indoor lighting tutorial</a>). A light reaches at most <strong>120 studs (34 m)</strong>, up from 60 since 23 September 2025 (<a rel="noopener" href="https://devforum.roblox.com/t/3954367">announcement</a>).</p>
+<p>What is missing is everything that gives Unreal its look. The table sets each headline feature beside Roblox&#39;s status.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Unreal 5.9 feature, in plain words</th>
+<th>Roblox status</th>
+<th>What Roblox developers do instead</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Lumen: light that bounces between surfaces, on in new projects (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine">Epic</a>)</td>
+<td>ABSENT</td>
+<td>Place extra lights by hand and tint the ambient colour</td>
+</tr>
+<tr>
+<td>Baked lightmaps: light stored in textures (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/gpu-lightmass-global-illumination-in-unreal-engine">Epic</a>)</td>
+<td>ABSENT; meshes get one UV set (<a rel="noopener" href="https://create.roblox.com/docs/art/modeling/texture-specifications">docs</a>)</td>
+<td>Paint shading into the colour texture</td>
+</tr>
+<tr>
+<td>Ray tracing and the path tracer (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/path-tracer-in-unreal-engine">Epic</a>)</td>
+<td>ABSENT</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>Reflections of the scene itself</td>
+<td>Indoor probes LIVE; screen-space reflections ABSENT</td>
+<td>Outdoors, only the sky reflects (<a rel="noopener" href="https://create.roblox.com/docs/onboarding/artists">docs</a>)</td>
+</tr>
+<tr>
+<td>Volumetric fog and light shafts (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/volumetric-fog-in-unreal-engine">Epic</a>)</td>
+<td>ABSENT</td>
+<td>One global haze layer, sun rays, and textured beams (<a rel="noopener" href="https://create.roblox.com/docs/resources/the-mystery-of-duvall-drive/develop-a-moving-world">Roblox showcase</a>)</td>
+</tr>
+<tr>
+<td>Material graph and custom shaders (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-materials">Epic</a>)</td>
+<td>ABSENT; promised by the CEO with no date</td>
+<td>Fixed materials only (<a rel="noopener" href="https://create.roblox.com/docs/onboarding/developers">docs</a>)</td>
+</tr>
+<tr>
+<td>Nanite: film-density meshes with automatic detail levels (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine">Epic</a>)</td>
+<td>ABSENT; mesh streaming with cloud-made detail levels is OPT-IN since 27 April 2026 (<a rel="noopener" href="https://devforum.roblox.com/t/4601232">post</a>)</td>
+<td>20,000 triangles per mesh at most</td>
+</tr>
+<tr>
+<td>Substrate: layered materials such as oil on metal (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-substrate-materials-in-unreal-engine">Epic</a>)</td>
+<td>Clear coat EARLY ACCESS since 11 December 2026 (<a rel="noopener" href="https://devforum.roblox.com/t/5027583">post</a>); layering ROADMAP mid 2027 (<a rel="noopener" href="https://devforum.roblox.com/t/4880208">roadmap</a>)</td>
+<td>One material per mesh</td>
+</tr>
+</tbody></table></div>
+<p>Roblox concedes part of this itself: its shading &quot;still falls short when it comes to things like skin, car paint, and fabrics&quot; (<a rel="noopener" href="https://www.youtube.com/watch?v=53dj7AG3foA">RDC 2026 keynote, 01:11:08</a>). The practical reading is that the gap is widest in daylight exteriors, wet or mirror-like surfaces and light shafts, and narrowest in interiors and night scenes, where reflection probes and nearby shadowed lights do real work. A game that wants to look expensive on Roblox should be set indoors, at night or in haze.</p>
+<p>Two announcements change the old belief that this will never improve. Asked whether shaders will ever be supported, the CEO answered &quot;Yes… no date on that&quot; on 9 November 2026 (<a rel="noopener" href="https://about.roblox.com/newsroom/2026/11/david-baszucki-sits-down-with-bloxy-news">Roblox newsroom</a>). And Roblox&#39;s actual route to photorealism is not a better renderer but <strong>Roblox Reality</strong>, a 17-billion-parameter video model in the cloud that repaints each frame: a limited preview began on 16 December 2026 for selected US subscribers in a few high-traffic games, with known lag and artifacts, and the announcement gives creators no way to opt a game in (<a rel="noopener" href="https://about.roblox.com/newsroom/2026/12/inside-roblox-realitys-first-player-preview">Roblox newsroom</a>). Do not plan a game around either.</p>
+<p>The last limit is the player&#39;s device. Quality is one automatic slider, and at its low end a phone loses shadows, falls back to the cheaper lighting path and never shows depth of field; in Roblox&#39;s own test an iPhone 13 mini rendered at 1218 × 562, and the scene became &quot;brighter and less atmospheric&quot; as quality fell (<a rel="noopener" href="https://create.roblox.com/docs/videos/hardware-testing-guide">hardware testing guide</a>, <a rel="noopener" href="https://devforum.roblox.com/t/4977292">quality levels post</a>). Creators cannot control features one by one, which is the loudest complaint on the developer forum (a 2023 request for separate options has 3,029 likes) (<a rel="noopener" href="https://devforum.roblox.com/t/2239284">feature request</a>). So gameplay must never depend on darkness. Unreal is no different here: its mobile renderer &quot;doesn&#39;t support Lumen&quot; either (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine">Epic</a>).</p>
+<h2>Physics is the strongest card once the defaults go</h2>
+<h3>The engine simulates rigid bodies at 240 Hz, and its defaults are toy-like</h3>
+<p>In Roblox every solid object is a <strong>part</strong>, welded parts simulate together as one rigid body called an <strong>assembly</strong>, and joints such as hinges, springs and ropes are <strong>constraints</strong> (<a rel="noopener" href="https://create.roblox.com/docs/physics/assemblies">assemblies</a>). Physics is built into every part with no setup, where Unreal switches it on per component (<a rel="noopener" href="https://create.roblox.com/docs/unreal">Roblox for Unreal developers</a>). The engine steps at up to <strong>240 Hz</strong>, but since July 2023 the default &quot;Adaptive&quot; mode drops easy objects to 60 or 120 Hz; Roblox advises the <code>Fixed</code> mode, always 240 Hz, for racing, destruction and complex machines (<a rel="noopener" href="https://create.roblox.com/docs/physics/adaptive-timestepping">adaptive timestepping</a>). Scripts get a fixed-rate hook, <code>RunService:BindToSimulation</code>, at 1 to 60 Hz, LIVE since 29 April 2026 (<a rel="noopener" href="https://devforum.roblox.com/t/4605516">announcement</a>).</p>
+<p>Most bad-feeling Roblox physics comes from unchanged defaults. Default gravity is 196.2 studs/s², which is 54.9 m/s² or 5.6 times real; the realistic value is 35 (<a rel="noopener" href="https://create.roblox.com/docs/physics/units">units</a>). New parts are Plastic with friction 0.3, against 1.5 for Rubber (<a rel="noopener" href="https://create.roblox.com/docs/parts/materials">materials</a>). Detailed collision shapes cost the most, so Roblox recommends Box or Hull (<a rel="noopener" href="https://create.roblox.com/docs/performance-optimization/improve">performance guide</a>). The starting recipe is therefore short: <code>Fixed</code> stepping, gravity near 35, your own density and friction on every moving part, simple collision shapes, and scripted forces inside <code>BindToSimulation</code>.</p>
+<p>The hard limits matter more than the features. Collisions are checked only at each step, so small fast objects pass through walls; staff call this &quot;a limitation of the discrete collision detection system&quot; and say a fix is in work with no date (<a rel="noopener" href="https://devforum.roblox.com/t/5012672">solver thread</a>). Unreal offers continuous collision detection as an option (<a rel="noopener" href="https://dev.epicgames.com/documentation/unreal-engine/physics-settings-in-the-unreal-engine-project-settings">Epic physics settings</a>). The consequence is a rule: anything fast, bullets above all, is cast as a ray rather than simulated. Parts under about 1 stud lose collision accuracy, and the practical spin limit is 30 revolutions a second (both from the same thread). Roblox publishes <strong>no part budget</strong>. The evidence is scattered: about 400 parts that never came to rest kept the servers of the hit game Dead Rails overloaded (<a rel="noopener" href="https://www.youtube.com/watch?v=rwLEnBtXr30">RDC 2025 talk</a>), a report of about 50,000 touching pairs causing heavy lag was closed &quot;Won&#39;t fix&quot; (<a rel="noopener" href="https://devforum.roblox.com/t/3981728">bug thread</a>), and a widely used budget written by a developer who later joined Roblox allows <strong>40 to 60 moving assemblies per player&#39;s device</strong> (<a rel="noopener" href="https://devforum.roblox.com/t/3127146">McNeill budget</a>). Touching pairs and shape detail matter more than part count.</p>
+<h3>Cars, ragdolls and single breakable props are solved; cloth and collapse are not</h3>
+<p>The proven patterns let the engine simulate a few simple bodies and add detail on each player&#39;s machine. Cars use <code>SpringConstraint</code> with <code>CylindricalConstraint</code>, which Roblox calls &quot;ideal for building vehicle suspension&quot; (<a rel="noopener" href="https://create.roblox.com/docs/reference/engine/classes/SpringConstraint">API reference</a>); the open-source A-Chassis kit is maintained and says thousands of games use it (<a rel="noopener" href="https://github.com/lisphm/A-Chassis">repository</a>). The alternative is raycast suspension, one ray per wheel with forces from a script, which is also how Unreal&#39;s own vehicle plugin works (<a rel="noopener" href="https://dev.epicgames.com/documentation/unreal-engine/vehicle-debug-commands-in-unreal-engine">Epic</a>). Ragdolls became easy on 27 May 2026, when standard 15-part characters switched to joints physics can drive (<a rel="noopener" href="https://devforum.roblox.com/t/4656414">rollout</a>). Run-time fracture is LIVE since 7 July 2026 through <code>FragmentAsync</code>, though staff suggest fracturing in Studio and welding the pieces, and developers report pieces that &quot;fly out of place&quot; and heavy network cost (<a rel="noopener" href="https://devforum.roblox.com/t/4515374">thread</a>). Lift and drag from part shape are OPT-IN, in a client beta since 1 October 2024 (<a rel="noopener" href="https://devforum.roblox.com/t/3179108">announcement</a>). Terrain water floats parts by density, but its waves are at most 1 stud high, so real seas are scripted (<a rel="noopener" href="https://create.roblox.com/docs/reference/engine/classes/Terrain#WaterWaveSize">API reference</a>). Two newer LIVE additions help impacts feel right: per-frame collision summaries with contact point and speed (6 October 2026) (<a rel="noopener" href="https://devforum.roblox.com/t/4918568">thread</a>) and faster shapecasts (28 October 2026) (<a rel="noopener" href="https://devforum.roblox.com/t/4963119">announcement</a>).</p>
+<p>The absences are plain. &quot;There&#39;s no cloth simulation&quot; (<a rel="noopener" href="https://create.roblox.com/docs/onboarding/artists">Roblox for artists</a>); soft bodies and liquids are ABSENT, with staff only &quot;exploring destruction and soft-body physics&quot; (<a rel="noopener" href="https://devforum.roblox.com/t/5012672">solver thread</a>). Unreal&#39;s Chaos has cloth, soft bodies, fluids, and destruction that groups pieces, breaks links by strain and replays recorded collapses (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/destruction-overview">Epic destruction</a>, <a rel="noopener" href="https://dev.epicgames.com/documentation/unreal-engine/physics-in-unreal-engine">Epic physics</a>). So Unreal wins on spectacle. Roblox holds its own on machines: its fixed 240 Hz mode ships today, while Epic still labels its fixed-step physics thread &quot;experimental&quot; (<a rel="noopener" href="https://dev.epicgames.com/documentation/unreal-engine/physics-settings-in-the-unreal-engine-project-settings">Epic physics settings</a>).</p>
+<p>The <strong>Next Generation Physics Solver</strong> is the upgrade to watch, and it cannot ship. It is STUDIO BETA since 2 December 2026, steadier for stacks, long chains, rope bridges and stiff springs, but Roblox says to &quot;expect it to run slower than the existing solver&quot; for now, publishing does not change the live game, and the roadmap target is early 2027 (<a rel="noopener" href="https://devforum.roblox.com/t/5012672">solver thread</a>, <a rel="noopener" href="https://devforum.roblox.com/t/4880208">roadmap</a>). It does not stop fast objects passing through walls, and under the default Adaptive stepping it misses more collisions, which is a second reason to use <code>Fixed</code>. Tune on the old solver and try the new one only in a copy.</p>
+<h3>Networking is a choice between instant and fair</h3>
+<p>Roblox games are multiplayer by default, and there are three ways to network physics. Under the default, <strong>network ownership</strong> (LIVE), the engine hands each loose part to a nearby player&#39;s device, which simulates it with no delay (<a rel="noopener" href="https://create.roblox.com/docs/physics/network-ownership">docs</a>). It feels instant and is easy to cheat: a cheater can teleport, fly and fling other players, because the server cannot verify physics a client owns (<a rel="noopener" href="https://create.roblox.com/docs/scripting/security/network-ownership">security docs</a>). <strong>Server Authority</strong> is OPT-IN, fully released on 9 July 2026: the server runs the whole simulation, each device predicts its own result at once, and on a mismatch it rewinds to the server&#39;s state and re-simulates (<a rel="noopener" href="https://create.roblox.com/docs/projects/server-authority">docs</a>, <a rel="noopener" href="https://devforum.roblox.com/t/4727993">release</a>). The third way, writing your own prediction, is no longer worth it; the author of the best-known library now says it &quot;should not be used by anyone&quot; (<a rel="noopener" href="https://devforum.roblox.com/t/1660558">thread</a>).</p>
+<p>Server Authority does roughly what Unreal&#39;s &quot;Resimulation&quot; mode does, and it takes less work to reach: in Unreal, networked physics driven by custom player input must be &quot;implemented manually through C++&quot; (<a rel="noopener" href="https://dev.epicgames.com/documentation/en-us/unreal-engine/networked-physics-overview">Epic</a>), and Fortnite&#39;s editor offers only beta physics in which &quot;vehicles are not supported&quot; (<a rel="noopener" href="https://dev.epicgames.com/documentation/fortnite/getting-started-with-physics">Epic</a>). It is not a free upgrade. Roblox&#39;s own engineers say the default is &quot;guaranteed to be more responsive&quot; (<a rel="noopener" href="https://devforum.roblox.com/t/4606949/196">staff reply</a>). A correction at 100 ms of latency costs <strong>6.25 times</strong> the normal simulation work, and everything predicted is re-simulated (<a rel="noopener" href="https://devforum.roblox.com/t/4624565">staff post</a>). Gameplay code must run identically on both sides inside <code>BindToSimulation</code>, with state held in attributes rather than plain variables. The only player guidance is &quot;20 or lower&quot; for colliding cars (<a rel="noopener" href="https://devforum.roblox.com/t/4606949/13">staff reply</a>), the three published games the research could name all have 12 or fewer per match, and one live sports game averaged 25 FPS on phones after porting (<a rel="noopener" href="https://devforum.roblox.com/t/4728153/9">developer reply</a>). One 12-player shooter received about 100 KB/s per player with it on (<a rel="noopener" href="https://devforum.roblox.com/t/4728153/5">developer reply</a>), which is 360 MB an hour on mobile data.</p>
+<p>Roblox contradicts itself on one point a shooter depends on. Tools are Roblox&#39;s built-in held items. The July 2026 release announcement says Tools are &quot;fully supported&quot; under Server Authority (<a rel="noopener" href="https://devforum.roblox.com/t/4727993">announcement</a>); the documentation as read on 23 December 2026 says they are not (<a rel="noopener" href="https://create.roblox.com/docs/projects/server-authority">docs</a>). Test before relying on either statement. Built-in server rewind for hit detection is ABSENT, promised &quot;soon&quot; in May 2026 without a date.</p>
+<p>As planning estimates, not tested limits: use Server Authority for ball sports and small arenas of 6 to 12 players, with care for contact racing at 8 to 12, and keep the default for physics sandboxes and non-contact racing, where the driver&#39;s device owns the car and the server checks speed. Hosting is free either way, where Amazon&#39;s worked example for a standalone shooter comes to about $0.01 per player-hour (<a rel="noopener" href="https://aws.amazon.com/gamelift/servers/pricing/">AWS pricing</a>).</p>
+<h3>Movement and impact are code you write</h3>
+<p>An &quot;Unreal type of experience&quot; is also how the character moves and how a hit lands. The built-in character class, <code>Humanoid</code>, loops &quot;a handful of clips, which is why characters snap between poses and moonwalk when strafing&quot; (<a rel="noopener" href="https://devforum.roblox.com/t/5023799">Roblox</a>). The publishable replacement is the <strong>Character Controller Library</strong>, readable movement code in Luau (Roblox&#39;s typed Lua), OPT-IN since 8 April 2026; its sprint, crouch and turning abilities are still STUDIO BETA, and turning it on removes shift-lock strafing before the replacement can ship (<a rel="noopener" href="https://devforum.roblox.com/t/4565267">release</a>, <a rel="noopener" href="https://devforum.roblox.com/t/4863739">abilities</a>). The documentation still calls the library a beta while the release post allows it in live games; this report follows the post. <strong>High-Fidelity Motion</strong>, which picks each pose from a library of over 150 clips the way Unreal&#39;s motion matching does, arrived on 8 December 2026 as STUDIO BETA with no climbing, swimming or custom clips. Motion matching for your own clips is ROADMAP for early 2027; Unreal has had it production-ready since April 2024 (<a rel="noopener" href="https://forums.unrealengine.com/t/unreal-engine-5-4-released/1817064">Epic</a>).</p>
+<p>What is LIVE is enough for polish: Animation Graphs that blend clips by speed and direction (15 July 2026) (<a rel="noopener" href="https://devforum.roblox.com/t/4739840">announcement</a>), state machines inside them (19 November 2026), inverse kinematics, one input system across key, gamepad and touch (11 June 2026), haptics, and Acoustic Simulation, which muffles sound through walls and builds reverb from geometry and is OPT-IN since 22 September 2026 (<a rel="noopener" href="https://devforum.roblox.com/t/4307121">announcement</a>). The effects with the best evidence are not engine features at all. Freezing the animation briefly on contact and camera shake are ABSENT as APIs, so you write them; a Roblox sample freezes for 0.03 s on a plain hit and 0.11 s on a perfect one (<a rel="noopener" href="https://create.roblox.com/docs/learn/more/2-5d">Roblox 2.5D sample</a>). A study of 3,018 players found that both no effects and extreme effects cut play time against medium and high levels (<a rel="noopener" href="https://doi.org/10.1016/j.entcom.2020.100359">Entertainment Computing, 2020</a>), so restraint is the skill. The priority order is instant response on the player&#39;s device, then hit confirmation, then feet that do not slide, then camera, with particles last.</p>
+<h2>Environments are modular kits sized for a 2 GB phone</h2>
+<h3>A generated building arrives as repeated modules, not one GLB</h3>
+<p>The pipeline matches other engines: grey blockout, a modular kit on a fixed grid, trim sheets (one texture shared by many pieces), assembly in Studio, lighting, then cuts (<a rel="noopener" href="https://create.roblox.com/docs/tutorials/curriculums/environmental-art">Roblox environment art course</a>). Roblox&#39;s own showcase Beyond the Dark used a 16-stud grid, a handful of trim sheets for 90% of its architecture, and over 1,000 copies of one wall package (<a rel="noopener" href="https://create.roblox.com/docs/resources/beyond-the-dark/building-architecture">case study</a>). Reuse is the point, because copies of one mesh and material share a draw call, and the same mesh uploaded twice costs twice.</p>
+<p>The import limits decide how an existing GLB pipeline must change. A mesh may have <strong>20,000 triangles</strong> and measure <strong>2,048 studs (573 m)</strong> a side, and Studio does not reject bigger models: it &quot;automatically decimates&quot; them or scales them down, which silently spoils a large building (<a rel="noopener" href="https://create.roblox.com/docs/onboarding/artists">Roblox for artists</a>). Studio imports FBX, glTF/GLB and OBJ, but only FBX and glTF keep hierarchy, PBR textures and rigs, and each glTF primitive becomes its own object (<a rel="noopener" href="https://create.roblox.com/docs/studio/importer">importer docs</a>). Scale is a trap: the default unit is studs, so a model authored in metres arrives at 28% of true size unless you choose &quot;Meter&quot;, which gives 3.57 studs per metre only since 16 June 2026; before that it gave 20, so older guides are wrong (<a rel="noopener" href="https://devforum.roblox.com/t/4644371">announcement</a>). One developer who imported Manhattan as over 40,000 separate building files found it took &quot;a very long time&quot; to render because every building had its own mesh (<a rel="noopener" href="https://devforum.roblox.com/t/3180329">thread</a>). The lesson for generated architecture is to export each repeated module once, under the triangle limit and centred on its own origin, with a list of positions, and let a script place the copies. Automation is strong: since 4 November 2026 an AI agent connected through Roblox&#39;s MCP server can export, upload, compare and fix a model, with the warning that &quot;uploads are permanent&quot; (<a rel="noopener" href="https://devforum.roblox.com/t/4975849">announcement</a>), and <strong>procedural models</strong>, rebuilt by your own code when their settings change, are LIVE since 18 May 2026 (<a rel="noopener" href="https://create.roblox.com/docs/parts/procedural-models">docs</a>).</p>
+<p>Large worlds are handled by layers of streaming. <strong>Instance streaming</strong>, LIVE and on by default in new places, sends only objects within a default radius of 1,024 studs (287 m) (<a rel="noopener" href="https://create.roblox.com/docs/workspace/streaming/techniques">docs</a>). <strong>SLIM</strong>, OPT-IN, fills the view beyond that with merged, cloud-made stand-ins for static models; in one Roblox test the pair cut 20 million triangles to 3.35 million (<a rel="noopener" href="https://about.roblox.com/newsroom/2025/12/introducing-roblox-slim-scalable-lightweight-interactive-models">Roblox</a>). Texture streaming is LIVE and automatic. Mesh streaming is OPT-IN since 27 April 2026; it was due to become the default around July 2026, a September talk still called it opt-in, and whether that has changed could not be verified. No maximum world size is published, but close-up shaking from floating-point error was reproduced by staff about 3,900 studs (1.1 km) from the centre (<a rel="noopener" href="https://devforum.roblox.com/t/2879723">thread</a>). One building or district fits easily; a continent does not.</p>
+<p>Open landscapes are where the calendar bites. Classic terrain is a grid of 4-stud cells, so slopes come out stepped and distant ground blurs (<a rel="noopener" href="https://www.youtube.com/watch?v=BiIAmVN6r2M">Roblox talk</a>). Up to 62 custom ground materials are OPT-IN since 22 October 2026 (<a rel="noopener" href="https://create.roblox.com/docs/parts/custom-terrain-materials">docs</a>). The smooth terrain, virtual texturing and projected decals that would look modern are EARLY ACCESS since 2 December 2026, where &quot;Publish/Save to Roblox is unavailable&quot; (<a rel="noopener" href="https://devforum.roblox.com/t/5012799">post</a>), and path splines and object scattering are ROADMAP for mid 2027. Roblox says 79% of 130 roadmap items shipped on time in the past year (<a rel="noopener" href="https://devforum.roblox.com/t/4880208">roadmap</a>). A game shipping before mid 2027 should use mesh cliffs, mesh roads and classic terrain. Swaying trees, real oceans and weather are your own scripts or open-source modules; no built-in weather was found. The AI generators for meshes, textures and whole scenes are LIVE as Studio tools, and Roblox itself pitches them at prototyping.</p>
+<h3>Memory on a cheap Android phone is the real ceiling</h3>
+<p><strong>Mobile was 83% of daily players in 2025</strong>, desktop 14% and console 3% (<a rel="noopener" href="https://s27.q4cdn.com/984876518/files/doc_financials/2025/ar/Roblox-2025-Annual-Report-and-2026-Proxy-Statement_Bookmarked.pdf">2025 annual report, p. 103</a>). Roblox says Android is roughly 65% of a typical game&#39;s players and about 60% of those have 2 to 4 GB of memory, which puts about two players in five on such a phone (<a rel="noopener" href="https://create.roblox.com/docs/videos/hardware-testing-guide">hardware guide</a>). Roblox&#39;s own high-fidelity showcase ran at 10 to 20 FPS at maximum settings on a 2017 Galaxy S8, and its developers &quot;explicitly recommend against running it on mobile devices&quot;. A different count, of every device used over a year, found only 12% of players were mobile-only and 41% PC-only (<a rel="noopener" href="https://gamedevreports.substack.com/p/gameanalytics-key-roblox-and-roblox">GameAnalytics summary</a>); the two measure different things, and the daily figure is the one that governs who meets your game.</p>
+<p>Roblox publishes no single budget sheet. These are the best-sourced numbers for a 2 GB phone.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Budget</th>
+<th>Number</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Whole-app memory</td>
+<td>Under 1.3 GB; crashes climb past 1.4 GB</td>
+<td><a rel="noopener" href="https://devforum.roblox.com/t/3127146">McNeill</a>, <a rel="noopener" href="https://www.youtube.com/watch?v=rwLEnBtXr30&t=246s">RDC 2025</a></td>
+</tr>
+<tr>
+<td>Your content&#39;s memory</td>
+<td>About 600 MB</td>
+<td><a rel="noopener" href="https://www.youtube.com/watch?v=rwLEnBtXr30&t=976s">RDC 2025</a></td>
+</tr>
+<tr>
+<td>Draw calls and triangles in view</td>
+<td>500 and 500,000 for 60 FPS</td>
+<td><a rel="noopener" href="https://devforum.roblox.com/t/3127146">McNeill</a></td>
+</tr>
+<tr>
+<td>Frame time</td>
+<td>16.7 ms</td>
+<td><a rel="noopener" href="https://create.roblox.com/docs/performance-optimization/identify">Roblox docs</a></td>
+</tr>
+<tr>
+<td>Incoming network data</td>
+<td>Under 50 KB/s per player</td>
+<td><a rel="noopener" href="https://devforum.roblox.com/t/3127146">McNeill</a></td>
+</tr>
+<tr>
+<td>Most textures</td>
+<td>512 × 512 or less</td>
+<td><a rel="noopener" href="https://create.roblox.com/docs/performance-optimization/improve">Roblox docs</a></td>
+</tr>
+</tbody></table></div>
+<p>Roblox engineers now call the community&#39;s draw-call numbers &quot;a bit obsolete&quot; and say &quot;always choose memory first&quot;, because &quot;running out of memory is fatal&quot; (<a rel="noopener" href="https://www.youtube.com/watch?v=OToDz3Ghpjo&t=1644s">RDC 2026 talk</a>). The one strong platform-wide measurement backs them: texture streaming cut out-of-memory crashes by 11% and raised play time by 1.9% (<a rel="noopener" href="https://www.youtube.com/watch?v=3a2RbLOAl4A&t=2776s">RDC 2026 keynote</a>). The working routine is to write the budget first, check draw calls and triangles daily in Studio, and measure on a real 2 to 4 GB Android phone for 10 to 15 minutes so that it heats up. Studio&#39;s Performance Simulator, LIVE since 6 November 2026, previews a device&#39;s quality level and memory but not its speed, so it does not replace the phone (<a rel="noopener" href="https://devforum.roblox.com/t/4979313">announcement</a>).</p>
+<h2>Most Unreal-like upgrades cannot ship until 2027</h2>
+<p>The table gathers every status above so the publishable set is visible at once. Only the first two columns can be in a game players open today.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>LIVE</th>
+<th>OPT-IN</th>
+<th>STUDIO BETA or EARLY ACCESS</th>
+<th>ROADMAP</th>
+<th>ABSENT</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Lighting and materials</td>
+<td>Unified Lighting; metal/rough maps; 4K textures; texture streaming; emissive masks; six post effects</td>
+<td><code>Realistic</code> lighting style (off by default)</td>
+<td>Coat and occlusion maps (early access, 11 Dec 2026); richer particles (Studio beta, 4 Dec 2026); projected decals (early access, 2 Dec 2026); Roblox Reality (selected US players, 16 Dec 2026)</td>
+<td>Material layering, mid 2027; shaders, no date</td>
+<td>Bounced light, baked lightmaps, ray tracing, lit fog, Nanite, virtual shadow maps</td>
+</tr>
+<tr>
+<td>Physics</td>
+<td>240 Hz rigid bodies; <code>BindToSimulation</code>; run-time fracture; physics-driven character joints; collision summaries; shapecasts</td>
+<td><code>Fixed</code> stepping (not the default); aerodynamic forces</td>
+<td>Next Generation Physics Solver (Studio beta, 2 Dec 2026)</td>
+<td>New solver in live games, early 2027; water forces, early 2027; collision pipeline, late 2027; breakable joints, no date</td>
+<td>Cloth, soft bodies, liquids, continuous collision detection, structural destruction</td>
+</tr>
+<tr>
+<td>Multiplayer</td>
+<td>Network ownership; network simulation in Studio</td>
+<td>Server Authority (9 Jul 2026); replication rate settings; Device Trust API (27 Oct 2026)</td>
+<td>None found</td>
+<td>Device Trust on iOS, Windows and consoles</td>
+<td>Built-in server rewind for hits</td>
+</tr>
+<tr>
+<td>Movement, animation, sound</td>
+<td><code>Humanoid</code>; Animation Graphs and state machines; inverse kinematics; Input Action System; haptics</td>
+<td>Character Controller Library base (8 Apr 2026); Acoustic Simulation on new audio objects</td>
+<td>Sprint, crouch, turn, grab and throw abilities; High-Fidelity Motion (8 Dec 2026); Improved Navigation (early access, 16 Dec 2026)</td>
+<td>Motion matching for your clips, early 2027; root motion, mid 2027</td>
+<td>Hit-freeze and camera-shake APIs</td>
+</tr>
+<tr>
+<td>Worlds and terrain</td>
+<td>Instance streaming; occlusion culling; procedural models; AI generation tools in Studio</td>
+<td>SLIM; mesh, predictive and frustum streaming; custom terrain materials</td>
+<td>Smooth terrain and virtual texturing (early access, 2 Dec 2026)</td>
+<td>Path splines and object scattering, mid 2027</td>
+<td>Blending meshes into terrain; built-in weather</td>
+</tr>
+<tr>
+<td>Tooling</td>
+<td>Script Sync; Studio MCP server; Performance Simulator</td>
+<td>None found</td>
+<td>Headless Studio for agents (early access, 18 Dec 2026)</td>
+<td>Branch and merge for levels, early 2027</td>
+<td>Not applicable</td>
+</tr>
+</tbody></table></div>
+<p>Two patterns stand out. Physics, animation logic and tooling shipped steadily through 2026, sometimes early (state machines arrived in November against a mid-2027 roadmap line), while everything on the lighting side of the renderer stood still: the September 2026 roadmap update added materials but nothing for bounced light, shadows or fog (<a rel="noopener" href="https://devforum.roblox.com/t/4880208">roadmap</a>). And the features marked beta or early access are exactly the ones that would close the gap with Unreal in feel, so a game started now is designed on today&#39;s first two columns and upgraded later.</p>
+<h2>Realism alone has not paid, so prove the game in grey blocks first</h2>
+<p>The market evidence is blunt. Player counts below come from Roblox&#39;s public API, read between 01:01 and 01:20 UTC on 24 December 2026, in a holiday week, and they are single readings. <strong>FRONTLINES</strong>, the best-known realistic shooter, had 219 to 222 people playing across two readings (<a rel="noopener" href="https://www.roblox.com/games/5938036553">game page</a>); its sequel <strong>FRONTLINES VERSUS</strong>, a separate place, had 13 to 14 (<a rel="noopener" href="https://www.roblox.com/games/123804558118054">game page</a>). TTK, a realistic tactical shooter by two brothers that won Roblox&#39;s 2026 technology award, had about 2,800 (<a rel="noopener" href="https://about.roblox.com/newsroom/2026/09/2026-roblox-innovation-awards">Roblox awards</a>). The stylised shooter RIVALS had about 166,000 (<a rel="noopener" href="https://www.roblox.com/games/17625359962">game page</a>), and a single-player ragdoll toy on a plain green floor, Hyper Realistic Ragdoll, had 103,901 (<a rel="noopener" href="https://www.roblox.com/games/101277003916102">game page</a>). Of ten games that Roblox&#39;s earlier fund backed for &quot;ambitious visual designs&quot;, the five whose player counts could be read had between 6 and 222 (<a rel="noopener" href="https://about.roblox.com/newsroom/2022/03/news-gdc-introducing-next-game-fund-recipients">Roblox, 2022</a>). Roblox says its recommendations use the same signals for a 2D or a photorealistic game: play time, return visits, playing with friends and spending (<a rel="noopener" href="https://www.youtube.com/watch?v=bkRZeTZAvLw">RDC 2026 talk, 29:25</a>).</p>
+<p>Physics as the toy does draw crowds, quickly and briefly. Eleven of the 98 most-played games described themselves as physics or destruction games, ten of them created since 13 October 2026, and only two ranked among top earners (<a rel="noopener" href="https://www.roblox.com/charts">Roblox charts</a>). Realism has a real but narrower payoff: Roblox raised the cash-out rate by 42% on spending by age-checked US adults from 8 June 2026 (<a rel="noopener" href="https://about.roblox.com/newsroom/2026/04/roblox-fuels-high-fidelity-games-over-18-players-increases-qualifying-devex-rate-42">Roblox</a>), runs a curated home-page row seeking &quot;Wait, that&#39;s Roblox?&quot; looks (<a rel="noopener" href="https://create.roblox.com/docs/creator-programs/standout-games">Standout Games</a>), and reports US daily users aged 18 to 34 up 26% on the year. The audience as a whole is shrinking, and the figures belong to different periods: 127 million daily players in 2025 (annual report above), <strong>138 million in the third quarter of 2026, down 9% on the year</strong> (<a rel="noopener" href="https://s27.q4cdn.com/984876518/files/content_files/Q3-2026-Earnings-Shareholder-Letter.pdf">Q3 2026 shareholder letter</a>), and a 12% rise on the quarter ending 30 June 2026 (<a rel="noopener" href="https://www.ggrecon.com/articles/roblox-daily-players-fall-q3-2026/">GGRecon</a>), which implies about 123 million for that quarter.</p>
+<p>The money is thin for most. Creators keep 70% of the Robux spent on items and cash out at $0.0038 each (<a rel="noopener" href="https://create.roblox.com/docs/production/monetization/developer-exchange">developer exchange</a>), which works out at roughly 21 to 27 cents of each dollar a player spends; the median creator in the cash-out programme earned about <strong>$1,500</strong> in the year to 30 June 2026 (<a rel="noopener" href="https://www.dexerto.com/roblox/robloxs-top-creators-average-65-7-million-a-year-but-most-make-far-less-3408675/">Dexerto</a>). Standalone Unreal is no easier: the median Steam game released in 2026 had grossed $1,728 by September (<a rel="noopener" href="https://gameworldobserver.com/2026/09/01/the-median-revenue-of-games-on-steam-has-been-declining-for-12-consecutive-years">GameWorldObserver</a>).</p>
+<p>What Roblox buys is speed and reach. One veteran studio went from never having opened Studio to a live game in under nine months, against four years for its Unreal title, and a Bungie co-founder called iteration &quot;like instant here&quot; while noting that Roblox &quot;doesn&#39;t have a complete weapon stack&quot; (<a rel="noopener" href="https://www.youtube.com/watch?v=vumAuOqSmNA">RDC 2026 panel</a>, <a rel="noopener" href="https://www.youtube.com/watch?v=Zn9u4sTNTag&t=933s">interview</a>). The alternatives each drop one leg of the stool. Standalone Unreal has the look and open physics, but a dedicated server needs an engine built from source and a C++ project (<a rel="noopener" href="https://dev.epicgames.com/documentation/unreal-engine/setting-up-dedicated-servers-in-unreal-engine">Epic</a>). UEFN, the editor that publishes islands inside Fortnite, has most of the look and free hosting, but a 300 MiB memory budget, beta physics and a Windows-only editor (<a rel="noopener" href="https://dev.epicgames.com/documentation/fortnite/memory-management-in-unreal-editor-for-fortnite">Epic</a>). Models and textures carry over between all three; gameplay code does not.</p>
+<p>For a TypeScript programmer the toolchain is closer to home than expected, with one requirement to check first: <strong>Studio runs on Windows and Mac only</strong> (<a rel="noopener" href="https://create.roblox.com/docs/studio/setup">setup docs</a>). Script Sync, LIVE since 17 June 2026, keeps scripts as files for Git and VS Code (<a rel="noopener" href="https://create.roblox.com/docs/scripting/sync">docs</a>). The community compiler roblox-ts turns TypeScript into Luau, but its last stable release dates from September 2024 (<a rel="noopener" href="https://www.npmjs.com/package/roblox-ts">npm</a>) and Roblox&#39;s documentation never mentions it, so learning Luau with strict types costs less for a first game. Roblox&#39;s MCP server has let coding agents edit, run and screenshot a game since 5 March 2026; use it on a test copy, because it can change real player data (<a rel="noopener" href="https://create.roblox.com/docs/studio/mcp-open-cloud">docs</a>). The publishing API does not update <code>SurfaceAppearance</code> materials, so those are published from Studio (<a rel="noopener" href="https://create.roblox.com/docs/cloud/guides/usage-place-publishing">docs</a>). Publishing to players aged 16 and over is free; reaching all ages costs 1,000 Robux (about $10, refundable), government ID and 100 plays by &quot;highly engaged&quot; players within 60 days (<a rel="noopener" href="https://create.roblox.com/docs/production/publishing/kids-and-select">publishing rules</a>). The skills to buy are environment art, animation and sound; at 2026 asking prices from agency-linked sources, one polished area comes to roughly $3,000 to $18,500 (<a rel="noopener" href="https://geekvibesnation.com/cost-to-make-a-roblox-game/">price guide</a>).</p>
+<p>The order of work follows from all of this. The first thing to open is Roblox&#39;s MIT-licensed sample repository, with Boneheads for co-op physics on Server Authority and Glass Lake for look (<a rel="noopener" href="https://github.com/Roblox/resources">Roblox resources</a>). The gates in the table are judgement calls set against the best public benchmark, in which the median established game brings 10.3% of new players back the next day (<a rel="noopener" href="https://www.gameanalytics.com/reports/2026-roblox-report">GameAnalytics 2026</a>).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Do</th>
+<th>Spend</th>
+<th>Continue if</th>
+<th>Stop or rethink if</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Weeks 1 to 3</td>
+<td>Core action and hardest physics in grey blocks, with <code>Fixed</code> stepping and realistic gravity</td>
+<td>One 2 to 4 GB Android phone</td>
+<td>Friends ask to play again and it runs smoothly on that phone</td>
+<td>It is not fun in grey</td>
+</tr>
+<tr>
+<td>Weeks 4 to 10</td>
+<td>First session, sound, measurement; release to 16+</td>
+<td>$50 to $200 of ads</td>
+<td>Next-day return of 6 to 8% and sessions of 7 minutes or more, both rising</td>
+<td>Under 4% and 4 minutes after three rounds of fixes</td>
+</tr>
+<tr>
+<td>Months 3 to 5</td>
+<td>One finished area in the final look, <code>Realistic</code> lighting, interiors or night</td>
+<td>$3,000 to $18,500</td>
+<td>Next-day return of 10% or more</td>
+<td>Art improves neither clicks nor return</td>
+</tr>
+<tr>
+<td>Months 5 to 9</td>
+<td>More content, sales, all ages, regular updates</td>
+<td>1,000 Robux plus ads from earnings</td>
+<td>Seven-day return of 1.6% or more and income covering costs</td>
+<td>Flat after three months of updates</td>
+</tr>
+</tbody></table></div>
+<p>The developers who have done this say the same thing in different words. The RIVALS team tested in grey boxes to avoid &quot;fleshing out a map and realizing that you wasted all your time&quot; (<a rel="noopener" href="https://about.roblox.com/newsroom/2026/12/publish-listen-improve-the-feedback-loop-behind-creator-success">Roblox interview</a>); the founder of FRONTLINES found that adapting a game built for PC and console to other devices later was hard (<a rel="noopener" href="https://www.moguravr.com/roblox-maximilian-studio-interview-2023/">interview, 2023</a>); and the head of the studio behind StarForge, who regrets not shipping the prototype, concluded that &quot;sometimes photo realism can actually block meaning&quot; (<a rel="noopener" href="https://www.youtube.com/watch?v=vumAuOqSmNA">RDC 2026 panel, 12:28 and 24:35</a>).</p>
+<h2>Conclusion</h2>
+<p>The question assumed that environment and physics are one ambition. On Roblox they are two, with opposite answers. The physics, the networking around it and the speed of iteration are competitive with Unreal for a small team today, and in networked play they are ahead of Epic&#39;s own creator platform. The lighting is a generation behind and nothing on the roadmap closes it. That turns &quot;can Roblox do an Unreal type of experience&quot; into a design constraint instead of a verdict: choose a game whose appeal is how things move and collide, stage it in interiors, night or haze where the renderer is strongest, and treat the look as consistent art direction, not photorealism.</p>
+<p>Timing favours starting now and finishing late. A prototype built on today&#39;s publishable set meets the new solver, motion matching for custom clips and the new terrain roughly when it is ready for its art pass in 2027, provided the code keeps movement, physics tuning and terrain in separate modules that can be swapped. The less comfortable implication is Roblox Reality: if a cloud model repaints frames photorealistically, hand-made photorealism becomes a depreciating investment on this platform, while good physics, responsive controls and a loop that brings players back keep their value whatever draws the final picture.</p>
+
+</main></body></html>
