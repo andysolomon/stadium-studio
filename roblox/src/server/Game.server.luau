@@ -1,7 +1,7 @@
 --!strict
 -- The server's part of the game: it keeps the one design everyone in the server shares, checks every change a player
--- asks for, makes what can be stood on, and runs the ball. What the stadium looks like is drawn on each player's own
--- device from the same design; see client/Builder.
+-- asks for, makes what can be stood on, runs the lifts and the escalators, and runs the ball. What the stadium looks
+-- like is drawn on each player's own device from the same design; see client/Builder.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local Flight = require(root.shared.Flight)
 local Scale = require(root.shared.Scale)
 local Solid = require(root.shared.Solid)
 local Arrival = require(root.shared.Arrival)
+local Transit = require(root.shared.Transit)
 local Venue = require(root.shared.Venue)
 local plan = require(root.studio.engine.plan)
 
@@ -148,7 +149,9 @@ local function plant(reach: number, seed: number)
 	end
 end
 
-local function plate(model: Instance, cframe: CFrame, size: Vector3)
+--- One unseen block of the ground. `carry` is the way it takes whoever stands on it, for the step of an escalator: a
+--- part that is held still and given a speed moves nothing but what rests on it.
+local function plate(model: Instance, cframe: CFrame, size: Vector3, carry: Vector3?)
 	local part = Instance.new("Part")
 	part.Anchored = true
 	part.Transparency = 1
@@ -156,6 +159,10 @@ local function plate(model: Instance, cframe: CFrame, size: Vector3)
 	part.CanTouch = false
 	part.Size = size
 	part.CFrame = cframe
+	if carry then
+		part.Name = "Step"
+		part.AssemblyLinearVelocity = carry
+	end
 	part.Parent = model
 end
 local wedge = Instance.new("WedgePart")
@@ -202,6 +209,8 @@ local function solidify()
 	local seen: { [string]: boolean } = {}
 	local made, kept = 0, 0
 	local slice = os.clock()
+	local belts = Transit.belts(layout)
+	local steps = 0
 	for _, job in Venue.ground(design, layout) do
 		local plates = Solid.plates(job.draw(false))
 		local mark = Solid.mark(plates)
@@ -217,12 +226,23 @@ local function solidify()
 				local function v(n: number): Vector3
 					return Vector3.new(read(plates.boxes, at + n * 12), read(plates.boxes, at + n * 12 + 4), read(plates.boxes, at + n * 12 + 8))
 				end
-				local size = v(3) * K
+				local middle, metres = v(0), v(3)
+				local size = metres * K
 				local x, y = v(1), v(2)
+				-- The steps of an escalator are in the concourse it leaves from.
+				local carry: Vector3? = nil
+				if job.rooms and y.Y > 0.6 and #belts > 0 then
+					local vx, vz = Transit.moving(belts, middle.X, middle.Y + y.Y * metres.Y / 2, middle.Z, metres.X, metres.Z)
+					if vx and vz then
+						carry = Vector3.new(vx, 0, vz) * K
+						steps += 1
+					end
+				end
 				plate(
 					model,
-					CFrame.fromMatrix(v(0) * K, x, y, x:Cross(y)),
-					Vector3.new(math.clamp(size.X, 0.05, 2048), math.clamp(size.Y, 0.05, 2048), math.clamp(size.Z, 0.05, 2048))
+					CFrame.fromMatrix(middle * K, x, y, x:Cross(y)),
+					Vector3.new(math.clamp(size.X, 0.05, 2048), math.clamp(size.Y, 0.05, 2048), math.clamp(size.Z, 0.05, 2048)),
+					carry
 				)
 			end
 			for i = 0, plates.triangleCount - 1 do
@@ -254,7 +274,11 @@ local function solidify()
 		end
 	end
 	remotes:SetAttribute("Solid", mine)
-	print(`Stadium Studio: {design.name}, {layout.total} seats. {made} solid parts made and {kept} pieces kept in {math.round((os.clock() - started) * 1000)} ms.`)
+	print(
+		`Stadium Studio: {design.name}, {layout.total} seats. {made} solid parts made, {steps} of them moving steps, and {kept} pieces kept in {math.round(
+			(os.clock() - started) * 1000
+		)} ms.`
+	)
 end
 
 -- The ball.
@@ -474,6 +498,52 @@ resetBall.OnServerEvent:Connect(function(player: Player)
 	end
 end)
 
+-- The lifts. A car is not drawn moving and its doors stay shut, as in the app: someone at a door asks for the floor
+-- above or below and is set down in front of the same door there, facing out.
+local liftParts = Instance.new("Folder")
+liftParts.Name = "Lifts"
+liftParts.Parent = world
+local ride: (player: Player, lift: Transit.Lift, floor: number, by: number) -> ()
+local function makeLifts()
+	liftParts:ClearAllChildren()
+	for _, lift in Transit.lifts(layout) do
+		for floor, stop in lift.stops do
+			-- Something to ask at: on the door, at the height of a hand.
+			local call = Instance.new("Part")
+			call.Name = "Lift"
+			call.Anchored = true
+			call.Transparency = 1
+			call.CanCollide = false
+			call.CanTouch = false
+			call.CanQuery = false
+			call.Size = Vector3.one
+			call.Position = Vector3.new(stop.x + stop.nx * Transit.door.stand, stop.y + 1.1, stop.z + stop.nz * Transit.door.stand) * K
+			for _, by in { 1, -1 } do
+				if not lift.stops[floor + by] then
+					continue
+				end
+				local ask = Instance.new("ProximityPrompt")
+				ask.Name = if by > 0 then "Up" else "Down"
+				ask.ObjectText = `Lift · floor {floor} of {#lift.stops}`
+				ask.ActionText = if by > 0 then `Up to floor {floor + 1}` else `Down to floor {floor - 1}`
+				-- E and Q bend a kick, and the first gamepad button kicks.
+				ask.KeyboardKeyCode = if by > 0 then Enum.KeyCode.R else Enum.KeyCode.C
+				ask.GamepadKeyCode = if by > 0 then Enum.KeyCode.DPadUp else Enum.KeyCode.DPadDown
+				ask.UIOffset = Vector2.new(0, -42 * by)
+				ask.HoldDuration = 0
+				-- The ground between a player's camera and the door is unseen, but it is there.
+				ask.RequiresLineOfSight = false
+				ask.MaxActivationDistance = (Transit.door.stand + Transit.door.reach) * K
+				ask.Triggered:Connect(function(player: Player)
+					ride(player, lift, floor, by)
+				end)
+				ask.Parent = call
+			end
+			call.Parent = liftParts
+		end
+	end
+end
+
 --- Where a new player stands: outside the south stand, looking at it.
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "Arrival"
@@ -493,6 +563,27 @@ local function placeSpawn()
 	-- The trees start beyond the plinth and beyond where people arrive.
 	local reach = at.reach
 	plant(reach, design.seed or 1)
+end
+
+function ride(player: Player, lift: Transit.Lift, floor: number, by: number)
+	local from, to = lift.stops[floor], lift.stops[floor + by]
+	local character = player.Character
+	local body = character and character.PrimaryPart
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not from or not to or not character or not body or not humanoid or humanoid.Health <= 0 or not may(player, "lift", 2, 1) then
+		return
+	end
+	-- They have to be at this door, on this floor. How far their middle is above their feet depends on their figure,
+	-- so the floor is told by the middle being above it and under the floor over it.
+	local here = body.Position / K
+	local above = here.Y - from.y
+	if math.sqrt((here.X - from.x) ^ 2 + (here.Z - from.z) ^ 2) > Transit.door.stand + Transit.door.reach + 1 or above < 0 or above > 2.6 then
+		return
+	end
+	-- Set down as high above the new floor as they stood above the old one, so nobody arrives in it or drops onto it.
+	local at = Vector3.new(to.x, to.y + math.min(above, 1.6), to.z) * K
+	character:PivotTo(CFrame.lookAt(at, at - Vector3.new(to.nx, 0, to.nz)))
+	body.AssemblyLinearVelocity = Vector3.zero
 end
 
 local pending = false
@@ -522,6 +613,7 @@ local function adopt(next: any, by: Player?, moved: boolean?)
 		remotes:SetAttribute("Away", 0)
 	end
 	makeGoals()
+	makeLifts()
 	-- A change of colour or of light leaves a game in play as it is.
 	if fresh or moved or length ~= layout.event.surfaceLength or width ~= layout.event.surfaceWidth then
 		placeBall()

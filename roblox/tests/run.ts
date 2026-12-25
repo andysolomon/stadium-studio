@@ -3,8 +3,9 @@
  *
  * The game uses the app's own engine, compiled to Luau. These checks run that compiled engine in the Luau command
  * line and hold it against the app: every venue must solve to the same layout and draw the same parts. Then the
- * game's own sums are checked: the ball's flight, changes to a design, what can be stood on, and the seats. Last, a
- * visitor is walked round the game's solid ground in four venues.
+ * game's own sums are checked: the ball's flight, changes to a design, what can be stood on, and the seats. Then a
+ * visitor is walked round the game's solid ground in four venues, and last the lifts and escalators of every venue are
+ * held against the app's.
  * `--full` also compares the close-up drawing and walks all 25 venues, which takes several minutes.
  */
 import {execFileSync,spawnSync} from 'node:child_process'
@@ -16,6 +17,7 @@ import {roam} from '../../scripts/roam-audit'
 import {seatPaint,seatTable} from '../../src/engine/artwork'
 import {solve} from '../../src/engine/layout'
 import {makePreset,templates} from '../../src/model/presets'
+import {belts,lifts} from '../../src/render/transit'
 
 const here=import.meta.dirname,full=process.argv.includes('--full')
 let failed=0
@@ -71,6 +73,19 @@ console.log('\nOn foot in the game')
 for(const id of full?templates.map((_,i)=>i):[3,12,18,21]){
  const r=roam(id,1.68,8/60,ground(id))
  say(!r.failed.length&&!r.pokes,`${r.name}: ${r.passed} of ${r.trips} walks`,r.failed.slice(0,4).map(t=>`${t.key} ${t.way}: ${t.note}`).join('\n     ')+(r.pokes?`\n     ${r.pokes} places where something was left between knee and eye`:''))
+}
+// The lifts stop and the escalators run where the app has them, and every step of every escalator is set moving.
+console.log('\nLifts and escalators, app against game')
+for(const id of templates.keys()){
+ const p=makePreset(id),l=solve(p),theirs=JSON.parse(luau('transit.luau',String(id+1))) as {moved:number;wrong:number;lifts:unknown[];belts:unknown[];cover:{covered:number;gaps:string}[]}
+ const d=differences({lifts:lifts(l).map(({key,stops})=>({key,stops})),belts:belts(l)},{lifts:theirs.lifts,belts:theirs.belts},1e-4),still=theirs.cover.filter(b=>b.covered<1)
+ // Nothing else moves: a riser every 0.2 m of the climb, and level steps 0.4 m deep at each end. See escalators() in
+ // src/geometry/stairs.ts. A climb that divides evenly by 0.2 m may be drawn with one riser more, by the last bit of the sum.
+ const count=(slack:number)=>belts(l).reduce((n,b)=>n+Math.ceil((b.high-b.low)/.2-slack)+2*Math.round(b.flat/.4),0)
+ if(theirs.moved<count(1e-9)||theirs.moved>count(-1e-9))d.push(`${count(0)} steps are drawn and ${theirs.moved} blocks move`)
+ if(theirs.wrong)d.push(`${theirs.wrong} steps run against their escalator`)
+ if(still.length)d.push(`${still.length} escalators have steps that stand still: ${still[0].gaps} from the foot of the first`)
+ say(!d.length,`${p.name}: ${theirs.lifts.length} lifts, ${theirs.belts.length} escalators with ${theirs.moved} moving steps`,d.slice(0,4).join('\n     '))
 }
 console.log(failed?`\n${failed} failed`:'\nAll passed')
 process.exit(failed?1:0)

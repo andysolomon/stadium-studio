@@ -67,7 +67,7 @@ bun scripts/roam-audit.ts > roam.json
 
 The roam audit builds each preset as the app draws it and sends a visitor through it on foot, moved by the Walk tool's own rules (`src/render/walker.ts`): along every concourse, down and up every stair, ramp and escalator, out to the seats and back through every entrance, and to every lift door. It also pushes the visitor at the guards of the stairs, the balustrades of the escalators and the outer wall of each concourse, which have to hold. A trip fails where the visitor is stopped, and the result names the part that stopped them. `--before` runs the same trips by the Walk tool's old rules. All 25 presets pass every trip. `src/tests/roam.test.ts` keeps five of them passing and `src/tests/walker.test.ts` and `src/tests/navigation.test.ts` cover the rules, the lifts and the escalators.
 
-The same trips are walked in the Roblox game's solid ground, which is made of blocks worked out from the drawing (`roblox/src/shared/Solid.luau`) and is not the drawing itself. `bun run roblox:test` walks four venues and `bun run roblox:test --full` all 25. There a foot bridges a crack of up to 6 cm between two blocks. All 25 pass every trip.
+The same trips are walked in the Roblox game's solid ground, which is made of blocks worked out from the drawing (`roblox/src/shared/Solid.luau`) and is not the drawing itself. `bun run roblox:test` walks four venues and `bun run roblox:test --full` all 25. There a foot bridges a crack of up to 6 cm between two blocks. All 25 pass every trip. The game's lifts and escalators are the app's own (`src/render/transit.ts`, compiled to Luau), and the same run checks that every escalator step in all 25 venues is set moving the way its machine runs.
 
 ## On foot
 
