@@ -1,8 +1,9 @@
--- Checks the game's own sums from the command line: flight, changes to a design, and collision plates.
+-- Checks the game's own sums from the command line: flight, changes to a design, collision plates and escalator steps.
 local Arrival = require("../src/shared/Arrival")
 local Designs = require("../src/shared/Designs")
 local Flight = require("../src/shared/Flight")
 local Solid = require("../src/shared/Solid")
+local Transit = require("../src/shared/Transit")
 local Venue = require("../src/shared/Venue")
 local dump = require("./dump")
 
@@ -225,6 +226,22 @@ for i = 1, #choices do
 		)
 	)
 end
+
+-- Escalators: which blocks of the ground are their steps. Two machines side by side, ten metres long and four high.
+local pair: { Transit.Belt } = {
+	{ ax = 0, az = 0, bx = 10, bz = 0, low = 0, high = 4, flat = 1, up = true },
+	{ ax = 0, az = 1.6, bx = 10, bz = 1.6, low = 0, high = 4, flat = 1, up = false },
+}
+local vx, vz, which = Transit.moving(pair, 5, 2.1, 0, 1.008, 0.35)
+check("a step half way up an escalator carries people up it at 0.5 m/s", vx == 0.5 and vz == 0 and which == 1)
+vx, vz, which = Transit.moving(pair, 5, 1.9, 1.6, 0.35, 1.008)
+check("the machine beside it runs the other way", vx == -0.5 and vz == 0 and which == 2)
+check("the level steps at its foot and its head move too", Transit.moving(pair, 0.2, 0, 0, 1.008, 0.4) == 0.5 and Transit.moving(pair, 9.8, 4, 0, 1.008, 0.4) == 0.5)
+check("the floor it stands on does not", Transit.moving(pair, 0.5, 0, 0, 6, 3) == nil)
+check("nor the floor past its end", Transit.moving(pair, -0.4, 0, 0, 1.008, 0.4) == nil and Transit.moving(pair, 10.4, 4, 0, 1.008, 0.4) == nil)
+check("nor the casing beside its steps", Transit.moving(pair, 5, 2.1, 0.6, 1.008, 0.35) == nil)
+check("nor a step of the flight over it", Transit.moving(pair, 5, 5, 0, 1.008, 0.35) == nil)
+check("nor the yellow line across its end", Transit.moving(pair, 0.03, 0.02, 0, 1.24, 0.09) == nil)
 
 print(if failed == 0 then "all passed" else failed .. " failed")
 if failed > 0 then

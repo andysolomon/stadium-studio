@@ -14,7 +14,7 @@ const here=import.meta.dirname,repo=resolve(here,'../..'),src=join(repo,'src'),r
 /** What the game calls. Everything these import comes with them. */
 const roots=[
  'model/presets','engine/layout','engine/capacity','engine/corner-flight',
- 'geometry/structure','geometry/roof','geometry/facade','geometry/bowl','geometry/tunnels','geometry/walkout','geometry/field','geometry/event','geometry/equipment','geometry/landmarks','geometry/sculpt','geometry/concourse','geometry/seats','engine/artwork',
+ 'geometry/structure','geometry/roof','geometry/facade','geometry/bowl','geometry/tunnels','geometry/walkout','geometry/field','geometry/event','geometry/equipment','geometry/landmarks','geometry/sculpt','geometry/concourse','geometry/seats','engine/artwork','render/transit',
 ]
 /** Modules written by hand in `runtime`, by the name they are imported under. */
 const own=new Set(readdirSync(runtime,{recursive:true}).map(f=>String(f).replaceAll('\\','/')).filter(f=>f.endsWith('.luau')).map(f=>f.slice(0,-5)))
