@@ -1,7 +1,9 @@
 --!strict
 -- Draws the stadium on this player's device. The whole of it appears first in outline, nearest pieces first, and then
--- each piece is drawn again in full as the camera comes near it. When the design changes, only the pieces that came
--- out differently are made again.
+-- each piece is drawn again in full as the camera comes near it. The clubs and shops of a concourse are furnished when
+-- the player is by the door of one, and cleared once they are well away. When the design changes, only the pieces that
+-- came out differently are made again.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -14,7 +16,7 @@ local Mesher = require(script.Parent.Mesher)
 local Builder = {}
 
 local K = Scale.metre
-type Piece = { mark: number, full: boolean, parts: { Instance }, lamps: { any }, triangles: number }
+type Piece = { mark: number, full: boolean, furnished: boolean, parts: { Instance }, lamps: { any }, triangles: number }
 export type Lamp = { at: Vector3, reach: number, power: number, color: Color3 }
 
 local view = Instance.new("Folder")
@@ -23,20 +25,28 @@ view.Parent = workspace
 Builder.view = view
 
 local design: any, layout: any
-local outline: { Venue.Job }, full: { Venue.Job } = {}, {}
+local outline: { Venue.Job }, full: { Venue.Job }, furnished: { Venue.Job } = {}, {}, {}
+--- The clubs and shops of this design, by the piece each belongs to.
+local rooms: { [string]: { Venue.Room } } = {}
+--- Pieces this device could not furnish, which are left as they were.
+local bare: { [string]: boolean } = {}
 local pieces: { [string]: Piece } = {}
 local generation = 0
 --- Pieces of this design still to be drawn for the first time, as places in `outline`.
 local fresh: { number } = {}
 --- A part with a picture, as the pieces it is shown in, each with its own image. Set from Pictures.
-Builder.picture = nil :: ((part: any, p: any) -> { { part: any, picture: Content } }?)?
+Builder.picture = nil :: ((part: any, p: any) -> { { part: any, picture: Content, words: { any }?, size: Vector2? } }?)?
 --- A number that changes when the pictures of a drawing would. Set from Pictures.
 Builder.stamp = nil :: ((parts: { any }, p: any) -> number)?
 --- Called with the meshes of a part once they are in the world, to hang lettering and the like on them.
 Builder.dressed = nil :: ((part: any, meshes: { MeshPart }, p: any, l: any) -> { Instance })?
+--- Called with a sign and its lettering, to hang the lettering on it.
+Builder.lettered = nil :: ((part: any, words: { any }, size: Vector2) -> { Instance })?
 --- How much there is and how far along it is: pieces drawn, pieces in all, triangles shown.
 Builder.progress = { done = 0, total = 0, triangles = 0, full = 0 }
 Builder.lamps = {} :: { Lamp }
+--- The clubs and shops of the design shown.
+Builder.rooms = {} :: { Venue.Room }
 Builder.failed = nil :: string?
 
 --- How near the camera must come, in metres, for a piece to be drawn in full. A phone draws less.
@@ -61,6 +71,30 @@ local function distance(job: Venue.Job, from: Vector3): number
 	return if #job.line == 0 then from.Magnitude else best
 end
 
+--- How far a place is from the nearest club or shop of a piece, in metres. Only the floor someone is on counts, so that
+--- the rooms above and below stay as they are.
+local function toRoom(key: string, from: Vector3): number
+	local best = math.huge
+	for _, room in rooms[key] or {} do
+		local up = from.Y - room.door.y
+		if up < -1 or up > room.high + 1 then
+			continue
+		end
+		local dx, dz = from.X - room.door.x, from.Z - room.door.z
+		-- Along the front and in from it, less the room itself.
+		local v, u = dx * room.into.x + dz * room.into.z, dz * room.into.x - dx * room.into.z
+		local far = Vector2.new(math.max(0, math.abs(u) - room.wide / 2), math.max(0, -v, v - room.deep)).Magnitude
+		best = math.min(best, far)
+	end
+	return best
+end
+
+--- How near a room the player must be for it to be furnished, in metres, and how far off for it to be cleared again.
+local function furnishing(): (number, number)
+	local small = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	return if small then 9 else 18, if small then 25 else 45
+end
+
 local function gather()
 	local lamps: { Lamp } = {}
 	local triangles, fullCount = 0, 0
@@ -79,11 +113,13 @@ local function gather()
 end
 
 --- Draws one piece and puts it in place of what was there. Yields while its meshes are made.
-local function make(job: Venue.Job, wholly: boolean, mark: number?, drawn: { any }?): boolean
+local function make(job: Venue.Job, wholly: boolean, mark: number?, drawn: { any }?, fitted: boolean?): boolean
 	local mine = generation
 	local parts = drawn or job.draw(not wholly)
 	local made: { Instance } = {}
 	local lamps: { any } = {}
+	-- The surfaces of a concourse share one list of lamps.
+	local counted: { [any]: boolean } = {}
 	local waiting = 0
 	local broken: string? = nil
 	for _, part in parts do
@@ -99,6 +135,11 @@ local function make(job: Venue.Job, wholly: boolean, mark: number?, drawn: { any
 					for _, tile in tiles do
 						for _, mesh in Mesher.build(tile.part, design, tile.picture) do
 							table.insert(meshes, mesh)
+						end
+						if tile.words and tile.size and Builder.lettered then
+							for _, board in Builder.lettered(tile.part, tile.words, tile.size) do
+								table.insert(made, board)
+							end
 						end
 					end
 				else
@@ -119,7 +160,8 @@ local function make(job: Venue.Job, wholly: boolean, mark: number?, drawn: { any
 			waiting -= 1
 		end)
 		local found = part.geometry.lamps
-		if found and found.lamps then
+		if found and found.lamps and not counted[found] then
+			counted[found] = true
 			for _, lamp in found.lamps do
 				table.insert(lamps, {
 					at = Vector3.new(lamp.x, lamp.y, lamp.z) * K,
@@ -133,7 +175,14 @@ local function make(job: Venue.Job, wholly: boolean, mark: number?, drawn: { any
 	while waiting > 0 do
 		task.wait()
 	end
-	if broken then
+	if broken and fitted then
+		-- A room without its furnishings is still a room.
+		bare[job.key] = true
+		for _, instance in made do
+			instance:Destroy()
+		end
+		return false
+	elseif broken then
 		Builder.failed = broken
 	end
 	if generation ~= mine and not pieces[job.key] then
@@ -152,7 +201,7 @@ local function make(job: Venue.Job, wholly: boolean, mark: number?, drawn: { any
 			instance:Destroy()
 		end
 	end
-	pieces[job.key] = { mark = mark or (if old then old.mark else 0), full = wholly, parts = made, lamps = lamps, triangles = Mesher.triangles(parts) }
+	pieces[job.key] = { mark = mark or (if old then old.mark else 0), full = wholly, furnished = fitted == true, parts = made, lamps = lamps, triangles = Mesher.triangles(parts) }
 	gather()
 	return true
 end
@@ -164,6 +213,14 @@ function Builder.show(p: any)
 	layout = Venue.solve(p)
 	outline = Venue.jobs(p, layout, 0)
 	full = Venue.jobs(p, layout, 1)
+	furnished = Venue.jobs(p, layout, 1, true)
+	rooms, bare = {}, {}
+	Builder.rooms = Venue.rooms(p, layout)
+	for _, room in Builder.rooms do
+		local key = room.deck .. " walk"
+		rooms[key] = rooms[key] or {}
+		table.insert(rooms[key], room)
+	end
 	local wanted: { [string]: boolean } = {}
 	fresh = {}
 	for i, job in outline do
@@ -185,6 +242,17 @@ end
 
 function Builder.layout(): any
 	return layout
+end
+
+--- Where the player is, in metres: the head, or the camera where there is no character.
+function Builder.stands(): Vector3
+	local character = Players.LocalPlayer.Character
+	local head = character and character:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		return head.Position / K
+	end
+	local camera = workspace.CurrentCamera
+	return if camera then camera.CFrame.Position / K else Vector3.zero
 end
 
 --- Where the camera is, in metres.
@@ -232,6 +300,23 @@ local function step(): boolean
 	if best then
 		make(full[best], true)
 		return true
+	end
+	-- Last the rooms: furnished by the door of one, and cleared when it is far behind.
+	local at = Builder.stands()
+	local close, clear = furnishing()
+	for i, job in outline do
+		local piece = pieces[job.key]
+		if not rooms[job.key] or not piece or not piece.full or bare[job.key] then
+			continue
+		end
+		local far = toRoom(job.key, at)
+		if not piece.furnished and far < close then
+			make(furnished[i], true, nil, nil, true)
+			return true
+		elseif piece.furnished and far > clear then
+			make(full[i], true)
+			return true
+		end
 	end
 	return false
 end

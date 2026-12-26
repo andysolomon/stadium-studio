@@ -98,6 +98,74 @@ function Signs.dress(part: any, p: any): { Instance }
 	return made
 end
 
+--- Hangs a sign's lettering on it, once for each place the sign is. `words` is where the app would have painted each line,
+--- in dots of a picture of `size`. On a wall that bends a sign is several strips side by side, and one board spans them.
+function Signs.letter(part: any, words: { any }, size: Vector2): { Instance }
+	local made: { Instance } = {}
+	local g = part.geometry
+	if #words == 0 then
+		return made
+	end
+	local function corner(k: number, which: number): Vector3
+		local at = k * 80 + which * 12
+		return Vector3.new(read(g.data, at), read(g.data, at + 4), read(g.data, at + 8)) * K
+	end
+	local k = 0
+	while k < g.panels do
+		local last = k
+		while
+			last + 1 < g.panels
+			and math.abs(read(g.data, (last + 1) * 80 + 60) - read(g.data, last * 80 + 68)) < 1e-3
+			and (corner(last + 1, 0) - corner(last, 1)).Magnitude < 0.3
+		do
+			last += 1
+		end
+		local a, across, up = corner(k, 0), corner(last, 1) - corner(k, 0), corner(k, 3) - corner(k, 0)
+		-- Only a whole sign is lettered: a wall may carry a piece of one.
+		local whole = math.abs(read(g.data, last * 80 + 68) - read(g.data, k * 80 + 60)) > 0.97
+		if whole and across.Magnitude > 0.5 and up.Magnitude > 0.2 then
+			local normal = across.Unit:Cross(up.Unit)
+			local proud = 0
+			for i = k, last do
+				proud = math.max(proud, (corner(i, 0) - a):Dot(normal), (corner(i, 1) - a):Dot(normal))
+			end
+			local board = Instance.new("Part")
+			board.Name = part.name .. " lettering"
+			board.Anchored = true
+			board.CanCollide = false
+			board.CanQuery = false
+			board.CanTouch = false
+			board.CastShadow = false
+			board.Transparency = 1
+			board.Size = Vector3.new(across.Magnitude, up.Magnitude, 0.05)
+			board.CFrame = CFrame.fromMatrix(a + across / 2 + up / 2 + normal * (proud + 0.05), across.Unit, up.Unit)
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = Enum.NormalId.Back
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+			gui.CanvasSize = size
+			gui.LightInfluence = 0.6
+			gui.MaxDistance = 220
+			gui.Parent = board
+			for _, word in words do
+				local tall = word.size * 1.15
+				local t = label(
+					gui,
+					word.text,
+					UDim2.fromOffset(word.most, tall),
+					UDim2.fromOffset(word.x, word.y),
+					Color3.fromRGB(word.color[1], word.color[2], word.color[3]),
+					Enum.FontWeight.Bold
+				)
+				t.AnchorPoint = Vector2.new(if word.align == "center" then 0.5 else 0, 0.5)
+				t.TextXAlignment = if word.align == "center" then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+			end
+			table.insert(made, board)
+		end
+		k = last + 1
+	end
+	return made
+end
+
 --- Puts the score on every screen.
 function Signs.score(home: number, away: number)
 	score = `{home} – {away}`

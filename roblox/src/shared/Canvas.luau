@@ -4,7 +4,8 @@
 -- A painter that stands in for the browser's canvas. The app draws its pitch markings with canvas calls (rectangles,
 -- lines, arcs); this takes the same calls and fills in a block of pixels, which the game shows as a Roblox image.
 -- It paints one window of a larger picture at a time, so a pitch can be made of several images and stay sharp.
--- Lettering is not painted: Roblox has no way to draw text into an image.
+-- Lettering is not painted: Roblox has no way to draw text into an image. Where it would go is written down instead, for
+-- live text to be hung there.
 local Canvas = {}
 Canvas.__index = Canvas
 
@@ -58,6 +59,8 @@ function Canvas.new(width: number, height: number, wholeWidth: number?, wholeHei
 	-- Painting stops for a breath now and then, when asked to, so that a game goes on running while it is done.
 	self.pause, self.since, self.ops = nil :: (() -> ())?, os.clock(), 0
 	self.font, self.textAlign, self.textBaseline, self.letterSpacing, self.lineCap, self.lineJoin, self.filter = "", "start", "alphabetic", "0px", "butt", "miter", "none"
+	--- Where lettering is written down, when it is wanted. See `Canvas.fillText`.
+	self.words = nil :: { any }?
 	return self
 end
 
@@ -383,7 +386,22 @@ function Canvas.strokeRect(self: any, x: number, y: number, w: number, h: number
 end
 
 -- What the app draws that is not painted here.
-function Canvas.fillText() end
+--- `words`, when there is a list to write it in, takes each line of lettering in dots of this window: its middle or its
+--- start, how tall it is, the most room it may take and its colour.
+function Canvas.fillText(self: any, text: string, x: number, y: number, most: number?)
+	local list = self.words
+	if not list then
+		return
+	end
+	local s = self.state
+	local size = tonumber(string.match(self.font, "([%d.]+)px")) or 0
+	local px, py = s.a * x + s.c * y + s.e, s.b * x + s.d * y + s.f
+	if px < 0 or py < 0 or px > self.width or py > self.height then
+		return
+	end
+	local k = math.sqrt(s.a * s.a + s.b * s.b)
+	table.insert(list, { text = text, x = px, y = py, size = size * k, most = (most or self.canvas.width) * k, align = self.textAlign, color = parse(self.fillStyle) })
+end
 function Canvas.strokeText() end
 function Canvas.drawImage() end
 function Canvas.measureText(): any
@@ -403,6 +421,18 @@ function Canvas.paint(picture: any, width: number, height: number, tilesX: numbe
 	c.pause = pause
 	picture.draw(nil, c)
 	return c
+end
+
+--- Paints one piece of a picture, `scale` dots to each of its own, and gives back the lettering that goes on it.
+--- The piece is given as the app gives a sign: left, bottom, right, top, as shares of the whole, counting up.
+function Canvas.piece(picture: any, cell: { number }, scale: number, pause: (() -> ())?): (any, { any })
+	local whole, tall = picture.width * scale, picture.height * scale
+	local width, height = math.max(1, math.round((cell[3] - cell[1]) * whole)), math.max(1, math.round((cell[4] - cell[2]) * tall))
+	local c = Canvas.new(width, height, whole, tall, cell[1] * whole, (1 - cell[4]) * tall)
+	local words: { any } = {}
+	c.pause, c.words = pause, words
+	picture.draw(nil, c)
+	return c, words
 end
 
 return Canvas

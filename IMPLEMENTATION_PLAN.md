@@ -53,3 +53,13 @@ Give the other ways of looking around inside the room detail, lighting and map o
 - Show a daylight sky in place of a studio backdrop from inside, and a location map, each with its own switch.
 - Check every tour stop, club and shop with `node scripts/close-up-audit.mjs`.
 - Not covered: furnishing suites on foot, and one shared look for the visit and tour controls.
+
+## Furnished rooms and the map in the Roblox game
+
+Bring the furnished clubs and shops and the location map to the Roblox game. The app is unchanged, and so is the ground players stand on.
+
+- Furnish only the rooms of the floor a player is on, when they come near, and clear them when they leave. If a device runs out of memory, the plain room stays.
+- Paint each sign and picture once per design from the app's own drawing, and hang the lettering as live text.
+- Add the club and the shop to "Go to", and a map that folds away.
+- Hold the furnished rooms of all 25 venues against the app's in `bun run roblox:test`.
+- Not covered: furnishing suites, the small signs along a concourse, and a trial on a real phone.
