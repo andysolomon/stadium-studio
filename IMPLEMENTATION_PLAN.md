@@ -43,3 +43,13 @@ Implemented in the web app under Explore → Visit stadium. The self-guided visi
 - Exercise the routes on stock and edited designs, without premium seating and on small screens. See the [visitor guide](docs/stadium-visit.md) and run `node scripts/visit-audit.mjs` for the catalog check.
 
 Verified on 26 December 2026. The production build, type check, 1,078 unit tests, 55 browser cases and the 25-venue renderer audit passed. The browser checks used emulated phone screens.
+
+## The visit's detail in tours, Walk, Fly and Seat
+
+Give the other ways of looking around inside the room detail, lighting and map of the self-guided visit. The view changes and the project does not. Exports and the Roblox build stay as they were.
+
+- Describe what someone is near once (`src/render/close-up.ts`) for visits, tours and the walking tools.
+- Furnish the room at a tour stop behind the cut between stops. On foot, furnish the clubs and shops of nearby concourses in the background worker.
+- Show a daylight sky in place of a studio backdrop from inside, and a location map, each with its own switch.
+- Check every tour stop, club and shop with `node scripts/close-up-audit.mjs`.
+- Not covered: furnishing suites on foot, and one shared look for the visit and tour controls.

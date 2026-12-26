@@ -290,7 +290,8 @@ export class StadiumModel{
  this.signs={key:lettering,atlas:signAtlas(look,p.equipment.name||p.name,q===2)}
  this.materials.release(old)
  }
- const c={p,l,q,image:lookup,signs:this.signs.atlas,skins:skinMap}
+ // Only a model someone can look around in is furnished close up. An export asks for none of it.
+ const c={p,l,q,image:lookup,signs:this.signs.atlas,skins:skinMap,close:!!this.fitted}
  const {plan}=l
  const a=p.facade,e=p.equipment
  const stadium=[plan,l.zones.map(z=>[z.part,z.back,z.extra]),a.offset]

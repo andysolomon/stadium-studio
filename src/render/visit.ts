@@ -16,7 +16,7 @@ import type {TourPlan} from './tours'
 import {meets,Surroundings,walk} from './walker'
 
 export type Place='overview'|'gate'|'field'|'tunnel'|'club'|'balcony'|'seat'
-export type RoomVisit=ReturnType<typeof roomView>
+export type RoomVisit=ReturnType<typeof roomView<Stop>>
 export type Balcony={
  part:Segment;from:number;to:number;title:string
  rows:Sample[][];room:ReturnType<typeof suiteView>
@@ -34,7 +34,7 @@ export type Visit={
 }
 
 /** Sample the actual boundary. A surveyed or curved frontage need not be rectangular. */
-function roomView(l:Layout,stop:Stop){
+export function roomView<S extends Pick<Stop,'title'|'room'>>(l:Layout,stop:S){
  const {deck,bay:index}=stop.room!,d=findDeck(l,deck)!,walk=l.walks[deck],bay=walk.bays[index]
  const f=bayFrame(new Sweep(l.plan,d.part),walk,bay)
  const front=vec(f.point(0,0,0)),inward=vec(f.point(0,bay.depth,0)).sub(front).normalize()
@@ -78,7 +78,7 @@ function suiteView(l:Layout,part:Segment,from:number,to:number,section:SuiteSect
  const lamps=w>=3.6?[-1,1].map(side=>vec(f.point(side*(w*.305-.151),1,1.02))):[]
  return {ends,corners,center,front,inward,along,inside,door,lamps,height,floor:front.y}
 }
-function balconies(p:Project,l:Layout){
+export function balconies(p:Project,l:Layout){
  const out:Balcony[]=[]
  if(!p.suites.detail||!p.suites.seats)return out
  for(const z of l.zones){

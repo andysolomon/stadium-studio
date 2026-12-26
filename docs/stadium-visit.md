@@ -33,6 +33,10 @@ Try a different time of day, fill the stands, preview venue lettering or hide th
 
 Use the top-left arrow to exit. Escape closes the current panel or comparison, ends a walk, skips a flight or steps back from a room or chair before leaving. The previous Explore camera and tools return. Visiting does not add hospitality seats to the bowl count or write a change to the project.
 
+## Outside a visit
+
+The guided tours and the **Walk**, **Fly** and **Seat** tools show the same furnishings, paved forecourt, figures at the gate and location map. Tours furnish the room at each stop. Walking furnishes the clubs and shops of the concourses near you, with their accent lights on. Suites are fully furnished on a visit or at a tour's suite stop, not on foot. Under **From inside** in the properties panel you can hide the map or keep a studio backdrop in place of the sky.
+
 ## How destinations are chosen
 
 The viewer uses the current layout, including fitted rooms, visibility and the seat inventory. A venue without a balcony does not get a balcony destination. A flight first checks the camera path and its near plane against the visible model. A blocked path uses a direct arrival. The checks describe the generated model and are not a survey of real-world access or visibility.

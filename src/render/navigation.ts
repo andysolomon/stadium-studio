@@ -360,9 +360,13 @@ export class Navigation{
   }
   const room=visitRoom(v)??visitSuite(v)?.room
   const at=room&&cutOpen(v)?room.center:this.camera.position
-  const g=this.camera.getWorldDirection(new Vector3())
-  tourClock.setState({share:f?Math.min(1,f.elapsed/6700):0,x:at.x,z:at.z,heading:Math.atan2(g.x,-g.z)*180/Math.PI})
+  this.locate(f?Math.min(1,f.elapsed/6700):0,at)
   return !!f
+ }
+ /** Mark the map with where the camera is and the way it faces. */
+ private locate(share:number,at=this.camera.position){
+ const g=this.camera.getWorldDirection(new Vector3()),heading=Math.atan2(g.x,-g.z)*180/Math.PI,was=tourClock.getState()
+ if(was.share!==share||was.x!==at.x||was.z!==at.z||was.heading!==heading)tourClock.setState({share,x:at.x,z:at.z,heading})
  }
  /** Put the camera on the tour's current stop. A new take or a changed design sets it again. */
  private follow(e:Editor,prev:Editor|undefined,c?:Editor['command']){
@@ -385,13 +389,12 @@ export class Navigation{
  }
  /** Play the stop in real time. Time spent in a hidden tab or building the next scene does not count. */
  private play(e:Editor,time:number){
- const {position}=this.camera,playing=e.tour!.phase==='playing'&&!e.dialog
+ const playing=e.tour!.phase==='playing'&&!e.dialog
  if(playing){
  this.shot+=this.shotAt===undefined?0:Math.min(.5,(time-this.shotAt)/1000);this.shotAt=time
  this.frame(e)
  }else this.shotAt=undefined
- const g=this.camera.getWorldDirection(new Vector3())
- tourClock.setState({share:clamp(this.shot/stopSeconds,0,1),x:position.x,z:position.z,heading:Math.atan2(g.x,-g.z)*180/Math.PI})
+ this.locate(clamp(this.shot/stopSeconds,0,1))
  if(playing&&this.shot>=stopSeconds)finishStop()
  return playing
  }
@@ -423,6 +426,7 @@ export class Navigation{
  const carried=this.carry(e,delta)
  this.hail(e)
  const touring=e.visit?this.visiting(e,time):!!e.tour&&this.play(e,time)
+ if(this.inside&&!e.visit&&!e.tour)this.locate(0)
  const near=this.inside?interiorNear:clamp(this.camera.position.distanceTo(this.controls.target)/236,.05,4)
  if(Math.abs(this.camera.near-near)>.001){this.camera.near=near;this.camera.updateProjectionMatrix()}
  this.camera.updateMatrixWorld()

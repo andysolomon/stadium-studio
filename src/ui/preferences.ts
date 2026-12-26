@@ -8,10 +8,11 @@ import {qualityLevels} from '../model/project'
 const fields={
  theme:oneOf(['System','Light','Dark']),typeSize:oneOf(['Standard','Large']),contrast:flag,reduceMotion:flag,
  targets:flag,quality:oneOf(qualityLevels),autoSave:flag,units:oneOf(['m','ft']),grid:flag,tourLight:flag,tourCrowd:flag,
+ skyInside:flag,mapInside:flag,
 }
 export type Preferences={-readonly [K in keyof typeof fields]:typeof fields[K]['Type']}
 export type Units=Preferences['units']
-const defaults:Preferences={theme:'System',typeSize:'Standard',contrast:false,reduceMotion:false,targets:false,quality:'Auto',autoSave:true,units:'m',grid:false,tourLight:true,tourCrowd:true}
+const defaults:Preferences={theme:'System',typeSize:'Standard',contrast:false,reduceMotion:false,targets:false,quality:'Auto',autoSave:true,units:'m',grid:false,tourLight:true,tourCrowd:true,skyInside:true,mapInside:true}
 export const prefsKey='stadium-studio:preferences:1'
 /** What was kept in this browser. A setting that no longer makes sense falls back to its default, and the rest stay. */
 function initial():Preferences{

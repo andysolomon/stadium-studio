@@ -89,6 +89,8 @@ test('fly to a real corner, skip, replay and leave for an existing guided tour',
 })
 
 test('a balcony chair, two comparable eye heights and a pinned seat in another stand',async({page})=>{
+ // The longest visit. In software rendering it needs most of the default limit even on a quick runner.
+ test.setTimeout(150000)
  const errors=await enter(page)
  await click(page,'Balcony')
  const choose=view(page).getByRole('combobox',{name:'Choose suite'})

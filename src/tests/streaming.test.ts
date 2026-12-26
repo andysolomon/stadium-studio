@@ -212,7 +212,7 @@ describe('drawing the rooms near the camera',()=>{
   const measured=templates.findIndex((_,i)=>solve(makePreset(i)).plan.venue)
   it.each([['a drawn bowl',0],['a measured venue',measured]])('draws in the helper just what it draws on the page, for %s',(_,i)=>{
    expect(i).toBeGreaterThanOrEqual(0)
-   const {h,queue,flush}=helper(),{p,l,m,camera,inside}=open(makePreset(i),()=>h),c:Context={p,l,q:1,image:()=>undefined,signs:signLayout(lookOf(p,l),p.equipment.name||p.name)}
+   const {h,queue,flush}=helper(),{p,l,m,camera,inside}=open(makePreset(i),()=>h),c:Context={p,l,q:1,close:true,image:()=>undefined,signs:signLayout(lookOf(p,l),p.equipment.name||p.name)}
    inside()
    // Nothing waits on the page: the helper has it in hand.
    expect(m.stream(camera,height,16)).toBe(false);expect(m.fitted!.size).toBe(0);expect(queue.length).toBeGreaterThan(0)

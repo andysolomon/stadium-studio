@@ -108,11 +108,11 @@ function playingSurface<M>(h:Html.H<M>,e:Editor,r:number){
   (soccer||basketball)&&h.circle.attr('r',String(Math.min(y*.29,soccer?9.15:1.8))))
 }
 export const TourMap=<M>(h:Html.H<M>,e:Editor)=>{
- const {reach:r,...map}=mapOf(e.layout,e.project.facade.offset,e.visit?noRoute:tourStops(e))
+ const {reach:r,...map}=mapOf(e.layout,e.project.facade.offset,e.tour?tourStops(e):noRoute)
  return h.div.class('float tour-map').children(h.svg.attrs({viewBox:[-r,-r,r*2,r*2].join(' '),role:'img','aria-label':'Your position in the stadium, north at the top','stroke-width':`${r/75}`}).children(
  h.defs(h.radialGradient.id('tour-sight').attrs(at({gradientUnits:'userSpaceOnUse',cx:0,cy:0,r:r*.58})).children(h.stop.attrs({'stop-color':'var(--accent)','stop-opacity':'.6'}),h.stop.attrs({offset:'1','stop-color':'var(--accent)','stop-opacity':'0'}))),
  h.path.class('bowl').attr('d',map.outer),h.path.class('floor').attr('d',map.inner),
- e.visit&&!e.project.hidden.includes('pitch')&&!e.layout.event.active&&playingSurface(h,e,r),
+ !e.project.hidden.includes('pitch')&&!e.layout.event.active&&playingSurface(h,e,r),
  h.path.class('way').attrs({d:map.line,'stroke-dasharray':`0 ${r/22}`}),
  map.places.map((a,i)=>h.circle.key(`${i}`).attrs(at({cx:-a.z,cy:a.x,r:r*.032}))),
  Marker(h,{props:{reach:r}})))
