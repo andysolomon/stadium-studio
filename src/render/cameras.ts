@@ -111,8 +111,15 @@ export function tunnelView(l:Layout,d:Deck,aim:number,setback:number){
 /** The middle gate of a stand, and how far back and to the side to stand to see it. */
 export function gateView(p:Project,l:Layout,zone:Zone){
  const gates=doorPositions(zone),context={p,l,q:1 as const,image:()=>undefined}
- const height=exteriorHeight(context,zone),setback=clamp(height*.64+7,14,32)
- return{at:facadeSample(context,zone,gates[Math.floor(gates.length/2)]??.5,0),height,setback,side:Math.min(zone.length*.21,setback*.67)}
+ const height=exteriorHeight(context,zone),venue=l.plan.venue
+ // In a sunken bowl the approach must stay on the raised plaza. Even the
+ // start of the guided shot (1.2 setbacks) needs room to take a step.
+ const raised=venue&&venue.grade>0
+ const setback=Math.min(clamp(height*.64+7,14,32),raised?venue.apron*.8:Infinity)
+ const side=Math.min(zone.length*.21,setback*(raised?.3:.67))
+ const at=facadeSample(context,zone,gates[Math.floor(gates.length/2)]??.5,0)
+ const look=vec(radial(at,1.5,0,clamp(height*.24,2.45,raised?setback*.4:13)))
+ return{at,height,setback,side,look}
 }
 export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site=false,lift=0):Pose{
  const {plan}=l,z=l.zones.find(z=>isSide(z.part)&&z.decks.length)!,d=z.decks[0]
@@ -127,8 +134,8 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  if(name==='Field')return withPose(new Vector3(plan.b*.5,1.7,plan.a*.76),new Vector3(-plan.b*.12,3,-plan.a*.24),75)
  if(name==='Entrance'){
  const entry=l.zones.find(v=>isSide(v.part)&&v.decks.length&&p.stands[v.side].facade)??z
- const {at,side,setback,height}=gateView(p,l,entry)
- return withPose(vec(radial(at,-side,setback,1.71)),vec(radial(at,1.5,0,clamp(height*.24,2.45,13))),68)
+ const {at,side,setback,look}=gateView(p,l,entry)
+ return withPose(vec(radial(at,-side,setback,1.71)),look,68)
  }
  if(name==='Roof'){
  // High enough to read the canopy edge and the bowl below it in one view.

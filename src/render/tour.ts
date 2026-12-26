@@ -27,6 +27,12 @@ export type Stop={
  light:Project['lighting']['preset']
  /** A spectator would block this view. */
  seated?:boolean
+ /** Optional addresses let a self-guided visit use the same destinations without parsing labels. */
+ entry?:Side
+ /** Eye above the pavement at a walkable entrance. An aerial arrival has no street level. */
+ streetEye?:number
+ seat?:SeatAddress
+ room?:{deck:Target;bay:number}
  /** Shown with the stands full, unless the visitor turns that off. */
  full?:boolean;fullTitle?:string
  /** Starts where the previous stop ended, so the camera can walk on without a cut. */
@@ -63,12 +69,12 @@ export function farthestSeat(p:Project,l:Layout,order:readonly Segment[]=segment
  return best
 }
 /** Look a little to each side of the seat's own view. */
-function seatStop(p:Project,l:Layout,key:SeatAddress):Pick<Stop,'shots'|'fov'|'hold'|'facts'|'seated'|'target'|'place'>&{address:string;d:Deck}{
+function seatStop(p:Project,l:Layout,key:SeatAddress):Pick<Stop,'shots'|'fov'|'hold'|'facts'|'seated'|'target'|'place'|'seat'>&{address:string;d:Deck}{
  const d=findDeck(l,tierKey(key.part,key.level))!,seat=getSeat(p,l,key)!,{position,target,fov}=seatPose(p,l,key)!
  const gaze=target.clone().sub(position),aside=new Vector3(-gaze.z,0,gaze.x).normalize().multiplyScalar(gaze.length()*.13)
  const clearance=d.rows[key.row].clearance
  return{
- d,target:d.key,place:deckName(p,d),fov,hold:.5,seated:true,
+ d,target:d.key,place:deckName(p,d),fov,hold:.5,seated:true,seat:key,
  address:`Section ${seat.section+1}, row ${key.row+1}, seat ${key.index+1}.`,
  shots:[-1,0,1].map(k=>({position:position.clone(),target:target.clone().addScaledVector(aside,k)})),
  facts:[['To field center',position.length()],['Sightline clearance',isFinite(clearance)?Math.round(clearance)+' mm':'First row']],
@@ -82,15 +88,15 @@ export function planTour(p:Project,l:Layout):Stop[]{
  const open=ring.filter(has)
  if(!open.length)return stops
  const soccer=p.sport.kind==='Soccer',outdoor=['Soccer','American football','Athletics','Custom'].includes(p.sport.kind)
- const start=open.find(s=>p.stands[s].facade)??open[0],zone=zoneFor(l,start)
+ const start=open.find(s=>p.stands[s].facade&&shown(s))??open.find(shown)??open[0],zone=zoneFor(l,start)
 
- const gate=gateView(p,l,zone),look=vec(radial(gate.at,1.5,0,clamp(gate.height*.24,2.45,13)))
+ const gate=gateView(p,l,zone),{look}=gate
  // A surveyed or drawn venue has its own outer wall, with or without a facade, and may stand on a street above the field.
- const built=p.stands[start].facade,walled=built||!!l.plan.venue
- const outside={id:'gate' as const,place:scopedName(p,start)+', outside',facts:[['Height',l.height],['Seats',l.total.toLocaleString('en-US')]] as Fact[],light:'Daylight' as const}
+ const built=p.stands[start].facade,walled=built||!!l.plan.venue,streetEye=1.71
+ const outside={id:'gate' as const,entry:start,place:scopedName(p,start)+', outside',facts:[['Height',l.height],['Seats',l.total.toLocaleString('en-US')]] as Fact[],light:'Daylight' as const}
  if(walled)stops.push({
- ...outside,title:'Gates',line:'You arrive on foot, with the whole stand above you.',target:built?'facade':start,edit:built?'Edit facade':'Edit stand',
- shots:[{position:vec(radial(gate.at,-gate.side,gate.setback*1.2,1.71)),target:look},{position:vec(radial(gate.at,-gate.side*.6,gate.setback*.74,1.71)),target:look}],
+ ...outside,streetEye,title:'Gates',line:'You arrive on foot, with the whole stand above you.',target:built?'facade':start,edit:built?'Edit facade':'Edit stand',
+ shots:[{position:vec(radial(gate.at,-gate.side,gate.setback*1.2,streetEye)),target:look},{position:vec(radial(gate.at,-gate.side*.6,gate.setback*.74,streetEye)),target:look}],
  fov:68,hold:.4,
  })
  else{

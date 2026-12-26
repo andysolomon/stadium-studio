@@ -1,6 +1,7 @@
 import {openFile,saveNow} from './actions'
 import {active,changeTool,command,current,goView,history,isolateTargets,notify,openPanel,reveal,select,set,setExplosion,toggleHidden,workspace,dialog} from './store'
 import {endTour,stepTour,toggleTour} from './tour'
+import {adjustSeat,visitBack} from './visit'
 
 /** What the keys do everywhere in the app. Fields, menus and dialogs keep the keys they use themselves. */
 export function onKey(e:KeyboardEvent){
@@ -9,6 +10,13 @@ export function onKey(e:KeyboardEvent){
  const field=el.matches('input,textarea,select,[contenteditable=true]')
  const mod=e.ctrlKey||e.metaKey
  if(e.defaultPrevented||el.closest('[role=menu]')||s.dialog||e.altKey)return
+ if(s.visit){
+ if(mod){if(k==='s'&&!e.shiftKey){e.preventDefault();saveNow()}return}
+ if(k==='escape')visitBack()
+ else if(!field&&e.shiftKey&&['arrowleft','arrowright'].includes(k))adjustSeat('index',k==='arrowleft'?-1:1)
+ else return
+ e.preventDefault();return
+ }
  if(s.tour){
  if(mod){if(k==='s'&&!e.shiftKey){e.preventDefault();saveNow()}return}
  if(k==='escape')endTour()

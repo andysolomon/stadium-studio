@@ -18,6 +18,7 @@ import {Dropdown,MenuButton} from './menu'
 import {lengthText,Units,type Access,type Preferences} from './preferences'
 import {at} from './profiles'
 import {LiftPad,MovePad,TourPlayer,TourRoute,tours} from './Tour'
+import {StadiumVisit,VisitLaunch} from './StadiumVisit'
 
 /** Draws the model for as long as its canvas is on the page. Without WebGL 2 the drawings still work. */
 const ShowStage=Mount.make('ShowStage',{args:{dark:Schema.Boolean,reduce:Schema.Boolean}},(canvas:HTMLCanvasElement,_,changes)=>Effect.gen(function*(){
@@ -106,7 +107,7 @@ const ExplorePrompts=(h:Html.H<Action>,e:Editor,properties:boolean)=>{
  h.span(`${scopedName(e.project,k.part)} · ${scopedName(e.project,tierKey(k.part,k.level))}`),
  h.strong(`Section ${s.section+1} · Row ${k.row+1} · Seat ${k.index+1}`)),
  IconButton(h,'Move one seat right',Icon(h,ArrowRight,16)).on('click',act.stepSeat('index',1)))
- if(e.tool==='Orbit')return h.div.key('hint').class('visit-hint').children(e.selecting?'Choose a seat in the bowl':'Select a seat to see its view')
+ if(e.tool==='Orbit')return e.selecting?h.div.key('hint').class('visit-hint').children('Choose a seat in the bowl'):h.div.key('entry').class('visit-entry').children(VisitLaunch(h),h.span('Or select a seat in the bowl'))
  if(e.tool==='Tour')return !properties&&h.button.key('start').class('float tour-start-float').attr('type','button').on('click',tours.startTour()).children(Icon(h,Play,16),'Start tour')
  return MovePad(h,e.tool==='Fly')
 }
@@ -162,10 +163,10 @@ const Tools=(h:Html.H<Action>,e:Editor,ready:boolean,prefs:Preferences)=>{
 export const Viewport=<C extends View.Children<Action>>(h:Html.H<Action>,{editor:e,webgl,access,prefs}:{editor:Editor;webgl:Metrics['webgl'];access:Access;prefs:Preferences},drawings:C)=>{
  const ready=webgl==='available',model=e.view==='Model'
  return h.main.key('scene').class('scene',!model&&'drawing-scene').id('workspace').attrs({'aria-label':'Stadium workspace',tabindex:'-1'}).children(
- h.p.id('canvas-help').class('sr-only').children('Drag to move the model as on a map, right drag to turn and tilt it, and scroll to zoom. On a touch screen, pinch to zoom, twist to turn and slide two fingers up or down to tilt. Use arrow keys to orbit, Shift and arrows to pan, plus and minus to zoom. Press F to frame the selection or 0 for the full stadium. All components are available in the project tree.'),
+ h.p.id('canvas-help').class('sr-only').children(e.visit?'Choose a destination to visit. Drag or use the arrow keys to look around. While walking use W, A, S and D. Shift with left or right moves between seats. Escape returns to the previous view.':'Drag to move the model as on a map, right drag to turn and tilt it, and scroll to zoom. On a touch screen, pinch to zoom, twist to turn and slide two fingers up or down to tilt. Use arrow keys to orbit, Shift and arrows to pan, plus and minus to zoom. Press F to frame the selection or 0 for the full stadium. All components are available in the project tree.'),
  StageCanvas(h,e,access),
  !model&&drawings,
- e.full?h.button.key('exit').class('exit-present float').attr('type','button').on('click',act.set({full:false})).children(Icon(h,X,17),'Exit presentation'):e.tour?TourPlayer(h,{}):Tools(h,e,ready,prefs),
+ e.full?h.button.key('exit').class('exit-present float').attr('type','button').on('click',act.set({full:false})).children(Icon(h,X,17),'Exit presentation'):e.visit?StadiumVisit(h,{}):e.tour?TourPlayer(h,{}):Tools(h,e,ready,prefs),
  cityLocation(activeSite(e).kind)&&model&&!e.project.hidden.includes('site')&&h.a.key('attribution').class('attribution').attrs({href:import.meta.env.BASE_URL+'context/NOTICE.txt',target:'_blank',rel:'noreferrer'}).children(attribution),
  !ready&&webgl!=='checking'&&h.div.key('fallback').class('fallback-label').children(Icon(h,CircleAlert,15),'WebGL 2 unavailable · Drawing tools active'))
 }

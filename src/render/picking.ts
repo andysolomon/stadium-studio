@@ -12,7 +12,7 @@ function seatPick(p:Project,l:Layout,d:Deck,id:number):Pick|undefined{
  const s=seatByInstance(p,l,d,id)
  return s?{target:d.key,section:s.section,seat:{part:d.part,level:d.level,row:s.row,index:s.number}}:undefined
 }
-export function pickAt(m:StadiumModel,p:Project,l:Layout,camera:Camera,position:Vector2,filter:Filter,planes:Plane[],hover=false):Pick|undefined{
+export function pickAt(m:StadiumModel,p:Project,l:Layout,camera:Camera,position:Vector2,filter:Filter,planes:Plane[],hover=false,visibleOnly=false):Pick|undefined{
  if(filter==='Stadium')return{target:'root'}
  const ray=new Raycaster()
  ray.setFromCamera(position,camera)
@@ -36,6 +36,15 @@ export function pickAt(m:StadiumModel,p:Project,l:Layout,camera:Camera,position:
  const chairs=m.items.find(i=>i.table&&i.tag.target===deck.key)
  if(!chairs?.table||!chairs.mesh.visible)return{target:tag.target}
  const chair=ray.intersectObject(chairs.mesh,false).find(h=>h.instanceId!==undefined&&planes.every(pl=>pl.distanceToPoint(h.point)>=0))
+ if(visibleOnly){
+  // The normal editor picker deliberately reaches through the shell. A visitor
+  // should only be able to sit where the chair or its tread is in sight.
+  ray.far=(chair?.distance??hit.distance)-.002
+  for(const {mesh,tag} of m.items){
+   if(!mesh.visible||mesh instanceof InstancedMesh||tag.finish==='glass'||mesh.material.opacity<.5)continue
+   if(ray.intersectObject(mesh,false).length)return
+  }
+ }
  let id=chair?.instanceId
  // When the ray falls in the gap between shells, snap only to a nearby seat on the same deck.
  if(id===undefined){

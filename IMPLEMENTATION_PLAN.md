@@ -32,3 +32,14 @@ Desktop remains the primary design surface with both panels docked. Landscape ta
 Keep the original project and cameras intact while trying a small school ground, a generic intersection, a campus, a neighborhood or a downtown setting. Include Miami, New York, Atlanta, Los Angeles and Seattle as selectable examples, distinguish sourced layouts from illustrative surroundings, and support a custom area when possible. Keep core operation offline, adapt surroundings to the actual footprint, and exclude context from model export unless explicitly included.
 
 Refine Site Preview with an interactive north-up footprint map, keyboard placement, matching city readouts and site-aware cameras. Check placement in small and large venues. Keep street furniture and atmosphere illustrative and distinguish them from the original mapped footprints.
+
+## Self-guided stadium visits
+
+Implemented in the web app under Explore → Visit stadium. The self-guided visit uses the current design and canvas alongside the guided tours. Destinations come from visible stands, routes, rooms and fitted seats. The visit leaves saved files, bowl capacity, selections and undo history intact and restores the previous camera and tool on exit.
+
+- Check the arrival path against the model before offering a flight. Keep field access direct from the destination bar and support reduced motion.
+- Allow walking from the current view and track location and heading. Show club and suite cutaways, doorway and interior views, per-room lighting, venue lettering and optional sound. Locate each suite on a framed plan and allow direct chair selection in the cutaway.
+- Pick from the roofless bowl or a fitted balcony. Preview a chair, compare eye heights, pin an address to compare with another and identify the guard cap along the ray to field center. Save the two views with their addresses and measurements as a local PNG.
+- Exercise the routes on stock and edited designs, without premium seating and on small screens. See the [visitor guide](docs/stadium-visit.md) and run `node scripts/visit-audit.mjs` for the catalog check.
+
+Verified on 26 December 2026. The production build, type check, 1,078 unit tests, 55 browser cases and the 25-venue renderer audit passed. The browser checks used emulated phone screens.

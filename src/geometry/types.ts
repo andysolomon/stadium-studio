@@ -10,6 +10,8 @@ export type Detail=0|1|2
 export type Finish='stone'|'interior'|'metal'|'glass'|'facade'|'roof'|'lamp'|'graphic'|'field'|'fabric'|'plastic'|'asphalt'|'plants'|'window'|'water'|'context'|'crowd'
 export type Batch={
  layer:Layer;target:Target;part?:Segment;level?:number;lift?:number
+ /** During a visit only, draw one actual room separately so it can be lit and cut away. */
+ visitRoom?:boolean
 }
 export type Part=Batch & {
  name:string;geometry:BufferGeometry;finish:Finish;map?:Texture

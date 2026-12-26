@@ -60,6 +60,10 @@ The browser tests run against the production build. `scripts/benchmark.mjs`, `sc
 
 `verify:saving` checks a TLA+ model in `verification/saving` and drives the real storage code through the same steps. It needs Java 11 or later, or mise. Run it when you change how projects are saved or opened. `.claude/skills/verify-saving/SKILL.md` explains the results and the five repairs that the check guards.
 
+## Visit a stadium
+
+Choose **Explore → Visit stadium** for a self-guided visit. Start at the gate, walk on the field, see inside a club or suite and try the view from a chair. **Choose a seat** lifts the roof for picking. **Compare heights** shows the same seat twice. Pin a different chair to compare them at the same eye height. **Save PNG** keeps both views and their measurements together. The [visitor guide](docs/stadium-visit.md) covers controls, availability and what the sightline check measures.
+
 ## Stadium tour
 
 Choose **Explore**, then **Tour**. `src/render/tour.ts` plans up to eight stops from the current design and leaves out parts the design does not have. `src/render/tours.ts` adds shorter tours of one part of the building, each planned from the rooms the design has: food and drink, tunnels and stairs, clubs and suites, and the team's rooms and the players' tunnel out to the field. A tour changes the light and the crowd on screen only, never in the project. The main visit skips the concourse and tunnel on survey-fit plans without a roof, including Arrowhead and the Rose Bowl. The specialist tour still visits their tunnels. The [camera clearance study](docs/interior-architecture/16-tour-results.md) checks both routes independently of this policy.

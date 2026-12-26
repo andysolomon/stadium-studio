@@ -20,7 +20,7 @@ import {deckName,planTour,type Fact,type Shot,type Stop} from './tour'
 export const tourIds=['visit','food','ways','rooms','team'] as const
 export type TourId=typeof tourIds[number]
 export type TourPlan={id:TourId;title:string;about:string;stops:Stop[]}
-type Found={d:Deck;bay:Bay;f:Frame;floor:number}
+type Found={d:Deck;bay:Bay;index:number;f:Frame;floor:number}
 
 /** Every room on the concourses, with the frame it is drawn in. */
 function rooms(l:Layout):Found[]{
@@ -28,7 +28,7 @@ function rooms(l:Layout):Found[]{
   const w=l.walks[d.key]
   if(!w?.hosts||!w.accessible)return[]
   const sweep=new Sweep(l.plan,d.part)
-  return w.bays.map(bay=>({d,bay,floor:w.floor,f:bayFrame(sweep,w,bay)}))
+  return w.bays.map((bay,index)=>({d,bay,index,floor:w.floor,f:bayFrame(sweep,w,bay)}))
  })
 }
 const point=(r:Found,u:number,v:number,y:number)=>vec(r.f.point(u,v,y))
@@ -58,7 +58,8 @@ function into(l:Layout,r:Found,side:1|-1=1,limit=Infinity):Shot[]{
  ]
 }
 const stop=(p:Project,r:Found,id:string,title:string,line:string,facts:Fact[],shots:Shot[],more:Partial<Stop>={}):Stop=>({
- id,title,line,facts,shots,place:deckName(p,r.d),target:'concourse',edit:'Edit concourses',fov:72,hold:.72,light:'Daylight',...more})
+ id,title,line,facts,shots,place:deckName(p,r.d),target:'concourse',edit:'Edit concourses',fov:72,hold:.72,light:'Daylight',
+ room:{deck:r.d.key,bay:r.index},...more})
 const proper=(s:string)=>s.toLowerCase().replace(/(^|[\s&-])([a-z])/g,(_,a,b)=>a+b.toUpperCase()).replace(/\bBbq\b/i,'BBQ')
 const metres=(n:number)=>Math.round(n*10)/10
 const served:Record<Cuisine,string>={

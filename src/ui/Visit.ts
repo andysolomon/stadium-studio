@@ -17,6 +17,7 @@ import {PlacementMap} from './PlacementMap'
 import {lengthText,type Preferences} from './preferences'
 import {LightingEditor} from './Systems'
 import {TourPanel} from './Tour'
+import {visits} from './StadiumVisit'
 
 type H=Html.H<Action>
 const pickMap=Effect.gen(function*(){
@@ -143,6 +144,7 @@ const FieldOfView=Html.component({
 })
 const choose='Choose a view'
 export const VisitEditor=(h:H,e:Editor,prefs:Preferences)=>e.tool==='Tour'?TourPanel(h,e,prefs):[
+ e.tool!=='Orbit'&&h.div.class('inspector-group').children(Button(h,'button primary wide visit-inspector',Icon(h,Compass,16),'Visit stadium').on('click',visits.startVisit())),
  e.tool==='Seat'&&SeatStepper(h,e,prefs.units),
  PanelGroup(h,{title:'Camera'},[
  Select(h,{label:'Viewpoint',value:choose,items:[choose,...viewNames.filter(k=>k!=='Section')] as string[],to:seats.view}),

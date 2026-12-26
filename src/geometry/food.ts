@@ -11,6 +11,7 @@ import type {Skin} from './skins'
 import {blend,shade,type Tone} from './surface'
 import type {Detail} from './types'
 import {FurniturePlan,roomFloor} from './furniture'
+import {counterFace,gallery,placeSetting} from './hospitality'
 
 const dark='#2c3136',cool='#cfe6ff',warm='#ffe9bd',timber='#6d4c34',ink='#17191b'
 export const cuisines=['pizza','smokehouse','grill','chicken','coffee','bakery','tacos','noodles','seafood','sweets','market','carvery','salad','pub'] as const
@@ -300,6 +301,7 @@ export function buffet(f:Frame,pen:Pens,u:number,v:number,long:number,o:Set,h:nu
  f=f.rigid(u,v)
  const {s,glow,steel}=pen,a=u-long/2,b=u+long/2,deep=buffetDepth,y=.92,floor=roomFloor(pen)
  f.run(s,a,b,v,.1,deep-.2,y-.14,o.wood);f.run(s,a,b,v,floor,deep-.34,.1-floor,ink);f.run(s,a-.06,b+.06,v,y-.04,deep,.06,o.top)
+ if(pen.visit)counterFace(f,pen,a,b,v-(deep-.2)/2,y-.04,o.wood)
  for(const side of [-1,1]){
   // A short island can use an inset tray ledge on its back side.
   const reach=Math.min(deep/2+.19,side>0?rearSpace:v-.32)
@@ -321,7 +323,12 @@ export function buffet(f:Frame,pen:Pens,u:number,v:number,long:number,o:Set,h:nu
  for(const x of [a+long*.25,a+long*.5,a+long*.75])f.lamp(pen,x,v,y+.75,2.8,.6,'#ffc27a')
  if(h>2.5)for(let i=0;i<Math.max(2,Math.round(long/1.1));i++){const x=a+long*(i+.5)/Math.max(2,Math.round(long/1.1));f.box(steel,x,v,2,.015,.015,Math.max(.05,h-2.15),ink);steel.rod(f.point(x,v,1.84),f.point(x,v,2.02),.14,o.metal,8,.05);f.box(glow,x,v,1.82,.1,.1,.03,'#ffc27a')}
  // Plates where the queue starts, and a joint under a lamp where it ends.
- for(const side of [-1,1])for(const x of [.16,.44])steel.rod(f.point(a+x,v+side*.28,y+.02),f.point(a+x,v+side*.28,y+.2),.13,'#f4f2ec',10)
+ for(const side of [-1,1])for(const x of [.16,.44]){
+  if(pen.visit)for(let j=0;j<8;j++){
+   const y0=y+.02+j*.021
+   s.rod(f.point(a+x,v+side*.28,y0),f.point(a+x,v+side*.28,y0+.021),.105,'#fff9ee',16,.13)
+  }else steel.rod(f.point(a+x,v+side*.28,y+.02),f.point(a+x,v+side*.28,y+.2),.13,'#f4f2ec',10)
+ }
  f.box(s,b-.3,v,y+.02,.42,.6,.05,'#8a6141');f.box(s,b-.3,v,y+.07,.22,.34,.2,'#7a3b22')
 }
 /** Keep the pair on the long axis when a shallow room cannot take end chairs. */
@@ -336,12 +343,20 @@ export function dining(f:Frame,pen:Pens,u:number,v:number,o:Set,q:Detail,ends=tr
  f.box(s,u,v,.72,.85,.85,.04,o.top);f.box(steel,u,v,floor+.025,.08,.08,.72-floor-.025,o.metal);f.box(steel,u,v,floor,.45,.45,.025,o.metal)
  for(const [du,dv] of [[-.68,0],[.68,0],[0,-.68],[0,.68]] as const){
   if((q<2||!ends)&&dv)continue
+  if(pen.visit){
+   placeSetting(f,pen,u,v,du,dv)
+   f.box(s,u+du,v+dv,.46,.422,.422,.038,shade(o.seat,1.24))
+  }
   f.box(s,u+du,v+dv,.2,.44,.44,.26,o.seat)
   f.box(s,u+du*1.32,v+dv*1.32,.44,du?.06:.44,dv?.06:.44,.44,o.seat)
   if(q>1)for(const x of [-.17,.17])f.box(steel,u+du+x,v+dv,floor,.03,.36,.2-floor,ink)
   else f.box(steel,u+du,v+dv,floor,.34,.34,.2-floor,ink)
  }
- if(q>1)for(const [du,dv] of [[-.25,0],[.25,0]] as const)f.box(s,u+du,v+dv,.76,.22,.22,.012,'#ffffff')
+ if(pen.visit){
+  steel.rod(f.point(u,v,.76),f.point(u,v,.835),.043,'#ae8546',12)
+  pen.glow.rod(f.point(u,v,.835),f.point(u,v,.955),.055,'#ffe1a7',12,.083)
+  f.lamp(pen,u,v,.96,1.24,.95,'#ffda9a')
+ }else if(q>1)for(const [du,dv] of [[-.25,0],[.25,0]] as const)f.box(s,u+du,v+dv,.76,.22,.22,.012,'#ffffff')
 }
 /** A sofa, two chairs and a low table on a rug. */
 export function seating(f:Frame,pen:Pens,u:number,v:number,o:Set,q:Detail){
@@ -360,6 +375,7 @@ function clubBar(f:Frame,pen:Pens,a:number,b:number,d:number,o:Set,h:number,q:De
  const {s,glow,steel}=pen
  f.run(s,a,b,d-1.5,0,.6,1.06,o.wood);f.run(s,a-.05,b+.05,d-1.5,1.06,.78,.05,o.top);f.run(glow,a,b,d-1.83,1,.02,.03,'#ffcf8e');f.run(steel,a,b,d-1.9,.2,.04,.04,'#b08d57')
  f.run(s,a,b,d-.42,0,.36,.95,o.wood)
+ if(pen.visit)counterFace(f,pen,a,b,d-1.8,1.04,o.wood)
  for(const [j,y] of [1.3,1.72,2.14].entries())if(y<h-.5){f.run(s,a,b,d-.36,y,.24,.035,o.wood);f.run(glow,a,b,d-.26,y+.04,.02,.02,'#ffb866');if(q)row(f,pen,a+.1,b-.1,d-.38,y+.035,[.07,.07,.22],q>1?.07:.3,[['#7a5a2a','#3f6b4a','#c9d3d6'],['#8a3b2e','#d9c9a0','#27485a'],['#b08d2a','#5a3a6a','#c9552f']][j])}
  for(const u of f.along(Math.max(1,(f.width)/1)))if(q>1&&u>a+.2&&u<b-.2){f.box(steel,u,d-2.2,0,.05,.05,.72,ink);f.box(s,u,d-2.2,.72,.36,.36,.08,o.seat)}
  for(let i=0,n=Math.max(1,Math.round((b-a)/3));i<n;i++)f.lamp(pen,a+(b-a)*(i+.5)/n,d-1.2,2,3.4,.55,'#ffc88a')
@@ -387,7 +403,8 @@ export function club(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,i:number
   plan.reserve((from+to)/2,v,run+.12,buffetDepth+.38)
   buffet(f,pen,(from+to)/2,v,run,o,h,q)
  }
- if(pen.atlas)for(const u of [from+.7,to-.7])if(to-from>3)f.sign(pen,'art:'+(Math.abs(Math.round(u))+i)%4,u,d-.22,1.3,Math.min(1.1,h-1.7))
+ if(pen.visit)gallery(f,pen,from,to,d,h,i,bay.place!==undefined?'place:'+bay.place:'club')
+ else if(pen.atlas)for(const u of [from+.7,to-.7])if(to-from>3)f.sign(pen,'art:'+(Math.abs(Math.round(u))+i)%4,u,d-.22,1.3,Math.min(1.1,h-1.7))
  if(!deepEnough)return
  // In front of them, tables on one side of the door and sofas on the other.
  const rows=d>8?[2.2,4.5]:[2.4]

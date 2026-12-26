@@ -78,6 +78,7 @@ export class StadiumModel{
  /** The concourses drawn in full. The rest are only their outlines. Left undefined every one is full, as an export needs. */
  fitted?:Set<string>
  private walks=new Map<string,Walk>()
+ private focus?:{deck:string;bay:number}
  /** Concourses that are part way through being drawn. */
  private drafts=new Map<string,{id:string;full:boolean;steps:Generator<void,Part[]>}>()
  /** The concourses the helper is drawing, by what was asked for each, and how many answers are still to come. */
@@ -142,6 +143,12 @@ export class StadiumModel{
  }
  private walk(key:string,made?:Part[]){
  const {d,c,id}=this.walks.get(key)!,full=!this.fitted||this.fitted.has(key)
+ if(this.focus?.deck===key){
+  this.asked.delete(key);this.drafts.delete(key)
+  const {bay}=this.focus
+  this.parts(key+' walk',[id,'room',bay],()=>concourse({...c,q:c.q||1},d,false,bay))
+  return
+ }
  this.parts(key+' walk',[id,full],()=>made??concourse(c,d,!full))
  }
  /** Put a concourse that is now drawn in place of the one shown. */
@@ -205,6 +212,7 @@ export class StadiumModel{
  const start=performance.now(),jobs:{key:string;full:boolean;scale:number}[]=[]
  this.near.clear()
  for(const [key,{line}] of this.walks){
+ if(this.focus?.deck===key)continue
  const shown=this.slots.get(key+' walk')!.items.find(i=>i.mesh.visible),scale=shown?sharpness(camera,height,line,shown.mesh.position.y):0
  if(scale>=detailAt.wait)this.near.add(key)
  if(fitted.has(key)){if(scale<detailAt.keep)jobs.push({key,full:false,scale:-1})}
@@ -270,7 +278,8 @@ export class StadiumModel{
  })
  }
  }
- update(p:Project,l:Layout,q:Detail,asset=0,table=false){
+ update(p:Project,l:Layout,q:Detail,asset=0,table=false,room?:{deck:string;bay:number},suite?:{part:string}){
+ this.focus=room
  this.fresh=0;this.revision++;this.current.clear();this.walks.clear()
  this.p=p;this.l=l;this.q=q
  this.group.name=p.name
@@ -334,7 +343,8 @@ export class StadiumModel{
  const flights=z.decks.map(d=>cornerFlight(l,d))
  const landings=flights.map(f=>f&&[f.end,f.inner,f.last,f.rows.at(-1)!.back.y0])
  this.parts(key+'support',[zone,decks,landings,section,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.columns,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.depth,b.head]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].gallery]])],()=>frame(c,z))
- this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,look.lounge,look.accent,decks,l.interiors?.rooms[part]],()=>suites(c,z))
+ const focus=suite?.part===part
+ this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,look.lounge,look.accent,decks,l.interiors?.rooms[part],focus&&lettering],()=>suites(focus?{...c,q:2}:c,z,focus))
  this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
  const {opacity:ignored,...roofForm}=p.roof
  this.parts(key+'roof',[zone,roofForm,stand.roof,stand.roofDepth,roofY,a.offset,a.taper,e.lights,l.tiers,isCorner(part)&&stadium],()=>roof(c,z))

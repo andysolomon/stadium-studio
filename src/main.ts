@@ -10,6 +10,7 @@ import './ui/workspace.css'
 import './ui/inspector.css'
 import './ui/view.css'
 import './ui/tour.css'
+import './ui/visit.css'
 import './ui/drawings.css'
 import './ui/dialogs.css'
 

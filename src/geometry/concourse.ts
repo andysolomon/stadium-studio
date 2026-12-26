@@ -217,15 +217,16 @@ function markings(lane:Frame,pen:Pens,k:Look,len:number,aisle:number){
  * what is too small to see from there. The model holds that of every concourse the camera is not near, at a small part
  * of the memory. A draft has nothing to leave out.
  */
-export function concourse(ctx:Context,d:Deck,far=false){
- const steps=drawing(ctx,d,far)
+export function concourse(ctx:Context,d:Deck,far=false,focus?:number){
+ const steps=drawing(ctx,d,far,focus)
  for(;;){const step=steps.next();if(step.done)return step.value}
 }
 /** The same a few milliseconds at a time, so a concourse can be drawn over several frames without holding any of them up. */
-export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
+export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<void,Part[]>{
  const {p,l,q}=ctx,coarse=far&&q>0,fine:Detail=coarse?0:q,part=d.part,w=l.walks[d.key]
  const s=new Sweep(l.plan,part),lit=new Sweep(l.plan,part),glow=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),metal=new Sweep(l.plan,part),print=new Sweep(l.plan,part)
  const parts=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22},true)
+ let local:Pens|undefined
  const concrete=p.structure.concrete,steel=p.structure.steel,k=lookOf(p,l),floor=q?k.floor:shade(concrete,.86)
  if(coarse)for(const x of [s,lit,glow,glass,metal,print])x.coarse=true
  let baked=false,grain=Infinity
@@ -257,7 +258,13 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
    if(bay.band==='outer'&&low(bay.at)&&!vertical(bay))continue
    // A room follows its wall, in short straight lengths where a measured or curved wall bends.
    const frame=bayFrame(s,w,bay)
-   drawBay(frame,pens,bay,fine,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from),baySite(s,w,bay))
+   // Keep exactly one bay out of the main batches. It still shares their
+   // measured frame, signs, light sources, occluders and collision geometry.
+   if(i===focus){
+    const detail=()=>{const x=make();x.grain=.42;x.coarse=false;return x}
+    local={...pens,visit:true,s:detail(),glass:detail(),glow:detail(),steel:detail(),print:detail(),skins:new Cladding(detail)}
+   }
+   drawBay(frame,i===focus?local!:pens,bay,i===focus?2:fine,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from),baySite(s,w,bay))
    // A room is lower than the route in front of it, under the seats and wherever the concourse is tall. Wall closes the difference.
    const over=(bay.band==='inner'?hIn:hOut)-bay.head
    if(!vertical(bay)&&over>.05){
@@ -395,6 +402,17 @@ export function* drawing(ctx:Context,d:Deck,far=false):Generator<void,Part[]>{
  }
  if(baked)for(const x of [s,lit,print,...skins.all.map(x=>x[1])])for(let i=0;i<x.size;i+=4096){x.bake(lights,i,i+4096);yield}
  const finish=baked?'interior' as const:'stone' as const
+ if(local){
+  const room=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22,visitRoom:true})
+  if(baked)for(const pen of [local.s,local.print!,...local.skins!.all.map(x=>x[1])])pen.bake(lights)
+  room.emit(local.s,'Room and fittings',finish)
+  for(const [kind,sheet] of local.skins!.all)room.emit(sheet,'Room '+kind,finish,{map:ctx.skins?.(kind),lent:true})
+  room.emit(local.glass,'Room glazing','glass',{cast:false})
+  room.emit(local.steel,'Room fittings','metal')
+  room.emit(local.glow,'Room lights','lamp',{cast:false})
+  room.emit(local.print!,'Room signs','graphic',{cast:false,map:ctx.signs?.map,lent:true})
+  parts.list.push(...room.list)
+ }
  parts.emit(s,'Public concourse',finish);yield
  for(const [kind,sheet] of skins.all){parts.emit(sheet,'Concourse '+kind,finish,{map:ctx.skins?.(kind),lent:true});yield}
  parts.emit(lit,'Concourse ceiling','interior')

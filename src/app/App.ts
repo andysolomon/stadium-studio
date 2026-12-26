@@ -24,7 +24,7 @@ export const App=Html.component({
  view:h=>{
  const {editor:e,webgl,prefs,access}=h.reads,{mode,compactPanel:panel}=e
  const desk=access.mode==='desktop',docked=access.mode==='tablet'&&access.wide&&panel==='properties'
- const bare=e.full||!!e.tour,shown=dialogOf(h,e,prefs,access),drawer=!bare&&!desk&&!docked&&!shown&&panel
+ const bare=e.full||!!e.tour||!!e.visit,shown=dialogOf(h,e,prefs,access),drawer=!bare&&!desk&&!docked&&!shown&&panel
  const tree=()=>SceneTree(h,{props:{target:active(e)}}),inspector=()=>Inspector(h,e,prefs.units)
  return h.div.class('app',bare&&'presenting').children(
  h.a.key('skip').class('skip').attr('href','#workspace').on('click',scene.focus()).children('Skip to workspace'),
