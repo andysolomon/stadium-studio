@@ -7,7 +7,8 @@ The stadiums from Stadium Studio as a Roblox game, at true size. Pick any of the
 | | |
 |---|---|
 | ![On the pitch](docs/pitch.jpg) | ![From the lower tier](docs/stand.jpg) |
-| ![A concourse](docs/concourse.jpg) | ![Outside](docs/outside.jpg) |
+| ![A concourse](docs/concourse.jpg) | ![A club, furnished](docs/club.jpg) |
+| ![Outside](docs/outside.jpg) | ![At night](docs/night.jpg) |
 
 ## Build and play
 
@@ -38,10 +39,11 @@ Three venues carry the names of real stadiums and teams' homes (Arrowhead, SoFi 
 | Kick | Hold F, let go | Hold X, let go | Kick button |
 | Curl the kick | Hold Q or E while kicking | | |
 | Venues, Design, Go to | V, B, G | On-screen buttons | On-screen buttons |
+| Fold the map away, bring it back | M, or click it | | Tap it |
 
 The longer the kick is held, the harder and higher it goes. It goes where the camera looks. A ball through the goal scores; in American football it must go between the uprights above the bar.
 
-**Design** changes the time of day, sport, shape, roof, facade, tiers, rows, seats, colours, scoreboard and crowd. **Go to** moves you to the pitch, a tier, a concourse or outside.
+**Design** changes the time of day, sport, shape, roof, facade, tiers, rows, seats, colours, scoreboard and crowd. **Go to** moves you to the pitch, a tier, a concourse, outside, or into a club or the shop, by name. The map shows where you are and which way you look, with north at the top, and names the room you are in.
 
 ## Your own stadium
 
@@ -55,6 +57,7 @@ One stud is 0.28 m, so a player is about the height of a person and a 105 m pitc
 - **The server** holds the one design everybody is in, checks every change with the app's rules, builds what can be stood on as invisible blocks, and runs the ball. The blocks come from the drawing itself (`src/shared/Solid.luau`): the building in outline, and every concourse as it is seen close up, so the stairs, ramps and escalators can be walked, a floor is open where a stair comes up through it, and the walls of the rooms and the guards of the stairs stop people. People arrive on the street outside (`src/shared/Arrival.luau`), which at a venue sunk into the ground is well above the pitch.
 - **Lifts and escalators** are where the app has them, read from the layout by the app's own code (`src/shared/Transit.luau`). The steps of an escalator carry whoever stands on them at 0.5 m/s; in each bank the first machine runs up and the next down. At a lift door a prompt offers the floor above and the floor below: R and C on a keyboard, up and down on a gamepad's pad, a tap on a phone. The car is not shown moving: the player is set down in front of the same door on the other floor, facing out.
 - **Each player's device** draws the stadium from the design: all of it in outline first, nearest pieces first, then each piece in full as the camera comes near. Nothing is uploaded to Roblox, so any design works without assets.
+- **Clubs and shops** are furnished when a player comes near one on the same floor: tables laid, pictures and signs hung, lamps warmed, as in the web app's own visit. When the player leaves they go back to the plain drawing, because a whole furnished venue is up to 1.4 million triangles. The furniture that is only there close up can be walked through. Signs and pictures are painted on the device; the lettering on them is live text (`Signs.letter`).
 - **The ball** is a Roblox part with real weight, drag and spin lift applied every step (`src/shared/Flight.luau`). A 30 m/s kick at 45° lands about 50 m away, not the 92 m it would without air, and sidespin bends a free kick by several metres.
 - **The pitch** is painted on the device from the app's own drawing of the markings (`src/shared/Canvas.luau`).
 
@@ -64,7 +67,7 @@ roblox/
   designs/     projects exported from the web app
   src/shared/  scale, the venue as pieces, flight, edits, solid ground, lifts and escalators, the pitch painter
   src/server/  the game: design, ground, lifts, ball, goals, trees
-  src/client/  drawing, sky, lights, sound, signs, menus, controls
+  src/client/  drawing, sky, lights, sound, signs, menus, map, controls
   tests/       checks that run from the command line
 ```
 
@@ -84,6 +87,8 @@ These run the compiled engine in the Luau command line and hold it against the a
 - a visitor on foot gets round the game's blocks: `scripts/roam-audit.ts`, which walks the app's drawing, is sent
   along every concourse, up and down every stair, ramp and escalator, out to the seats through every entrance, and
   at the walls, guards and balustrades, in four venues, or all 25 with `--full`;
+- in all 25 venues the furnished clubs and shops match the app's, nothing outside the rooms changes, every sign has
+  something on it, and "Go to" puts people on a floor and clear of anything solid;
 - in all 25 venues the lifts stop and the escalators run where the app's do, every step of every escalator moves the
   way its machine runs, and nothing else moves.
 
@@ -91,7 +96,8 @@ They need the tools from `mise install`, so they are not part of `bun run test`.
 
 ## Known gaps
 
-- Lettering is not painted: yard numbers, end-zone names and the small signs inside. The scoreboard and the stadium name are real text.
+- Lettering is not painted: yard numbers, end-zone names and the small signs along a concourse. The scoreboard, the stadium name and the signs of a furnished club or shop are real text.
+- Suites are not furnished. Ridge High and Willow Track have no club or shop that can be walked to, so "Go to" lists none there.
 - Night is lit by a raised moon and sky, not by the floodlights themselves. Roblox lights reach 17 m at most.
 - Every player in a server can change the stadium. There are no saved designs between sessions.
 - A large venue is 80,000 to 145,000 invisible blocks on the server, made in two or three seconds. Roblox streams in only the ones near each player.

@@ -1,5 +1,6 @@
 /** Compares what the compiled engine worked out with the app's own answer, and says where they part. */
-import {execFileSync} from 'node:child_process'
+import {execFile,execFileSync} from 'node:child_process'
+import {promisify} from 'node:util'
 import {homedir} from 'node:os'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
@@ -11,6 +12,15 @@ export const luauBin=()=>{
  return process.env.LUAU??(existsSync(own)?own:'luau')
 }
 export const luau=(file:string,...args:string[])=>execFileSync(luauBin(),['-O2','--codegen',join(here,file),...(args.length?['-a',...args]:[])],{encoding:'utf8',maxBuffer:2**31-1})
+
+/** The same for several sets of arguments, a few at a time. What failed comes back as its error. */
+export const luauEach=async(file:string,sets:string[][],together=4)=>{
+ const out:(string|Error)[]=[],run=promisify(execFile);let next=0
+ await Promise.all(Array.from({length:together},async()=>{
+  for(let i=next++;i<sets.length;i=next++)out[i]=await run(luauBin(),['-O2','--codegen',join(here,file),'-a',...sets[i]],{encoding:'utf8',maxBuffer:2**31-1}).then(r=>r.stdout,(e:Error)=>e)
+ }))
+ return out
+}
 
 /** Names each place where two values differ by more than rounding. Luau writes null, undefined and "not there" alike, and an empty list as an empty object. */
 export function differences(ours:unknown,theirs:unknown,tolerance=1e-6,most=20){

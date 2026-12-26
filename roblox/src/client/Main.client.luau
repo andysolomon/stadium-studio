@@ -8,10 +8,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local root = ReplicatedStorage:WaitForChild("Stadium")
 local Scale = require(root.shared.Scale)
+local Venue = require(root.shared.Venue)
 local plan = require(root.studio.engine.plan)
 local Builder = require(script.Parent.Builder)
 local Hud = require(script.Parent.Hud)
 local Lights = require(script.Parent.Lights)
+local Map = require(script.Parent.Map)
 local Mesher = require(script.Parent.Mesher)
 local Pictures = require(script.Parent.Pictures)
 local Signs = require(script.Parent.Signs)
@@ -33,6 +35,48 @@ Hud.start()
 
 local design: any, layout: any
 local shown = 0
+--- The club and the shop to go to, by name: the ones nearest the south stand's first floor.
+local destinations: { [string]: Venue.Room } = {}
+local function visitable()
+	destinations = {}
+	local names = {}
+	for _, use in { "club", "shop" } do
+		local best: Venue.Room?, least = nil, math.huge
+		for _, room in Builder.rooms do
+			local far = room.door.y * 4 + math.abs(room.door.z) - room.door.x
+			if room.use == use and far < least then
+				best, least = room, far
+			end
+		end
+		if best and not destinations[best.name] then
+			destinations[best.name] = best
+			table.insert(names, best.name)
+		end
+	end
+	Hud.rooms = names
+end
+--- The outlines on the map, read from the plan as the app reads them.
+local function charted(): Map.Plan
+	local function round(depth: (any) -> number): { any }
+		local edge = {}
+		for _, zone in layout.zones do
+			for i = 0, 8 do
+				table.insert(edge, plan.point(nil, layout.plan, zone.part, i / 8, depth(zone)))
+			end
+		end
+		return edge
+	end
+	return {
+		outer = round(function(zone: any)
+			return if #zone.decks > 0 then math.max(zone.back.d0, zone.back.d1) + design.facade.offset else 2
+		end),
+		inner = round(function()
+			return 0
+		end),
+		long = design.sport.length,
+		wide = design.sport.width,
+	}
+end
 local function show(encoded: string, revision: number)
 	if revision <= shown then
 		return
@@ -42,6 +86,8 @@ local function show(encoded: string, revision: number)
 	layout = Builder.show(design)
 	Sky.show(design)
 	Sounds.show(design)
+	visitable()
+	Map.show(charted())
 	Hud.venue(design, layout)
 end
 
@@ -53,6 +99,8 @@ Builder.stamp = Pictures.stamp
 Builder.dressed = function(part: any, _meshes: { MeshPart }, p: any): { Instance }
 	return Signs.dress(part, p)
 end
+
+Builder.lettered = Signs.letter
 
 local able, why = Mesher.allowed()
 if not able then
@@ -150,7 +198,9 @@ local function place(name: string): Vector3?
 	return nil
 end
 Hud.onGo = function(name: string)
-	local to = place(name)
+	local room = destinations[name]
+	local spot = room and Venue.inside(room)
+	local to = if spot then Vector3.new(spot.x, spot.y + 1.7, spot.z) else place(name)
 	local character = player.Character
 	if not to or not character then
 		return
@@ -161,7 +211,13 @@ Hud.onGo = function(name: string)
 		pcall(function()
 			player:RequestStreamAroundAsync(at, 5)
 		end)
-		character:PivotTo(CFrame.lookAt(at, Vector3.new(0, at.Y, 0)))
+		local facing = CFrame.lookAt(at, if room then at + Vector3.new(room.into.x, 0, room.into.z) else Vector3.new(0, at.Y, 0))
+		character:PivotTo(facing)
+		-- The camera follows from where it looks, so it is turned to look the same way.
+		local camera = workspace.CurrentCamera
+		if camera then
+			camera.CFrame = facing * CFrame.Angles(math.rad(-12), 0, 0) * CFrame.new(0, 0, (camera.CFrame.Position - camera.Focus.Position).Magnitude)
+		end
 		local body = character.PrimaryPart
 		if body then
 			body.AssemblyLinearVelocity = Vector3.zero
@@ -253,6 +309,7 @@ end, function() end)
 action("Go", { Enum.KeyCode.G }, nil, function()
 	Hud.toggle("Go to")
 end, function() end)
+action("Map", { Enum.KeyCode.M }, nil, Map.fold, function() end)
 inputs.Parent = player:WaitForChild("PlayerGui")
 
 local function thumbs()
@@ -260,6 +317,23 @@ local function thumbs()
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(thumbs)
 thumbs()
+
+-- Where the player is, on the map.
+RunService.Heartbeat:Connect(function()
+	local camera = workspace.CurrentCamera
+	if not layout or not camera then
+		return
+	end
+	local at, look = Builder.stands(), camera.CFrame.LookVector
+	local inside: string? = nil
+	for _, room in Builder.rooms do
+		if Venue.holds(room, at.X, at.Y, at.Z) then
+			inside = room.name
+			break
+		end
+	end
+	Map.at(at.X, at.Z, look.X, look.Z, inside)
+end)
 
 -- What is being drawn, and how hard the next kick will be.
 RunService.Heartbeat:Connect(function()

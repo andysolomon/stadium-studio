@@ -584,6 +584,20 @@ function Surface.prototype.bake(self, lights)
 	self.lamps = lights
 end
 
+--- Every colour of this surface, warmed or cooled. The colours are shared with other surfaces, so each is made anew.
+function Surface.prototype.tint(self, by)
+	local r, g, b = by[1], by[2], by[3]
+	local made = {}
+	for i, paint in self.paints do
+		local tone = made[paint]
+		if not tone then
+			tone = { r = paint.r * r, g = paint.g * g, b = paint.b * b }
+			made[paint] = tone
+		end
+		self.paints[i] = tone
+	end
+end
+
 --- What the game turns into a mesh.
 function Surface.prototype.finish(self)
 	return { data = self.data, paints = self.paints, panels = self.size // 4, world = self.world, lamps = self.lamps }

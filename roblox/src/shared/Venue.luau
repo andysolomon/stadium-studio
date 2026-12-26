@@ -7,7 +7,9 @@ local equipment = require("../studio/geometry/equipment")
 local event = require("../studio/geometry/event")
 local facade = require("../studio/geometry/facade")
 local field = require("../studio/geometry/field")
+local interiors = require("../studio/geometry/interiors")
 local landmarks = require("../studio/geometry/landmarks")
+local lib = require("../studio/lualib_bundle")
 local layout = require("../studio/engine/layout")
 local naming = require("../studio/geometry/naming")
 local plan = require("../studio/engine/plan")
@@ -16,6 +18,7 @@ local sculpt = require("../studio/geometry/sculpt")
 local seats = require("../studio/geometry/seats")
 local signage = require("../studio/geometry/signage")
 local structure = require("../studio/geometry/structure")
+local surface = require("../studio/geometry/surface")
 local three = require("../studio/three")
 local tunnels = require("../studio/geometry/tunnels")
 local walkout = require("../studio/geometry/walkout")
@@ -30,6 +33,8 @@ export type Part = {
 	level: number?,
 	cast: boolean?,
 	map: any,
+	--- The clubs and shops of a concourse, furnished to be walked into.
+	closeRoom: boolean?,
 	geometry: { data: buffer, paints: { { r: number, g: number, b: number } }, panels: number, world: number, lamps: any },
 }
 export type Spot = { x: number, y: number, z: number }
@@ -44,12 +49,79 @@ export type Job = {
 	draw: (outline: boolean) -> { Part },
 }
 export type Detail = number
+--- A club or a shop someone can walk into, in metres. `door` is the middle of its front and `into` points in from there.
+export type Room = {
+	deck: string,
+	kind: string,
+	--- What the venue uses it for, where that is not plain from how it is fitted out: a dressing room is fitted out as a shop is.
+	use: string,
+	name: string,
+	door: Spot,
+	into: { x: number, z: number },
+	wide: number,
+	deep: number,
+	high: number,
+}
 
 local Venue = {}
 
 --- Works out where everything in a design goes.
 function Venue.solve(p: any): any
 	return layout.solve(nil, p)
+end
+
+--- A sign's lettering as a name to read: "TEAM LA STORE" is Team LA Store.
+local function titled(sign: string): string
+	return (sign:gsub("%u%u%u+", function(word)
+		return word:sub(1, 1) .. word:sub(2):lower()
+	end))
+end
+
+--- Every club and shop with a door onto a concourse.
+function Venue.rooms(p: any, l: any): { Room }
+	local look = naming.lookOf(nil, p, l)
+	local rooms: { Room } = {}
+	for _, d in l.decks do
+		local w = l.walks[d.key]
+		if not w or not w.hosts or not w.accessible then
+			continue
+		end
+		local sweep = lib.__TS__New(surface.Sweep, l.plan, d.part)
+		for _, bay in w.bays do
+			if bay.kind ~= "lounge" and bay.kind ~= "shop" then
+				continue
+			end
+			local frame = interiors.bayFrame(nil, sweep, w, bay)
+			local door, back = frame:point(0, 0, 0), frame:point(0, bay.depth, 0)
+			local x, z = back.x - door.x, back.z - door.z
+			local long = math.max(1e-6, math.sqrt(x * x + z * z))
+			local place = bay.place ~= nil and look.places[bay.place + 1]
+			table.insert(rooms, {
+				deck = d.key,
+				kind = bay.kind,
+				use = if place then place.kind elseif bay.kind == "shop" then "shop" else "club",
+				name = if place then place.name else titled(if bay.kind == "shop" then look.shop else look.club),
+				door = { x = door.x, y = w.floor, z = door.z },
+				into = { x = x / long, z = z / long },
+				wide = bay.width,
+				deep = bay.depth,
+				high = bay.head,
+			})
+		end
+	end
+	return rooms
+end
+
+--- Where someone sent to a room stands: a step and a half in from its door, on its floor.
+function Venue.inside(room: Room): Spot
+	return { x = room.door.x + room.into.x * 1.2, y = room.door.y, z = room.door.z + room.into.z * 1.2 }
+end
+
+--- Whether a place, in metres, is inside a room.
+function Venue.holds(room: Room, x: number, y: number, z: number): boolean
+	local dx, dz = x - room.door.x, z - room.door.z
+	local v, u = dx * room.into.x + dz * room.into.z, dz * room.into.x - dx * room.into.z
+	return y > room.door.y - 0.2 and y < room.door.y + room.high and v > 0 and v < room.deep and math.abs(u) < room.wide / 2
 end
 
 --- Points along one of the engine's edges, `up` metres above it.
@@ -166,16 +238,21 @@ function Venue.crowd(p: any, l: any, d: any, detail: Detail): { Part }
 	return parts
 end
 
---- Every piece of a venue, in the order the app draws them.
-function Venue.jobs(p: any, l: any, detail: Detail): { Job }
+--- Every piece of a venue, in the order the app draws them. `furnished` lays the tables, hangs the pictures and warms the
+--- lights of the clubs and shops, for someone near enough to walk in.
+function Venue.jobs(p: any, l: any, detail: Detail, furnished: boolean?): { Job }
 	local look = naming.lookOf(nil, p, l)
 	local title = if p.equipment.name ~= "" then p.equipment.name else p.name
+	local signs = signage.signAtlas(nil, look, title, false)
+	-- Which piece of the picture is which sign, for painting one of them alone.
+	signs.map.cells = signs.cells
 	local ctx = {
 		p = p,
 		l = l,
 		q = detail,
+		close = furnished == true,
 		image = function() end,
-		signs = signage.signAtlas(nil, look, title, false),
+		signs = signs,
 		skins = function(_: any, kind: string)
 			return { skin = kind }
 		end,

@@ -4,14 +4,14 @@
  * The game uses the app's own engine, compiled to Luau. These checks run that compiled engine in the Luau command
  * line and hold it against the app: every venue must solve to the same layout and draw the same parts. Then the
  * game's own sums are checked: the ball's flight, changes to a design, what can be stood on, and the seats. Then a
- * visitor is walked round the game's solid ground in four venues, and last the lifts and escalators of every venue are
- * held against the app's.
+ * visitor is walked round the game's solid ground in four venues, the furnished clubs and shops of every venue are held
+ * against the app's, and last its lifts and escalators.
  * `--full` also compares the close-up drawing and walks all 25 venues, which takes several minutes.
  */
 import {execFileSync,spawnSync} from 'node:child_process'
 import {join} from 'node:path'
-import {differences,luau,luauBin} from './compare'
-import {drawing} from './drawing'
+import {differences,luau,luauBin,luauEach} from './compare'
+import {drawing,furnished} from './drawing'
 import {ground} from './ground'
 import {roam} from '../../scripts/roam-audit'
 import {seatPaint,seatTable} from '../../src/engine/artwork'
@@ -73,6 +73,22 @@ console.log('\nOn foot in the game')
 for(const id of full?templates.map((_,i)=>i):[3,12,18,21]){
  const r=roam(id,1.68,8/60,ground(id))
  say(!r.failed.length&&!r.pokes,`${r.name}: ${r.passed} of ${r.trips} walks`,r.failed.slice(0,4).map(t=>`${t.key} ${t.way}: ${t.note}`).join('\n     ')+(r.pokes?`\n     ${r.pokes} places where something was left between knee and eye`:''))
+}
+// The clubs and shops as they are when somebody is near, the signs in them, and where "Go to" puts people down.
+console.log('\nFurnished clubs and shops, app against game')
+const drawnRooms=await luauEach('rooms.luau',templates.map((_,i)=>[String(i+1)]))
+for(const id of templates.keys()){
+ type Rooms={rooms:number;parts:any[];close:number;astray:number;panels:number;signs:number;lettered:number;wrong:string[]}
+ const said=drawnRooms[id]
+ if(said instanceof Error){say(false,templates[id].name,String((said as any).stderr||said).slice(-400));continue}
+ const theirs:Rooms=JSON.parse(said)
+ const ours=furnished(id),d=Object.values(theirs.wrong as Record<string,string>|string[]).slice(0,4),plain=({paint,...x}:any)=>x
+ if(ours.length!==theirs.parts.length)d.push(`the app drew ${ours.length} parts and the game ${theirs.parts.length}`)
+ else ours.forEach((x,k)=>{const found=differences(plain({...x,job:0}),plain({...theirs.parts[k],job:0}),2e-3);if(found.length)d.push(`${x.job} / ${x.name}: ${found.slice(0,2).join('; ')}`)})
+ // Where no room can be walked to, the game never furnishes one.
+ if(theirs.rooms&&theirs.astray)d.push(`${theirs.astray} of ${theirs.panels} furnished surfaces are outside the rooms`)
+ if(theirs.rooms&&(!theirs.close||!theirs.signs||!theirs.lettered))d.push(`${theirs.rooms} rooms with ${theirs.close} furnished parts, ${theirs.signs} signs and ${theirs.lettered} lines of lettering`)
+ say(!d.length,`${templates[id].name}: ${theirs.rooms} rooms, ${theirs.panels} furnished surfaces, ${theirs.signs} signs`,d.slice(0,5).join('\n     '))
 }
 // The lifts stop and the escalators run where the app has them, and every step of every escalator is set moving.
 console.log('\nLifts and escalators, app against game')

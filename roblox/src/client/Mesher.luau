@@ -81,10 +81,17 @@ end
 --- app's lighting eases off at the top, so the lightest colours are brought down and the rest left as they are.
 local function shown(paint: any, glowing: boolean): Color3
 	local r, g, b = channel(paint.r), channel(paint.g), channel(paint.b)
+	local top = math.max(r, g, b)
 	if glowing then
-		return Color3.new(r, g, b)
+		-- What glows is shown brighter than it is painted, and a strong colour runs off the top: amber comes out as
+		-- yellow. So a strong one is given darker and paler, and near white is left alone.
+		local strong = if top > 0 then math.min(1, (1 - math.min(r, g, b) / top) / 0.6) else 0
+		local function glow(c: number): number
+			return top * (1 - 0.42 * strong) * (c / math.max(top, 1e-6)) ^ (1 - 0.55 * strong)
+		end
+		return Color3.new(glow(r), glow(g), glow(b))
 	end
-	local k = 1 - 0.24 * math.max(r, g, b) ^ 2
+	local k = 1 - 0.24 * top ^ 2
 	return Color3.new(r * k, g * k, b * k)
 end
 

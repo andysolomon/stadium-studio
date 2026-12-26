@@ -36,6 +36,12 @@ function summary({geometry:g,name,finish,layer,target,cast}:Part,job:string){
  facing/=area*Math.max(1,...min.map(Math.abs),...max.map(Math.abs))
  return{name,finish,layer,target,cast,area,facing,level,min,max,paint:paint.map(x=>x/area),job}
 }
+/** The concourses with their clubs and shops furnished, as the app draws them round a visitor. */
+export function furnished(venue:number){
+ const p=makePreset(venue),l=solve(p)
+ const c:Context={p,l,q:1,close:true,image:()=>undefined,signs:signLayout(lookOf(p,l),p.equipment.name||p.name),skins:kind=>({skin:kind}) as never}
+ return l.decks.flatMap(d=>l.walks[d.key]?concourse(c,d).map(x=>({...summary(x,d.key),closeRoom:x.closeRoom})):[])
+}
 export function drawing(venue:number,detail:Detail){
  const p=makePreset(venue),l=solve(p),list:ReturnType<typeof summary>[]=[]
  const c:Context={p,l,q:detail,image:()=>undefined,signs:signLayout(lookOf(p,l),p.equipment.name||p.name),skins:kind=>({skin:kind}) as never}

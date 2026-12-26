@@ -1,6 +1,6 @@
 --!strict
--- Paints the pitch. The app draws its field markings into a picture; here the same drawing is painted into Roblox
--- images on the player's device. One image holds at most 1024 by 1024 dots, which is too coarse for a whole pitch,
+-- Paints the pitch, and the signs and framed pictures of the clubs and shops. The app draws them into pictures; here
+-- the same drawing is painted into Roblox images on the player's device. One image holds at most 1024 by 1024 dots, which is too coarse for a whole pitch,
 -- so the pitch is cut into a few pieces with an image each.
 local AssetService = game:GetService("AssetService")
 local HttpService = game:GetService("HttpService")
@@ -12,7 +12,9 @@ local Canvas = require(root.shared.Canvas)
 
 local Pictures = {}
 
-export type Tile = { part: any, picture: Content }
+--- `words` is the lettering that goes on a sign, for live text to be hung on it: see Signs.letter.
+export type Tile = { part: any, picture: Content, words: { any }?, size: Vector2? }
+type Sign = { picture: Content, words: { any }, size: Vector2 }
 type Painted = { key: string, across: number, down: number, images: { Content } }
 
 --- The most dots across one image.
@@ -20,6 +22,13 @@ local most = 1024
 --- The last pitch painted, kept so that a pitch that has not changed is not painted again.
 local kept: Painted? = nil
 local busy = false
+--- The signs painted for the design in hand, by name, and what they were painted for.
+local signs: { [string]: Sign } = {}
+local signsFor = ""
+
+local function breathe()
+	task.wait()
+end
 
 --- What a pitch's picture depends on, as a line of text: the same text means the same picture.
 local function key(part: any, p: any): string
@@ -123,7 +132,7 @@ local function image(pixels: buffer, width: number, height: number): Content
 		task.wait(0.1)
 	end
 	if not made then
-		error("This device has no memory left to paint the pitch with.", 0)
+		error("This device has no memory left to paint with.", 0)
 	end
 	made:WritePixelsBuffer(Vector2.zero, Vector2.new(width, height), pixels)
 	-- Kept by the place, the picture no longer counts against what a device allows for pictures being painted.
@@ -137,8 +146,86 @@ local function image(pixels: buffer, width: number, height: number): Content
 	return Content.fromObject(made)
 end
 
---- The pitch as pieces, each with its own picture. Nothing for any other part. Yields while it paints.
+--- The signs of a drawing one by one, each with only its own piece of the picture they share.
+local function split(part: any): { [string]: any }
+	local g, read = part.geometry, buffer.readf32
+	local byName: { [string]: { number } } = {}
+	for k = 0, g.panels - 1 do
+		local u = (read(g.data, k * 80 + 60) + read(g.data, k * 80 + 68)) / 2
+		local v = (read(g.data, k * 80 + 64) + read(g.data, k * 80 + 72)) / 2
+		for name, cell in part.map.cells do
+			if type(cell) == "table" and u > cell[1] and u < cell[3] and v > cell[2] and v < cell[4] then
+				byName[name] = byName[name] or {}
+				table.insert(byName[name], k)
+				break
+			end
+		end
+	end
+	local pieces: { [string]: any } = {}
+	for name, list in byName do
+		local cell = part.map.cells[name]
+		local wide, tall = cell[3] - cell[1], cell[4] - cell[2]
+		local data, paints = buffer.create(#list * 80), table.create(#list)
+		for n, k in list do
+			local to = (n - 1) * 80
+			buffer.copy(data, to, g.data, k * 80, 80)
+			for _, o in { 60, 68 } do
+				buffer.writef32(data, to + o, (read(g.data, k * 80 + o) - cell[1]) / wide)
+				buffer.writef32(data, to + o + 4, (read(g.data, k * 80 + o + 4) - cell[2]) / tall)
+			end
+			paints[n] = g.paints[k + 1]
+		end
+		local piece = table.clone(part)
+		piece.geometry = { data = data, paints = paints, panels = #list, world = 0 }
+		pieces[name] = piece
+	end
+	return pieces
+end
+
+--- The signs and framed pictures of the clubs and shops. Each is painted once for a design, however many walls it hangs on.
+local function hung(part: any, p: any): { Tile }
+	while busy do
+		task.wait()
+	end
+	busy = true
+	local ok, result = pcall(function(): { Tile }
+		local what = HttpService:JSONEncode({
+			interiors = p.interiors,
+			look = p.concourse.look,
+			survey = p.layout.survey,
+			equipment = p.equipment,
+			sport = p.sport.kind,
+			name = p.name,
+			seed = p.seed,
+		})
+		if what ~= signsFor then
+			signs, signsFor = {}, what
+		end
+		local tiles: { Tile } = {}
+		for name, piece in split(part) do
+			local sign = signs[name]
+			if not sign then
+				local canvas, words = Canvas.piece(part.map, part.map.cells[name], 2, breathe)
+				sign = { picture = image(canvas.pixels, canvas.width, canvas.height), words = words, size = Vector2.new(canvas.width, canvas.height) }
+				signs[name] = sign
+			end
+			table.insert(tiles, { part = piece, picture = sign.picture, words = sign.words, size = sign.size })
+		end
+		return tiles
+	end)
+	busy = false
+	if not ok then
+		error(result, 0)
+	end
+	return result
+end
+
+--- The pitch as pieces, or the signs of a furnished room, each with its own picture. Nothing for any other part. Yields
+--- while it paints.
 function Pictures.tiles(part: any, p: any): { Tile }?
+	if part.closeRoom and part.finish == "graphic" and type(part.map) == "table" and part.map.cells then
+		return hung(part, p)
+	end
 	if part.finish ~= "field" or type(part.map) ~= "table" or not part.map.draw then
 		return nil
 	end
@@ -163,7 +250,7 @@ function Pictures.tiles(part: any, p: any): { Tile }?
 			local images = {}
 			for j = 0, down - 1 do
 				for i = 0, across - 1 do
-					local canvas = Canvas.paint(map, width, height, across, down, i, j, task.wait)
+					local canvas = Canvas.paint(map, width, height, across, down, i, j, breathe)
 					table.insert(images, image(canvas.pixels, width, height))
 				end
 			end

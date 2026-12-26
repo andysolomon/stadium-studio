@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local root = ReplicatedStorage:WaitForChild("Stadium")
 local Designs = require(root.shared.Designs)
+local Map = require(script.Parent.Map)
 
 local Hud = {}
 
@@ -14,6 +15,8 @@ Hud.onGo = nil :: ((place: string) -> ())?
 Hud.onReset = nil :: (() -> ())?
 --- The designs this game was given besides the venues it comes with, by name.
 Hud.own = {} :: { { name: string } }
+--- The club and the shop of this design to go to, by name.
+Hud.rooms = {} :: { string }
 
 local ink, soft, dark, accent = Color3.fromRGB(245, 243, 236), Color3.fromRGB(176, 182, 190), Color3.fromRGB(18, 22, 28), Color3.fromRGB(86, 148, 214)
 local swatches = { "#173c69", "#8e2e29", "#1f6b46", "#d9a22b", "#512e64", "#e0ddd3", "#15191c", "#c35f2b", "#2a7f8f", "#b3202c", "#5489af", "#efe7d9" }
@@ -181,6 +184,7 @@ local function fill()
 		end
 	end
 	panelBox.Visible = open ~= nil
+	Map.hide(open ~= nil)
 	if not open or not design then
 		return
 	end
@@ -234,7 +238,9 @@ local function fill()
 			end)
 		end
 	elseif open == "Go to" then
-		for _, place in { "Pitch", "Outside", "Lower tier", "Upper tier", "Concourse" } do
+		local places = { "Pitch", "Outside", "Lower tier", "Upper tier", "Concourse" }
+		table.move(Hud.rooms, 1, #Hud.rooms, #places + 1, places)
+		for _, place in places do
 			local b = button(panel, place, function()
 				if Hud.onGo then
 					Hud.onGo(place)
@@ -353,6 +359,8 @@ function Hud.start()
 	panelPad.PaddingLeft, panelPad.PaddingRight, panelPad.PaddingBottom = UDim.new(0, 16), UDim.new(0, 16), UDim.new(0, 16)
 	panelPad.Parent = panel
 
+	Map.start(gui, dark, ink, face(Enum.FontWeight.SemiBold))
+
 	-- For thumbs: the two things a keyboard does with keys. They sit in a row to the left of Roblox's jump button,
 	-- which is 70 px on a phone and 120 px on a tablet, so that they cover neither it nor the menu above.
 	local kick = button(gui, "Kick", function() end)
@@ -372,6 +380,12 @@ function Hud.start()
 		kick.Position = UDim2.new(1, -(left + 10), 1, -foot)
 		sprint.Position = UDim2.new(1, -(left + 10 + k + 10), 1, -foot)
 		kickRound.CornerRadius, sprintRound.CornerRadius = UDim.new(0, k / 2), UDim.new(0, r / 2)
+		-- Held upright, a phone has no room for the score beside the venue's name, so it goes below the buttons.
+		local upright = view.X < 620
+		Map.place(UDim2.new(1, -12, 0, 152), if phone then 88 else 136, upright)
+		score.AnchorPoint = Vector2.new(if upright then 0 else 0.5, 0)
+		score.Position = if upright then UDim2.fromOffset(12, 152) else UDim2.new(0.5, 0, 0, 12)
+		toast.Position = UDim2.new(0.5, 0, 0, if upright then 252 else 64)
 		-- A phone is too short for a menu under the buttons, so there the open menu takes the whole height.
 		panelBox.Position = UDim2.new(1, -12, 0, if phone then 12 else 152)
 		panelBox.Size = UDim2.new(0, 300, 1, if phone then -24 else -164)
