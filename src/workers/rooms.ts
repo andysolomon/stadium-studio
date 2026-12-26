@@ -19,7 +19,7 @@ export function rooms(){
  return(ask:Ask):{answer?:Answer;transfer:ArrayBuffer[]}=>{
   if('scene' in ask){
    const {p,l,q}=ask.scene
-   ctx={p,l,q,image:()=>undefined,signs:{...signLayout(lookOf(p,l),p.equipment.name||p.name),map:marker('signs')},skins:kind=>marker('skin:'+kind)}
+   ctx={p,l,q,close:true,image:()=>undefined,signs:{...signLayout(lookOf(p,l),p.equipment.name||p.name),map:marker('signs')},skins:kind=>marker('skin:'+kind)}
    return{transfer:[]}
   }
   const {key,id,full}=ask

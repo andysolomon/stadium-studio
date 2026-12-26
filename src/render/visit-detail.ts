@@ -6,11 +6,13 @@ import {
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Editor} from '../app/store'
+import {accentLight} from '../geometry/concourse'
 import {skinMap,skinSize} from '../geometry/skins'
 import type {V} from '../geometry/surface'
 import type {Lighting} from './lighting'
 import type {StadiumModel} from './model'
-import {cutOpen,roomLights,visitRoom,visitSuite,type Balcony,type Visit} from './visit'
+import {onSite,type CloseUp,type Standing} from './close-up'
+import type {Balcony,RoomVisit} from './visit'
 import {meets} from './walker'
 import {vec} from './cameras'
 import {roomShade} from './room-shade'
@@ -89,17 +91,18 @@ class BalconyDetail{
   outline.matrixAutoUpdate=false
   this.group.add(chairs,shade,outline)
  }
- select(v:Visit,model:StadiumModel){
-  const room=['suite','inside','door','walking'].includes(v.mode)?visitSuite(v):undefined
+ select(view:CloseUp,model:StadiumModel){
+  const room=view.interior?view.suite:undefined
   if(this.interior?.bay!==room){
    this.interior?.dispose()
-   this.interior=room&&suiteDetail(v.plan.layout,room,this.name,model.items)
+   this.interior=room&&suiteDetail(view.layout,room,this.name,model.items)
    if(this.interior)this.group.add(this.interior.group)
   }
-  this.interior?.light(roomLights(v))
-  this.shade.visible=v.mode!=='suite'
-  this.outline.visible=v.mode==='view'||v.mode==='suite'
-  const i=this.outline.visible?this.addresses.findIndex(a=>a.suite===v.suite&&a.row===v.row&&a.chair===v.chair):-1
+  this.interior?.light(view.lit)
+  this.shade.visible=!view.cut
+  const {chair}=view
+  this.outline.visible=!!chair
+  const i=chair?this.addresses.findIndex(a=>a.suite===chair.suite&&a.row===chair.row&&a.chair===chair.chair):-1
   if(i===this.active)return
   if(this.active>=0)this.chairs.setColorAt(this.active,new Color('#fff'))
   if(i>=0){
@@ -128,14 +131,17 @@ class BalconyDetail{
  }
 }
 
-/** Only the visit holds these meshes and paint overrides. No shared material
- * or export batch is edited. The normal stage style is restored on exit. */
+/** What a visit, a tour or a walk adds round the visitor. Only this holds the
+ * meshes and paint overrides. No shared material or export batch is edited, and
+ * the normal stage style is restored on leaving. */
 export class VisitDetail{
  private balcony?:BalconyDetail
  private paving?:Texture
  private feet?:ReturnType<typeof footprints>
  private shade?:ReturnType<typeof roomShade>
- private room?:ReturnType<typeof visitRoom>
+ private room?:RoomVisit
+ private standing?:Standing
+ private floor?:ReturnType<typeof roomShade>
  private paints:Material[]=[]
  private brand=''
  constructor(private scene:Scene,private model:StadiumModel){}
@@ -147,10 +153,11 @@ export class VisitDetail{
   points.forEach(({x,y,z},i)=>shade.setMatrixAt(i,m.makeTranslation(x,y,z)))
   this.scene.add(shade)
  }
- dress(e:Editor,lights:Lighting,r:WebGLRenderer){
+ dress(e:Editor,lights:Lighting,r:WebGLRenderer,view?:CloseUp){
   this.clearPaints()
-  const v=e.visit,bay=v&&visitSuite(v),brand=e.project.equipment.brand
-  const paved=v&&e.project.site.kind==='Studio'&&!e.project.hidden.includes('site')
+  const bay=view?.suite,brand=e.project.equipment.brand
+  // A studio backdrop is one flat color. Paving would show where the ground ends.
+  const paved=onSite(e)&&e.project.site.kind==='Studio'&&!e.project.hidden.includes('site')&&(!!e.visit||lights.sky.visible)
   const ground=lights.ground.material
   if(paved&&!this.paving){
    this.paving=skinMap('paving').clone()
@@ -159,18 +166,18 @@ export class VisitDetail{
   const map=paved?this.paving!:null
   if(ground.map!==map){ground.map=map;ground.needsUpdate=true}
   if(paved)ground.color.set('#a7a69f')
-  const doll=!!v&&cutOpen(v)
+  const doll=!!view?.cut
   lights.ground.visible=!doll
   if(this.feet)this.feet.visible=!doll
   if(this.balcony?.bay.part!==bay?.part||brand!==this.brand){
    this.balcony?.dispose();this.balcony=undefined
    this.brand=brand
    if(bay){
-    this.balcony=new BalconyDetail(bay,v!.plan.suites,brand,e.project.name)
+    this.balcony=new BalconyDetail(bay,view!.suites,brand,e.project.name)
     this.scene.add(this.balcony.group)
    }
   }
-  const room=v&&visitRoom(v)
+  const room=view?.room
   if(room!==this.room){
    this.shade?.dispose()
    this.room=room;this.shade=room&&roomShade(room,this.model.items.filter(i=>i.tag.visitRoom))
@@ -194,29 +201,39 @@ export class VisitDetail{
    this.scene.background=new Color('#e9e3d7')
    this.scene.fog=null
   }
-  if(!v||!room)return
+  if(!room)return
   this.shade!.drop.visible=doll
   for(const {mesh,tag} of this.model.items){
    if(!tag.visitRoom)continue
    if(tag.finish==='glass'||tag.finish==='metal')continue
    const paint=mesh.material.clone()
    if(tag.finish==='lamp'){
-    if(!roomLights(v))paint.color.set('#49433e')
-   }else paint.color.multiply(roomLights(v)?new Color(1.21,1.09,.96):new Color(.45,.49,.61))
+    if(!view!.lit)paint.color.set('#49433e')
+   }else paint.color.multiply(view!.lit?new Color(...accentLight):new Color(.45,.49,.61))
    mesh.material=paint;this.paints.push(paint)
   }
  }
- update(v:Visit){
-  this.balcony?.select(v,this.model)
+ update(view:CloseUp){
+  this.balcony?.select(view,this.model)
   // Streaming may have completed other concourses since the last change of style.
-  if(cutOpen(v)){
-   const bay=visitSuite(v)
+  if(view.cut){
+   const bay=view.suite
    for(const {tag,mesh} of this.model.items){
     if(bay?tag.layer!=='suites'||tag.part!==bay.part:!tag.visitRoom)mesh.visible=false
    }
   }
  }
+ /** Ground the furniture of a club or shop someone has walked into, once it is drawn. */
+ stand(at?:Standing){
+  if(at===this.standing&&(!at||this.floor))return
+  this.floor?.dispose();this.floor=undefined;this.standing=at
+  const items=at?this.model.items.filter(({tag})=>tag.closeRoom&&tag.part+':'+tag.level===at.deck):[]
+  if(!at||!items.length)return
+  this.floor=roomShade(at.view,items)
+  this.floor.drop.visible=false
+  this.scene.add(this.floor.group)
+ }
  pick(camera:Camera,at:Vector2,planes:Plane[]=[]){return this.balcony?.pick(this.model,camera,at,planes)}
  private clearPaints(){for(const p of this.paints)p.dispose();this.paints=[]}
- dispose(){this.approach([]);this.shade?.dispose();this.paving?.dispose();this.clearPaints();this.balcony?.dispose();this.balcony=undefined}
+ dispose(){this.approach([]);this.stand();this.shade?.dispose();this.paving?.dispose();this.clearPaints();this.balcony?.dispose();this.balcony=undefined}
 }

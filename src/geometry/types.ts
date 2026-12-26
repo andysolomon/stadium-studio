@@ -10,8 +10,10 @@ export type Detail=0|1|2
 export type Finish='stone'|'interior'|'metal'|'glass'|'facade'|'roof'|'lamp'|'graphic'|'field'|'fabric'|'plastic'|'asphalt'|'plants'|'window'|'water'|'context'|'crowd'
 export type Batch={
  layer:Layer;target:Target;part?:Segment;level?:number;lift?:number
- /** During a visit only, draw one actual room separately so it can be lit and cut away. */
+ /** On a visit or a tour, one actual room is drawn separately so it can be lit and cut away. */
  visitRoom?:boolean
+ /** The clubs and shops of a concourse near the camera, furnished to be walked through. */
+ closeRoom?:boolean
 }
 export type Part=Batch & {
  name:string;geometry:BufferGeometry;finish:Finish;map?:Texture
@@ -21,7 +23,9 @@ export type Part=Batch & {
  /** How much of the geometry to draw from far away: what comes after it is too small to see from there. */
  broad?:number
 }
-export type Context={p:Project;l:Layout;q:Detail;image:(url?:string)=>CanvasImageSource|undefined;signs?:Signs;skins?:(kind:Skin)=>Texture|undefined}
+export type Context={p:Project;l:Layout;q:Detail;image:(url?:string)=>CanvasImageSource|undefined;signs?:Signs;skins?:(kind:Skin)=>Texture|undefined
+ /** Furnish clubs and shops for someone inside the building. Exports and drawings leave it out. */
+ close?:boolean}
 export class Parts{
  list:Part[]=[]
  /** `sorted` is for rooms, which hold a great many small things that no one outside can make out. */

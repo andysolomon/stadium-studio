@@ -25,6 +25,8 @@
 .tour-pick{pointer-events:auto;min-height:var(--float-height);padding:0 10px;font:inherit;font-size:.96rem;color:inherit}
 .tour-end{min-height:var(--float-height);padding:0 14px 0 11px;font-size:.96rem}
 .tour-map{position:absolute;right:var(--edge);top:var(--edge);width:190px;padding:6px}
+.roam-map{pointer-events:none}
+.roam-map .tour-map{top:calc(var(--edge) + var(--float-height) + 12px);width:clamp(112px,14cqw,168px)}
 .tour-map svg{width:100%;height:auto}
 .tour-map .bowl{fill:var(--panel-2);stroke:var(--stroke)}
 .tour-map .floor{fill:color-mix(in srgb,#5d9440 34%,var(--panel));stroke:color-mix(in srgb,#5d9440 62%,var(--panel))}

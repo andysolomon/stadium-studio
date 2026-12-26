@@ -212,6 +212,8 @@ function markings(lane:Frame,pen:Pens,k:Look,len:number,aisle:number){
  }
 }
 
+/** The warmth of a club or shop with its accent lights on. */
+export const accentLight=[1.21,1.09,.96] as const
 /**
  * A concourse and the rooms along it. `far` is how it looks from outside: the same drawing at its lowest detail, without
  * what is too small to see from there. The model holds that of every concourse the camera is not near, at a small part
@@ -226,7 +228,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
  const {p,l,q}=ctx,coarse=far&&q>0,fine:Detail=coarse?0:q,part=d.part,w=l.walks[d.key]
  const s=new Sweep(l.plan,part),lit=new Sweep(l.plan,part),glow=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),metal=new Sweep(l.plan,part),print=new Sweep(l.plan,part)
  const parts=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22},true)
- let local:Pens|undefined
+ let local:Pens|undefined,furnished:Pens|undefined
  const concrete=p.structure.concrete,steel=p.structure.steel,k=lookOf(p,l),floor=q?k.floor:shade(concrete,.86)
  if(coarse)for(const x of [s,lit,glow,glass,metal,print])x.coarse=true
  let baked=false,grain=Infinity
@@ -260,11 +262,16 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    const frame=bayFrame(s,w,bay)
    // Keep exactly one bay out of the main batches. It still shares their
    // measured frame, signs, light sources, occluders and collision geometry.
-   if(i===focus){
+   const detailed=():Pens=>{
     const detail=()=>{const x=make();x.grain=.42;x.coarse=false;return x}
-    local={...pens,visit:true,s:detail(),glass:detail(),glow:detail(),steel:detail(),print:detail(),skins:new Cladding(detail)}
+    return{...pens,visit:true,s:detail(),glass:detail(),glow:detail(),steel:detail(),print:detail(),skins:new Cladding(detail)}
    }
-   drawBay(frame,i===focus?local!:pens,bay,i===focus?2:fine,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from),baySite(s,w,bay))
+   // The other clubs and shops share one batch, which gives way to its larger pieces from across the bowl.
+   const close=ctx.close&&!coarse&&(bay.kind==='lounge'||bay.kind==='shop')
+   if(i===focus)local=detailed()
+   else if(close)furnished??=detailed()
+   const pen=i===focus?local!:close?furnished!:pens
+   drawBay(frame,pen,bay,pen===pens?fine:2,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from),baySite(s,w,bay))
    // A room is lower than the route in front of it, under the seats and wherever the concourse is tall. Wall closes the difference.
    const over=(bay.band==='inner'?hIn:hOut)-bay.head
    if(!vertical(bay)&&over>.05){
@@ -402,16 +409,20 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
  }
  if(baked)for(const x of [s,lit,print,...skins.all.map(x=>x[1])])for(let i=0;i<x.size;i+=4096){x.bake(lights,i,i+4096);yield}
  const finish=baked?'interior' as const:'stone' as const
- if(local){
-  const room=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22,visitRoom:true})
-  if(baked)for(const pen of [local.s,local.print!,...local.skins!.all.map(x=>x[1])])pen.bake(lights)
-  room.emit(local.s,'Room and fittings',finish)
-  for(const [kind,sheet] of local.skins!.all)room.emit(sheet,'Room '+kind,finish,{map:ctx.skins?.(kind),lent:true})
-  room.emit(local.glass,'Room glazing','glass',{cast:false})
-  room.emit(local.steel,'Room fittings','metal')
-  room.emit(local.glow,'Room lights','lamp',{cast:false})
-  room.emit(local.print!,'Room signs','graphic',{cast:false,map:ctx.signs?.map,lent:true})
-  parts.list.push(...room.list)
+ for(const [pens,batch] of [[local,{visitRoom:true}],[furnished,{closeRoom:true}]] as const){
+  if(!pens)continue
+  const room=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22,...batch},pens===furnished)
+  const surfaces=[pens.s,pens.print!,...pens.skins!.all.map(x=>x[1])]
+  if(baked)for(const pen of surfaces)for(let i=0;i<pen.size;i+=4096){pen.bake(lights,i,i+4096);yield}
+  // One room at a time is lit by its own switch. The rest keep their accent lights on.
+  if(pens===furnished)for(const pen of [...surfaces,pens.glow])pen.tint(accentLight)
+  room.emit(pens.s,'Room and fittings',finish)
+  for(const [kind,sheet] of pens.skins!.all){room.emit(sheet,'Room '+kind,finish,{map:ctx.skins?.(kind),lent:true});yield}
+  room.emit(pens.glass,'Room glazing','glass',{cast:false})
+  room.emit(pens.steel,'Room fittings','metal')
+  room.emit(pens.glow,'Room lights','lamp',{cast:false})
+  room.emit(pens.print!,'Room signs','graphic',{cast:false,map:ctx.signs?.map,lent:true})
+  parts.list.push(...room.list);yield
  }
  parts.emit(s,'Public concourse',finish);yield
  for(const [kind,sheet] of skins.all){parts.emit(sheet,'Concourse '+kind,finish,{map:ctx.skins?.(kind),lent:true});yield}

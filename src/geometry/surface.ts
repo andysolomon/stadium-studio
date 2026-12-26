@@ -278,6 +278,9 @@ export class Surface{
  this.colors[j]*=out[0];this.colors[j+1]*=out[1];this.colors[j+2]*=out[2]
  }
  }
+ tint([r,g,b]:readonly [number,number,number]){
+ for(let j=0;j<this.size*3;j+=3){this.colors[j]*=r;this.colors[j+1]*=g;this.colors[j+2]*=b}
+ }
  /** How much of the index holds faces broad enough to see from far off. Set by `sort`. */
  broad=0
  /**

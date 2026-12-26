@@ -5,6 +5,7 @@ import {Armchair,ArrowLeft,ArrowRight,Box,Camera,CircleAlert,CircleCheck,Combine
 import {act,acting,Action} from '../app/actions'
 import type {MenuItem} from '../app/menus'
 import {part} from '../app/registry'
+import {isBackdrop,lightInside,roams} from '../app/roam'
 import {active,cuts,editorStore,filters,fmt,metricsStore,set,type Editor,type Metrics} from '../app/store'
 import {getSeat,seatsIn} from '../engine/layout'
 import {cityLocation,lights,scopedName,tierKey,viewNames,views,visualModes} from '../model/project'
@@ -17,7 +18,7 @@ import {Icon} from './icons'
 import {Dropdown,MenuButton} from './menu'
 import {lengthText,Units,type Access,type Preferences} from './preferences'
 import {at} from './profiles'
-import {LiftPad,MovePad,TourPlayer,TourRoute,tours} from './Tour'
+import {LiftPad,MovePad,TourMap,TourPlayer,TourRoute,tours} from './Tour'
 import {StadiumVisit,VisitLaunch} from './StadiumVisit'
 
 /** Draws the model for as long as its canvas is on the page. Without WebGL 2 the drawings still work. */
@@ -38,8 +39,13 @@ const StageCanvas=(h:Html.H<Action>,{view}:Editor,{dark,reduce}:Access)=>
 const Chevron=<M>(h:Html.H<M>)=>h.svg.attrs({width:'12',height:'12',viewBox:'0 0 12 12','aria-hidden':'true'}).children(
  h.path.attrs({d:'m2.8 4.3 3.2 3.3 3.2-3.3',stroke:'currentColor',fill:'none','stroke-width':'1.45','stroke-linecap':'round','stroke-linejoin':'round'}))
 /** The light over the model, which a site preview has its own of. */
-const lightOf=(e:Editor)=>e.workspace==='Site preview'?e.siteMood:e.project.lighting.preset
-const setLight=(e:Editor,preset:typeof lights[number])=>e.workspace==='Site preview'?act.set({siteMood:preset}):act.change('Lighting preset','lighting',{preset})
+const lightOf=(e:Editor)=>e.workspace==='Site preview'?e.siteMood:lightInside(e)
+const setLight=(e:Editor,preset:typeof lights[number])=>{
+ if(e.workspace==='Site preview')return act.set({siteMood:preset})
+ const change=act.change('Lighting preset','lighting',{preset})
+ // Asked for by name, a backdrop is shown inside too.
+ return roams(e)&&isBackdrop(preset)?act.all(act.setPrefs({skyInside:false}),change):change
+}
 const CompactViewMenu=(h:Html.H<Action>,e:Editor)=>{
  const items:MenuItem[]=[
  {label:'Present',icon:Expand,action:act.set({full:true})},
@@ -141,6 +147,7 @@ const Tools=(h:Html.H<Action>,e:Editor,ready:boolean,prefs:Preferences)=>{
  design&&e.isolate.length>0&&h.button.key('isolated').class('float isolation-note').attr('type','button').on('click',act.all(act.reveal(),act.command('fit'))).children('Isolated · Show all ',Icon(h,X,14)),
  design&&e.filter!=='Component'&&h.button.key('filter').class('float filter-note').on('click',act.set({filter:'Component'})).children(`${e.filter} selection `,Icon(h,X,14)),
  overview&&CompassDial(h,{}),
+ visit&&!overview&&prefs.mapInside&&h.div.key('where').class('roam-map').children(TourMap(h,e)),
  visit&&ExplorePrompts(h,e,properties),
  visit&&e.tool==='Walk'&&LiftPad(h,{}),
  visit&&e.tool==='Tour'&&TourRoute(h,{}),
