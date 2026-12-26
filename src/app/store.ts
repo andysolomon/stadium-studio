@@ -9,6 +9,7 @@ import type {ShapeLayer} from '../engine/reshape'
 import {siteWith,type SiteConfig} from '../site/data'
 import type {SiteStats} from '../site/map'
 import type {Stop,StopId} from '../render/tour'
+import {cutOpen,type Visit} from '../render/visit'
 import {planTours,type TourId,type TourPlan} from '../render/tours'
 
 export const workspaces=['Design','Explore','Site preview'] as const
@@ -49,6 +50,7 @@ export type Editor={
  /** What the Shape view is editing. `inside` takes the roof off the model there. */
  shape:{layer:ShapeLayer;point:number;inside:boolean}
  tour?:Tour
+ visit?:Visit
  /** Which of the tours is chosen, playing or not. */
  route:TourId
  exportSelection?:boolean;busy:string;seatHeight:number;siteMood:Project['lighting']['preset']
@@ -80,13 +82,15 @@ export const editorStore=store<'Editor',Editor>('Editor',{
  shape:{layer:'edge',point:0,inside:false},route:'visit',speed:8,eye:1.68,projection:false,status:'Local',dirty:false,revision:0,busy:'',seatHeight:1.15,siteMood:'Daylight'
 },next=>{
  byIdentity(next.project);byIdentity(next.layout)
- // Every change passes here, so leaving Explore by any route also ends the tour.
- return next.tour&&!canTour(next)?{...next,tour:undefined}:next
+ // Neither player can outlive its workspace or hold addresses from a previous edit.
+ if(next.tour&&!canTour(next))next={...next,tour:undefined}
+ if(next.visit&&(next.workspace!=='Explore'||next.view!=='Model'||next.tour||next.full||next.visit.revision!==next.revision||next.visit.plan.layout!==next.layout))next={...next,visit:undefined}
+ return next
 })
 export const current=editorStore.getState
 export const set=editorStore.setState
 /** The camera stands inside the stadium instead of orbiting it. */
-export const roaming=(e:Editor)=>e.workspace==='Explore'&&(e.tool==='Tour'?!!e.tour:e.tool!=='Orbit')
+export const roaming=(e:Editor)=>e.workspace==='Explore'&&(e.visit?e.visit.place!=='overview'&&!cutOpen(e.visit):e.tool==='Tour'?!!e.tour:e.tool!=='Orbit')
 export const active=(e:Editor)=>e.selected.at(-1)??'root'
 export const currentDeck=(e:Editor):Deck|undefined=>{
  const target=active(e),info=targetInfo(target)

@@ -1,17 +1,22 @@
 import {Effect,type Fiber} from 'effect'
 import {previewArt,artStore} from '../app/art'
 import {launch} from '../app/runtime'
-import {Fog,Group,Plane,Scene,Vector3,WebGLRenderer,MeshStandardMaterial,Vector2} from 'three'
+import {Fog,Group,Plane,Scene,Vector3,WebGLRenderer,MeshStandardMaterial,Vector2,type PerspectiveCamera} from 'three'
 import {type Editor,editorStore,current,metricsStore,set,notify,active,isTable,type Pick} from '../app/store'
 import {prefsStore} from '../ui/preferences'
 import {tourProject} from '../app/tour'
+import {visitProject} from '../app/visit'
+import {comparePair,cutOpen,visitPoint,visitRoom,visitSuite} from './visit'
+import {VisitDetail} from './visit-detail'
+import {arrivals} from '../site/streets'
+import type {V} from '../geometry/surface'
 import {StadiumModel} from './model'
 import {Navigation} from './navigation'
 import {Lighting} from './lighting'
 import {inputs} from './inputs'
 import {clearGroup,highlight} from './picking'
 import {loadProjectArt,lookup} from './images'
-import {type Detail,roofLift} from '../geometry/types'
+import {type Detail,Parts,roofLift} from '../geometry/types'
 import {type Project,type VisualMode,targetInfo} from '../model/project'
 import {loadMap,centerText,siteKey,type SiteConfig,type MapData} from '../site/data'
 import {blankStats,mappedSite} from '../site/map'
@@ -22,18 +27,26 @@ export function activeSite(e:Editor){
  return e.workspace==='Site preview'?e.site:e.project.site
 }
 export function activeProject(e:Editor):Project{
+ if(e.visit)return visitProject(e)
  return e.workspace==='Site preview'?{...e.project,lighting:{...e.project.lighting,preset:e.siteMood}}:tourProject(e)
 }
 export const lifted=(e:Editor)=>e.exploded&&e.workspace==='Design'&&!['Mosaic','Shape'].includes(e.view)?e.explodeBy*.0118*e.layout.radius:0
 /** The Shape view lifts the roof off for the lines that sit under it. */
-export const roofOff=(e:Editor)=>e.view==='Shape'&&(e.shape.inside||e.shape.layer==='front'||e.shape.layer==='rim')
+export const roofOff=(e:Editor)=>e.visit?.mode==='picking'||e.view==='Shape'&&(e.shape.inside||e.shape.layer==='front'||e.shape.layer==='rim')
 const scenery=({lighting,crowd}:Project)=>JSON.stringify([lighting,crowd])
 /** `onCut` receives the last frame before the tour jumps, to fade it out over the new one. */
-export const runtime:{stage?:Stage;onCut?:(still:HTMLCanvasElement)=>void}={}
+export const runtime:{stage?:Stage;onCut?:(still:HTMLCanvasElement)=>void;chairFrame?:()=>DOMRect|undefined}={}
+
+/** The live chair preview, comparison and saved views share one lens and target. */
+function seatLens(camera:PerspectiveCamera,eye:Vector3,width:number,height:number){
+ camera.fov=65;camera.zoom=1;camera.aspect=width/height
+ camera.position.copy(eye);camera.lookAt(0,0,0);camera.updateProjectionMatrix()
+}
 
 export class Stage{
  scene=new Scene()
  model=new StadiumModel()
+ private visit=new VisitDetail(this.scene,this.model)
  renderer:WebGLRenderer
  nav:Navigation
  lights:Lighting
@@ -57,10 +70,11 @@ export class Stage{
  this.lights=new Lighting(this.scene,r)
  this.nav=new Navigation(canvas,this.model,this.drawSoon)
  this.model.onDrawn=this.drawSoon
- this.un.push(inputs(canvas,this.nav,this.model,this.drawSoon,()=>r.clippingPlanes,(k)=>this.over(k)))
+ this.un.push(inputs(canvas,this.nav,this.model,this.drawSoon,()=>r.clippingPlanes,(k)=>this.over(k),this.visit))
  const observer=new ResizeObserver(()=>this.drawSoon());observer.observe(canvas)
  this.un.push(()=>observer.disconnect())
  this.un.push(editorStore.subscribe((e,prev)=>{
+ if(e.visit!==prev.visit)this.drawSoon()
  if(e.project!==prev.project||e.view!==prev.view||e.workspace!==prev.workspace||e.site!==prev.site||e.tool!==prev.tool||e.command!==prev.command||e.visual!==prev.visual||e.selected!==prev.selected||e.exploded!==prev.exploded||e.explodeBy!==prev.explodeBy||e.assembly!==prev.assembly||e.labels!==prev.labels||e.isolate!==prev.isolate||e.cut!==prev.cut||e.seat!==prev.seat||e.eye!==prev.eye||e.seatHeight!==prev.seatHeight||e.section!==prev.section||e.scope!==prev.scope||e.filter!==prev.filter||e.siteMood!==prev.siteMood||e.tour!==prev.tour||e.fadeCity!==prev.fadeCity||e.shape!==prev.shape)this.drawSoon()
  }))
  this.un.push(artStore.subscribe(()=>{if(current().view==='Mosaic'){this.force=true;this.drawSoon()}}))
@@ -89,7 +103,8 @@ export class Stage{
  const site=activeSite(e)
  const mapKey=site.kind+(site.kind==='Custom map'?site.custom:'')
  const {layout:l}=e
- const id=JSON.stringify([q,site.kind,site.density,site.details,site.rotation,site.east,site.south,site.seed,site.scale,l.plan,l.zones.map(z=>z.back),p.facade.offset])
+ const figures=!!e.visit&&site.kind==='Studio'&&!p.hidden.includes('site')
+ const id=JSON.stringify([q,site.kind,site.density,site.details,site.rotation,site.east,site.south,site.seed,site.scale,l.plan,l.zones.map(z=>z.back),p.facade.offset,figures])
  if(this.mapKey!==mapKey){
  this.mapKey=mapKey;this.site=undefined;this.siteId=''
  this.model.site('',()=>[])
@@ -112,7 +127,16 @@ export class Stage{
  const stats=blankStats(),c={p,l,q,image:lookup}
  const named=['Miami','Atlanta','Los Angeles','New York','Seattle','Custom map'].includes(site.kind)
  const data=this.site
- this.model.site(data?id+'map':id,()=>data?mappedSite(c,site,data,stats):named?[]:generatedSite(c,site,stats))
+ const feet:V[]=[]
+ this.model.site(data?id+'map':id,()=>{
+ if(figures){
+  const parts=new Parts({layer:'site',target:'site'})
+  arrivals(c,{...site,density:.86},parts,false,feet)
+  return parts.list
+ }
+ return data?mappedSite(c,site,data,stats):named?[]:generatedSite(c,site,stats)
+ })
+ this.visit.approach(feet)
  metricsStore.setState({cityStats:named&&!data?undefined:stats,cityLoading:named&&!data&&!metricsStore.getState().cityError,mapCenter:data?centerText(data,site):'',siteId:siteKey(site)})
  return true
  }
@@ -126,7 +150,7 @@ export class Stage{
  if(isSite&&e.fadeCity){
  for(const item of this.model.items)if(['Existing buildings','Illustrative window bands','Neighboring buildings','Glazing','Illuminated rooms'].includes(item.tag.name)&&item.tag.layer==='site')item.mesh.material=this.ghost
  }
- this.lights.update(p,l,this.theme,g,q,showSite,lift*roofLift(l),isTable(e))
+ this.lights.update(p,l,this.theme,g&&!e.visit,q,showSite,lift*roofLift(l),isTable(e))
  const r=this.renderer
  if(visual==='Cutaway'){
  const {angle,type,offset,invert}=e.cut
@@ -134,6 +158,7 @@ export class Stage{
  const plane=type==='Horizontal'?new Plane(new Vector3(0,n,0),-n*(offset+.5)*l.height):new Plane(new Vector3(Math.cos(a)*n,0,Math.sin(a)*n),-n*offset*l.radius)
  r.clippingPlanes=type==='Quarter'?[plane,new Plane(new Vector3(-Math.sin(a)*n,0,Math.cos(a)*n),-n*offset*l.radius)]:[plane]
  }else r.clippingPlanes=[]
+ this.visit.dress(e,this.lights,r)
  r.shadowMap.needsUpdate=true
  }
  private update(e:Editor,time:number){
@@ -151,7 +176,11 @@ export class Stage{
  r.setSize(w,h,false)
  }
  const p=e.view==='Mosaic'?previewArt(e):activeProject(e),site=activeSite(e)
- const reset=generate||!prev||isTable(e)!==isTable(prev)||e.view!==prev?.view||e.view==='Mosaic'&&(e.selected!==prev?.selected||e.section!==prev?.section||e.scope!==prev?.scope)||e.siteMood!==prev?.siteMood||e.workspace!==prev?.workspace||e.tour!==prev?.tour&&scenery(p)!==this.scenery
+ const v=e.visit,was=prev?.visit,room=v&&visitRoom(v),suite=v&&visitSuite(v)
+ const entering=!!v!==!!was||room!==(was&&visitRoom(was))||suite?.part!==(was&&visitSuite(was))?.part||v?.lettering!==was?.lettering
+ const reset=entering||generate||!prev||isTable(e)!==isTable(prev)||e.view!==prev?.view||e.view==='Mosaic'&&(e.selected!==prev?.selected||e.section!==prev?.section||e.scope!==prev?.scope)||e.siteMood!==prev?.siteMood||e.workspace!==prev?.workspace||(e.tour!==prev?.tour||v!==was)&&scenery(p)!==this.scenery
+ if(!resized&&!this.reduce&&v&&was&&v.take!==was.take&&v.mode!=='flight'&&was.mode!=='flight'&&
+   (v.place!==was.place||v.room!==was.room||v.suite!==was.suite||cutOpen(v)||cutOpen(was)))this.cut()
  if(prev&&!resized&&!this.reduce&&e.tour&&prev.tour&&e.tour.take!==prev.tour.take&&!e.tour.joined)this.cut()
  const before=performance.now()
  if(reset){
@@ -161,13 +190,14 @@ export class Stage{
  onFailure:()=>notify('An uploaded graphic could not be decoded.',true),
  }))
  if(prev?.project.id!==e.project.id)this.model.fitted!.clear()
- this.model.update(p,e.layout,q,this.art,isTable(e))
+ this.model.update(p,e.layout,q,this.art,isTable(e),room,suite)
  if(q)this.lights.environment()
  if(generate&&this.model.fresh)this.generation=performance.now()-before
  }
  const siteDirty=reset||site!==activeSite(prev!)?this.siteUpdate(e,p,q):false
  const prefs=reset||siteDirty||isTable(e)&&e.selected!==prev?.selected||this.grid!==pref.grid||e.visual!==prev?.visual||e.fadeCity!==prev?.fadeCity||e.exploded!==prev?.exploded||e.explodeBy!==prev?.explodeBy||e.cut!==prev?.cut||e.isolate!==prev?.isolate||roofOff(e)!==roofOff(prev!)
- if(prefs){
+ const suiteCut=v?.mode==='suite'||was?.mode==='suite'
+ if(prefs||room&&(v?.mode!==was?.mode||v?.dimmed!==was?.dimmed)||suiteCut&&v?.take!==was?.take){
  this.style(e,p,site,q,pref.grid);this.grid=pref.grid
  }
  if(prefs||e.selected!==prev?.selected||e.seat!==prev?.seat||e.section!==prev?.section||e.filter!==prev?.filter){
@@ -184,7 +214,8 @@ export class Stage{
  const near=Math.max(this.nav.camera.position.length()+e.layout.radius*.4,220)
  this.scene.fog.near=near;this.scene.fog.far=near+Math.max(850,e.layout.radius*9)
  }
- if(this.rooms(moving)){this.loading=performance.now();this.drawSoon()}else this.loading=0
+ if(!(v&&cutOpen(v))&&this.rooms(moving)){this.loading=performance.now();this.drawSoon()}else this.loading=0
+ if(v)this.visit.update(v)
  this.model.lod(this.nav.camera,moving,automatic)
  const base=Math.min(window.devicePixelRatio||1,quality==='Fine'?2.3:q?1.8:1)
  const ratio=automatic&&moving&&this.fps>0&&this.fps<32?Math.max(.75,base*.7):base
@@ -234,7 +265,7 @@ export class Stage{
  if(!this.alive||this.lost||!['Model','Shape','Mosaic'].includes(e.view))return
  try{
  if(!this.update(e,time))return
- this.renderer.render(this.scene,this.nav.camera)
+ this.renderFrame(e)
  this.meter(time)
  }catch(err){
  console.error('Stadium view',err)
@@ -242,6 +273,60 @@ export class Stage{
  notify('3D view interrupted. The project is intact. '+(err instanceof Error?err.message:''),true)
  }
  })
+ }
+ /** Scissored views of this one model. The editor camera, controls and
+  * project stay untouched. No second canvas, geometry copy or render loop. */
+ private renderFrame(e:Editor){
+ const r=this.renderer,v=e.visit
+ const pair=v?.comparing&&comparePair(e.project,e.layout,v,e.seatHeight,e.eye)
+ if(!pair)r.render(this.scene,this.nav.camera)
+ const frame=v?.place==='balcony'&&v.mode==='view'&&!v.panel?runtime.chairFrame?.():undefined
+ if(!pair&&!frame?.width)return
+ const w=this.width,h=this.height,stack=w<=h
+ const camera=this.nav.perspective.clone()
+ const draw=(x:number,y:number,width:number,height:number,eye:Vector3)=>{
+  seatLens(camera,eye,width,height)
+  r.setViewport(x,y,width,height);r.setScissor(x,y,width,height)
+  r.render(this.scene,camera)
+ }
+ r.setScissorTest(true)
+ try{
+ if(frame&&v){
+  const {suite,row,chair}=v,rect=this.canvas.getBoundingClientRect()
+  const {position}=visitPoint(e.project,e.layout,v,{place:'balcony',suite,row,chair})
+  position.y+=e.seatHeight
+  draw(Math.round(frame.left-rect.left),Math.round(rect.bottom-frame.bottom),Math.ceil(frame.width),Math.ceil(frame.height),position)
+ }
+ if(pair)for(const [i,view] of pair.entries()){
+  const split=Math.round((stack?h:w)/2)
+  const x=stack||!i?0:split,y=stack&&!i?split:0
+  const width=stack?w:i?w-split:split,height=stack?(i?split:h-split):h
+  draw(x,y,width,height,view.position)
+ }
+ }finally{
+  r.setScissorTest(false);r.setScissor(0,0,w,h);r.setViewport(0,0,w,h)
+ }
+ }
+ /** A pair at the same resolution even on narrow screens. Use the current
+  * renderer for the same shadows and color management and restore it before
+  * the browser can display either intermediate view. */
+ seatImages(eyes:Vector3[],width:number,height:number){
+ const r=this.renderer,size=r.getSize(new Vector2()),ratio=r.getPixelRatio()
+ const camera=this.nav.perspective.clone()
+ try{
+  r.setDrawingBufferSize(width,height,1)
+  return eyes.map(eye=>{
+   seatLens(camera,eye,width,height)
+   r.render(this.scene,camera)
+   const image=document.createElement('canvas')
+   image.width=width;image.height=height
+   image.getContext('2d')!.drawImage(r.domElement,0,0)
+   return image
+  })
+ }finally{
+  r.setDrawingBufferSize(size.x,size.y,ratio)
+  this.renderFrame(current())
+ }
  }
  /** Where a point in the model shows on the canvas, in pixels from its top left. */
  screen(x:number,y:number,z:number){
@@ -280,7 +365,7 @@ export class Stage{
  dispose(){
  this.alive=false;this.reading?.interruptUnsafe();cancelAnimationFrame(this.raf);clearTimeout(this.idle)
  this.un.forEach(un=>un());this.nav.dispose()
- this.model.dispose();this.ghost.dispose();this.lights.dispose()
+ this.visit.dispose();this.model.dispose();this.ghost.dispose();this.lights.dispose()
  clearGroup(this.hover);clearGroup(this.selected)
  this.scene.clear();this.renderer.dispose()
  }

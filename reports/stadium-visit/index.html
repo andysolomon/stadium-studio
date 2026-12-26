@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Port Union · Stadium Studio study</title>
+<link rel="icon" href="/mark.svg">
+<style>
+:root { font: 15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#fff; background:#22302f; --ink:#172525; --accent:#ffdd99; --paper:#fffdf6 }
+* { box-sizing:border-box }
+body { margin:0; overflow:hidden }
+button { font:inherit; font-size:14px; font-weight:580; border:0; border-radius:99px; padding:0 17px; min-height:44px; color:inherit; background:transparent; cursor:pointer; white-space:nowrap; touch-action:manipulation }
+button:hover { background:#ffffff2b }
+button:focus-visible { outline:3px solid #20c7ee; outline-offset:2px }
+button[aria-pressed="true"],button.primary { background:var(--accent); color:var(--ink) }
+button.primary:hover { background:#fff1d4 }
+[hidden] { display:none !important }
+#stage { display:block; width:100vw; height:100dvh; touch-action:none }
+header,footer { position:fixed; width:100%; left:0; display:flex; pointer-events:none }
+header { top:0; padding:clamp(14px,2.5vw,36px); justify-content:space-between; align-items:flex-start; background:linear-gradient(#0009,transparent); padding-bottom:70px }
+footer { flex-direction:column; align-items:center; bottom:0; gap:12px; padding:45px 10px max(24px,env(safe-area-inset-bottom)); background:linear-gradient(transparent,#0006) }
+.group { display:flex; align-items:center; gap:2px; padding:4px; background:rgb(19 31 31 / 91%); border:1px solid #ffffff3d; border-radius:28px; box-shadow:0 4px 14px #0002; pointer-events:auto }
+.brand { display:flex; gap:12px; align-items:center; text-shadow:0 1px 6px #0009 }
+.brand svg { width:39px; flex:none; filter:drop-shadow(0 2px 5px #15151155) }
+h1 { font-size:clamp(22px,2.1vw,34px); margin:0; letter-spacing:-.05em; line-height:1.1; font-weight:650 }
+#location { font-size:13px; margin:4px 0 0; font-weight:530 }
+#progress { position:fixed; left:0; top:0; width:100%; height:3px; background:var(--accent); transform-origin:left }
+#map { background:var(--paper); padding:6px; position:fixed; right:clamp(14px,2.5vw,36px); top:calc(clamp(14px,2.5vw,36px) + 68px); width:clamp(105px,12vw,175px); border-radius:15px; box-shadow:0 3px 15px #0003 }
+#aim { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:18px; height:18px; border:2px solid white; border-radius:50%; box-shadow:0 0 2px 1px #0009 }
+#aim::after { content:''; display:block; position:absolute; width:4px; height:4px; border-radius:50%; top:5px; left:5px; background:white; box-shadow:0 0 2px #000 }
+#note { background:#111d1ddd; max-width:90vw; padding:7px 14px; margin:0; border-radius:15px; text-align:center; font-size:13px }
+#status { position:fixed; top:42%; left:50%; transform:translateX(-50%); max-width:92vw; width:max-content; text-align:center; background:var(--ink); padding:16px 24px; border-radius:14px }
+nav.group { background:var(--paper); color:var(--ink); max-width:100%; box-shadow:0 6px 24px #0002 }
+nav button[aria-current="location"] { background:var(--ink); color:white }
+nav button:not([aria-current]):hover { background:#deded4 }
+#choices button,#walk button { min-width:44px }
+@media(max-width:700px) {
+ header { padding:14px 12px 52px }
+ .brand svg { width:28px } .brand { gap:8px }
+ #location { font-size:11px }
+ header .group { flex-direction:column; border-radius:23px; padding:2px }
+ header button { width:100% }
+ button { font-size:12px; padding:0 10px }
+ #map { top:157px; width:96px }
+ footer { padding:28px 6px max(12px,env(safe-area-inset-bottom)); gap:8px }
+ nav.group { width:min(100%,420px); justify-content:space-between }
+ nav button { flex:1; padding:0 4px; font-size:clamp(11px,3.2vw,13px) }
+ #note { font-size:12px }
+}
+@media(max-height:470px) {
+ header { padding:8px 12px 32px }
+ .brand svg { width:28px }
+ footer { padding:10px 4px 6px; gap:4px }
+ #map { width:84px; top:70px; right:12px }
+ header .group { flex-direction:row }
+ #walk button { min-height:36px }
+ button { min-height:36px; padding:0 11px }
+ #note { display:none }
+}
+</style>
+</head>
+<body>
+<main>
+<canvas id="stage" aria-label="Port Union stadium. Use the destination buttons to change views."></canvas>
+<div id="status" role="status">Opening the Port Union study…</div>
+<div id="interface" hidden>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 40 46" aria-hidden="true"><path fill="#9e202d" stroke="#fff8df" stroke-width="1.7" d="M2 2h36v25Q36 37 20 44 4 37 2 27Z"/><path d="M9 10v13q0 8 11 12 11-4 11-12V10M15 26V10h6a5 5 0 0 1 0 10h-5" fill="none" stroke="#fff8df" stroke-width="3"/></svg>
+  <div><h1>Port Union</h1><p aria-live="polite" id="location"></p></div>
+ </div>
+ <div class="group"><button id="startWalk" hidden>Walk here</button><button id="light">Daylight</button><button class="primary" id="flight">Fly to pitch</button></div>
+</header>
+<svg id="map" viewBox="-127 -100 254 200" role="img" aria-label="Location in the stadium. North is up.">
+ <rect x="-116" y="-84" width="232" height="168" rx="48" fill="#dbd8c9"/>
+ <rect x="-100" y="-72" width="200" height="144" rx="36" fill="#bdb9a8"/>
+ <rect x="-82" y="-56" width="164" height="112" rx="21" fill="#fffdf6"/>
+ <g transform="scale(1)" fill="#578366" stroke="#fffdf6" stroke-width="1">
+  <rect x="-52.5" y="-34" width="105" height="68"/><path d="M0-34V34M-52-20H-36V20H-52M52-20H36V20H52"/><circle r="9.15"/>
+ </g>
+ <g id="marker"><path d="M-22 -38 L0 0 L22 -38Z" fill="#b01d35" opacity=".42"/><circle r="7" fill="#aa1730" stroke="white" stroke-width="3"/></g>
+</svg>
+<div hidden id="aim"></div>
+<footer>
+ <p hidden id="note"></p>
+ <div class="group" id="walk" hidden>
+  <button data-step="0,-1" aria-label="Move left">←</button><button data-step="1,0" aria-label="Move forward">↑</button>
+  <button data-step="-1,0" aria-label="Move back">↓</button><button data-step="0,1" aria-label="Move right">→</button>
+  <button class="primary" id="leave">End walk</button>
+ </div>
+ <div class="group" id="club" hidden>
+  <button id="doll">Cutaway</button><button id="room">Inside</button><button id="accent">Accent lights</button>
+ </div>
+ <div class="group" id="choices" hidden>
+  <button id="back" aria-label="Previous balcony chair">←</button>
+  <button class="primary" id="take">Sit here</button>
+  <button id="stand">Stand</button><button id="row">Row</button>
+  <button id="next" aria-label="Next balcony chair">→</button>
+ </div>
+ <nav class="group" aria-label="Destinations">
+  <button data-go="overview">Overview</button><button data-go="gate">Gates</button><button data-go="pitch">Pitch</button>
+  <button data-go="club">Cargo Club</button><button data-go="balcony">Balcony</button>
+ </nav>
+</footer>
+<div id="progress" hidden></div>
+</div>
+</main>
+<script type="module" src="./study.ts"></script>
+<noscript>JavaScript and WebGL 2 are required for the 3D study.</noscript>
+</body>
+</html>

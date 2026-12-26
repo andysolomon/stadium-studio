@@ -93,23 +93,38 @@ const Marker=Html.component({name:'TourMarker',props:Schema.Struct({reach:Schema
  h.path.attrs({d:`M0 0L${r*8} ${-r*5.4}A${r*9.6} ${r*9.6} 0 0 1 ${r*8} ${r*5.4}Z`,fill:'url(#tour-sight)'}),h.circle.attr('r',`${r}`))
  },
 })
-const TourMap=<M>(h:Html.H<M>,e:Editor)=>{
- const {reach:r,...map}=mapOf(e.layout,e.project.facade.offset,tourStops(e))
+const noRoute:Stop[]=[]
+/** The field is to scale with the outline. Its long axis runs from west to east. */
+function playingSurface<M>(h:Html.H<M>,e:Editor,r:number){
+ const {length,width,kind}=e.project.sport,x=length/2,y=width/2
+ const soccer=kind==='Soccer',basketball=kind.startsWith('Basketball')
+ const area=Math.min(16.5,x*.38),half=Math.min(20.16,y*.62)
+ const lines=[`M0 ${-y}V${y}`]
+ if(soccer)for(const i of [-1,1])lines.push(`M${x*i} ${-half}h${-area*i}v${2*half}h${area*i}`)
+ if(kind==='American football')for(const i of [-1,1])lines.push(`M${x*i*5/6} ${-y}V${y}`)
+ return h.g.class('visit-field').attr('stroke-width',String(Math.min(r*.016,width/14))).children(
+  h.rect.attrs(at({x:-x,y:-y,width:length,height:width,rx:kind==='Ice hockey'?width*.3:0})),
+  !['Concert','Boxing','Custom'].includes(kind)&&h.path.attr('d',lines.join('')),
+  (soccer||basketball)&&h.circle.attr('r',String(Math.min(y*.29,soccer?9.15:1.8))))
+}
+export const TourMap=<M>(h:Html.H<M>,e:Editor)=>{
+ const {reach:r,...map}=mapOf(e.layout,e.project.facade.offset,e.visit?noRoute:tourStops(e))
  return h.div.class('float tour-map').children(h.svg.attrs({viewBox:[-r,-r,r*2,r*2].join(' '),role:'img','aria-label':'Your position in the stadium, north at the top','stroke-width':`${r/75}`}).children(
  h.defs(h.radialGradient.id('tour-sight').attrs(at({gradientUnits:'userSpaceOnUse',cx:0,cy:0,r:r*.58})).children(h.stop.attrs({'stop-color':'var(--accent)','stop-opacity':'.6'}),h.stop.attrs({offset:'1','stop-color':'var(--accent)','stop-opacity':'0'}))),
  h.path.class('bowl').attr('d',map.outer),h.path.class('floor').attr('d',map.inner),
+ e.visit&&!e.project.hidden.includes('pitch')&&!e.layout.event.active&&playingSurface(h,e,r),
  h.path.class('way').attrs({d:map.line,'stroke-dasharray':`0 ${r/22}`}),
  map.places.map((a,i)=>h.circle.key(`${i}`).attrs(at({cx:-a.z,cy:a.x,r:r*.032}))),
  Marker(h,{props:{reach:r}})))
 }
-const Progress=Html.component({name:'TourProgress',model:Schema.Null,message:Action,reads:{share:part('TourShare',tourClock,c=>c.share)}}).make({
+export const Progress=Html.component({name:'TourProgress',model:Schema.Null,message:Action,reads:{share:part('TourShare',tourClock,c=>c.share)}}).make({
  init:()=>null,update:acting,view:h=>h.b.style({width:h.reads.share*100+'%'}),
 })
-export const MovePad=<M>(h:Html.H<M|Action>,fly=false)=>h.div.class('float dpad').attrs({role:'group','aria-label':'Movement pad'}).children(
- IconButton(h,'Move forward',Icon(h,ArrowUp,17)).on('click',act.command('move',{z:1.6})),
- IconButton(h,'Move left',Icon(h,ArrowLeft,17)).on('click',act.command('move',{x:-1.6})),
- IconButton(h,'Move back',Icon(h,ArrowDown,17)).on('click',act.command('move',{z:-1.6})),
- IconButton(h,'Move right',Icon(h,ArrowRight,17)).on('click',act.command('move',{x:1.6})),
+export const MovePad=<M>(h:Html.H<M|Action>,fly=false,step=1.6)=>h.div.class('float dpad').attrs({role:'group','aria-label':'Movement pad'}).children(
+ IconButton(h,'Move forward',Icon(h,ArrowUp,17)).on('click',act.command('move',{z:step})),
+ IconButton(h,'Move left',Icon(h,ArrowLeft,17)).on('click',act.command('move',{x:-step})),
+ IconButton(h,'Move back',Icon(h,ArrowDown,17)).on('click',act.command('move',{z:-step})),
+ IconButton(h,'Move right',Icon(h,ArrowRight,17)).on('click',act.command('move',{x:step})),
  fly&&[IconButton(h,'Ascend',Icon(h,Plus,17)).on('click',act.command('move',{y:3})),IconButton(h,'Descend',Icon(h,Minus,17)).on('click',act.command('move',{y:-3}))])
 
 /** Shown to a visitor who has walked up to a lift: which floor its car is at, and the way up and down from there. */
@@ -126,16 +141,23 @@ export const LiftPad=Html.component({name:'LiftPad',model:Schema.Null,message:Ac
 
 /** Puts the focus on the play button for the length of the tour, and fades the last view out where the tour jumps. */
 const Playing=Mount.make('PlayTour',{},(el:HTMLElement)=>Effect.acquireRelease(Effect.sync(()=>{
- el.querySelector<HTMLElement>('.tour-play')?.focus({preventScroll:true})
- runtime.onCut=still=>{
+ const focus=()=>el.querySelector<HTMLElement>('.tour-play')?.focus({preventScroll:true})
+ focus()
+ // WebKit gives the surrounding viewport focus on mouse down, even when
+ // Pause already has it. Keep the same control ready for Space or Enter.
+ const press=(event:MouseEvent)=>{if(event.target instanceof Element&&event.target.closest('.tour-play'))focus()}
+ el.addEventListener('click',press)
+ const fade=(still:HTMLCanvasElement)=>{
  for(const ended of ['animationend','animationcancel'])still.addEventListener(ended,()=>still.remove())
- el.querySelector('.tour-fade')!.replaceChildren(still)
+ el.querySelector('.tour-fade')?.replaceChildren(still)
  }
- return Component.noop
-}),()=>Effect.sync(()=>{
- runtime.onCut=undefined
- requestAnimationFrame(()=>document.querySelector<HTMLElement>('.tour-start,.tour-start-float')?.focus({preventScroll:true}))
-})))
+ runtime.onCut=fade
+ return ()=>{
+  el.removeEventListener('click',press)
+  if(runtime.onCut===fade)runtime.onCut=undefined
+  requestAnimationFrame(()=>document.querySelector<HTMLElement>('.tour-start,.tour-start-float')?.focus({preventScroll:true}))
+ }
+}),end=>Effect.sync(end)).pipe(Effect.as(Component.noop)))
 const PlayerMessage=UiSchema.TaggedEnum({...Acting,Folded:{folded:Schema.Boolean}})
 export const TourPlayer=Html.component({
  name:'TourPlayer',

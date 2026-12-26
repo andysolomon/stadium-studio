@@ -10,6 +10,7 @@ import {Parts,tierLift,type Context} from './types'
 import {lookOf} from './naming'
 import {occupiedTop} from './facade'
 import {furnishing} from './food'
+import {suiteFinish} from './hospitality'
 import {flareOf} from './tunnels'
 import {suiteSection,suiteSlab,suiteSupport,type SuiteSection} from '../engine/suite-section'
 import {cornerFlight,landingRuns} from '../engine/corner-flight'
@@ -212,7 +213,7 @@ function locate(s:Sweep,edge:Edge,p:{x:number;z:number},t:number){
 }
 /** How far along its raker a tier's column meets it. */
 export const columnAt=(d:Deck)=>d.level?.52:.68
-export function suites(ctx:Context,z:Zone){
+export function suites(ctx:Context,z:Zone,upholstered=false){
  const {l,p,q}=ctx,part=z.part,a=p.suites
  const section=suiteSection(p,z)
  if(!section)return[]
@@ -249,6 +250,7 @@ export function suites(ctx:Context,z:Zone){
  s.band(floor,shifted(floor,0,(height-h)*.38),trim)
  s.band(shifted(floor,0,height-(height-h)*.62),ceiling,dark)
  const metal=new Sweep(l.plan,part),rooms=isCorner(part)?undefined:l.interiors?.rooms[part]
+ const print=upholstered?new Sweep(l.plan,part):undefined
  /** What a suite holds behind its glass, and its seats on the balcony. */
  const fitOut=(at:Sample,w:number,from:number,to:number)=>{
  if(isCorner(part)||!a.detail)return
@@ -261,6 +263,8 @@ export function suites(ctx:Context,z:Zone){
  s.bay(at,sofa,.53,.18,shade(palette.seat,.85),w*.23*side,a.depth*.65+.35,.67)
  }
  }
+ // A visited stand uses pickable upholstery at these same fitted positions.
+ if(upholstered)return
  const c=balconyChair
  for(const row of balconyRows(l.plan,part,floor,{from,to},a.balcony,a.seats))for(const seat of row){
  s.bay(seat,c.width,c.height,c.depth,p.equipment.brand,0,0,c.height/2)
@@ -288,6 +292,7 @@ export function suites(ctx:Context,z:Zone){
  s.bay(at,.08,height,.15,dark,0,0,height/2)
  lit.bay(at,w*.68,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
  fitOut(at,w,r.from,r.to)
+ if(print)suiteFinish(frame,{...pens,print,atlas:ctx.signs},a.depth,height,palette.wood,palette.seat,p.equipment.brand)
  }else{
  if(r.kind==='lounge'||r.kind==='press')lit.bay(at,w*.8,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
  drawRoom(frame,pens,r,a.depth,height,q,tones,a.balcony)
@@ -308,6 +313,7 @@ export function suites(ctx:Context,z:Zone){
  parts.emit(glass,'Suite glazing','glass',{cast:false})
  parts.emit(metal,'Camera platform and fittings','metal')
  parts.emit(lit,'Hospitality lighting','lamp',{cast:false})
+ if(print)parts.emit(print,'Suite prints','graphic',{cast:false,map:ctx.signs?.map,lent:true})
  return parts.list
 }
 /** The press and broadcast cabin behind the last row of a stand with no suite level: glazed rooms in a row, with the camera deck open between them. */

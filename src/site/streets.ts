@@ -66,11 +66,12 @@ function palm(batch:Surface,base:V,r:number){
  batch.tri(mid,v1,end,color);batch.tri(mid,end,v2,color)
  }
 }
-export function arrivals(ctx:Context,site:SiteConfig,parts:Parts,mapped:boolean){
+export function arrivals(ctx:Context,site:SiteConfig,parts:Parts,mapped:boolean,feet?:V[]){
  const {l,q}=ctx,fixtures=new Surface(),lamps=new Surface(),trees=new Surface()
  const people=new Surface()
  const low=site.kind==='School grounds'||site.kind==='Parkland'||site.kind==='Meadow'
- const floor=mapped?-.36:-.464
+ // Studio visits use the editor's plain ground, or the surveyed street plinth.
+ const floor=site.kind==='Studio'?(l.plan.survey?-.06:-.67):mapped?-.36:-.464
  let k=0
  for(const z of l.zones){
  if(!z.decks.length||isCorner(z.part)||z.length<16)continue
@@ -83,6 +84,7 @@ export function arrivals(ctx:Context,site:SiteConfig,parts:Parts,mapped:boolean)
  const along=(randomAt(k*97,j)-.5)*Math.min(space*.7,14)
  const d=5.9+randomAt(k*83,j)*5.9
  const base=radial(at,along,d,floor)
+ feet?.push(base)
  pedestrian(people,base,site.seed+k*581+j)
  }
  if(!mapped||space<16)continue

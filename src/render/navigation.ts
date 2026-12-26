@@ -1,7 +1,10 @@
 import {edgeLerp,sample} from '../engine/plan'
 import {currentDeck,isTable,notify,roaming,walkStore} from '../app/store'
 import {finishStop,tourStop,tourClock} from '../app/tour'
-import {stopSeconds,tourPose} from './tour'
+import {stopSeconds,tourPose,type Stop} from './tour'
+import {changeVisit,landVisit} from '../app/visit'
+import {cutOpen,visitPose,visitRoom,visitSuite} from './visit'
+import {arrival,flightClear} from './arrival'
 import {Euler,MathUtils,MOUSE,OrthographicCamera,PerspectiveCamera,Spherical,Vector3} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {clamp} from '../model/project'
@@ -25,6 +28,9 @@ export class Navigation{
  keys=new Set<string>()
  private stored?:Pose
  private priorArt?:Pose
+ private priorVisit?:{pose:Pose;fit:boolean}
+ private walkStart?:Pose
+ private flight?:{path:Stop;elapsed:number;last?:number}
  private span=200
  private inside=false
  private walker=new Walker()
@@ -164,7 +170,7 @@ export class Navigation{
  }
  /** The height of a visitor's feet, who may be stooping under something. */
  private feet(eye:number){return this.camera.position.y-eye+this.walker.stoop}
- private onFoot(e:Editor){return this.inside&&this.camera===this.perspective&&(e.tool==='Walk'||e.tour?.phase==='looking')}
+ private onFoot(e:Editor){return this.inside&&this.camera===this.perspective&&(e.visit?e.visit.mode==='walking':e.tool==='Walk'||e.tour?.phase==='looking')}
  /** Take the lift a visitor is standing at up or down a floor. They step out facing the way its doors open. */
  private ride(e:Editor,by:number){
  if(!this.onFoot(e))return
@@ -193,11 +199,11 @@ export class Navigation{
  this.cancel()
  const forward=cam.getWorldDirection(new Vector3())
  const right=new Vector3().crossVectors(forward,up).normalize()
- const walking=e.tool==='Walk'||!!e.tour
+ const walking=this.onFoot(e)
  if(walking){forward.y=0;forward.normalize()}
  const delta=right.multiplyScalar(x).addScaledVector(forward,z).addScaledVector(up,y)
  if(walking)this.walk(delta,e.eye)
- else if(e.tool==='Fly'){cam.position.add(delta);this.controls.target.add(delta)}
+ else if(!e.visit&&e.tool==='Fly'){cam.position.add(delta);this.controls.target.add(delta)}
  this.wake()
  }
  sync(e:Editor,prev:Editor|undefined,reduce:boolean,resized:boolean,lift:number){
@@ -212,6 +218,19 @@ export class Navigation{
  if(prev&&e.workspace!==prev.workspace&&prev.workspace==='Design'&&!changedProject)this.stored=prev.view==='Mosaic'&&this.priorArt?this.priorArt:this.pose()
  const home=()=>framed(e.layout,e.project,this.aspect,{site,lift,fill:e.view==='Shape'?.88:1,fov:site?39:lift?18:27,orthographic:changedProject||navigation||issued&&c.type==='camera'?e.projection:this.camera===this.ortho,table:isTable(e),labels:isTable(e)&&e.labels&&!e.full&&this.canvas.clientWidth>725&&this.canvas.clientHeight>510})
  if(navigation)this.keys.clear()
+ if(e.visit){
+  this.visit(e,prev,issued?c:undefined,resized)
+  return
+ }
+ if(prev?.visit){
+  const restore=this.priorVisit
+  this.priorVisit=undefined;this.flight=undefined;this.walkStart=undefined
+  this.keys.clear();this.cancel()
+  if(restore&&!changedProject&&!e.tour&&e.workspace==='Explore'&&prev.tool===e.tool){
+   this.apply(restore.pose);this.fit=restore.fit
+   return
+  }
+ }
  if(e.tour){
  this.follow(e,prev,issued?c:undefined)
  return
@@ -285,6 +304,66 @@ export class Navigation{
  if(type==='move')this.move(x,y,z,e)
  if(type==='ride')this.ride(e,y)
  }
+ /** The visitor borrows the same camera, including its lens and orbit target. */
+ private visit(e:Editor,prev:Editor|undefined,c:Editor['command'],resized:boolean){
+  const v=e.visit!,was=prev?.visit,changed=!was||v.take!==was.take
+  if(!was)this.priorVisit={pose:this.pose(),fit:this.fit}
+  if(changed){this.keys.clear();this.cancel();this.fit=false}
+  // A measured roof may completely span the field. Offer the direct route
+  // from the outset and recheck on takeoff in case the scene has changed.
+  if(v.plan.flight&&(changed||resized)&&v.mode==='view'&&(v.place==='gate'||v.place==='field')){
+   const blocked=!flightClear(arrival(e.project,e.layout,v.plan.gate!,this.aspect,this.model.items),this.aspect,this.model.items)
+   if(blocked!==!!v.blocked)changeVisit({blocked})
+  }
+  if(v.mode==='flight'){
+   if(changed||resized||this.reduce){
+    const path=arrival(e.project,e.layout,v.plan.gate!,this.aspect,this.model.items)
+    const safe=!this.reduce&&flightClear(path,this.aspect,this.model.items)
+    if(!safe){
+     this.flight=undefined
+     landVisit(false)
+     if(!this.reduce)notify('Taking you straight to the '+v.plan.names.field.toLowerCase()+'. The flight path is obstructed.')
+     return
+    }
+    this.flight={path,elapsed:changed?0:this.flight?.elapsed??0}
+   }
+   return
+  }
+  this.flight=undefined
+  if(v.mode==='walking'){
+   if(changed){
+    this.walkStart=this.pose()
+    const pose=this.pose(),room=visitRoom(v)??visitSuite(v)?.room
+    const floor=room?room.floor:v.place==='field'?0:pose.position.y-(v.place==='gate'?v.plan.gate!.streetEye!:1.66)
+    const rise=floor+e.eye-pose.position.y
+    pose.position.y+=rise;pose.target.y+=rise
+    this.apply(pose)
+   }
+   if(c?.type==='move')this.move(c.x??0,c.y??0,c.z??0,e)
+   if(c?.type==='ride')this.ride(e,c.y??0)
+  }else if(changed||resized&&(v.place==='overview'||cutOpen(v)||v.place==='balcony'&&v.mode==='view')){
+   const back=was?.mode==='walking'&&was.place===v.place&&was.beforeWalk===v.mode&&this.walkStart
+   this.apply(back||visitPose(e.project,e.layout,v,this.aspect,e.seatHeight,e.eye,{items:this.model.items,height:this.canvas.clientHeight}))
+   this.walkStart=undefined
+  }
+  if(c?.type==='look')this.look(c.x??0,c.y??0)
+  if(c?.type==='zoom')this.zoom(c.x??1)
+ }
+ private visiting(e:Editor,time:number){
+  const f=this.flight,v=e.visit!
+  if(f){
+   if(f.last!==undefined)f.elapsed+=clamp(time-f.last,0,150)
+   f.last=time
+   const k=Math.min(1,f.elapsed/6700)
+   this.apply(tourPose(f.path,k*k*(3-2*k),this.aspect))
+   if(k===1)landVisit()
+  }
+  const room=visitRoom(v)??visitSuite(v)?.room
+  const at=room&&cutOpen(v)?room.center:this.camera.position
+  const g=this.camera.getWorldDirection(new Vector3())
+  tourClock.setState({share:f?Math.min(1,f.elapsed/6700):0,x:at.x,z:at.z,heading:Math.atan2(g.x,-g.z)*180/Math.PI})
+  return !!f
+ }
  /** Put the camera on the tour's current stop. A new take or a changed design sets it again. */
  private follow(e:Editor,prev:Editor|undefined,c?:Editor['command']){
  const tour=e.tour!,was=prev?.tour,stop=tourStop(e)!
@@ -337,13 +416,13 @@ export class Navigation{
  }
  if(this.inside&&this.keys.size){
  const down=(key:string)=>Number(this.keys.has(key))
- const rate=delta*e.speed*(this.keys.has('shift')?2.5:1)
+ const rate=delta*(e.visit?Math.min(3,e.speed):e.speed)*(this.keys.has('shift')?2.5:1)
  const x=(down('d')-down('a'))*rate,y=(down('e')-down('q'))*rate,z=(down('w')-down('s'))*rate
  if(x||y||z)this.move(x,y,z,e)
  }
  const carried=this.carry(e,delta)
  this.hail(e)
- const touring=!!e.tour&&this.play(e,time)
+ const touring=e.visit?this.visiting(e,time):!!e.tour&&this.play(e,time)
  const near=this.inside?interiorNear:clamp(this.camera.position.distanceTo(this.controls.target)/236,.05,4)
  if(Math.abs(this.camera.near-near)>.001){this.camera.near=near;this.camera.updateProjectionMatrix()}
  this.camera.updateMatrixWorld()

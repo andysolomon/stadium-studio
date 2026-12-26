@@ -21,7 +21,7 @@ import type {Detail} from './types'
 /** Stone for walls and floors, glass for fronts, lamps for anything lit, steel for stairs and rails, and print for lettered signs where the venue's sign image is at hand. */
 export type Pens={s:Sweep;glass:Sweep;glow:Sweep;steel:Sweep;print?:Sweep;atlas?:Signs
  /** Surfaces with a picture to them, and the lamps whose light is worked into everything drawn. */
- skins?:Cladding;lights?:Lights}
+ skins?:Cladding;lights?:Lights;visit?:boolean}
 export type Tones={concrete:Tone;steel:Tone;brand:Tone;look?:Look}
 /** Which way lettering runs along a front for someone facing it. */
 const reading=1
