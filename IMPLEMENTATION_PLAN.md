@@ -63,3 +63,11 @@ Bring the furnished clubs and shops and the location map to the Roblox game. The
 - Add the club and the shop to "Go to", and a map that folds away.
 - Hold the furnished rooms of all 25 venues against the app's in `bun run roblox:test`.
 - Not covered: furnishing suites, the small signs along a concourse, and a trial on a real phone.
+
+## Connected interiors and physical access
+
+Audit the 25 stadiums and Roblox's imported Riverside example as assembled buildings. Check the joints between concourses, the route from street to stand, the ground beneath the bowl, gallery edges, and the teams' underpasses. Use the rendered structure and Roblox's server solids as independent checks.
+
+- Coordinate the levels of adjoining stands before allocating rooms and vertical circulation. Keep the occupied route clear of low rear landings and structural members.
+- Resolve thresholds, guards, bearing points and finishes at player height. Keep the level changes, service spaces and wayfinding legible from inside.
+- Preserve projects, surveyed outlines and seating. Verify using catalog measurements, fixed views, automated walks, design edits and a local Roblox place build. Record limitations and remaining conflicts. This is a game and conceptual model, without engineering certification or publication.

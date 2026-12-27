@@ -147,7 +147,7 @@ export const VisitEditor=(h:H,e:Editor,prefs:Preferences)=>e.tool==='Tour'?TourP
  e.tool!=='Orbit'&&h.div.class('inspector-group').children(Button(h,'button primary wide visit-inspector',Icon(h,Compass,16),'Visit stadium').on('click',visits.startVisit())),
  e.tool==='Seat'&&SeatStepper(h,e,prefs.units),
  PanelGroup(h,{title:'Camera'},[
- Select(h,{label:'Viewpoint',value:choose,items:[choose,...viewNames.filter(k=>k!=='Section')] as string[],to:seats.view}),
+ Select(h,{label:'Viewpoint',value:choose,items:[choose,...viewNames.filter(k=>k==='Players’ tunnel'?Object.values(e.layout.walks).some(w=>!!w.players):k==='Entrance hall'?Object.values(e.layout.walks).some(w=>w.gates.length):k!=='Section')] as string[],to:seats.view}),
  e.tool==='Walk'&&Numeric(h,{label:'Eye height',unit:'m',min:1,max:2.4,step:.01,value:e.eye,to:eye=>act.set({eye})}),
  ['Fly','Walk'].includes(e.tool)&&Numeric(h,{label:'Move speed',min:.5,max:30,value:e.speed,step:.5,unit:'m/s',to:speed=>act.set({speed})}),
  FieldOfView(h,{}),

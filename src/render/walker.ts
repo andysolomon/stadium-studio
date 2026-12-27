@@ -230,11 +230,13 @@ export class Walker{
   const none={at:0,tx:0,tz:0}
   const floor=around.floor(nx,nz,feet-walk.drop,feet+walk.rise)??(Math.abs(walk.ground-feet)<=walk.drop?walk.ground:undefined)
   if(floor===undefined)return none
-  // Headroom over the new place and just before and behind it, so the eye is down before a lintel reaches it.
+  // Test either side of the head as well as ahead and behind. At a
+  // sloping soffit a clear centre line need not clear both shoulders.
   const top=floor+eye+walk.crown
   let clear=top
-  for(const k of [0,1,-1]){
-   const y=around.ceiling(nx+ux*k*walk.reach,nz+uz*k*walk.reach,floor+walk.rise+.03,top)
+  for(const k of [0,1,-1,2,-2]){
+   const along=Math.abs(k)===1?k*walk.reach:0,side=Math.abs(k)===2?k*walk.side/2:0
+   const y=around.ceiling(nx+ux*along-uz*side,nz+uz*along+ux*side,floor+walk.rise+.03,top)
    if(y!==undefined&&y<clear)clear=y
   }
   if(clear-floor<Math.min(walk.duck,eye+walk.crown))return none

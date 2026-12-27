@@ -1,6 +1,6 @@
 import {spiralPoint,spirals,type Spiral} from '../engine/spirals'
 import {distinctStations,walkFace} from '../engine/walk-section'
-import {enclosed,hasRoof,type Zone} from '../engine/layout'
+import {enclosed,hasRoof,type Layout,type Zone} from '../engine/layout'
 import {arc,flat,gradeOf,level,point,sample,shifted,type Plan,type Sample} from '../engine/plan'
 import {isCorner,segments,type Segment} from '../model/project'
 import {Parts,type Context} from './types'
@@ -107,7 +107,7 @@ export function platform(ctx:Context,table=false){
  // It reaches a little way in under the building, but not where rooms below street level stand against the outer wall.
  const dug=z.decks.some(d=>{const w=l.walks[d.key];return w?.hosts&&w.accessible&&w.floor<g}),inset=dug?-.05:-1.4
  // Where stairs and lifts come down to the street inside the wall, the street runs in under the lowest concourse to meet them.
- const lobby=z.decks.map(d=>l.walks[d.key]).find(w=>w?.bays.some(b=>b.ground&&Math.abs(w.floor-b.rise-g-.06)<.05))
+ const lobby=z.decks.map(d=>l.walks[d.key]).find(w=>w?.lobby!==undefined||w?.bays.some(b=>b.ground&&Math.abs(w.floor-b.rise-g-.06)<.05))
  const inside=(t:number)=>lobby?{...walkFace(l.plan,z.part,lobby,'inner',t,Math.max(0,lobby.apron)),y:g}:at(t,inset)
  for(let j=0;j<32;j++){
  const a=j/32,b=(j+1)/32,i0=inside(a),i1=inside(b),o0=at(a,apron),o1=at(b,apron)
@@ -128,7 +128,7 @@ export function platform(ctx:Context,table=false){
  for(const [i,z] of l.zones.entries()){
  const sweep=new Sweep(l.plan,z.part),key=z.part
  const next=l.zones[(i+1)%8],prev=l.zones[(i+7)%8]
- const ext=(z:Zone)=>(z.decks.length?table?z.decks[0].back.d0+z.decks[0].config.rear+4.5:z.back.d0+p.facade.offset+4.9:z.extra?l.maxDepth+3:2.1)
+ const ext=(z:Zone)=>(z.decks.length?table?z.decks[0].back.d0+z.decks[0].config.rear+4.5:z.back.d0+p.facade.offset+(l.walks[z.decks[0].key]?.setback??0)+4.9:z.extra?l.maxDepth+3:2.1)
  const edge=isCorner(key)?{d0:ext(prev),d1:ext(next),y0:-.119,y1:-.119}:flat(ext(z),-.119)
  const n=l.plan.ellipse||isCorner(key)?32:1
  for(let j=0;j<n;j++){
@@ -162,7 +162,7 @@ function behind({p,l}:Context,z:Zone){
  return Math.max(.61,...z.decks.map(d=>{const w=l.walks[d.key];return w?Math.max(w.outer.d0-z.back.d0,w.outer.d1-z.back.d1)+.9:0}),st.facade?a.offset+a.depth+((st.facadeStyle??a.style)==='Wave'?a.wave:0)+.9:0)
 }
 /** How far to each side of a way in, as a fraction of the stand, nothing stands on the pavement. */
-const doorway=(z:Zone,margin:number)=>(Math.min(9.7,z.length/doorPositions(z).length*.64)/2+margin)/z.length
+const doorway=(l:Layout,z:Zone,margin:number)=>(Math.min(9.7,z.length/doorPositions(z,l).length*.64)/2+margin)/z.length
 /** A video board on two legs, or hung from the roof at `top`. */
 function board(ctx:Context,metal:Surface,face:Surface,at:Sample,width:number,hung=false,top=ctx.l.roofY){
  const h=width*.52
@@ -182,8 +182,9 @@ function gateGraphics(ctx:Context,out:Parts,posts:Surface){
  if(!z.decks.length||isCorner(z.part)||!p.stands[z.side].facade)return []
  const h=exteriorHeight(ctx,z)
  if(h<3.5)return []
- const gates=doorPositions(z)
+ const gates=doorPositions(z,l)
  const door=Math.min(h*.74,Math.max(3.1,Math.min(5.2,p.facade.height*1.07)))
+ if(!gates.length)return []
  const width=Math.min(9.7,z.length/gates.length*.64)
  if(width<2.9)return []
  return gates.map((t,i)=>({center:facadeSample(ctx,z,t,0),door,width,code:z.side[0].toUpperCase()+(i+1),name:p.stands[z.side].name}))
@@ -257,8 +258,8 @@ export function equipment(ctx:Context){
  const hang=roof&&z.decks.length>0,towered=!roof&&z.decks.length>0,legs=w*.37/z.length
  const d=end?3:hang?Math.max(.5,z.back.d0-p.roof.depth+1.5):towered?z.back.d0+behind(ctx,z):1.1
  const height=end?Math.max(5,w*.62):hang?l.roofY-w*.26-1.8:towered?Math.max(l.roofY,exteriorHeight(ctx,z)+1+w*.26):Math.min(l.roofY,w*.89)
- const door=towered?doorPositions(z).find(t=>Math.abs(t-.5)<doorway(z,.6)+legs&&doorway(z,.6)>legs):undefined
- const at=door===undefined?.5:door+doorway(z,.6)+legs
+ const door=towered?doorPositions(z,l).find(t=>Math.abs(t-.5)<doorway(l,z,.6)+legs&&doorway(l,z,.6)>legs):undefined
+ const at=door===undefined?.5:door+doorway(l,z,.6)+legs
  if(towered)tower={part:key,at,half:(w/2+1)/z.length}
  let point=sample(plan,key,at,flat(d,Math.max(w*.35,height)))
  const drawn=p.roof.kind==='Freeform'&&z.decks.length?plan.venue?.drawn?.roof:undefined
@@ -290,7 +291,7 @@ export function equipment(ctx:Context){
  }
  if(!e.lights||hasRoof(p,z.side))continue
  // A mast stands on the pavement behind the stand, outside its wall and concourses, and beside a way in rather than in it.
- const n=Math.max(2,Math.round(z.length/40)),doors=doorPositions(z),clear=behind(ctx,z),aside=clear>.61?doorway(z,1.2):0
+ const n=Math.max(2,Math.round(z.length/40)),doors=doorPositions(z,l),clear=behind(ctx,z),aside=clear>.61?doorway(l,z,1.2):0
  for(let i=0;i<n;i++){
  const mid=(i+.5)/n,door=doors.find(t=>Math.abs(t-mid)<aside)
  if(tower?.part===z.part&&Math.abs(mid-tower.at)<tower.half)continue

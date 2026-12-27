@@ -15,6 +15,19 @@ type Entry={id:string;w:number;h:number;draw:Draw}
 const ink='#f4f1e8',width=2048,gutter=6
 /** How many numbered or lettered ways in have a sign of their own. The numbers start again after these. */
 export const gateSigns=24
+/** The same wording on the painted atlas and on native in-game signs. */
+export function wayfinding(look:Look){
+ const w=look.words
+ const text:Record<string,string>={stairs:w.stairs,lifts:w.lifts,exit:w.exit,escalator:'ESCALATORS',ramp:'RAMP',spiral:'SPIRAL RAMP',
+  toilets:w.toilets,women:w.women,men:w.men,accessible:w.accessible,aid:w.firstAid,guest:w.guest,staff:w.staff,shop:look.shop,club:look.club}
+ if(look.gates==='Compass')for(const side of ['north','east','south','west'])text['gate:'+side]=side.toUpperCase()+' '+w.gate
+ else if(look.gates!=='Plain')for(let i=0;i<gateSigns;i++)text['gate:'+i]=w.gate+' '+(look.gates==='Letters'?String.fromCharCode(65+i):i+1)
+ for(const mode of ['stairs','lifts','escalator','ramp']){
+  text['left:'+mode]='◀   '+text[mode]
+  text['right:'+mode]=text[mode]+'   ▶'
+ }
+ return text
+}
 export const pictograms=['women','men','accessible','aid','lift','stairs','escalator','food','drink','shirt'] as const
 export type Pictogram=typeof pictograms[number]
 
@@ -194,8 +207,10 @@ function entries(look:Look,title:string):Entry[]{
  add('team:way',620,96,way(w.teams.way,look.accent));add('team:home',440,96,way(w.teams.home,look.sign));add('team:away',440,96,way(w.teams.away,look.sign));add('team:officials',440,96,way(w.teams.officials,look.sign))
  add('section',330,96,way(w.section,look.sign))
  // The ways in, as the venue names them, and the letter a level's numbers start with.
- if(look.gates==='Compass')for(const [side,word] of [['north','NORTH'],['east','EAST'],['south','SOUTH'],['west','WEST']])add('gate:'+side,460,96,way(word+' '+w.gate,look.sign))
- else if(look.gates!=='Plain')for(let i=0;i<gateSigns;i++)add('gate:'+i,360,96,way(w.gate+' '+(look.gates==='Letters'?String.fromCharCode(65+i):i+1),look.sign))
+ for(const [id,label] of Object.entries(wayfinding(look))){
+  if(id.startsWith('gate:'))add(id,look.gates==='Compass'?460:360,96,way(label,look.sign))
+  if(id.startsWith('left:')||id.startsWith('right:'))add(id,568,96,way(label,look.sign))
+ }
  for(const [i,letter] of look.prefixes.entries())if(letter)add('prefix:'+i,34+28*letter.length,96,(c,width,h)=>{fill(c,look.sign,width,h);c.fillStyle=ink;words(c,letter,width/2,h*.53,h*.7,width,850)})
  // Signs that hang across the route: what lies each way.
  add('ahead:0',860,128,(c,width,h)=>{way('◀  '+w.toilets+'   ·   '+w.lifts+'  ▶',look.sign)(c,width,h)})

@@ -138,12 +138,14 @@ describe('concourse sections',()=>{
    expect(shafts[2].some(x=>x[0]==='escalator')).toBe(part!=='west')
   }
  })
- it('reports the low pavilions and keeps their room fronts beyond the rear slab',()=>{
+ it('sets the whole pavilion aisle outside the low rear landing without raising the seats',()=>{
   for(const [id,key,head] of [[16,'south:0',1.46],[17,'north:0',1.795]] as const){
    const l=solve(makePreset(id)),w=l.walks[key],d=l.decks.find(d=>d.key===key)!
-   expect(w.lowLanding).toBeCloseTo(head)
-   expect(w.accessible).toBe(false)
-   expect(w.width-w.bands.outer).toBeGreaterThanOrEqual(d.config.rear-1e-6)
+   expect(d.back.y0-d.config.thickness-w.floor).toBeCloseTo(head)
+   expect(w.lowLanding).toBeUndefined()
+   expect(w.inner.d0+w.apron).toBeGreaterThan(d.back.d0+d.config.rear)
+   expect(w.aisle).toBeGreaterThanOrEqual(1.8)
+   expect(w.bands.outer).toBeGreaterThanOrEqual(2.4)
   }
  })
  it('clears the lightweight rear support where the pavilion has room',()=>{

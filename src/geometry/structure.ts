@@ -1,5 +1,5 @@
 import {balconyChair,balconyGuard,balconyRows} from '../engine/balcony'
-import {walkClearance,walkHeight,walkStation} from '../engine/walk-section'
+import {walkClearance,walkHeight,walkSection,walkStation} from '../engine/walk-section'
 import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Plan,type Sample} from '../engine/plan'
 import type {Deck,Layout,Zone} from '../engine/layout'
 import {builtRoof,hasRoof,intervals,topEdge} from '../engine/layout'
@@ -12,12 +12,11 @@ import {occupiedTop} from './facade'
 import {furnishing} from './food'
 import {suiteFinish} from './hospitality'
 import {flareOf} from './tunnels'
-import {suiteSection,suiteSlab,suiteSupport,type SuiteSection} from '../engine/suite-section'
+import {girth,suiteSection,suiteSlab,suiteSupport,type SuiteSection} from '../engine/suite-section'
 import {cornerFlight,landingRuns} from '../engine/corner-flight'
 
 export const columnBase=.08
-/** How wide the columns are. The rakers are as wide and half as deep again. */
-export const girth=(p:Project)=>{const k=p.structure.style;return k==='Lightweight'?.21:k==='Heavy frame'?1.05:k==='Exposed steel'?.38:.72}
+export {girth} from '../engine/suite-section'
 // The solid audit can check a single proposed floor against the same frame builder.
 type StudySupport={section:SuiteSection;limit:Edge;includes:(tier:number,u:number)=>boolean}
 export function frame(ctx:Context,z:Zone,study?:StudySupport){
@@ -27,32 +26,36 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  const light=k.style==='Lightweight',steel=k.style==='Exposed steel'||light,width=girth(p)
  const main=steel?k.steel:k.concrete,secondary=k.style==='Reinforced concrete'?k.concrete:k.steel
  const cols=new Sweep(l.plan,part)
- const outer=shifted(z.back,Math.max(.3,p.facade.offset-.94))
+ const last=z.decks.at(-1)!
+ const walk=l.walks[last.key]
+ const pavilion=walk?.hosts&&!walk.accessible&&!p.stands[z.side].facade
+ const outer=shifted(z.back,Math.max(.3,p.facade.offset-.94)+(walk?.setback??0))
  const route=section&&l.walks[z.decks[section.level].key]
  const limit=route?.suited?route.inner:outer
  // Under a drawn roof the wall alone says how tall the columns are.
  const canopy=hasRoof(p,z.side)&&!builtRoof(p.roof.kind)
  const height=l.plan.venue?.drawn&&!canopy?200:hasRoof(p,z.side)?l.roofY-p.roof.trussDepth:Math.max(z.height+.1,.6)
- const last=z.decks.at(-1)!
- const walk=l.walks[last.key]
  const plumb=p.facade.taper<0?occupiedTop(l,z):0,lean=(y:number)=>Math.min(0,p.facade.taper*Math.max(0,y-plumb)*.64)
  // Nothing ties back to the wall through a shaft, and no brace crosses one.
  const shafts=z.decks.flatMap(d=>{
  const w=l.walks[d.key]
- return w?.bays.filter(b=>b.band==='outer'&&!b.spiral&&(b.kind==='stair'||b.kind==='ramp'||b.kind==='escalator'||b.kind==='lift'))
-  .map(b=>({from:walkStation(w,b.from,-.5),to:walkStation(w,b.to,.5),low:w.floor-b.rise-.3,high:w.floor+b.head}))??[]
+ if(!w)return []
+ const wells=w.bays.filter(b=>b.band==='outer'&&!b.spiral&&(b.kind==='stair'||b.kind==='ramp'||b.kind==='escalator'||b.kind==='lift'))
+  .map(b=>({from:walkStation(w,b.from,-.5),to:walkStation(w,b.to,.5),low:w.floor-b.rise-.3,high:w.floor+b.head}))
+ for(const r of w.links??[])wells.push({from:walkStation(w,r.from,-.5),to:walkStation(w,r.to,.5),low:Math.min(w.floor,r.y)-.3,high:Math.max(w.floor,r.y)+walkClearance})
+ return wells
  })
  const shaftAt=(u:number,y:number)=>shafts.some(x=>u>x.from&&u<x.to&&y>x.low&&y<x.high)
  if(k.columns){
  for(const [i,t] of walk.columns.entries()){
- const at=cols.at(t,outer),base={...at,y:.06},tall=canopy?height:Math.min(height,wallTop(l.plan,part,t)-.3),top=radial(base,0,lean(l.plan.venue?.drawn?tall:height),tall)
+ const at=cols.at(t,outer),base={...at,y:-.12},tall=pavilion?walk.floor+walk.soffit.outer:canopy?height:Math.min(height,wallTop(l.plan,part,t)-.3),top={...radial(base,0,lean(l.plan.venue?.drawn?tall:height)),y:tall}
  // The post stands plumb in the wall of the occupied floors and leans with the facade above them.
- const knee={...base,y:Math.min(tall,plumb)}
+ const knee={...base,y:Math.max(base.y,Math.min(tall,plumb))}
  cols.beam(base,knee,width,width,main)
  if(tall>plumb+.05)cols.beam(knee,top,width,width,main)
  if(!q)continue
  cols.bay(base,width*1.76,.48,width*1.8,main,0,0,.24)
- if(k.bracing&&i+1<walk.columns.length&&(i%3===1||steel)&&height>6&&!l.plan.survey&&!shafts.some(x=>x.from<walk.columns[i+1]&&x.to>t)){
+ if(!pavilion&&k.bracing&&i+1<walk.columns.length&&(i%3===1||steel)&&height>6&&!l.plan.survey&&!shafts.some(x=>x.from<walk.columns[i+1]&&x.to>t)){
  const end=cols.at(walk.columns[i+1],level(outer,.2))
  const bottom=height*.48
  const c=radial(end,0,lean(height),height)
@@ -82,10 +85,39 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  if(!d.cut)raker(beams,back,end,b.d0,rear.d0,width,clear,main,1.49)
  if(k.columns){
  const legs=d.level?cols:beams
- const start={...mid,y:columnBase}
+ let start={...mid,y:columnBase}
+ // A clipped upper raker can end directly above a lower public aisle.
+ // Carry it back to the perimeter above head height. Keep the lower
+ // post outside the occupied floor and away from entrance doors.
+ let transfer:V|undefined
+ const insideSuite=section&&(!z.suiteFit||u>=z.suiteFit.from&&u<=z.suiteFit.to)
+ if(l.plan.venue?.drawn&&d.level&&!insideSuite){
+  const lower=l.walks[z.decks[d.level-1].key]
+  if(lower?.hosts){
+   const {inner,width:span}=walkSection(l.plan,d.part,lower,u)
+   const off=(mid.x-inner.x)*inner.nx+(mid.z-inner.z)*inner.nz
+   if(off>-width&&off<span+width){
+    const y=lower.floor+lower.soffit.outer+width
+    if(y<mid.y-width&&!shaftAt(u,y)){
+     const foot=sample(l.plan,d.part,u,shifted(z.back,p.facade.offset),false)
+     start={...foot,y:columnBase}
+     transfer={...mid,y}
+    }
+   }
+  }
+ }
+ // Carry each raker post down through the paving to the plinth.
+ // Keep the bearing below the public floor and off the seating rake.
+ legs.beam({...start,y:-.12},start,width*1.34,width*1.34,main)
  const detour=study?.includes(d.level,u)?suiteSupport(l.plan,d,u,study.section,start,mid,width,study.limit):
-  section&&d.level>section.level?suiteSupport(l.plan,d,u,section,start,mid,width,limit):undefined
+  insideSuite&&section&&d.level>section.level?suiteSupport(l.plan,d,u,section,start,mid,width,limit):undefined
  let prior=start
+ if(transfer){
+  const knee={...start,y:transfer.y}
+  legs.beam(start,knee,width,width,main)
+  legs.beam(knee,transfer,width,width,main)
+  prior=transfer
+ }
  if(detour)for(const point of detour){
  legs.beam(prior,point,width,width,main)
  prior=point
@@ -99,7 +131,7 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  }
  }
  // The beam back to the outer wall is left out where it would cross a concourse below its ceiling: the concourse's own roof ties the two there.
- if(q&&!d.cut&&!l.plan.survey&&!hangs(end,rear.d0,abut,outer.d0,width/2)&&!shaftAt(u,abut.y))cols.beam(end,abut,width,width,main)
+ if(q&&!pavilion&&!d.cut&&!l.plan.survey&&!hangs(end,rear.d0,abut,outer.d0,width/2)&&!shaftAt(u,abut.y))cols.beam(end,abut,width,width,main)
  }
  // The beam along under the tier stops at each side of the tunnels that come out in front of it.
  // Over a concourse it rises into the slab, or is left out if even that would leave it hanging below the ceiling.
@@ -148,7 +180,16 @@ function raker(s:Sweep,front:V,back:V,from:number,to:number,width:number,clear:(
  const drop=top.map((y,i)=>Math.max(full*.2,Math.min(full,y-Math.max(...[-.6,0,.6].map(o=>clear(from+(to-from)*i/n+o))))))
  // Its ends are cut plumb, so the foot of the end at the back does not reach out past the rim into the concourse.
  if(!bent&&drop.every(h=>h>=full-1e-6))return s.haunch(up(front,lift),up(back,lift),width*1.04,full,full,color)
- for(let i=0;i<n;i++)s.haunch({...mix(front,back,i/n),y:top[i]},{...mix(front,back,(i+1)/n),y:top[i+1]},width*1.04,drop[i],drop[i+1],color)
+ // Keep changes of direction or section, not the sampling grid.
+ // A continuous web has no transverse faces between adjacent pours.
+ // Those internal faces used to turn into thousands of invisible walls.
+ const point=(i:number)=>({...mix(front,back,i/n),y:top[i]})
+ let start=0
+ for(let i=1;i<=n;i++){
+  if(i<n&&Math.abs(top[i+1]+top[i-1]-2*top[i])<1e-8&&Math.abs(drop[i+1]+drop[i-1]-2*drop[i])<1e-8)continue
+  s.haunch(point(start),point(i),width*1.04,drop[start],drop[i],color,start===0,i===n)
+  start=i
+ }
 }
 /**
  * How high the top of a raker may stand under a tier, at a depth between those of its two ends: just into the slab of the steps
@@ -169,7 +210,15 @@ function slabOver(plan:Plan,d:Deck,u:number,front:V,back:V,from:number,to:number
  */
 export function frames(l:Layout,p:Project,d:Deck){
  const t=d.config,a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24),long=arc(l.plan,d.part,b).length,n=Math.max(1,Math.round(long/p.structure.bay))
- const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];if(!w)return[];return[...w.portals.map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const),...w.players?[[w.players[0]-.95/w.length,w.players[1]+.95/w.length] as const]:[]]}).sort((x,y)=>x[0]-y[0])
+ const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];if(!w)return[];return[...w.portals.map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const),...w.players?[[w.players[0]-.95/w.length,w.players[1]+.95/w.length] as const]:[]]})
+ // A lift needs an uninterrupted approach through every storey of
+ // the stand. Leave its narrow doorway free when lining rakers up
+ // with the room walls above a possible suite corridor.
+ for(const bay of l.walks[d.key]?.bays??[])if(bay.kind==='lift'&&bay.band==='outer'&&d.level){
+  const half=(girth(p)*Math.SQRT1_2+.12)/long
+  taken.push([bay.from-half,bay.to+half])
+ }
+ taken.sort((x,y)=>x[0]-y[0])
  const runs:[number,number][]=[]
  for(const [from,to] of taken){const last=runs.at(-1);if(last&&from<last[1]+.6/long)last[1]=Math.max(last[1],to);else runs.push([from,to])}
  // The underside of a raker at a depth, and the rooms of this tier's concourse that reach up past it.
@@ -214,12 +263,13 @@ function locate(s:Sweep,edge:Edge,p:{x:number;z:number},t:number){
 /** How far along its raker a tier's column meets it. */
 export const columnAt=(d:Deck)=>d.level?.52:.68
 export function suites(ctx:Context,z:Zone,upholstered=false){
- const {l,p,q}=ctx,part=z.part,a=p.suites
+ const {l,p,q}=ctx,part=z.part,a={...p.suites,depth:z.suiteFit?.depth??p.suites.depth}
  const section=suiteSection(p,z)
  if(!section)return[]
  const parts=new Parts({part,target:'suites',layer:'suites',level:a.location,lift:tierLift(a.location)+.67})
  const s=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),lit=new Sweep(l.plan,part)
  const {floor,height,back:end}=section,ceiling=shifted(floor,0,height)
+ const lo=z.suiteFit?.from??0,hi=z.suiteFit?.to??1
  const concrete=p.structure.concrete,dark='#3b4143',trim='#9ea2a0'
  const tones={concrete,steel:p.structure.steel,brand:p.equipment.brand}
  // The lounge is prelit. Suites receive scene light, so retain the light
@@ -230,25 +280,34 @@ export function suites(ctx:Context,z:Zone,upholstered=false){
   lid:finish.lid,wood:blend('#c7ae8c',finish.wood,.5),top:finish.top,
   seat:blend('#d7bd99',finish.seat,.7)
  }
- s.slab(floor,end,suiteSlab,finished?{edge:concrete,top:palette.floorTone}:concrete)
- s.slab(ceiling,shifted(end,0,height),.22,finished?{edge:concrete,bottom:palette.lid}:concrete)
- s.band(end,shifted(end,0,height),dark)
+ s.slab(floor,end,suiteSlab,finished?{edge:concrete,top:palette.floorTone}:concrete,lo,hi)
+ s.slab(ceiling,shifted(end,0,height),.22,finished?{edge:concrete,bottom:palette.lid}:concrete,lo,hi)
+ s.band(end,shifted(end,0,height),dark,lo,hi)
  // A low drawn wall can leave the back of the suites in the open.
- if(l.plan.venue?.drawn)s.band(shifted(end,.07),shifted(end,.07,height),concrete)
+ if(l.plan.venue?.drawn)s.band(shifted(end,.07),shifted(end,.07,height),concrete,lo,hi)
  if(a.balcony>.05){
  const nose=shifted(floor,-a.balcony)
- s.slab(nose,floor,.21,concrete)
+ s.slab(nose,floor,.21,concrete,lo,hi)
  const {top,cap}=balconyGuard
- glass.band(nose,shifted(nose,0,top-cap),'#849799')
- s.trim(shifted(nose,0,top-cap/2),cap,cap,trim)
+ glass.band(nose,shifted(nose,0,top-cap),'#849799',lo,hi)
+ s.trim(shifted(nose,0,top-cap/2),cap,cap,trim,lo,hi)
+ }
+ // Close the pinch point at both the suite and the balcony edge.
+ for(const u of [lo,hi])if(u>0&&u<1){
+  const front=s.at(u,floor),rear=s.at(u,end),nose=s.at(u,shifted(floor,-a.balcony))
+  s.beam(up(front,height/2),up(rear,height/2),.15,height,concrete)
+  if(a.balcony>.05){
+   glass.quad(nose,front,up(front,balconyGuard.top),up(nose,balconyGuard.top),'#849799')
+   s.beam(up(front,balconyGuard.top),up(nose,balconyGuard.top),.09,.08,trim)
+  }
  }
  const path=arc(l.plan,part,floor),length=path.length
  const n=isCorner(part)?Math.max(1,Math.round(length/6)):z.suites
  const span=Math.min(1,n*a.width/length),margin=(1-span)*.5
  const h=height*a.glass
- glass.band(shifted(floor,0,(height-h)*.38),shifted(floor,0,height-(height-h)*.62),'#6e8490')
- s.band(floor,shifted(floor,0,(height-h)*.38),trim)
- s.band(shifted(floor,0,height-(height-h)*.62),ceiling,dark)
+ glass.band(shifted(floor,0,(height-h)*.38),shifted(floor,0,height-(height-h)*.62),'#6e8490',lo,hi)
+ s.band(floor,shifted(floor,0,(height-h)*.38),trim,lo,hi)
+ s.band(shifted(floor,0,height-(height-h)*.62),ceiling,dark,lo,hi)
  const metal=new Sweep(l.plan,part),rooms=isCorner(part)?undefined:l.interiors?.rooms[part]
  const print=upholstered?new Sweep(l.plan,part):undefined
  /** What a suite holds behind its glass, and its seats on the balcony. */

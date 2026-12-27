@@ -8,7 +8,9 @@
  */
 import type {Deck} from '../engine/layout'
 import {type Band,type Bay,type Walkway,gateWidth,roomHeight,well} from '../engine/circulation'
-import {galleryEntry,walkStation,walkHeight,walkClearance} from '../engine/walk-section'
+import {gaps,galleryEntry,walkStation,walkHeight,walkClearance} from '../engine/walk-section'
+import {access} from './access'
+import {gateLink} from '../engine/access'
 import {walkFloor,walkStrip} from './walk-floor'
 import {gallery} from './gallery'
 import {arc,atDistance,distanceAt,shifted,wallTop} from '../engine/plan'
@@ -24,17 +26,7 @@ import {Lights,Sweep,blend,shade,type Tone} from './surface'
 import {Parts,tierLift,type Context,type Detail,type Part} from './types'
 
 const timber='#6d4c34',steelDark='#2a2f33',rail='#8b9296'
-/** The stretches of a walkway, as fractions, that nothing in `taken` covers and that are long enough to wall. */
-export function gaps(taken:[number,number][],length:number,least=.6){
- const out:[number,number][]=[]
- let t=0
- for(const [a,b] of [...taken].sort((x,y)=>x[0]-y[0])){
-  if((a-t)*length>=least)out.push([t,a])
-  t=Math.max(t,b)
- }
- if((1-t)*length>=least)out.push([t,1])
- return out
-}
+export {gaps} from '../engine/walk-section'
 /** Where signs hang across a route of this length, as fractions along it: one about every 24 m. */
 export function hungSigns(length:number){
  const n=Math.max(1,Math.round(length/24)),w=length-12
@@ -227,16 +219,20 @@ export function concourse(ctx:Context,d:Deck,far=false,focus?:number){
 export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<void,Part[]>{
  const {p,l,q}=ctx,coarse=far&&q>0,fine:Detail=coarse?0:q,part=d.part,w=l.walks[d.key]
  const s=new Sweep(l.plan,part),lit=new Sweep(l.plan,part),glow=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),metal=new Sweep(l.plan,part),print=new Sweep(l.plan,part)
+ const labels:Part['labels']=ctx.words?[]:undefined
  const parts=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22},true)
  let local:Pens|undefined,furnished:Pens|undefined
  const concrete=p.structure.concrete,steel=p.structure.steel,k=lookOf(p,l),floor=q?k.floor:shade(concrete,.86)
  if(coarse)for(const x of [s,lit,glow,glass,metal,print])x.coarse=true
  let baked=false,grain=Infinity
  const make=()=>{const x=new Sweep(l.plan,part);x.grain=grain;x.coarse=coarse;return x},skins=new Cladding(make),lights=new Lights('#78787a')
+ const zone=l.zones.find(z=>z.part===part)!
  if(w.floor>.05||w.accessible||w.hosts){
   walkFloor(s,w,floor,!!q)
   if(!q)gallery({s,glow,steel:metal,glass},w,k)
-  s.trim(shifted(w.outer,0,-.27),.42,.46,concrete)
+  if(!q&&w.hosts)access(ctx,d,zone,w,{s,steel:metal,glass,glow},k,0)
+  const cuts=(w.links??[]).filter(r=>r.y<w.floor&&r.end===undefined).map(r=>[r.from,r.to] as [number,number])
+  for(const [a,b] of gaps(cuts,w.length,0))s.trim(shifted(w.outer,0,-.27),.42,.46,concrete,a,b)
   if(w.floor>.1&&!w.bands.outer){
    s.trim(shifted(w.outer,0,.94),.08,.07,steel)
    s.band(w.outer,shifted(w.outer,0,.59),shade(concrete,.91))
@@ -244,14 +240,15 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
  }
  if(w.hosts&&q){
   const info=l.plan.parts.find(a=>a.key===part)!,bendy=!!(l.plan.ellipse||l.plan.venue||info.corner&&info.type==='Rounded')
-  const pens:Pens={s,glass,glow,steel:metal,print,atlas:ctx.signs,skins,lights},tones:Tones={concrete,steel,brand:p.equipment.brand,look:k},code=l.interiors?.brief.codes.egress??'Green Guide'
+  const pens:Pens={s,glass,glow,steel:metal,print,atlas:ctx.signs,skins,lights,labels,words:ctx.words},tones:Tones={concrete,steel,brand:p.equipment.brand,look:k},code=l.interiors?.brief.codes.egress??'Green Guide'
   // A covered concourse is a room: walls between the rooms, a ceiling over the route. An open one is rooms standing on a deck.
-  const zone=l.zones.find(z=>z.part===part)!,over=zone.decks[zone.decks.indexOf(d)+1],above=over&&l.walks[over.key]
+  const over=zone.decks[zone.decks.indexOf(d)+1],above=over&&l.walks[over.key]
   const covered=w.accessible,roofed=covered&&!(k.ceiling==='Open'&&!over),finished=k.ceiling==='Finished',soffit=finished?'#e6e3db':k.soffit
   // A roofed concourse is drawn as its own lights show it, in panels small enough to carry their fall-off.
   baked=roofed&&q>0
   if(!baked)pens.lights=undefined
   if(baked){grain=coarse?6:2.2;for(const x of [s,lit,print])x.grain=grain}
+  access(ctx,d,zone,w,pens,k,fine)
   const near=w.apron,deep=w.bands.outer,hIn=w.soffit.inner,hOut=w.soffit.outer,len=w.length,furnish=p.concourse.furniture
   // A measured wall too low for a room leaves the outer band empty.
   const low=(t:number)=>wallTop(l.plan,part,t)-w.floor<2.2
@@ -298,17 +295,18 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    const pad=(a:number,b:number,m=0):[number,number]=>[walkStation(w,a,-m),walkStation(w,b,m)]
    const taken=(band:Band)=>w.bays.filter(b=>b.band===band).map(b=>pad(b.from,b.to))
    // What comes down from the level above lands in the band below it, and is left open to the route.
+   const links=[...w.links??[],...w.thresholds??[]].map(r=>pad(r.from,r.to))
    const landing=(band:Band)=>(above?.bays??[]).filter(b=>b.band===band&&vertical(b)).map(b=>pad(b.from,b.to,.2))
    let n=d.level
    if(deep&&!low(.5)){
-    const ways=w.gates.map(g=>pad(g,g,gateWidth/2)),first=gatesBefore(l,part)
-    for(const [a,b] of gaps([...taken('outer'),...landing('outer'),...ways],len)){
+    const ways=w.gates.filter(g=>!gateLink(w,g)).map(g=>pad(g,g,gateWidth/2)),first=gatesBefore(l,part)
+    for(const [a,b] of gaps([...taken('outer'),...landing('outer'),...ways,...links],len)){
      if(k.walls!=='Open'){wall(front('outer',a,b),pens,hOut,k,fine,n++,bendy,furnish);continue}
      guard(front('outer',a,b),pens,deep,k)
      if(roofed)lit.ribbon(w.outer,-deep,hOut,w.outer,0,hOut,shade(soffit,.9),a,b)
     }
     for(const [i,[a,b]] of ways.entries()){
-     gate(front('outer',a,b),pens,hOut,deep,k,k.gates==='Plain'?undefined:k.gates==='Compass'?'gate:'+part:'gate:'+(first+i)%gateSigns)
+     if(w.lobby===undefined)gate(front('outer',a,b),pens,hOut,deep,k,k.gates==='Plain'?undefined:k.gates==='Compass'?'gate:'+part:'gate:'+(first+i)%gateSigns)
      if(roofed)lit.ribbon(w.outer,-deep,hOut,w.outer,0,hOut,shade(soffit,.9),a,b)
     }
    }
@@ -380,7 +378,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    const signs=p.concourse.signs&&span>3.2&&tall>=.26
    // Posts keep off the doorways, the ways in, the fronts of the rooms and the foot of what comes down from the level above.
    const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(above?.bays??[]).filter(b=>b.band===band&&vertical(b)).map(b=>[b.from,b.to]),...(band==='inner'?[...w.portals,...w.players?[w.players]:[]].map(([a,b])=>[walkStation(w,a,-1),walkStation(w,b,1)]):w.gates.map(g=>[walkStation(w,g,-gateWidth/2),walkStation(w,g,gateWidth/2)]))]
-   const inner=spots('inner'),outer=spots('outer'),post=(u:number,side:-1|1)=>{const t=atDistance(w.path,len/2+u),pads=.3/len,far=w.open?side<0:side>0;if(w.open&&!far)return false;return!(far?outer:inner).some(([a,b])=>t>a-pads&&t<b+pads)}
+   const inner=spots('inner'),outer=[...spots('outer'),...[...w.links??[],...w.thresholds??[]].map(r=>[r.from,r.to])],post=(u:number,side:-1|1)=>{const t=atDistance(w.path,len/2+u),pads=.3/len,far=w.open?side<0:side>0;if(w.open&&!far)return false;return!(far?outer:inner).some(([a,b])=>t>a-pads&&t<b+pads)}
    ceiling(pens,lit,{route,length:len,span,height,columns:w.columns.map(t=>distanceAt(w.path,t)/len),post,signs,tall,
     strip:(v0,y0,v1,y1,tone)=>walkStrip(lit,w,v0,y0,v1,y1,tone,w.open)},k,fine)
    yield
@@ -431,6 +429,6 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
  yield
  parts.emit(metal,'Stairs, rails and counters','metal');yield
  parts.emit(glow,'Concourse lighting and wayfinding','lamp',{cast:false})
- parts.emit(print,'Concourse signs and graphics','graphic',{cast:false,map:ctx.signs?.map,lent:true})
+ parts.emit(print,'Concourse signs and graphics','graphic',{labels,cast:false,map:ctx.signs?.map,lent:true})
  return parts.list
 }

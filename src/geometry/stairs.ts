@@ -11,7 +11,7 @@ import type {EgressCode} from '../interiors/standards'
 import type {Look} from '../interiors/look'
 import type {Frame,Pens,Site,Tones} from './interiors'
 import type {Skin} from './skins'
-import {blend,shade,mix,up,type Tone,type V} from './surface'
+import {blend,shade,mix,up,type Surface,type Tone,type V} from './surface'
 import type {Detail} from './types'
 
 const ink='#1d2124',bulb='#fff0d2'
@@ -90,11 +90,20 @@ function shaft(f:Frame,pen:Pens,o:Build,bay:Bay,q:Detail,top:boolean,span?:[numb
  }
 }
 
+/** A flight can run either way and its room can face in or out.
+ * The upper face must carry a player in all four orientations. */
+function topFace(s:Surface,a:V,b:V,c:V,d:V,color:Tone,down=false){
+ const up=(c.z-a.z)*(d.x-b.x)>(c.x-a.x)*(d.z-b.z)
+ if(up!==down)s.quad(a,b,c,d,color)
+ else s.quad(d,c,b,a,color)
+}
+
 /** Horizontal slab or sloping waist between two cross sections. End
  * sections are vertical, so adjoining runs share their full bearing. */
 function deck(f:Frame,pen:Pens,a:number,b:number,y:number,z:number,near:number,far:number,thick:number,tone:Tone,under:Tone=tone){
  const s=pen.s,p=f.point(a,near,y),q=f.point(b,near,z),r=f.point(b,far,z),t=f.point(a,far,y),low=(v:V)=>up(v,-thick)
- s.quad(p,q,r,t,tone);s.quad(low(t),low(r),low(q),low(p),under)
+ topFace(s,p,q,r,t,tone)
+ topFace(s,low(p),low(q),low(r),low(t),under,true)
  for(const [a,b] of [[p,q],[q,r],[r,t],[t,p]])s.quad(a,low(a),low(b),b,under)
 }
 /** A slab under the foot of a shaft that comes down to the street, level with its last tread. */
@@ -140,10 +149,10 @@ export function switchback(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:Egress
     if(i===n-1)break
     if(o.open)f.box(s,(x+next)/2,v,level-.045,tread+.01,e*2,.045,o.tread)
     else{
-     s.quad(at(x,-e,level),at(next,-e,level),at(next,e,level),at(x,e,level),o.tread)
+     topFace(s,at(x,-e,level),at(next,-e,level),at(next,e,level),at(x,e,level),o.tread)
      for(const side of [-e,e])s.tri(at(x,side,level),at(next,side,level),at(next,side,level-h),o.riser)
     }
-    s.quad(at(next+dir*.055,-e,level+.003),at(next,-e,level+.003),at(next,e,level+.003),at(next+dir*.055,e,level+.003),o.edge)
+    topFace(s,at(next+dir*.055,-e,level+.003),at(next,-e,level+.003),at(next,e,level+.003),at(next+dir*.055,e,level+.003),o.edge)
    }
    hand(a,end,y,z+h)
    if(Math.abs(b-end)>.001){
@@ -238,13 +247,13 @@ export function escalators(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,top=true,si
   // Full treads and risers, with grooves across the landing plates and
   // yellow demarcation on every nose. Keep all of the return enclosed.
   const tread=(a:number,b:number,y:number,marked:boolean)=>{
-   steel.quad(at(a,-.504,y),at(b,-.504,y),at(b,.504,y),at(a,.504,y),step)
+   topFace(steel,at(a,-.504,y),at(b,-.504,y),at(b,.504,y),at(a,.504,y),step)
    const nose=marked?.032:.012
-   s.quad(at(a,-.505,y+.004),at(a+nose,-.505,y+.004),at(a+nose,.505,y+.004),at(a,.505,y+.004),marked?yellow:rubber)
+   topFace(s,at(a,-.505,y+.004),at(a+nose,-.505,y+.004),at(a+nose,.505,y+.004),at(a,.505,y+.004),marked?yellow:rubber)
    if(q>1)for(const side of [-1,1])s.beam(at(a,side*.479,y+.004),at(b,side*.479,y+.004),.019,.006,yellow)
   }
   const m=Math.ceil(h/.2)
-  if(!q)s.quad(at(lower,-.51,bottom),at(lower,.51,bottom),at(upper,.51,0),at(upper,-.51,0),step)
+  if(!q)topFace(s,at(lower,-.51,bottom),at(lower,.51,bottom),at(upper,.51,0),at(upper,-.51,0),step)
   else for(let j=0;j<m;j++){
    const a=lower+run*j/m,b=lower+run*(j+1)/m,y=bottom+h*(j+1)/m
    steel.quad(at(a,-.505,y-h/m),at(a,.505,y-h/m),at(a,.505,y),at(a,-.505,y),'#394148')
@@ -257,7 +266,7 @@ export function escalators(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,top=true,si
     tread(Math.min(a,b),Math.max(a,b),y,false)
    }
    s.quad(at(x,-.698,y-.84),at(x,.698,y-.84),at(x,.698,y),at(x,-.698,y),casework)
-   const plate=(a:number,b:number,c:Tone,dy:number)=>steel.quad(at(x-dir*a,-.62,y+dy),at(x-dir*a,.62,y+dy),at(x-dir*b,.62,y+dy),at(x-dir*b,-.62,y+dy),c)
+   const plate=(a:number,b:number,c:Tone,dy:number)=>topFace(steel,at(x-dir*a,-.62,y+dy),at(x-dir*a,.62,y+dy),at(x-dir*b,.62,y+dy),at(x-dir*b,-.62,y+dy),c)
    plate(0,.85,trim,.012);plate(-.07,.02,yellow,.018)
    if(q)for(let j=1;j<9;j++)plate(j*.09,j*.09+.009,step,.018)
    for(const side of [-1,1]){

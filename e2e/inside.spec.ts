@@ -82,3 +82,21 @@ test.describe('on a phone',()=>{
   expect(errors).toEqual([])
  })
 })
+
+test('the concourse panel counts the ways in, and opens a view of the entrance hall and the players’ tunnel',async({page})=>{
+ const errors=await startTourTest(page)
+ await page.keyboard.press('/');await page.keyboard.type('Concourses')
+ await button(page,'Concourses').click()
+ const fact=(name:string)=>page.locator('.fit div').filter({hasText:name}).locator('dd')
+ await expect(fact('Street entrances')).toHaveText(/^[1-9]\d*$/)
+ await expect(fact('Narrowest public aisle')).toHaveText(/^\d+\.\d\d m$/)
+ const picture=()=>page.locator('.scene-canvas').screenshot()
+ let last=await picture()
+ for(const name of ['View entrance hall','View players’ tunnel']){
+  await button(page,name).click()
+  await expect.poll(async()=>(await picture()).equals(last)).toBe(false)
+  last=await picture()
+ }
+ await expect(button(page,'Undo')).toBeDisabled()
+ expect(errors).toEqual([])
+})

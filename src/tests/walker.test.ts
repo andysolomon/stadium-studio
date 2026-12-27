@@ -66,6 +66,15 @@ describe('a visitor on foot',()=>{
   expect(past.at.y).toBeCloseTo(eye);expect(past.walker.stoop).toBe(0)
   expect(stroll(lintel(1.1),12).at.x).toBeLessThan(6)
  })
+ it('keeps both shoulders below a projecting soffit even when the eye line is clear',()=>{
+  for(const side of [-1,1]){
+   const solids=room(s=>s.box(V(6,1.7,.5*side),2,.28,.66,'#888'))
+   const under=stroll(solids,6)
+   expect(under.at.x).toBeCloseTo(6,0)
+   expect(under.at.y+walk.crown).toBeCloseTo(1.56)
+   expect(stroll(solids,9).walker.stoop).toBe(0)
+  }
+ })
  it('slides along a wall it meets at an angle',()=>{
   const solids=room(s=>s.quad(V(5,0,-20),V(5,4,-20),V(5,4,20),V(5,0,20),'#888'))
   const walker=new Walker(),at=new Vector3(0,eye,0)

@@ -74,6 +74,7 @@ local title: TextLabel, facts: TextLabel, state: TextLabel, score: TextLabel, to
 local panel: ScrollingFrame, panelTitle: TextLabel, panelBox: Frame
 local open: string? = nil
 local design: any = nil
+local destinations: { [string]: any } = {}
 local toastAt = 0
 Hud.kickButton = nil :: TextButton?
 Hud.sprintButton = nil :: TextButton?
@@ -238,7 +239,12 @@ local function fill()
 			end)
 		end
 	elseif open == "Go to" then
-		local places = { "Pitch", "Outside", "Lower tier", "Upper tier", "Concourse" }
+		local places = { "Pitch", "Outside", "Lower tier", "Upper tier" }
+		for _, name in { "Entrance hall", "Concourse", "Players’ tunnel" } do
+			if destinations[name] then
+				table.insert(places, name)
+			end
+		end
 		table.move(Hud.rooms, 1, #Hud.rooms, #places + 1, places)
 		for _, place in places do
 			local b = button(panel, place, function()
@@ -413,8 +419,9 @@ function Hud.thumbs(shown: boolean)
 	end
 end
 
-function Hud.venue(p: any, l: any)
+function Hud.venue(p: any, l: any, stops: { [string]: any })
 	design = p
+	destinations = stops
 	title.Text = p.name
 	facts.Text = `{grouped(l.total)} seats · {p.sport.kind} · {p.lighting.preset}`
 	fill()

@@ -43,7 +43,7 @@ Three venues carry the names of real stadiums and teams' homes (Arrowhead, SoFi 
 
 The longer the kick is held, the harder and higher it goes. It goes where the camera looks. A ball through the goal scores; in American football it must go between the uprights above the bar.
 
-**Design** changes the time of day, sport, shape, roof, facade, tiers, rows, seats, colours, scoreboard and crowd. **Go to** moves you to the pitch, a tier, a concourse, outside, or into a club or the shop, by name. The map shows where you are and which way you look, with north at the top, and names the room you are in.
+**Design** changes the time of day, sport, shape, roof, facade, tiers, rows, seats, colours, scoreboard and crowd. **Go to** moves you to the pitch, a tier, the entrance hall, a concourse, the players' tunnel, outside, or into a club or the shop, by name. The map shows where you are and which way you look, with north at the top, and names the room you are in.
 
 ## Your own stadium
 
@@ -74,8 +74,8 @@ roblox/
 ## Checks
 
 ```sh
-bun run roblox:test           # about a minute
-bun run roblox:test --full    # also compares the close-up drawing and walks every venue, several minutes
+bun run roblox:test           # the outlines, and walks in four venues
+bun run roblox:test --full    # also compares the close-up drawing and walks every venue
 ```
 
 These run the compiled engine in the Luau command line and hold it against the app:
@@ -86,17 +86,18 @@ These run the compiled engine in the Luau command line and hold it against the a
 - the ball's flight, the edits a player may make, and the blocks players stand on;
 - a visitor on foot gets round the game's blocks: `scripts/roam-audit.ts`, which walks the app's drawing, is sent
   along every concourse, up and down every stair, ramp and escalator, out to the seats through every entrance, and
-  at the walls, guards and balustrades, in four venues, or all 25 with `--full`;
+  at the walls, guards and balustrades, in from the street, across the joints between stands and through the players'
+  tunnels, in four venues, or all 25 and the Riverside example with `--full`;
 - in all 25 venues the furnished clubs and shops match the app's, nothing outside the rooms changes, every sign has
   something on it, and "Go to" puts people on a floor and clear of anything solid;
 - in all 25 venues the lifts stop and the escalators run where the app's do, every step of every escalator moves the
   way its machine runs, and nothing else moves.
 
-They need the tools from `mise install`, so they are not part of `bun run test`.
+Venues are checked several at a time; `TEST_WORKERS=2` runs fewer. They need the tools from `mise install`, so they are not part of `bun run test`.
 
 ## Known gaps
 
-- Lettering is not painted: yard numbers, end-zone names and the small signs along a concourse. The scoreboard, the stadium name and the signs of a furnished club or shop are real text.
+- Lettering is not painted: yard numbers and end-zone names. The scoreboard, the stadium name, the directions along a concourse and the signs of a furnished club or shop are real text.
 - Suites are not furnished. Ridge High and Willow Track have no club or shop that can be walked to, so "Go to" lists none there.
 - Night is lit by a raised moon and sky, not by the floodlights themselves. Roblox lights reach 17 m at most.
 - Every player in a server can change the stadium. There are no saved designs between sessions.

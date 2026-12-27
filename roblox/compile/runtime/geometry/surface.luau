@@ -360,7 +360,7 @@ function Surface.prototype.beam(self, a, b, width, height, color)
 	prism(self, a.x + ax * 0.5, a.y + ay * 0.5, a.z + az * 0.5, xx * width, xy * width, xz * width, yx * height, yy * height, yz * height, ax, ay, az, color)
 end
 
-function Surface.prototype.haunch(self, a, b, width, h0, h1, color)
+function Surface.prototype.haunch(self, a, b, width, h0, h1, color, first, last)
 	local ax, ay, az = b.x - a.x, b.y - a.y, b.z - a.z
 	if ax * ax + ay * ay + az * az < 1e-12 then
 		return
@@ -379,8 +379,12 @@ function Surface.prototype.haunch(self, a, b, width, h0, h1, color)
 	local Hx, Hy, Hz = b.x - x, b.y, b.z - z
 	flat(self, Ax, Ay, Az, Bx, By, Bz, Cx, Cy, Cz, Dx, Dy, Dz, color, 0, 0, 1, 1)
 	flat(self, Ex, Ey, Ez, Hx, Hy, Hz, Gx, Gy, Gz, Fx, Fy, Fz, color, 0, 0, 1, 1)
-	flat(self, Ax, Ay, Az, Ex, Ey, Ez, Fx, Fy, Fz, Bx, By, Bz, color, 0, 0, 1, 1)
-	flat(self, Cx, Cy, Cz, Gx, Gy, Gz, Hx, Hy, Hz, Dx, Dy, Dz, color, 0, 0, 1, 1)
+	if first ~= false then
+		flat(self, Ax, Ay, Az, Ex, Ey, Ez, Fx, Fy, Fz, Bx, By, Bz, color, 0, 0, 1, 1)
+	end
+	if last ~= false then
+		flat(self, Cx, Cy, Cz, Gx, Gy, Gz, Hx, Hy, Hz, Dx, Dy, Dz, color, 0, 0, 1, 1)
+	end
 	flat(self, Bx, By, Bz, Fx, Fy, Fz, Gx, Gy, Gz, Cx, Cy, Cz, color, 0, 0, 1, 1)
 	flat(self, Dx, Dy, Dz, Hx, Hy, Hz, Ex, Ey, Ez, Ax, Ay, Az, color, 0, 0, 1, 1)
 end

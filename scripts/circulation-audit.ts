@@ -3,6 +3,7 @@
 // the perimeter frame, plinth, facade and venue-specific structures.
 import {makePreset,templates} from '../src/model/presets'
 import {solve} from '../src/engine/layout'
+import {linkPoint,linkTreads} from '../src/engine/access'
 import {flight,rampPlan,stairPlan} from '../src/engine/circulation'
 import {bridgeEnd,spiralFloor,spiralPoint,spirals} from '../src/engine/spirals'
 import {walkFace} from '../src/engine/walk-section'
@@ -30,6 +31,14 @@ export function audit(id:number){
  }
  for(const d of l.decks){
   const w=l.walks[d.key],s=new Sweep(l.plan,d.part)
+  // A complete stair or level transfer including both end landings.
+  // Sample each actual tread at three positions across the flight.
+  for(const [i,run] of (w.links??[]).entries()){
+   const key=d.key+(run.end===undefined?' street stair ':' split stair ')+(i+1)
+   for(const [j,t] of linkTreads(w,run).entries())for(const v of [.24,.5,.76]){
+    probe(key,(t.landing?'landing ':'tread ')+j,linkPoint(l.plan,d.part,w,run,(t.a+t.b)/2,v*run.depth,t.y))
+   }
+  }
   for(const b of w.bays){
    if(b.first===undefined||b.spiral)continue
    const key=d.key+' '+b.kind+' '+b.at.toFixed(3)

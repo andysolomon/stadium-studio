@@ -18,9 +18,9 @@ export function passageFootprints(list:Passage[]){
 
 /** Intersect a vertical panel with the actual splayed passage strips. The
  * panel can end inside a passage or cross several passages at different levels. */
-export function passageWall(s:Surface,a:V,b:V,top:number,tone:Tone,strips:Corner[][]){
+export function crossings(a:V,b:V,top:number,strips:Corner[][]){
  const dx=b.x-a.x,dz=b.z-a.z,squared=dx*dx+dz*dz
- if(squared<1e-12)return
+ if(squared<1e-12)return []
  const side=(v:V)=>dx*(v.z-a.z)-dz*(v.x-a.x)
  const gaps=[]
  for(const strip of strips){
@@ -39,6 +39,11 @@ export function passageWall(s:Surface,a:V,b:V,top:number,tone:Tone,strips:Corner
   const height=(u:number,key:'foot'|'head')=>left[key]+(right[key]-left[key])*(u-left.u)/(right.u-left.u)
   gaps.push({from,to,height})
  }
+ return gaps
+}
+
+export function passageWall(s:Surface,a:V,b:V,top:number,tone:Tone,strips:Corner[][]){
+ const gaps=crossings(a,b,top,strips)
  const points=[0,1,...gaps.flatMap(g=>[g.from,g.to])].sort((x,y)=>x-y)
  for(let i=1;i<points.length;i++){
   const lo=points[i-1],hi=points[i],m=(lo+hi)/2

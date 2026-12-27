@@ -11,6 +11,21 @@ How people move between levels: what the generator draws, what each built venue 
 | Escalator | A 30° machine with flat steps and a 2.5 m landing at each end. Machines of a bank stand side by side, 1.6 m each, and the machines of consecutive storeys board at the same end. |
 | Ramp | A switchback ramp in a shaft, or a spiral tower outside the wall where the venue has one. |
 
+## Where parts of the building meet
+
+The stands are laid out side by side, but people cross from one to the next. `planWalks` settles these joints before it places rooms, and `src/engine/access.ts` holds their dimensions.
+
+| Joint | Rule |
+|---|---|
+| Neighbouring concourses | A stand or corner with no tunnels of its own takes the floor height of the stands either side, so the ring runs level. |
+| A real change of level | A straight stair in the outer band joins the two floors, with a 1.8 m landing at each end. Arrowhead, Hard Rock and Tottenham have them. |
+| No room, or more than 9 m apart | Both ends are guarded, and a warning says so. A taller stair would take the wall the stand's own stairs and lifts need. |
+| Street to a raised concourse | A double-height lobby at street level, with the stairs and lifts at its back and a guarded overlook above. |
+| Street to a floor less than a storey up or down | A stair of its own behind each gate. |
+| A low rear landing | The pavilion moves out on the paving until the way past it has full headroom. Ridge High and Willow Track have one. |
+| A bevelled corner | Rooms stop short of the turn by the depth they would project into the next aisle. |
+| A drawn stand that narrows | A stair or lift stands where the stand is wide enough, and the suites stop where the wall turns in. |
+
 Rules that keep them buildable:
 
 - **A straight machine on a curved stand.** An escalator stands on the chord of the wall over its own length, set back by the bulge of the curve. Its landings follow the wall. A stand too curved to hold the chord in its outer band gets fewer machines, or none.
@@ -69,6 +84,13 @@ The roam audit builds each preset as the app draws it and sends a visitor throug
 
 The same trips are walked in the Roblox game's solid ground, which is made of blocks worked out from the drawing (`roblox/src/shared/Solid.luau`) and is not the drawing itself. `bun run roblox:test` walks four venues and `bun run roblox:test --full` all 25. There a foot bridges a crack of up to 6 cm between two blocks. All 25 pass every trip. The game's lifts and escalators are the app's own (`src/render/transit.ts`, compiled to Luau), and the same run checks that every escalator step in all 25 venues is set moving the way its machine runs.
 
+```
+bun scripts/access-audit.ts --starters > access.json
+bun scripts/access-audit.ts --roblox --starters > access-roblox.json
+```
+
+The access audit covers the 25 presets, the imported Riverside example and the four starter shapes. It adds the trips between parts of the building: in from the street, up from the lobby, across every joint between stands, along the players' tunnel and over the spiral ramps and bridges. It also fails a venue with a low landing, a closed joint, anything left between knee and eye height, or less than 1.8 m to stand in. All 30 pass, with 1.88 m at the lowest point. `src/tests/access.test.ts` covers the rules.
+
 ## On foot
 
 The Walk tool, and looking around during a tour, move a visitor as a body and not as a point. They stand on the floor under their hips, climb a step of up to 0.62 m, will not step off a drop of more than 0.81 m, stop at anything between knee and head height across their shoulders, slide along a wall they meet at an angle, and stoop under anything lower than their eyes down to 1.3 m. An escalator carries whoever stands on it at 0.5 m/s, the first machine of a bank up and the next down. A lift is ridden from door to door with Page Up and Page Down, or the lift buttons shown at its door.
@@ -76,8 +98,8 @@ The Walk tool, and looking around during a tour, move a visitor as a body and no
 ## Known limits
 
 - In the sunken venues the street is not a level of the model. Arrowhead's spirals reach it. At SoFi and Crypto.com the stairs and escalators stop at the lowest concourse. At Mercedes-Benz they stop on the street, which runs in under the lowest concourse, but the wall has no door drawn from there to the plaza.
-- Behind a stand of five or six rows (Ridge High's south stand, Willow Track's north), the rear landing is 1.5 to 1.8 m over the ground and its rakers lower still. The strip under it, in front of the pavilion's rooms, cannot be walked upright. The layout records it as `lowLanding` and the roam audit does not walk it.
-- The roam audit does not yet walk the players' tunnels, the spiral ramps and their bridges, or the ways in from outside.
+- This is a conceptual model for a design tool and a game. Its members are sized to look and fit right. Nothing here is a structural calculation or a code review.
+- A stand raised more than 9 m over its neighbour is not joined to it on the upper levels. People go down and round.
+- The ground stairs behind the gates have no lift beside them. In those venues the way without steps is not modelled.
 - A side stand at Mercedes-Benz has no lift of its own, because the four public lobbies are at the corners. The suite study therefore reports no step-free way to a suite floor added to a side stand there.
-- Under SoFi's north stand two frames stand 2.4 m apart, either side of the way between two rooms. In the suite study their posts shut one suite door.
 - The JSON results under `docs/interior-architecture` were recorded before these routes and the Rose Bowl's 28 tunnels. They have not been run again.

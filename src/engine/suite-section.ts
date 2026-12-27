@@ -1,6 +1,11 @@
-import type {Project} from '../model/project'
+import {isCorner,type Project} from '../model/project'
+import type {Walkway} from './circulation'
+import {outerDepth,walkSlab} from './walk-section'
 import type {Deck,Zone} from './layout'
-import {sample,shifted,type Edge,type Plan} from './plan'
+import {arc,distanceAt,sample,shifted,wallTop,type Edge,type Plan} from './plan'
+
+/** Width of the posts and of the horizontal members between them. */
+export const girth=(p:Project)=>{const k=p.structure.style;return k==='Lightweight'?.21:k==='Heavy frame'?1.05:k==='Exposed steel'?.38:.72}
 
 /** Common datum for room fit, glazing, the balcony and the rear landing. */
 export const suiteOffset=(d:Deck)=>Math.max(.1,d.config.rear-.76)
@@ -11,12 +16,12 @@ export const suiteMargin=.15
 
 export function suiteSection(p:Project,z:Zone){
  const a=p.suites,d=z.decks[a.location],above=z.decks[a.location+1]
- if(!a.enabled||!p.stands[z.side].suites||!d||!above)return
- const floor=suiteFront(d),height=Math.max(2.3,Math.min(a.height,above.front.y0-above.config.thickness-floor.y0-suiteMargin))
+ if(z.suiteFit?.depth===0||!a.enabled||!p.stands[z.side].suites||!d||!above)return
+ const floor=suiteFront(d),height=Math.max(2.3,Math.min(a.height,z.suiteFit?.height??Infinity,above.front.y0-above.config.thickness-floor.y0-suiteMargin))
  const balcony=a.balcony>.05?a.balcony:0
  // Both the glazed wall and the balcony are continuous over the host tier,
  // including lounges and unpartitioned ends. A detached floor cannot guard it.
- return {level:d.level,floor,height,back:shifted(floor,a.depth),balcony,protectedRear:suiteOffset(d)-balcony<=d.config.rear}
+ return {level:d.level,floor,height,back:shifted(floor,z.suiteFit?.depth??a.depth),balcony,protectedRear:suiteOffset(d)-balcony<=d.config.rear}
 }
 export type SuiteSection=NonNullable<ReturnType<typeof suiteSection>>
 type Point={x:number;y:number;z:number}
@@ -43,4 +48,69 @@ export function suiteSupport(plan:Plan,d:Deck,u:number,section:SuiteSection,base
  const shift=depth-offset+radius+clearance
  const x=bearing.x+nx*shift,z=bearing.z+nz*shift
  return [{...base,y:low},{x,z,y:low},{x,z,y:high},{...bearing,y:high}]
+}
+
+/** A buildable stretch of a drawn stand. Keep the requested suite
+ * frontage, give the through shafts priority, and stop the suite slab
+ * where the wall turns in. A partial band needs end walls and guards. */
+export type SuiteFit={from:number;to:number;depth:number;height:number}
+export function fitDrawnSuites(p:Project,plan:Plan,zones:Zone[],walks:Record<string,Walkway>){
+ const a=p.suites
+ if(!plan.venue?.drawn||!a.enabled)return
+ const stands:{z:Zone;capacity:number;options:(SuiteFit&{capacity:number})[]}[]=[]
+ for(const z of zones){
+  const host=z.decks[a.location],above=z.decks[a.location+1]
+  if(!host||!above||!p.stands[z.side].suites)continue
+  const w=walks[host.key],next=walks[above.key],floor=suiteFront(host),path=arc(plan,z.part,floor)
+  // Leave a full transfer between the suite ceiling and the underside
+  // of an occupied floor. Neither its top nor its bottom is a tread.
+  const height=Math.min(a.height,next.floor-floor.y0-walkSlab-(p.structure.columns?girth(p):0)-.04)
+  const stations=w.stations.map(t=>{
+   const front=sample(plan,z.part,t,floor,false),outer=sample(plan,z.part,t,w.outer,false)
+   const project=(v:Point)=>(v.x-front.x)*front.nx+(v.z-front.z)*front.nz
+   const reach=project(outer)-Math.max(outerDepth(w,t),outerDepth(next,t))-.4
+   return {t,reach,project,at:distanceAt(path,t)}
+  })
+  const options:(SuiteFit&{capacity:number})[]=[]
+  // Test the actual back edge as well as the furniture depth. A
+  // nominal metre can stretch or contract against a drawn facade.
+  if(height>=2.3)for(let i=0;i<=Math.ceil((a.depth-3)*2);i++){
+   const depth=Math.max(3,a.depth-i*.5),back=shifted(floor,depth)
+   let start=-1,longest=0,from=0,to=0
+   for(const [j,{t,at,project,reach}] of stations.entries()){
+    const built=project(sample(plan,z.part,t,back,false))
+    if(reach<depth||built>reach+.001||built<depth-.1||wallTop(plan,z.part,t)<floor.y0+height){
+     start=-1
+     continue
+    }
+    if(start<0)start=j
+    const length=at-stations[start].at
+    if(length>longest+.001){longest=length;from=stations[start].t;to=t}
+   }
+   if(longest>=a.width+1)options.push({from,to,depth,height,capacity:suiteCapacity(longest,a.width)})
+   if(from===0&&to===1)break
+  }
+  z.suiteFit={from:0,to:0,depth:0,height:0}
+  if(isCorner(z.part)){
+   // A corner only continues the balcony between two stands.
+   z.suiteFit=options.find(o=>o.from===0&&o.to===1)??z.suiteFit
+   continue
+  }
+  const capacity=Math.max(0,...options.map(o=>o.capacity))
+  z.suites=Math.min(z.suites,capacity)
+  stands.push({z,capacity,options})
+ }
+ // Use the spare frontage of other enabled stands before reporting
+ // a shortfall. Keep every surviving room within one connected run.
+ let left=a.count-stands.reduce((n,s)=>n+s.z.suites,0)
+ while(left>0){
+  const free=stands.filter(s=>s.z.suites<s.capacity)
+  if(!free.length)break
+  const next=free.reduce((a,b)=>b.capacity-b.z.suites>a.capacity-a.z.suites?b:a)
+  next.z.suites++;left--
+ }
+ for(const {z,options} of stands){
+  const fit=options.find(o=>o.capacity>=z.suites)
+  if(fit)z.suiteFit={from:fit.from,to:fit.to,depth:fit.depth,height:fit.height}
+ }
 }

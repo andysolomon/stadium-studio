@@ -26,8 +26,62 @@ local function label(parent: Instance, text: string, size: UDim2, at: UDim2, col
 	return t
 end
 
+local ink = Color3.fromRGB(255, 253, 246)
+local function panel(name: string, a: Vector3, across: Vector3, up: Vector3, color: Color3): (Part, Frame)
+	local board = Instance.new("Part")
+	board.Name = name .. " lettering"
+	board.Anchored = true
+	board.CanCollide = false
+	board.CanQuery = false
+	board.CanTouch = false
+	board.CastShadow = false
+	board.Transparency = 1
+	board.Size = Vector3.new(across.Magnitude, up.Magnitude, 0.05)
+	local normal = across.Unit:Cross(up.Unit)
+	board.CFrame = CFrame.fromMatrix(a + across / 2 + up / 2 + normal * 0.06, across.Unit, up.Unit)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+	gui.CanvasSize = Vector2.new(math.clamp(math.round(480 * across.Magnitude / up.Magnitude), 120, 2400), 480)
+	gui.LightInfluence = if name == "Stadium name" then 1 else 0
+	gui.Brightness = if name == "Stadium name" then 1 else 1.6
+	gui.Parent = board
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BorderSizePixel = 0
+	back.BackgroundColor3 = color
+	back.Parent = gui
+	return board, back
+end
+
+--- Native signs span the entire word even when a curved wall splits
+--- the painted face across several panels. They never block the player.
+local function directions(labels: { any }): { Instance }
+	local made: { Instance } = {}
+	for _, sign in labels do
+		local a, b = sign.left, sign.right
+		local origin = Vector3.new(a.x, a.y, a.z) * K
+		local across = Vector3.new(b.x, b.y, b.z) * K - origin
+		if across.Magnitude < 0.2 then
+			continue
+		end
+		local color = if sign.exit then Color3.fromRGB(27, 108, 72) else Color3.fromRGB(24, 39, 55)
+		local board, back = panel("Wayfinding", origin, across, Vector3.new(0, sign.height * K, 0), color)
+		local gui = back.Parent :: SurfaceGui
+		gui.MaxDistance = 130
+		gui.CanvasSize = Vector2.new(math.clamp(128 * across.Magnitude / board.Size.Y, 96, 960), 128)
+		gui.Brightness = 1.1
+		label(back, sign.text, UDim2.fromScale(0.92, 0.73), UDim2.fromScale(0.04, 0.12), ink, Enum.FontWeight.Bold)
+		table.insert(made, board)
+	end
+	return made
+end
+
 --- What to hang on a part of the drawing: a board for each of its panels that shows a whole picture.
 function Signs.dress(part: any, p: any): { Instance }
+	if part.labels then
+		return directions(part.labels)
+	end
 	local kind = if part.name == "Video display" then "screen" elseif part.name == "Stadium name" then "name" elseif part.name == "Stage screens" then "stage" else nil
 	if not kind then
 		return {}
@@ -48,30 +102,8 @@ function Signs.dress(part: any, p: any): { Instance }
 		if across.Magnitude < 1 or up.Magnitude < 0.5 then
 			continue
 		end
-		local board = Instance.new("Part")
-		board.Name = part.name .. " lettering"
-		board.Anchored = true
-		board.CanCollide = false
-		board.CanQuery = false
-		board.CanTouch = false
-		board.CastShadow = false
-		board.Transparency = 1
-		board.Size = Vector3.new(across.Magnitude, up.Magnitude, 0.05)
-		local normal = across.Unit:Cross(up.Unit)
-		board.CFrame = CFrame.fromMatrix(a + across / 2 + up / 2 + normal * 0.06, across.Unit, up.Unit)
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = Enum.NormalId.Back
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-		gui.CanvasSize = Vector2.new(math.clamp(math.round(480 * across.Magnitude / up.Magnitude), 120, 2400), 480)
-		gui.LightInfluence = if kind == "name" then 1 else 0
-		gui.Brightness = if kind == "name" then 1 else 1.6
-		gui.Parent = board
-		local back = Instance.new("Frame")
-		back.Size = UDim2.fromScale(1, 1)
-		back.BorderSizePixel = 0
-		back.BackgroundColor3 = if kind == "stage" then Color3.fromRGB(18, 24, 34) else brand
-		back.Parent = gui
-		local ink = Color3.fromRGB(255, 253, 246)
+		local color = if kind == "stage" then Color3.fromRGB(18, 24, 34) else brand
+		local board, back = panel(part.name, a, across, up, color)
 		if kind == "screen" then
 			local top = Instance.new("Frame")
 			top.Size = UDim2.fromScale(1, 0.22)

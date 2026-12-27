@@ -1,7 +1,7 @@
 import type {BufferGeometry,Texture} from 'three'
 import type {Layer,Project,Segment,Target} from '../model/project'
 import type {Layout} from '../engine/layout'
-import type {Surface} from './surface'
+import type {Surface,V} from './surface'
 import type {Signs} from './signage'
 import type {Skin} from './skins'
 
@@ -15,17 +15,24 @@ export type Batch={
  /** The clubs and shops of a concourse near the camera, furnished to be walked through. */
  closeRoom?:boolean
 }
+/** The baseline and height of a complete sign, before its image is split into panels. */
+export type Inscription={left:V;right:V;height:number;text:string;exit:boolean}
 export type Part=Batch & {
+ labels?:Inscription[]
  name:string;geometry:BufferGeometry;finish:Finish;map?:Texture
  /** The map belongs to the whole model, not to this part, and outlives it. */
  lent?:boolean
  cast?:boolean;receive?:boolean
+ /** Depth below an upward face in the solid model, in metres. */
+ plateDepth?:number
  /** How much of the geometry to draw from far away: what comes after it is too small to see from there. */
  broad?:number
 }
 export type Context={p:Project;l:Layout;q:Detail;image:(url?:string)=>CanvasImageSource|undefined;signs?:Signs;skins?:(kind:Skin)=>Texture|undefined
  /** Furnish clubs and shops for someone inside the building. Exports and drawings leave it out. */
- close?:boolean}
+ close?:boolean
+ /** Native lettering for a renderer without a canvas. */
+ words?:Record<string,string>}
 export class Parts{
  list:Part[]=[]
  /** `sorted` is for rooms, which hold a great many small things that no one outside can make out. */

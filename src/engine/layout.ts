@@ -1,7 +1,8 @@
-import {suiteCapacity,suiteFront} from './suite-section'
+import {suiteCapacity,suiteFront,type SuiteFit} from './suite-section'
 import {planWalks,type InteriorPlan,type Walkway} from './circulation'
 import {besideTower,spirals} from './spirals'
 import {walkFace} from './walk-section'
+import {gateLink} from './access'
 import {planEvent,type EventPlan} from './event'
 import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isFieldSport,isSide,labels,tierKey} from '../model/project'
 import {characterOf} from '../interiors/character'
@@ -14,7 +15,7 @@ export type Row={index:number;front:Edge;back:Edge;mid:Edge;path:Arc;spans:Span[
 export type Deck={key:Target;part:Segment;side:Side;level:number;config:Tier;rows:Row[];front:Edge;back:Edge;count:number;bySection:number[];reserved:number;aisleWidth:number;minC:number;maxRake:number;cut:boolean
  /** Where the teams come out: how far along the front row, and the last row cut away over them. */
  players?:{at:number;section:number;stop:number}}
-export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string}
+export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string;suiteFit?:SuiteFit}
 export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;interiors?:InteriorPlan;event:EventPlan;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number;clash?:Clash}
 /** Where a drawn roof comes too close to the seats, and how high it would have to be there. */
 export type Clash={x:number;z:number;gap:number;need:number}
@@ -286,7 +287,7 @@ export function solve(p:Project,details=true):Layout{
  }
  if(!total)warnings.add('No usable seating in this layout.')
  if(p.layout.radius>plan.radius&&!plan.ellipse&&['Rounded rectangle','Custom','Octagonal'].includes(p.layout.shape))warnings.add('Corner radius limited to retain field clearance.')
- if(measured?.drawn&&isFieldSport(p.sport.kind)&&measured.front.some((d,i)=>{
+ if(measured?.drawn&&isFieldSport(p.sport.kind)&&Array.from(measured.front).some((d,i)=>{
  const q=rayPoint(measured.a,measured.b,i*Math.PI/180,d);return Math.abs(q.x)<p.sport.width/2&&Math.abs(q.z)<p.sport.length/2
  }))warnings.add('The front row crosses the playing surface.')
  if(p.roof.kind==='Surveyed'&&(p.layout.shape!=='Surveyed'||!p.layout.survey))warnings.add('The measured roof needs its surveyed shape.')
@@ -304,12 +305,18 @@ export function solve(p:Project,details=true):Layout{
  const footprint=plan.ellipse?Math.PI*(plan.a+outer)*(plan.b+outer):4*(plan.a+outer)*(plan.b+outer)-(4-Math.PI)*(plan.radius+outer)**2
  const radius=measured?.drawn?measured.drawn.reach:measured?Math.max(plan.a+Math.max(measured.outer[90],measured.outer[270]),plan.b+Math.max(measured.outer[0],measured.outer[180]))+measured.apron:Math.max(plan.a,plan.b)+outer+5
  const {walks,interiors}=details?planWalks(p,plan,zones,warnings,total):{walks:{},interiors:undefined}
+ if(details&&measured?.drawn)suites=zones.reduce((n,z)=>n+z.suites,0)
  if(plan.survey){
   // The towers are located by the bridges onto the floors, so the ways in beside them can only be closed afterwards.
   const towers=spirals({plan,zones,walks} as Layout)
-  if(towers.length)for(const z of zones){
-   const w=(walks as Record<string,Walkway>)[z.decks[0]?.key]
-   if(w)w.gates=w.gates.filter(g=>!besideTower(towers,walkFace(plan,z.part,w,'outer',g,w.bands.outer)))
+  if(towers.length)for(const z of zones)for(const d of z.decks){
+   const w=(walks as Record<string,Walkway>)[d.key]
+   if(!w?.gates.length)continue
+   const closed=w.gates.filter(g=>besideTower(towers,walkFace(plan,z.part,w,'outer',g,w.bands.outer)))
+   if(!closed.length)continue
+   const flights=closed.map(g=>gateLink(w,g))
+   w.gates=w.gates.filter(g=>!closed.includes(g))
+   if(w.links)w.links=w.links.filter(r=>!flights.includes(r))
   }
  }
  const clash=roofClash(plan,decks)

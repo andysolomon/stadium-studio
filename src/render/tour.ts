@@ -1,5 +1,6 @@
 import {CatmullRomCurve3,Vector3} from 'three'
 import {enclosed,findDeck,getSeat,middleSeat,zoneFor,type Deck,type Layout,type SeatAddress,type Zone} from '../engine/layout'
+import {entryWalk} from '../engine/access'
 import {suiteFront} from '../engine/suite-section'
 import {flat,sample,shifted} from '../engine/plan'
 import {clamp,isCorner,labels,scopedName,segments,sides,tierKey,type Project,type Segment,type Side,type Target} from '../model/project'
@@ -88,7 +89,8 @@ export function planTour(p:Project,l:Layout):Stop[]{
  const open=ring.filter(has)
  if(!open.length)return stops
  const soccer=p.sport.kind==='Soccer',outdoor=['Soccer','American football','Athletics','Custom'].includes(p.sport.kind)
- const start=open.find(s=>p.stands[s].facade&&shown(s))??open.find(shown)??open[0],zone=zoneFor(l,start)
+ const gates=open.filter(s=>shown(s)&&entryWalk(l,zoneFor(l,s)))
+ const start=gates.find(s=>p.stands[s].facade)??gates[0]??open.find(shown)??open[0],zone=zoneFor(l,start)
 
  const gate=gateView(p,l,zone),{look}=gate
  // A surveyed or drawn venue has its own outer wall, with or without a facade, and may stand on a street above the field.
