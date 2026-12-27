@@ -225,6 +225,26 @@ check(
 local strips = Solid.plates(drawn({ floor(3, 0.05), floor(0.5, 0.05), floor(5, 0.005), floor(30, 0.03) }))
 check("a long strip the width of a handrail is kept, and so is a sliver of floor; a scrap and a hairline are not", strips.count == 2, strips.count)
 
+-- A ceiling, and the sides of a tunnel, which are drawn in narrow slices where its roof comes down.
+local function ceiling(long: number, wide: number): { { number } }
+	return { { 0, 3, 0 }, { wide, 3, 0 }, { wide, 3, long }, { 0, 3, long } }
+end
+local lid = Solid.plates(drawn({ ceiling(4, 3) }))
+check(
+	"a ceiling stops a head where it is drawn, with its plate above it",
+	lid.count == 1 and math.abs(f(lid.boxes, 4) - 3 - Solid.ceiling / 2) < 1e-5 and math.abs(f(lid.boxes, 40) - Solid.ceiling) < 1e-5,
+	lid.count .. " plates"
+)
+local skewed = Solid.plates(drawn({ { { 0, 3, 0 }, { 3, 3, 0 }, { 3, 3, 6 }, { 0, 3, 4 } } }))
+check("a ceiling that is not square is its two halves, raised by their own thickness", skewed.triangleCount == 2 and math.abs(f(skewed.triangles, 4) - 3 - Solid.ceiling) < 1e-5)
+check("the underside of a beam is no ceiling", Solid.plates(drawn({ ceiling(4, 0.3) })).count == 0)
+local slab = Solid.plates(drawn({ ceiling(4, 3), { { 0, 3.3, 0 }, { 0, 3.3, 4 }, { 3, 3.3, 4 }, { 3, 3.3, 0 } } }))
+check("a slab is one plate, not one for its floor and one for its underside", slab.count == 1, slab.count .. " plates")
+local slice = { { { 0, 0, 0 }, { 0, 0, 0.43 }, { 0, 3, 0.43 }, { 0, 3, 0 } } }
+local side = drawn(slice)
+side[1].name, side[1].layer = "Tunnel structure", "stands"
+check("a narrow slice of a tunnel's side is a wall, and one of trim is not", Solid.plates(side).count == 1 and Solid.plates(drawn(slice)).count == 0)
+
 -- Arrival. People come in on the street, which is the top of the plinth and can be well above a field sunk into the ground.
 local plan = require("../src/studio/engine/plan")
 for i = 1, #choices do

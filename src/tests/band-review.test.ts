@@ -39,11 +39,14 @@ function hits(parts:Part[],o:Sample,box:Box3){
  return false
 }
 
+/** The frame a floor of suites would stand among. The wall behind the seats is only there where no suites are, and they take its place. */
+const members=(parts:Part[])=>parts.filter(x=>x.name!=='Walls behind the seats')
+
 describe('plan review of one derived suite floor',()=>{
  it('sets SoFi suites out between the posts, clear of the generated structure',()=>{
   const p=makePreset(21),{l,r}=review(p,undefined,0,postLines)
   expect([r.side,r.level,r.count,r.aligned]).toEqual(['north',2,13,true])
-  const z=l.zones.find(z=>z.part===r.side)!,parts=frame({p,l,q:2,image:()=>undefined},z)
+  const z=l.zones.find(z=>z.part===r.side)!,parts=members(frame({p,l,q:2,image:()=>undefined},z))
   const glazing=level(r.face,r.floor)
   for(const room of r.rooms){
    const o=sample(l.plan,r.side,(room.from+room.to)/2,glazing,false),w=room.width
@@ -72,7 +75,7 @@ describe('plan review of one derived suite floor',()=>{
   const {l,r}=review(p,undefined,0,postLines)
   expect([r.count,r.clear,r.aligned]).toEqual([14,14,true])
   expect(Math.min(...r.rooms.map(x=>x.width))).toBeGreaterThanOrEqual(3.5)
-  const z=l.zones.find(z=>z.part===r.side)!,parts=frame({p,l,q:2,image:()=>undefined},z),glazing=level(r.face,r.floor)
+  const z=l.zones.find(z=>z.part===r.side)!,parts=members(frame({p,l,q:2,image:()=>undefined},z)),glazing=level(r.face,r.floor)
   for(const room of r.rooms){
    const o=sample(l.plan,r.side,(room.from+room.to)/2,glazing,false),w=room.width
    expect(hits(parts,o,new Box3(new Vector3(-w*.4,.05,.1),new Vector3(w*.4,r.ceiling-r.floor-.05,p.suites.depth-.1))),'suite '+(room.index+1)).toBe(false)

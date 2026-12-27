@@ -18,6 +18,7 @@ local Lights = require(script.Parent.Lights)
 local Map = require(script.Parent.Map)
 local Mesher = require(script.Parent.Mesher)
 local Pictures = require(script.Parent.Pictures)
+local Sight = require(script.Parent.Sight)
 local Signs = require(script.Parent.Signs)
 local Sounds = require(script.Parent.Sounds)
 local Sky = require(script.Parent.Sky)
@@ -132,6 +133,7 @@ if not able then
 else
 	Builder.start()
 end
+Sight.start()
 Lights.start(function()
 	return Builder.lamps
 end)

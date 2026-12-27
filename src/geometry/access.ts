@@ -1,9 +1,9 @@
 /** The occupied edge of a stand. Street level, the entrance floor and
  * the floor in the next stand can be three different elevations. */
-import {gateLink,linkPoint,linkStation,linkTreads,type Link} from '../engine/access'
+import {gateLink,linkPoint,linkStation,linkTreads,stepLimit,type Link} from '../engine/access'
 import {gateWidth,type Walkway} from '../engine/circulation'
 import type {Deck,Zone} from '../engine/layout'
-import {distanceAt,shifted} from '../engine/plan'
+import {distanceAt,gradeOf,shifted} from '../engine/plan'
 import {gaps,walkClearance,walkFace,walkSlab,walkStation} from '../engine/walk-section'
 import type {Look} from '../interiors/look'
 import {gatesBefore} from './naming'
@@ -173,11 +173,13 @@ function stair(pen:Pens,w:Walkway,r:Link,k:Look,q:Detail,signs:boolean,name?:str
  glow.beam(at(L-r.landing+.14,.02,lintel-.17),at(L-.14,.02,lintel-.17),.05,.03,light)
 }
 
+/** How far a lobby reaches in from the foot of the shafts to its retaining wall. */
+const lobbySpan=(w:Walkway)=>Math.max(3,Math.min(w.mitre?3:6,w.aisle))
 /** The undercroft is a public cross aisle with a retaining wall on the
  * bowl side and an unobstructed frontage to every ground-level core. */
 function lobby(pen:Pens,w:Walkway,k:Look,q:Detail,signs:boolean){
  const {s,steel:metal,glow}=pen,all=walkFrame(s,w,'outer')
- const y=w.lobby!-w.floor,h=-walkSlab-y,span=Math.max(3,Math.min(w.mitre?3:6,w.aisle))
+ const y=w.lobby!-w.floor,h=-walkSlab-y,span=lobbySpan(w)
  const [left,right]=w.mitre??[0,0],reach=w.bands.outer+span
  const f=walkFrame(s,w,'outer',walkStation(w,0,left*reach),walkStation(w,1,-right*reach)),half=f.width/2
  const end=-span,wall=blend(k.wall,'#dbd8cd',.38),lid=blend(k.soffit,'#d9d7cc',.48)
@@ -268,6 +270,35 @@ function lobby(pen:Pens,w:Walkway,k:Look,q:Detail,signs:boolean){
  }
 }
 
+/** Where the next stand has no street level of its own, the lobby stops at the joint. Close it there,
+ * or it runs on into the bare frame under the next stand's concourse. A lobby that goes on shallower gets the return
+ * between the two retaining walls. */
+function lobbyEnds(ctx:Context,d:Deck,w:Walkway,pen:Pens,k:Look){
+ const {s}=pen,{l}=ctx,span=lobbySpan(w),i=l.zones.findIndex(z=>z.part===d.part)
+ for(const end of [0,1] as const){
+  const z=l.zones[(i+(end?1:-1)+l.zones.length)%l.zones.length],other=z.enabled?z.decks[d.level]:undefined
+  const v=other&&l.walks[other.key]
+  const goesOn=v?.lobby!==undefined&&Math.abs(v.lobby-w.lobby!)<=stepLimit
+  if(goesOn&&lobbySpan(v)>span-.05)continue
+  // The other floor may be the street level itself, met on the flat.
+  if(!goesOn&&v?.hosts&&Math.abs(v.floor-w.lobby!)<=stepLimit)continue
+  const at=(out:number)=>({...walkFace(l.plan,d.part,w,'outer',end,out),y:w.lobby!-.1}),a=at(-span),b=at(goesOn?-lobbySpan(v):w.bands.outer),h=w.floor-walkSlab-w.lobby!+.1
+  s.quad(a,b,up(b,h),up(a,h),blend(k.wall,'#dbd8cd',.38))
+ }
+}
+
+/** The street front is wider than the stair behind it. Close the space beside the stair, under the floor of a
+ * concourse less than a storey up. */
+function plinth(ctx:Context,w:Walkway,pen:Pens,k:Look,street:number){
+ const {s}=pen,low=street-.3,high=w.floor-.02
+ const stairs=(w.links??[]).filter(r=>r.end===undefined).map(r=>[r.from,r.to] as [number,number])
+ for(const [a,b] of gaps(stairs,w.length,.02)){
+  const n=Math.max(1,Math.ceil((b-a)*w.length/1.8))
+  const at=(i:number,y:number)=>({...walkFace(ctx.l.plan,s.part,w,'outer',a+(b-a)*i/n,w.bands.outer),y})
+  for(let i=0;i<n;i++)s.quad(at(i+1,low),at(i,low),at(i,high),at(i+1,high),shade(k.wall,.88))
+ }
+}
+
 /** A void in the upper slab gives street doors their full height. The
  * upper corridor overlooks the entrance instead of leading out into air. */
 function atrium(pen:Pens,w:Walkway,t:number,k:Look,q:Detail,name:string|undefined){
@@ -329,7 +360,9 @@ function pavilion(pen:Pens,w:Walkway,k:Look,q:Detail){
 /** Resolve the edges even in a distant drawing. Gate and well cuts
  * cannot depend on the viewer's distance from a streamed concourse. */
 export function access(ctx:Context,d:Deck,z:Zone,w:Walkway,pen:Pens,k:Look,q:Detail){
- if(w.lobby!==undefined)lobby(pen,w,k,q,ctx.p.concourse.signs)
+ const street=gradeOf(ctx.l.plan)
+ if(w.lobby!==undefined){lobby(pen,w,k,q,ctx.p.concourse.signs);lobbyEnds(ctx,d,w,pen,k)}
+ else if(w.gates.some(t=>gateLink(w,t))&&w.floor>street+stepLimit)plinth(ctx,w,pen,k,street)
  for(const r of w.links??[])if(r.end!==undefined)stair(pen,w,r,k,q,ctx.p.concourse.signs)
  if(!w.accessible&&!ctx.p.stands[z.side].facade&&w.bands.outer>0)pavilion(pen,w,k,q)
  const first=gatesBefore(ctx.l,d.part)

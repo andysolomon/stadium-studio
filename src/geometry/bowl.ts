@@ -1,4 +1,4 @@
-import {arc,atDistance,edgeLerp,level,rowLimit,shifted,wallTop,type Edge} from '../engine/plan'
+import {arc,atDistance,edgeLerp,lerp,level,rowLimit,shifted,wallTop,type Edge} from '../engine/plan'
 import {intervals,playersWay,portalReturn,portalSoffit,topEdge,tunnelHeight,zoneFor,type Deck,type Row} from '../engine/layout'
 import {suiteSection} from '../engine/suite-section'
 import {cornerFlight,intermediate,landingRuns,takes,type CornerFlight} from '../engine/corner-flight'
@@ -147,13 +147,21 @@ export function bowl(ctx:Context,d:Deck,flight=cornerFlight(ctx.l,d)){
  // A parapet follows the measured rim over the stepped row ends and closes the back of the stand.
  // Where a concourse runs on behind it, it stops at the ceiling there.
  const n=64,start=d.front.d0+t.depth,w=l.walks[d.key],over=w?.hosts&&w.accessible&&!w.open?w.floor+Math.max(w.soffit.inner,w.soffit.outer)-.05:-Infinity
+ // At a joint the next stand can be taller. The parapet rises to meet it, or its top would be one more step for people up there.
+ const at=l.zones.findIndex(z=>z.part===part),ends=[-1,1].map(o=>{const z=l.zones[(at+o+l.zones.length)%l.zones.length],e=z.enabled?z.decks[d.level]:undefined;return e?topEdge(l.plan,e,o<0?1:0).y:-Infinity})
+ const reach=3/n,rim=(f:number)=>{const e=topEdge(l.plan,d,f);return{...e,y:Math.max(e.y,f<=reach?ends[0]:-Infinity,f>=1-reach?ends[1]:-Infinity)}}
  for(let i=0;i<n;i++){
- if(Math.min(rowLimit(l.plan,part,i/n),rowLimit(l.plan,part,(i+1)/n))<start)continue
- const [a,b]=[i/n,(i+1)/n].map(f=>topEdge(l.plan,d,f))
+ // It starts with the first seats, so the row ends that run out part way along a step are closed too.
+ if(Math.max(rowLimit(l.plan,part,i/n),rowLimit(l.plan,part,(i+1)/n))<start)continue
+ const [a,b]=[i/n,(i+1)/n].map(rim)
+ // Rows stop a whole row short of the rim. A ledge at the height of the last one fills what is left, up to the parapet.
+ const fits=(f:number)=>d.rows.findLastIndex(r=>lerp(r.back.d0,r.back.d1,f)<=rowLimit(l.plan,part,f)),last=d.rows[Math.min(fits(i/n),fits((i+1)/n))],lip=last?.back??d.front
+ const [c0,c1]=[i/n,(i+1)/n].map(f=>shell.at(f,lip)),out=(e:typeof a,y:number)=>({...radial(e,0,.05),y})
+ shell.quad(c0,c1,out(b,c1.y),out(a,c0.y),shade(top,.8))
  const foot=(s:typeof a,f:number)=>l.plan.venue?.drawn?Math.min(s.y-2.2,wallTop(l.plan,part,f)-.4):Math.max(d.front.y0-t.fascia,Math.min(s.y-2.2,wallTop(l.plan,part,f)-.4))
  const a0=radial(a,0,.5),b0=radial(b,0,.5)
  shell.quad(a0,b0,{...b0,y:Math.min(b.y,Math.max(over,foot(b,(i+1)/n)))},{...a0,y:Math.min(a.y,Math.max(over,foot(a,i/n)))},shade(concrete,.9))
- shell.beam(up(radial(a,0,.25),.35),up(radial(b,0,.25),.35),.6,1.5,concrete)
+ shell.beam(up(radial(a,0,.25),.5),up(radial(b,0,.25),.5),.6,1.8,concrete)
  }
  }else shell.band(d.back,shifted(d.back,0,-t.thickness),concrete)
  // The edge and rail of the front row stop at each side of the way the teams come out.
@@ -179,8 +187,16 @@ export function bowl(ctx:Context,d:Deck,flight=cornerFlight(ctx.l,d)){
  }
  if(t.rail&&q){
  for(const [u,v] of open)guard(trim,shifted(d.front,-.12),steel,q===2?1.5:2.4,u,v)
+ }
+ // Behind the last row there can be a long drop. That rail is there from any distance, and tall enough not to be hopped over.
  const protectedRear=p.suites.location===d.level&&suiteSection(p,zoneFor(l,part))?.protectedRear
- if(!d.cut&&!protectedRear)for(const {edge,from,to} of landingRuns(d,flight))guard(trim,shifted(edge,t.rear),steel,2.7,from,to)
+ if(t.rail&&!d.cut&&!protectedRear)for(const {edge,from,to} of landingRuns(d,flight))guard(trim,shifted(edge,t.rear),steel,2.7,from,to,1.12)
+ // Beside a stand cut down to a lower rim, the landing behind the last row ends in the air.
+ if(!d.cut&&t.rear>.05)for(const end of [0,1]){
+  const at=l.zones.findIndex(z=>z.part===part),z=l.zones[(at+(end?1:-1)+l.zones.length)%l.zones.length]
+  if(!z.enabled||!z.decks[d.level]?.cut)continue
+  const a=shell.at(end,d.back),b=shell.at(end,shifted(d.back,t.rear+.1))
+  shell.beam(up(a,.5),up(b,.5),.12,1.24,concrete)
  }
  const walk=l.walks[d.key]
  portals(shell,trim,d,concrete,steel,q,!walk||!!d.cut&&!walk.hosts)

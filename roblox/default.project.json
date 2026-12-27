@@ -17,6 +17,8 @@
       "$properties": {
         "CameraMaxZoomDistance": 90,
         "CharacterWalkSpeed": 18,
+        "CharacterUseJumpPower": false,
+        "CharacterJumpHeight": 1.5,
         "EnableMouseLockOption": true
       },
       "StarterPlayerScripts": {

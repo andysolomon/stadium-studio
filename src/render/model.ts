@@ -303,7 +303,7 @@ export class StadiumModel{
   const w=l.walks[d.key],doors=w?.bays.filter(b=>b.spiral)
   return doors?.length?[[d.key,w.floor,w.outer,doors]]:[]
  })
- this.parts('foundation',[stadium,q,table,ramps,entrances,table&&l.zones.map(z=>z.decks[0]?.back)],()=>platform(c,table))
+ this.parts('foundation',[stadium,q,table,ramps,entrances,table&&l.zones.map(z=>z.decks[0]?.back),plan.survey&&l.decks.map(d=>{const w=l.walks[d.key];return w&&[w.floor,w.outer,w.bands,w.lobby,w.hosts,w.accessible]})],()=>platform(c,table))
  this.parts('pitch',[q,plan,p.sport,l.event,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset,l.decks.filter(d=>d.players).map(d=>[d.key,l.walks[d.key]?.players,d.front])],()=>field(c))
  if(l.event.active){
   this.parts('event',[q,l.event,e.brand,e.name,e.screen,p.roof.kind,l.roofY,asset],()=>eventGeometry(c))
@@ -350,8 +350,13 @@ export class StadiumModel{
  const stand=p.stands[z.side]
  const section=suiteSection(p,z)
  const flights=z.decks.map(d=>cornerFlight(l,d))
+ // Walls that close a joint are drawn with one stand and follow the stand on the other side of it.
+ const at=l.zones.indexOf(z),beside=[-1,1].map(o=>{
+  const n=l.zones[(at+o+l.zones.length)%l.zones.length]
+  return[n.enabled,n.extra,n.decks.map(d=>{const w=l.walks[d.key];return[geometryKey(d),d.cut,w&&[w.floor,w.lobby,w.inner,w.outer,w.apron,w.bands,w.aisle,w.mitre,w.soffit,w.open,w.accessible,w.hosts]]})]
+ })
  const landings=flights.map(f=>f&&[f.end,f.inner,f.last,f.rows.at(-1)!.back.y0])
- this.parts(key+'support',[zone,decks,landings,section,z.suiteFit,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.columns,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.kind,b.depth,b.head,b.rise,b.spiral]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].setback,l.walks[d.key].links,l.walks[d.key].gallery]])],()=>frame(c,z))
+ this.parts(key+'support',[zone,beside,decks,landings,section,z.suiteFit,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.columns,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.kind,b.depth,b.head,b.rise,b.spiral]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].setback,l.walks[d.key].links,l.walks[d.key].gallery]])],()=>frame(c,z))
  const focus=suite?.part===part
  this.parts(key+'suite',[zone,p.suites,stand.suites,z.suiteFit,p.structure.concrete,p.structure.steel,z.suites,e.brand,look.lounge,look.accent,decks,l.interiors?.rooms[part],focus&&lettering],()=>suites(focus?{...c,q:2}:c,z,focus))
  this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
@@ -363,7 +368,7 @@ export class StadiumModel{
  const shape=signature([local,decks[d.level]])
  const flight=flights[d.level]
  const join=flight&&[flight.end,flight.inner,flight.last,flight.rows.map(r=>[r.front.d0,r.front.y0,r.back.d0,r.landing])]
- this.parts(d.key+' bowl',[shape,join,section?.level===d.level&&section.protectedRear,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open,d.cut&&l.walks[d.key]?.soffit,d.players],()=>bowl(c,d,flight))
+ this.parts(d.key+' bowl',[shape,beside,join,section?.level===d.level&&section.protectedRear,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open,d.cut&&l.walks[d.key]?.soffit,d.players],()=>bowl(c,d,flight))
  {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.floor,w.portals,w.gallery,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))
  if(w?.players)this.parts(d.key+' players',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.floor,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))}
  const walk=l.walks[d.key],n=Math.max(1,Math.ceil(walk.length/10))
@@ -378,7 +383,7 @@ export class StadiumModel{
    for(let j=0;j<steps;j++)line.push(edge.x+(inner.x-edge.x)*j/steps,y,edge.z+(inner.z-edge.z)*j/steps)
   }
  }
- this.walks.set(d.key,{d,c,id:signature([q,local,walk,d.back,d.config.thickness,d.config.rear,stand.facade,walk.gates.length&&[fixtures,a.offset,stand.facadeStyle,perimeter,entrances.map(e=>e[1])],block,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,z.decks.map(x=>{const w=l.walks[x.key];return [w.open,w.width,w.bays.filter(b=>['stair','ramp','lift','escalator'].includes(b.kind)).map(b=>[b.band,b.from,b.to])]})]),line})
+ this.walks.set(d.key,{d,c,id:signature([q,local,walk,beside,d.back,d.config.thickness,d.config.rear,stand.facade,walk.gates.length&&[fixtures,a.offset,stand.facadeStyle,perimeter,entrances.map(e=>e[1])],block,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,z.decks.map(x=>{const w=l.walks[x.key];return [w.open,w.width,w.bays.filter(b=>['stair','ramp','lift','escalator'].includes(b.kind)).map(b=>[b.band,b.from,b.to])]})]),line})
  // An edit draws again in full only the concourses right round the camera. The others show their outlines until the helper is done.
  if(this.fitted?.has(d.key)&&!this.near.has(d.key)&&this.slots.get(d.key+' walk')?.id!==signature([this.walks.get(d.key)!.id,true])&&this.helper())this.fitted.delete(d.key)
  this.walk(d.key)
