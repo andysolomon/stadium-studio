@@ -295,11 +295,15 @@ export class StadiumModel{
  const {plan}=l
  const a=p.facade,e=p.equipment
  const stadium=[plan,l.zones.map(z=>[z.part,z.back,z.extra]),a.offset]
+ const entrances=l.decks.flatMap(d=>{
+  const w=l.walks[d.key]
+  return w&&(w.gates.length||w.lobby!==undefined||w.links)?[[d.key,w.gates,w.floor,w.inner,w.outer,w.bands,w.lobby,w.links,w.setback]]:[]
+ })
  const ramps=l.decks.flatMap(d=>{
   const w=l.walks[d.key],doors=w?.bays.filter(b=>b.spiral)
   return doors?.length?[[d.key,w.floor,w.outer,doors]]:[]
  })
- this.parts('foundation',[stadium,q,table,ramps,table&&l.zones.map(z=>z.decks[0]?.back)],()=>platform(c,table))
+ this.parts('foundation',[stadium,q,table,ramps,entrances,table&&l.zones.map(z=>z.decks[0]?.back)],()=>platform(c,table))
  this.parts('pitch',[q,plan,p.sport,l.event,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset,l.decks.filter(d=>d.players).map(d=>[d.key,l.walks[d.key]?.players,d.front])],()=>field(c))
  if(l.event.active){
   this.parts('event',[q,l.event,e.brand,e.name,e.screen,p.roof.kind,l.roofY,asset],()=>eventGeometry(c))
@@ -323,11 +327,11 @@ export class StadiumModel{
  const w=l.walks[d.key]
  return w?.portals.length?[[d.key,geometryKey(d),d.cut,w.floor,w.inner,w.apron,w.open,w.hosts,w.portals,w.gallery,w.soffit]]:[]
  })]
- this.parts('landmark',[p.layout.survey,plan.survey,q,form,a,e.brand,p.structure,l.tiers,openings,ramps],()=>landmark(c))
+ this.parts('landmark',[p.layout.survey,plan.survey,q,form,a,e.brand,p.structure,l.tiers,openings,ramps,entrances],()=>landmark(c))
  }
  const standFlags=Object.values(p.stands).map(s=>[s.name,s.roof,s.facade,s.facadeStyle])
  const fixtures=[a.depth,a.height,a.taper,a.style,a.wave,a.frequency]
- this.parts('equipment',[stadium,e,standFlags,fixtures,p.structure.steel,p.roof.kind,p.roof.thickness,l.roofY,q,asset],()=>equipment(c))
+ this.parts('equipment',[stadium,entrances,e,standFlags,fixtures,p.structure.steel,p.roof.kind,p.roof.thickness,l.roofY,q,asset],()=>equipment(c))
  for(const z of l.zones){
  const part=z.part,key=part+' '
  if(!z.enabled)continue
@@ -339,25 +343,29 @@ export class StadiumModel{
  const info=plan.parts.find(s=>s.key===part)!,local=signature([plan.ellipse,plan.a,plan.b,plan.radius,info,plan.venue&&ringKey(plan.venue,info.from,info.to)])
  const decks=z.decks.map(geometryKey)
  const zone=[local,z.back,q]
+ const perimeter=z.decks.map(d=>{
+  const w=l.walks[d.key]
+  return w&&[w.floor,w.soffit.outer,w.gates,w.setback]
+ })
  const stand=p.stands[z.side]
  const section=suiteSection(p,z)
  const flights=z.decks.map(d=>cornerFlight(l,d))
  const landings=flights.map(f=>f&&[f.end,f.inner,f.last,f.rows.at(-1)!.back.y0])
- this.parts(key+'support',[zone,decks,landings,section,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.columns,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.depth,b.head]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].gallery]])],()=>frame(c,z))
+ this.parts(key+'support',[zone,decks,landings,section,z.suiteFit,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.columns,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.kind,b.depth,b.head,b.rise,b.spiral]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].setback,l.walks[d.key].links,l.walks[d.key].gallery]])],()=>frame(c,z))
  const focus=suite?.part===part
- this.parts(key+'suite',[zone,p.suites,stand.suites,p.structure.concrete,p.structure.steel,z.suites,e.brand,look.lounge,look.accent,decks,l.interiors?.rooms[part],focus&&lettering],()=>suites(focus?{...c,q:2}:c,z,focus))
+ this.parts(key+'suite',[zone,p.suites,stand.suites,z.suiteFit,p.structure.concrete,p.structure.steel,z.suites,e.brand,look.lounge,look.accent,decks,l.interiors?.rooms[part],focus&&lettering],()=>suites(focus?{...c,q:2}:c,z,focus))
  this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
  const {opacity:ignored,...roofForm}=p.roof
  this.parts(key+'roof',[zone,roofForm,stand.roof,stand.roofDepth,roofY,a.offset,a.taper,e.lights,l.tiers,isCorner(part)&&stadium],()=>roof(c,z))
  const {metalness:metal,roughness:rough,...skin}=a
- this.parts(key+'facade',[zone,ramps,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,roofY,p.seed,e.lights],()=>facade(c,z))
+ this.parts(key+'facade',[zone,perimeter,ramps,stand.facadeStyle,stand.facade,stand.roof,p.roof.kind,p.roof.thickness,skin,roofY,p.seed,e.lights],()=>facade(c,z))
  for(const d of z.decks){
  const shape=signature([local,decks[d.level]])
  const flight=flights[d.level]
  const join=flight&&[flight.end,flight.inner,flight.last,flight.rows.map(r=>[r.front.d0,r.front.y0,r.back.d0,r.landing])]
  this.parts(d.key+' bowl',[shape,join,section?.level===d.level&&section.protectedRear,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open,d.cut&&l.walks[d.key]?.soffit,d.players],()=>bowl(c,d,flight))
- {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.portals,w.gallery,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))
- if(w?.players)this.parts(d.key+' players',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))}
+ {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.floor,w.portals,w.gallery,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))
+ if(w?.players)this.parts(d.key+' players',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.floor,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))}
  const walk=l.walks[d.key],n=Math.max(1,Math.ceil(walk.length/10))
  const block=walk.gallery||walk.open?[d.config.sections,sectionNumber(l,d,0,look.numbering==='Plain')]:undefined
  // A camera by the seats can be several structural bays from the main aisle.
@@ -370,7 +378,7 @@ export class StadiumModel{
    for(let j=0;j<steps;j++)line.push(edge.x+(inner.x-edge.x)*j/steps,y,edge.z+(inner.z-edge.z)*j/steps)
   }
  }
- this.walks.set(d.key,{d,c,id:signature([q,local,walk,d.back,block,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,z.decks.map(x=>{const w=l.walks[x.key];return [w.open,w.width,w.bays.filter(b=>['stair','ramp','lift','escalator'].includes(b.kind)).map(b=>[b.band,b.from,b.to])]})]),line})
+ this.walks.set(d.key,{d,c,id:signature([q,local,walk,d.back,d.config.thickness,d.config.rear,stand.facade,walk.gates.length&&[fixtures,a.offset,stand.facadeStyle,perimeter,entrances.map(e=>e[1])],block,p.concourse,p.structure.concrete,p.structure.steel,p.equipment.brand,l.interiors?.brief.codes.egress,lettering,z.decks.map(x=>{const w=l.walks[x.key];return [w.open,w.width,w.bays.filter(b=>['stair','ramp','lift','escalator'].includes(b.kind)).map(b=>[b.band,b.from,b.to])]})]),line})
  // An edit draws again in full only the concourses right round the camera. The others show their outlines until the helper is done.
  if(this.fitted?.has(d.key)&&!this.near.has(d.key)&&this.slots.get(d.key+' walk')?.id!==signature([this.walks.get(d.key)!.id,true])&&this.helper())this.fitted.delete(d.key)
  this.walk(d.key)

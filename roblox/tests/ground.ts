@@ -2,13 +2,23 @@
 import {BufferAttribute,BufferGeometry} from 'three'
 import {luau} from './compare'
 import type {Met} from '../../scripts/roam-audit'
+import type {Project} from '../../src/model/project'
 
-/** How thick the server makes a level triangle, under what is drawn. See Solid.floor. */
-const thick=.3
-export function ground(venue:number,outline=false):Met[]{
- const {jobs}=JSON.parse(luau('ground.luau',String(venue+1),...outline?['outline']:[])) as {jobs:{key:string;boxes:number[];triangles:number[]}[]}
+/** The standalone Luau runtime has no HttpService. Pass the JSON tree
+ * as typed arguments, so an imported project is checked as data. */
+function projectArgs(x:unknown):string[]{
+ if(Array.isArray(x))return ['a'+x.length,...x.flatMap(projectArgs)]
+ if(x&&typeof x==='object'){
+  const entries=Object.entries(x).filter(([,v])=>v!=null)
+  return ['o'+entries.length,...entries.flatMap(([k,v])=>[k,...projectArgs(v)])]
+ }
+ return [typeof x==='string'?'s'+x:typeof x==='number'?'n'+x:x?'t':'f']
+}
+export function ground(venue:number|Project,outline=false):Met[]{
+ const args=typeof venue==='number'?[String(venue+1)]:['import',...projectArgs(venue)]
+ const {jobs}=JSON.parse(luau('ground.luau',outline?'outline':'complete',...args)) as {jobs:{key:string;boxes:number[];triangles:number[]}[]}
  return jobs.filter(j=>j.boxes.length||j.triangles.length).map(({key,boxes:b,triangles:t})=>{
-  const p=new Float32Array(b.length/15*108+t.length/9*18)
+  const p=new Float32Array(b.length/15*108+t.length/10*72)
   let n=0
   const put=(...v:number[][])=>{for(const [x,y,z] of v){p[n++]=x;p[n++]=y;p[n++]=z}}
   for(let i=0;i<b.length;i+=15){
@@ -20,12 +30,20 @@ export function ground(venue:number,outline=false):Met[]{
     put(corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,-1),corner(1,1),corner(-1,1))
    }
   }
-  for(let i=0;i<t.length;i+=9){
-   const a=t.slice(i,i+3),c=t.slice(i+3,i+6),d=t.slice(i+6,i+9),low=(v:number[])=>[v[0],v[1]-thick,v[2]]
-   put(a,c,d,low(a),low(c),low(d))
+  for(let i=0;i<t.length;i+=10){
+   const a=t.slice(i,i+3),b=t.slice(i+3,i+6),c=t.slice(i+6,i+9),thick=t[i+9]
+   // The two Roblox wedges fill one triangular prism, perpendicular
+   // to its surface. Include all three sides, including stair edges.
+   const [u,v,w]=b.map((x,j)=>x-a[j]),[d,e,f]=c.map((x,j)=>x-a[j])
+   const normal=[v*f-w*e,w*d-u*f,u*e-v*d],length=Math.hypot(...normal)
+   if(length<1e-9)continue
+   const scale=(normal[1]>0?-thick:thick)/length
+   const low=(p:number[])=>p.map((x,j)=>x+normal[j]*scale)
+   put(a,b,c,low(a),low(c),low(b))
+   for(const [x,y] of [[a,b],[b,c],[c,a]])put(x,y,low(y),x,low(y),low(x))
   }
   const geometry=new BufferGeometry()
-  geometry.setAttribute('position',new BufferAttribute(p,3))
+  geometry.setAttribute('position',new BufferAttribute(p.subarray(0,n),3))
   return{name:key,solid:{geometry,position:{x:0,y:0,z:0}}}
  })
 }

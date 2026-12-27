@@ -53,7 +53,7 @@ export function sculptedRoof(ctx:Context){
  const s=spoke((i+.5)*n/posts),head=s.at(s.outer-Math.min(6,(s.outer-s.inner)*.2),deep+.8)
  const dist=Math.hypot(head.x,head.z)||1,dx=head.x/dist,dz=head.z/dist,hit=cast(path,0,0,-dz,dx)
  const beyond=!hit||dist>hit.r+5
- const base:Vec=beyond?V(head.x,ground-.2,head.z):V(dx*(hit.r-.7),Math.max(ground,hit.h-1.2),dz*(hit.r-.7))
+ const base:Vec=beyond?V(head.x,ground-.2,head.z):V(dx*hit.r,Math.max(ground,hit.h-.45),dz*hit.r)
  if(head.y-base.y<1.2)continue
  if(beyond){
  const side=V(-dz,0,dx),w=Math.min(5,(head.y-base.y)*.16)

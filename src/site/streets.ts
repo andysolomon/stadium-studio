@@ -75,7 +75,7 @@ export function arrivals(ctx:Context,site:SiteConfig,parts:Parts,mapped:boolean,
  let k=0
  for(const z of l.zones){
  if(!z.decks.length||isCorner(z.part)||z.length<16)continue
- const gates=doorPositions(z)
+ const gates=doorPositions(z,l)
  const space=z.length/gates.length
  for(const t of gates){
  const at=facadeSample(ctx,z,t,0),r=randomAt(site.seed,++k)

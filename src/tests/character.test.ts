@@ -4,7 +4,8 @@ import {makePreset,templates} from '../model/presets'
 import {sides} from '../model/project'
 import {solve} from '../engine/layout'
 import {gateWidth,placeModule,roomHeight} from '../engine/circulation'
-import {arc,distanceAt} from '../engine/plan'
+import {gateLink} from '../engine/access'
+import {distanceAt} from '../engine/plan'
 import {character,characterOf} from '../interiors/character'
 import {Schema} from 'effect'
 import {lookFor,lookSchema} from '../interiors/look'
@@ -84,21 +85,28 @@ describe('places a venue is known by',()=>{
 describe('ways in',()=>{
  it.each(all)('$name keeps every way in clear of rooms and shafts',({l})=>{
   for(const z of l.zones){
-   const d=z.decks[0],w=d&&l.walks[d.key]
-   if(!w)continue
-   const path=arc(l.plan,d.part,w.outer)
-   for(const g of w.gates)for(const b of w.bays.filter(b=>b.band==='outer')){
-    const a=distanceAt(path,b.from),c=distanceAt(path,b.to),at=distanceAt(path,g)
-    expect(c<=at-gateWidth/2+.01||a>=at+gateWidth/2-.01,`${d.key} ${b.kind}`).toBe(true)
+   const entries=z.decks.filter(d=>l.walks[d.key]?.gates.length)
+   expect(entries.length).toBeLessThanOrEqual(1)
+   for(const d of entries){
+    const w=l.walks[d.key]
+    for(const g of w.gates){
+     const r=gateLink(w,g),at=distanceAt(w.path,g)
+     const from=r?distanceAt(w.path,r.from):at-gateWidth/2,to=r?distanceAt(w.path,r.to):at+gateWidth/2
+     for(const b of w.bays.filter(b=>b.band==='outer')){
+      const a=distanceAt(w.path,b.from),c=distanceAt(w.path,b.to)
+      expect(c<=from+.01||a>=to-.01,`${d.key} ${b.kind}`).toBe(true)
+     }
+    }
    }
-   // Only the lowest level of a stand has ways in.
-   for(const up of z.decks.slice(1))expect(l.walks[up.key]?.gates??[]).toEqual([])
   }
  })
  it('numbers them round the bowl',()=>{
-  const {l}=built.find(x=>x.name==='Hard Rock Stadium')!
+  const l=solve(makePreset(18))
   let n=0
-  for(const z of l.zones){expect(gatesBefore(l,z.part)).toBe(n);n+=l.walks[z.decks[0]?.key]?.gates.length??0}
+  for(const z of l.zones){
+   expect(gatesBefore(l,z.part)).toBe(n)
+   for(const d of z.decks)n+=l.walks[d.key]?.gates.length??0
+  }
   expect(n).toBeGreaterThan(4)
  })
 })

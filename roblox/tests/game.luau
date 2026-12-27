@@ -1,6 +1,7 @@
 -- Checks the game's own sums from the command line: flight, changes to a design, collision plates and escalator steps.
 local Arrival = require("../src/shared/Arrival")
 local Designs = require("../src/shared/Designs")
+local drawingMark = require("../src/shared/DrawingMark")
 local Flight = require("../src/shared/Flight")
 local Solid = require("../src/shared/Solid")
 local Transit = require("../src/shared/Transit")
@@ -94,6 +95,18 @@ for _, job in Venue.ground(p, l) do
 		rooms += Solid.plates(drawn).count
 	end
 end
+local exits, arrows = 0, 0
+for _, part in parts do
+	for _, sign in part.labels or {} do
+		if sign.exit then
+			exits += 1
+		end
+		if sign.text:find("◀") or sign.text:find("▶") then
+			arrows += 1
+		end
+	end
+end
+check("native lettering includes exits and ground-level directions", exits >= 8 and arrows >= 8, exits .. " exits, " .. arrows .. " directions")
 local plates = Solid.plates(parts)
 check("Harbor Park has between 60,000 and 110,000 plates", plates.count > 60000 and plates.count < 110000, plates.count .. " and " .. plates.triangleCount .. " triangles")
 check("its concourses are made close up, with their stairs and the walls of their rooms", rooms > 15000, rooms)
@@ -112,6 +125,19 @@ for i = 0, plates.count - 1 do
 end
 check("every plate has a length and a width, and runs square to the way it faces", level and square)
 check("the same drawing gives the same mark", Solid.mark(plates) == Solid.mark(Solid.plates(parts)))
+local tiny = { count = 1, triangleCount = 1, boxes = buffer.create(60), triangles = buffer.create(40) }
+local original = Solid.mark(tiny)
+local changed = 0
+for i = 0, 21 do
+	local buf = if i < 12 then tiny.boxes else tiny.triangles
+	local at = (if i < 12 then i else i - 12) * 4
+	buffer.writef32(buf, at, 3.5)
+	if Solid.mark(tiny) ~= original then
+		changed += 1
+	end
+	buffer.writef32(buf, at, 0)
+end
+check("moving any box axis, size, centre or triangle coordinate or depth invalidates the solid", changed == 22, changed)
 -- The pitch is a floor at the height of the grass.
 local pitch = false
 for i = 0, plates.count - 1 do
@@ -146,6 +172,27 @@ end
 local function floor(long: number, wide: number): { { number } }
 	return { { 0, 0, 0 }, { 0, 0, long }, { wide, 0, long }, { wide, 0, 0 } }
 end
+-- A small edit in the middle of a large draw must invalidate its
+-- cached visual even when the outline and most paint stay the same.
+local panels = drawn(table.create(123, floor(3, 4)))
+local panel = panels[1]
+panel.geometry.paints = table.create(123, { r = 1, g = 1, b = 0 })
+local sign = { text = "LIFTS", left = { x = 0, y = 1, z = 2 }, right = { x = 3, y = 1, z = 2 }, height = 0.3, exit = false }
+panel.labels = { sign }
+local before = drawingMark(panels)
+buffer.writef32(panel.geometry.data, 59 * 80 + 28, 0.1)
+check("moving one corner vertically changes the drawing", before ~= drawingMark(panels))
+buffer.writef32(panel.geometry.data, 59 * 80 + 28, 0)
+panel.geometry.paints[60] = { r = 1, g = 0.7, b = 0 }
+check("changing green alone changes the drawing", before ~= drawingMark(panels))
+panel.geometry.paints[60] = panel.geometry.paints[1]
+check("undo restores the same drawing", before == drawingMark(panels))
+sign.text = "STAIRS"
+check("relettering a board changes the drawing", before ~= drawingMark(panels))
+sign.text = "LIFTS"
+sign.left.y += 0.1
+check("moving the lettering affects the cache independently of the geometry", before ~= drawingMark(panels))
+
 local glass = Solid.plates(drawn({
 	{ { 0, 0, 0 }, { 0, 0, 3 }, { 0, 1, 3 }, { 0, 1, 0 } },
 	{ { 0.025, 0, 0 }, { 0.025, 1, 0 }, { 0.025, 1, 3 }, { 0.025, 0, 3 } },
@@ -158,6 +205,18 @@ check(
 local trim = Solid.plates(drawn({ { { 0, 0, 0 }, { 0, 5, 10 }, { 0, 5.2, 10 }, { 0, 0.2, 0 } } }))
 local guard = Solid.plates(drawn({ { { 0, 0, 0 }, { 0, 5, 10 }, { 0, 6, 10 }, { 0, 1, 0 } } }))
 check("the side of a sloping trim a hand tall is no wall, and a sloping guard a metre tall is", trim.count == 0 and guard.count == 1, trim.count .. " and " .. guard.count)
+local shallow = drawn({ floor(4, 3), { { 0, 0, 0 }, { 0, 0, 4 }, { 3, 0, 6 }, { 3, 0, 0 } } })
+shallow[1].plateDepth = 0.14
+local roof = Solid.plates(shallow)
+check(
+	"a thin roof keeps its drawn soffit across both halves of a skewed panel",
+	roof.count == 1
+		and math.abs(f(roof.boxes, 4) + 0.07) < 1e-5
+		and math.abs(f(roof.boxes, 40) - 0.14) < 1e-5
+		and roof.triangleCount == 2
+		and math.abs(f(roof.triangles, 36) - 0.14) < 1e-5
+		and math.abs(f(roof.triangles, 76) - 0.14) < 1e-5
+)
 local skew = Solid.plates(drawn({ { { 0, 0, 0 }, { 0, 0, 4 }, { 3, 0, 6 }, { 3, 0, 0 } } }))
 check(
 	"a floor that is not square is made as its two halves, and a square one as a box",
@@ -197,7 +256,7 @@ for i = 1, #choices do
 		end
 	end
 	for k = 0, made.triangleCount - 1 do
-		local t = k * 36
+		local t = k * 40
 		local ax, ay, az, bx, bz, cx, cz =
 			f(made.triangles, t),
 			f(made.triangles, t + 4),

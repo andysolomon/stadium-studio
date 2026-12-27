@@ -23,7 +23,7 @@ export function gatesBefore(l:Layout,part:Segment){
  let n=0
  for(const z of l.zones){
   if(z.part===part)break
-  n+=l.walks[z.decks[0]?.key]?.gates.length??0
+  for(const d of z.decks)n+=l.walks[d.key]?.gates.length??0
  }
  return n
 }

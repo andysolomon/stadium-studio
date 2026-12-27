@@ -3,7 +3,7 @@
  * the seats, and the opening through the front rows. A venue whose concourse is above its lowest tier has no door there,
  * so the passage starts at the rooms behind the tier instead. Widths, heights and steps are working figures.
  */
-import {playersWay,type Deck} from '../engine/layout'
+import {playersWay,type Layout,type Deck} from '../engine/layout'
 import type {Walkway} from '../engine/circulation'
 import {walkFace} from '../engine/walk-section'
 import {atDistance,level,sample,shifted,type Plan} from '../engine/plan'
@@ -65,6 +65,12 @@ export function walkoutOf(plan:Plan,d:Deck,w:Walkway|undefined):Walkout|undefine
  const passage=new Passage(A,M,unit(diff(doorB,doorA)),unit(diff(mouthB,mouthA)),length(diff(doorB,doorA))/2,length(diff(mouthB,mouthA))/2,0,height,floor,flights.flatMap(f=>[f.from,f.from+f.n*steps.going]))
  return{passage,flights,rise,going:steps.going,drop:top,closed,from,to,stop:d.players.stop,foot}
 }
+/** Start on the flat landing beside the rail, looking toward the field. */
+export function playersPoint(l:Layout){
+ const d=l.decks.find(d=>l.walks[d.key]?.players),p=d&&walkoutOf(l.plan,d,l.walks[d.key])?.passage
+ if(!p||!d)return
+ return {part:d.part,at:p.at(1.55,.72,0),look:p.at(Math.min(9,p.length),.72,0)}
+}
 type Pen={s:Sweep;skins:Cladding;glow:Surface;steel:Surface;print:Surface;lights:Lights;atlas?:Signs;q:Detail}
 type Finish={wall:Skin;tone:Tone;dado?:Tone;lid:Tone;floor:Skin;floorTone:Tone}
 function finish(m:Manner,k:Look):Finish{
@@ -104,8 +110,8 @@ function draw(pen:Pen,x:Walkout,k:Look,m:Manner){
    if(Math.abs(p.floor(a)-p.floor(b))<1e-6)wall.quad(at(a,low),at(b,low),at(b,hb),at(a,ha),f.tone,a/size,v(a,low),b/size,v(a,Math.max(ha,hb)))
    else wall.quad(at(a,low),at(b,low),at(b,hb),at(a,ha),f.tone,a/size,low/size,b/size,Math.max(ha,hb)/size)
   }
-  s.quad(p.at(a,-wa,ha),p.at(b,-wb,hb),p.at(b,wb,hb),p.at(a,wa,ha),f.lid)
-  if(!low)mat.quad(p.at(a,-wa,0),p.at(a,wa,0),p.at(b,wb,0),p.at(b,-wb,0),f.floorTone,-wa/g,a/g,wa/g,b/g)
+  s.quad(p.at(a,wa,ha),p.at(b,wb,hb),p.at(b,-wb,hb),p.at(a,-wa,ha),f.lid)
+  if(!low)mat.quad(p.at(a,wa,0),p.at(a,-wa,0),p.at(b,-wb,0),p.at(b,wb,0),f.floorTone,wa/g,a/g,-wa/g,b/g)
  }
  for(const v of x.flights)for(let i=0;i<v.n;i++){
   // Each tread is a block, and its front edge is marked.
@@ -261,11 +267,11 @@ export function walkout(ctx:Context,d:Deck){
  }
  for(const sheet of [s,print,...skins.all.map(x=>x[1])])sheet.bake(lights)
  const parts=new Parts({part:d.part,layer:'stands',target:d.key,level:d.level,lift:tierLift(d.level)},true)
- parts.emit(outer,'Players’ tunnel structure','stone',{cast:false})
+ parts.emit(outer,'Players’ tunnel structure','stone',{cast:false,plateDepth:.14})
  parts.emit(s,'Players’ tunnel lining','interior',{cast:false})
  for(const [kind,sheet] of skins.all)parts.emit(sheet,'Players’ tunnel '+kind,'interior',{cast:false,map:ctx.skins?.(kind),lent:true})
  parts.emit(glow,'Players’ tunnel lighting','lamp',{cast:false})
- parts.emit(steel,'Players’ tunnel rails and doors','metal',{cast:false})
+ parts.emit(steel,'Players’ tunnel rails and doors','metal',{cast:false,plateDepth:.035})
  for(const sheet of [print,bare])parts.emit(sheet,'Players’ tunnel signs','graphic',{cast:false,map:ctx.signs?.map,lent:true})
  return parts.list
 }

@@ -3,6 +3,8 @@
 // entrance of each preset, and pushed at the rails and walls beside them. Reports where they could not get through,
 // and where they got through something they should not have.
 import {Vector3} from 'three'
+import {accessRoutes,destinations} from './access-routes'
+import type {Project} from '../src/model/project'
 import {makePreset,templates} from '../src/model/presets'
 import {solve} from '../src/engine/layout'
 import {escalatorPlan,flight,gateWidth,rampPlan,stairPlan} from '../src/engine/circulation'
@@ -40,8 +42,8 @@ const round=(v:{x:number;y:number;z:number})=>[v.x,v.y,v.z].map(n=>+n.toFixed(2)
 /** A part a visitor can meet, and what to call it when it is in the way. */
 export type Met={name:string;solid:Solid}
 /** Walks a preset. `world` is what to walk in, when it is not the app's own drawing: the game's solid ground, say. */
-export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,feet:number,z:number,way:string)=>void){
- const p=makePreset(id),l=solve(p),m=world?undefined:new StadiumModel(()=>undefined)
+export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,feet:number,z:number,way:string)=>void,options:{project?:Project;accessOnly?:boolean}={}){
+ const p=options.project??makePreset(id),l=solve(p),m=world?undefined:new StadiumModel(()=>undefined)
  m?.update(p,l,1);m?.style('Realistic',[],0)
  const met:Met[]=world??m!.items.filter(meets).map(i=>({name:[i.tag.part,i.tag.level,i.tag.name].filter(k=>k!==undefined).join('/'),solid:i.mesh}))
  // Ground made of blocks has hairline cracks between them, which a foot spans.
@@ -49,6 +51,7 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
  const solids:Solid[]=met.map(i=>i.solid),around=new Surroundings(solids,foot)
  const trips:Trip[]=[]
  let pokes=0
+ const clearance:Record<string,number>={},stepHeight:Record<string,number>={}
  /** What stands in the way of someone at a place who wants to go on: each part that stops a body, hangs too low or leaves no floor. */
  function blame(x:number,feet:number,z:number,ux:number,uz:number){
   const out=new Set<string>(),far=pace+walk.reach,nx=x+ux*pace,nz=z+uz*pace
@@ -69,14 +72,20 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
  /** Walk from one place on a floor through the rest, at the Walk tool's own pace. */
  function go(points:V[],slack=.45,way=''){
   const walker=before?new Before():new Walker(foot),at=new Vector3(points[0].x,points[0].y+eye,points[0].z)
+  let prior=points[0].y
   for(const [i,goal] of points.entries()){
    if(!i)continue
    for(let n=0;n<4000;n++){
     const dx=goal.x-at.x,dz=goal.z-at.z,d=Math.hypot(dx,dz)
     if(d<slack)break
+    if(n===3999)return{ok:false,at:round(at),leg:i,left:+d.toFixed(2),note:'never reached the waypoint'}
     const step=Math.min(pace,d),moved=walker.move(solids,at,{x:dx/d*step,z:dz/d*step},eye)
     const feet=at.y-eye+walker.stoop
+    stepHeight[way]=Math.max(stepHeight[way]??0,+Math.abs(feet-prior).toFixed(3))
+    prior=feet
     trod?.(at.x,feet,at.z,way)
+    const ceiling=around.ceiling(at.x,at.z,feet+walk.rise+.03,feet+2.31)
+    if(ceiling!==undefined)clearance[way]=Math.min(clearance[way]??Infinity,+(ceiling-feet).toFixed(3))
     // Nothing may be left between the knee and the eye of someone who has just been let through.
     if(around.ceiling(at.x,at.z,feet+walk.rise+.03,at.y+.02)!==undefined)pokes++
     if(Math.hypot(moved.x,moved.z)<step*.2)return{ok:false,at:round({x:at.x,y:feet,z:at.z}),left:+d.toFixed(2),leg:i,note:blame(at.x,feet,at.z,dx/d,dz/d)}
@@ -89,16 +98,39 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
  /** Push from a place on a floor, square at something that should stop a body. Passes if it holds. */
  function held(key:string,way:string,from:V,to:V,most:number){
   const walker=before?new Before():new Walker(foot),at=new Vector3(from.x,from.y+eye,from.z),dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz)
+  // On a balcony, the Walker's own drop limit can mask a missing guard.
+  if(!before&&['end guard','overlook','stair wall'].includes(way)&&!around.sweep(from.x,from.z,to.x,to.z,from.y+.8,from.y+1.15)){
+   trips.push({key,way,ok:false,at:round(from),note:'no physical guard or wall at the edge'})
+   return
+  }
   for(let n=0;n<Math.ceil(d/pace);n++)walker.move(solids,at,{x:dx/d*pace,z:dz/d*pace},eye)
   const gone=(at.x-from.x)*dx/d+(at.z-from.z)*dz/d
   trips.push({key,way,ok:gone<=most,...gone<=most?{}:{at:round(at),note:'went '+gone.toFixed(2)+' m, allowed '+most.toFixed(2)}})
  }
+ // An arrival must have support at its actual height, headroom and a
+ // body-width space to take a first step in the advertised direction.
+ for(const {key,stop} of destinations(l)){
+  if(!stop)continue
+  const {at,look}=stop,dx=look.x-at.x,dz=look.z-at.z,dist=Math.hypot(dx,dz)
+  const floor=around.floor(at.x,at.z,at.y-.18,at.y+.18)
+  const way='arrival'
+  if(floor===undefined||dist<.3||around.ceiling(at.x,at.z,floor+.2,floor+eye+walk.crown)!==undefined){
+   trips.push({key,way,ok:false,at:round(at),note:'missing floor, direction or headroom at arrival'})
+   continue
+  }
+  trip(key,way,[at,{x:at.x+dx/dist*.85,y:at.y,z:at.z+dz/dist*.85}],.12)
+ }
+ for(const {key,way,points,limit} of accessRoutes(p,l)){
+  if(limit!==undefined){held(key,way,points[0],points[1],limit);continue}
+  trip(key,way,points,.24)
+  trip(key,way,[...points].reverse(),.24)
+ }
+ if(!options.accessOnly){
  const code=l.interiors!.brief.codes.egress
  for(const d of l.decks){
   const w=l.walks[d.key],s=new Sweep(l.plan,d.part)
   if(!w)continue
-  // The strip under a low rear landing, before a small stand's pavilion, is not a route: the layout says so itself.
-  if(w.hosts&&w.aisle>1.2&&w.lowLanding===undefined){
+  if(w.hosts&&w.aisle>1.2){
    // Along the route, a third of the way in from the rooms' side where carts and tables stand in the middle.
    const out=w.open?Math.min(1.1,w.aisle*.3):w.aisle/2,n=Math.max(2,Math.round(w.length/2.5))
    const line=Array.from({length:n+1},(_,i)=>{const t=.02+.96*i/n;return w.open?radial(walkFace(l.plan,d.part,w,'outer',t),0,-out):radial(walkFace(l.plan,d.part,w,'inner',t),0,out)})
@@ -126,14 +158,21 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
      line.push(at(-.9,y),at(.1,y),at(run*.5,y-drop*.5),at(run+.9,y-drop))
      if(!i&&!ramp){
       // The guards of a flight hold someone who walks square at them.
-      const mid=at(run*.45,y-drop*.45+.0),a=f.point(dir*(run/2-run*.45),v-each,y),c=f.point(dir*(run/2-run*.45),v+each,y)
-      held(key,'guard',mid,{...a,y:mid.y},each/2-.26);held(key,'guard',mid,{...c,y:mid.y},each/2-.26)
+      const mid=at(run*.45,y-drop*.45),a=at(0,y),c=at(run,y)
+      const dx=c.x-a.x,dz=c.z-a.z,len=Math.hypot(dx,dz)
+      for(const side of [-1,1]){
+       const to={x:mid.x+side*each*dz/len,z:mid.z-side*each*dx/len,y:mid.y}
+       held(key,'guard',mid,to,each/2-.26)
+      }
      }
      y-=drop
     }
     const entry=flights%2?-exit:exit
     line.push(f.point(entry*(b.width-L)/2,-1.1,-b.rise))
-    trip(key,'down',line);trip(key,'up',[...line].reverse())
+    // Finish the turn on the landing before starting along a
+    // narrow switchback. Stopping half a metre short cuts the rail.
+    const slack=l.plan.venue?.drawn?.15:.45
+    trip(key,'down',line,slack);trip(key,'up',[...line].reverse(),slack)
    }else if(b.kind==='escalator'){
     const e=machine(f,b),plan=escalatorPlan(b.rise)
     for(let j=0;j<Math.max(1,Math.round(b.units));j++){
@@ -159,9 +198,10 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
   if(floor===undefined){trips.push({key,way:'lift',ok:false,at:round(stop),note:'no floor at the door'});continue}
   trip(key,'lift',[{...stop,y:floor},{x:stop.x-stop.nx*1.2,y:floor,z:stop.z-stop.nz*1.2}],.5)
  }
+ }
  m?.dispose()
  const failed=trips.filter(t=>!t.ok),count=(way:string)=>trips.filter(t=>t.way===way).length+'/'+trips.filter(t=>t.way===way&&t.ok).length
- return{id,name:templates[id].name,trips:trips.length,passed:trips.length-failed.length,pokes,
+ return{id,name:p.name,trips:trips.length,passed:trips.length-failed.length,pokes,clearance,stepHeight,
   byWay:Object.fromEntries([...new Set(trips.map(t=>t.way))].map(way=>[way,count(way)])),failed}
 }
 if(main){

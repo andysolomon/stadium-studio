@@ -113,9 +113,14 @@ local function gather()
 end
 
 --- Draws one piece and puts it in place of what was there. Yields while its meshes are made.
-local function make(job: Venue.Job, wholly: boolean, mark: number?, drawn: { any }?, fitted: boolean?): boolean
+local function make(job: Venue.Job, wholly: boolean, fitted: boolean?): boolean
 	local mine = generation
-	local parts = drawn or job.draw(not wholly)
+	local parts = job.draw(not wholly)
+	local mark = Mesher.mark(parts) + (if Builder.stamp then Builder.stamp(parts, design) else 0)
+	local previous = pieces[job.key]
+	if previous and previous.full == wholly and previous.furnished == (fitted == true) and previous.mark == mark then
+		return true
+	end
 	local made: { Instance } = {}
 	local lamps: { any } = {}
 	-- The surfaces of a concourse share one list of lamps.
@@ -201,7 +206,7 @@ local function make(job: Venue.Job, wholly: boolean, mark: number?, drawn: { any
 			instance:Destroy()
 		end
 	end
-	pieces[job.key] = { mark = mark or (if old then old.mark else 0), full = wholly, furnished = fitted == true, parts = made, lamps = lamps, triangles = Mesher.triangles(parts) }
+	pieces[job.key] = { mark = mark, full = wholly, furnished = fitted == true, parts = made, lamps = lamps, triangles = Mesher.triangles(parts) }
 	gather()
 	return true
 end
@@ -275,11 +280,14 @@ local function step(): boolean
 		local index = table.remove(fresh, best) :: number
 		local job = outline[index]
 		local mine = generation
-		local drawn = job.draw(true)
-		local mark = Mesher.mark(drawn) + (if Builder.stamp then Builder.stamp(drawn, design) else 0)
+		-- Compare at the detail actually on screen. Two outlines can
+		-- be identical while stairs, walls or signs inside have moved.
 		local old = pieces[job.key]
-		if not old or old.mark ~= mark then
-			make(job, false, mark, drawn)
+		local detailed = (old ~= nil and old.full) or (job.rooms and distance(job, from) < near(job))
+		-- A furnished room is compared furnished, so that an edit elsewhere does not clear and lay it again.
+		local fitted = old ~= nil and old.furnished and rooms[job.key] ~= nil
+		if not (fitted and make(furnished[index], true, true)) and generation == mine then
+			make(if detailed then full[index] else job, detailed)
 		end
 		if generation == mine then
 			Builder.progress.done += 1
@@ -311,7 +319,7 @@ local function step(): boolean
 		end
 		local far = toRoom(job.key, at)
 		if not piece.furnished and far < close then
-			make(furnished[i], true, nil, nil, true)
+			make(furnished[i], true, true)
 			return true
 		elseif piece.furnished and far > clear then
 			make(full[i], true)

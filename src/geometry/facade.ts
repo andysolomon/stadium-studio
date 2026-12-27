@@ -1,6 +1,6 @@
 import {arc,gradeOf,level,point,shifted,sample,wallTop,type Sample} from '../engine/plan'
 import {hasRoof,type Layout,type Zone} from '../engine/layout'
-import {gatePositions} from '../engine/circulation'
+import {entryWalk} from '../engine/access'
 import {besideTower,spirals} from '../engine/spirals'
 import {randomAt,segments,type Project} from '../model/project'
 import {Parts,type Context} from './types'
@@ -32,7 +32,7 @@ export function facadeSample(ctx:Context,z:Zone,t:number,y:number){
  const angle=(segments.indexOf(z.part)+t)*Math.PI/4
  const wave=style==='Wave'?Math.sin(angle*a.frequency+(y/height)*1.6)*a.wave:0
  const d=a.offset+facadeLean(p,l,z,y,wave)
- const edge=shifted(z.back,d)
+ const edge=shifted(z.back,d+(l.walks[z.decks[0]?.key]?.setback??0))
  if(l.plan.survey){
  // Stand the measured wall on the street rather than on the sunken field.
  const base=gradeOf(l.plan)
@@ -40,7 +40,9 @@ export function facadeSample(ctx:Context,z:Zone,t:number,y:number){
  }
  return sample(l.plan,z.part,t,level(edge,y))
 }
-export const doorPositions=gatePositions
+export function doorPositions(z:Zone,l:Layout){
+ return entryWalk(l,z)?.gates??[]
+}
 function arch(s:Sweep,a:Sample,b:Sample,h:number,color:Tone){
  const half=Math.hypot(a.x-b.x,a.z-b.z)*.5
  const path=(f:number)=>up(mix(a,b,(1-Math.cos(f*Math.PI))*.5),Math.sin(Math.PI*f)*Math.min(half,h*.65)+h*.36)
@@ -69,7 +71,7 @@ export function facade(ctx:Context,z:Zone){
  const towers=spirals(l),shafts=z.decks.flatMap(d=>l.walks[d.key]?.bays.filter(b=>b.band==='outer'&&!b.spiral&&(b.kind==='stair'||b.kind==='ramp'||b.kind==='escalator'||b.kind==='lift'))??[])
  // Nor over a concourse that lies a little under the street, where it would hang at head height.
  const street=gradeOf(l.plan),sunk=z.decks.some(d=>{const f=l.walks[d.key]?.floor;return f!==undefined&&f<street-.1&&f>street-3.3})
- const openings=doorPositions(z).filter(t=>!besideTower(towers,at(t,0))),door=Math.min(height*.74,Math.max(3.1,Math.min(5.2,a.height*1.07)))
+ const openings=doorPositions(z,l),door=Math.min(height*.74,Math.max(3.1,Math.min(5.2,a.height*1.07)))
  const glassTint=blend('#33404d',accent,.15),thickness=a.depth
  const threshold=Math.min(4.85,distance/Math.max(1,openings.length)*.32)
  const entrance=(t:number)=>openings.some(o=>Math.abs(o-t)*distance<threshold)
@@ -79,7 +81,11 @@ export function facade(ctx:Context,z:Zone){
  const t=i/n,j=(i+1)/n,m=(i+.5)/n
  if(bridges.some(b=>t<b.to+.006&&j>b.from-.006))continue
  const portal=entrance(m)
- const y0=portal?door:.08
+ // Survey heights scale to the rim. Preserve the actual clear door
+ // height above the street even when that street is well above the field.
+ const span=l.plan.survey?Math.min(at(t,height).y,at(j,height).y)-street:height
+ const y0=portal?Math.min(height,door*height/Math.max(.1,span)):.08
+ if(y0>=height)continue
  const r=randomAt(p.seed+2,i)
  const pane=shade(glassTint,.6+r*.5)
  const trim=brick?accent:shade(base,.74+r*.32)
@@ -157,13 +163,26 @@ export function facade(ctx:Context,z:Zone){
  }
  }
  for(const t of openings){
- const m=at(t,0)
+ let m=at(t,0)
+ // A drawn frontage can run obliquely to a radial line. Set the
+ // canopy and posts square to its local face, clear of the stair behind.
+ if(l.plan.venue?.drawn){
+  const half=threshold/distance,lo=at(t-half,0),hi=at(t+half,0)
+  const x=hi.x-lo.x,z=hi.z-lo.z,length=Math.hypot(x,z)
+  if(length>.01){
+   const hand=z*m.nx-x*m.nz<0?-1:1
+   m={...m,nx:hand*z/length,nz:-hand*x/length}
+  }
+ }
  const width=threshold*2,reach=(width/2+.5)/distance,clear=!sunk&&!shafts.some(b=>t>b.from-reach&&t<b.to+reach)
- if(height<2.1)continue
+ if(height<2.1||besideTower(towers,m))continue
  entry.bay(m,width+.8,.38,4,base,0,1.42,door)
  entry.bay(m,width+.62,.22,.22,accent,0,3.36,door-.16)
  for(const x of [-1,1])entry.bay(m,.38,door,.5,base,(width*.5-.1)*x,2.72,door/2)
- for(let j=-2;j<=2;j++){
+ // Keep a clear central portal from paving to landing. The turnstiles
+ // and their mullions are paired either side of this line.
+ for(const j of [-2,-1,1,2]){
+ if(Math.abs(j)*width*.158<1.27||Math.abs(j)*width*.185>width*.5-.25)continue
  entry.bay(m,.1,door-.41,.13,accent,width*j*.185,.1,(door-.41)/2)
  if(q){
  const x=width*j*.158

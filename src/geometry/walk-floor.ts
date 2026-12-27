@@ -1,5 +1,6 @@
-import {escalatorPlan,opening as shaftOpening,type Bay,type Walkway} from '../engine/circulation'
-import {bayChord,chordPoint,distinctStations,straight,walkFace,walkSlab,walkSection,type Well} from '../engine/walk-section'
+import {escalatorPlan,gateWidth,opening as shaftOpening,type Bay,type Walkway} from '../engine/circulation'
+import {apronOpenings} from '../engine/access'
+import {bayChord,chordPoint,distinctStations,outerDepth,straight,walkFace,walkSlab,walkSection,type Well} from '../engine/walk-section'
 import {type Sweep,type Tone,type V,mix,radial,shade,up} from './surface'
 
 type Section=ReturnType<typeof walkSection>
@@ -8,7 +9,8 @@ type Section=ReturnType<typeof walkSection>
  * its landing, so a cut cannot propagate down the bank or into the aisle. */
 export function walkFloor(s:Sweep,w:Walkway,floor:Tone,detail:boolean){
  const wells:Well[]=detail?w.bays.flatMap(b=>shaftOpening(w,b)??[]):[]
- const stations=distinctStations([...w.stations,...wells.flatMap(x=>[x.bay.from,x.from,x.to,x.bay.to])])
+ const recesses=apronOpenings(w,gateWidth)
+ const stations=distinctStations([...w.stations,...wells.flatMap(x=>[x.bay.from,x.from,x.to,x.bay.to]),...recesses.flatMap(x=>[x.from,x.to])])
  const bottom=(v:V)=>up(v,-walkSlab),underside=shade(floor,.68)
  const edge=(a:V,b:V)=>s.quad(a,b,bottom(b),bottom(a),floor)
  // Along both faces of one strip, from the field towards the outer wall.
@@ -31,20 +33,31 @@ export function walkFloor(s:Sweep,w:Walkway,floor:Tone,detail:boolean){
  const first=i===1,last=i===stations.length-1
  const cut=cuts(t),chord=cut&&straight(cut.bay)
  // The band behind a straight machine is set out on its chord below.
- const opening=cut&&(chord||t>cut.from&&t<cut.to),outer=opening&&cut.bay.band==='outer'
+ const opening=cut&&(chord||t>cut.from&&t<cut.to)
+ const recess=recesses.find(x=>x.from<t&&t<x.to),outer=recess||opening&&cut.bay.band==='outer'
  const inside=cut?.bay.band==='inner'
  const front=inside?(opening?0:cut.bay.depth):Math.max(0,w.apron)
  const start=lo===cut?.from,end=hi===cut?.to
  const p=radial(a.inner,0,-front),q=radial(b.inner,0,-front)
- const outA=radial(a.outer,0,w.bands.outer),outB=radial(b.outer,0,w.bands.outer)
- slab(p,q,outer?b.outer:outB,outer?a.outer:outA,first,last)
+ const outA=radial(a.outer,0,outerDepth(w,lo)),outB=radial(b.outer,0,outerDepth(w,hi))
+ // An aisle and a room can have different tangents. Tying the slab
+ // across both at a skew joint would bridge the first few treads.
+ if(w.mitre&&w.bands.outer>0){
+  slab(p,q,b.outer,a.outer,first,last)
+  if(!outer)slab(a.outer,b.outer,outB,outA,first,last)
+ }else slab(p,q,outer?b.outer:outB,outer?a.outer:outA,first,last)
  if(inside&&!opening){
  if(lo===cut.to||lo===cut.bay.from)edge(p,a.inner)
  if(hi===cut.from||hi===cut.bay.to)edge(b.inner,q)
  }
- if(outer&&!chord){
+ if(recess){
+ // At the end of a split-level flight the lower landing continues
+ // into the next stand. A downstand here would cut right across it.
+ if(!first&&Math.abs(lo-recess.from)<1e-7)edge(outA,a.outer)
+ if(!last&&Math.abs(hi-recess.to)<1e-7)edge(b.outer,outB)
+ }else if(opening&&outer&&!chord){
  const rearA=radial(a.outer,0,cut.bay.depth),rearB=radial(b.outer,0,cut.bay.depth)
- if(cut.bay.depth<w.bands.outer-1e-6)slab(rearA,rearB,outB,outA,false,false)
+ if(cut.bay.depth<outerDepth(w,t)-1e-6)slab(rearA,rearB,outB,outA,false,false)
  if(start)edge(rearA,a.outer)
  if(end)edge(b.outer,rearB)
  }

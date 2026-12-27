@@ -12,6 +12,7 @@ local Designs = require(root.shared.Designs)
 local Flight = require(root.shared.Flight)
 local Scale = require(root.shared.Scale)
 local Solid = require(root.shared.Solid)
+local collider = require(script.Parent.Collider)
 local Arrival = require(root.shared.Arrival)
 local Transit = require(root.shared.Transit)
 local Venue = require(root.shared.Venue)
@@ -149,59 +150,7 @@ local function plant(reach: number, seed: number)
 	end
 end
 
---- One unseen block of the ground. `carry` is the way it takes whoever stands on it, for the step of an escalator: a
---- part that is held still and given a speed moves nothing but what rests on it.
-local function plate(model: Instance, cframe: CFrame, size: Vector3, carry: Vector3?)
-	local part = Instance.new("Part")
-	part.Anchored = true
-	part.Transparency = 1
-	part.CastShadow = false
-	part.CanTouch = false
-	part.Size = size
-	part.CFrame = cframe
-	if carry then
-		part.Name = "Step"
-		part.AssemblyLinearVelocity = carry
-	end
-	part.Parent = model
-end
-local wedge = Instance.new("WedgePart")
-wedge.Anchored = true
-wedge.Transparency = 1
-wedge.CastShadow = false
-wedge.CanTouch = false
---- A level triangle, as the two wedges that fill it.
-local function triangle(model: Instance, a: Vector3, b: Vector3, c: Vector3, thick: number)
-	local ab, ac, bc = b - a, c - a, c - b
-	local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
-	if abd > acd and abd > bcd then
-		c, a = a, c
-	elseif acd > bcd and acd > abd then
-		a, b = b, a
-	end
-	ab, ac, bc = b - a, c - a, c - b
-	local right = ac:Cross(ab)
-	if right.Magnitude < 1e-6 or bc.Magnitude < 1e-6 then
-		return
-	end
-	right = right.Unit
-	local up = bc:Cross(right).Unit
-	local back = bc.Unit
-	local height = math.abs(ab:Dot(up))
-	-- The wedges sit under the surface, whichever way it was wound.
-	local down = Vector3.new(0, -thick / 2, 0)
-	local one = wedge:Clone()
-	one.Size = Vector3.new(thick, height, math.abs(ab:Dot(back)))
-	one.CFrame = CFrame.fromMatrix((a + b) / 2 + down, right, up, back)
-	one.Parent = model
-	local other = wedge:Clone()
-	other.Size = Vector3.new(thick, height, math.abs(ac:Dot(back)))
-	other.CFrame = CFrame.fromMatrix((a + c) / 2 + down, -right, up, -back)
-	other.Parent = model
-end
-
 local built: { [string]: { mark: number, model: Model } } = {}
-local read = buffer.readf32
 --- Makes what can be stood on for the design as it is now, a piece at a time, leaving alone the pieces an edit did not move.
 local function solidify()
 	local mine = revision
@@ -221,37 +170,7 @@ local function solidify()
 		else
 			local model = Instance.new("Model")
 			model.Name = job.key
-			for i = 0, plates.count - 1 do
-				local at = i * 60
-				local function v(n: number): Vector3
-					return Vector3.new(read(plates.boxes, at + n * 12), read(plates.boxes, at + n * 12 + 4), read(plates.boxes, at + n * 12 + 8))
-				end
-				local middle, metres = v(0), v(3)
-				local size = metres * K
-				local x, y = v(1), v(2)
-				-- The steps of an escalator are in the concourse it leaves from.
-				local carry: Vector3? = nil
-				if job.rooms and y.Y > 0.6 and #belts > 0 then
-					local vx, vz = Transit.moving(belts, middle.X, middle.Y + y.Y * metres.Y / 2, middle.Z, metres.X, metres.Z)
-					if vx and vz then
-						carry = Vector3.new(vx, 0, vz) * K
-						steps += 1
-					end
-				end
-				plate(
-					model,
-					CFrame.fromMatrix(middle * K, x, y, x:Cross(y)),
-					Vector3.new(math.clamp(size.X, 0.05, 2048), math.clamp(size.Y, 0.05, 2048), math.clamp(size.Z, 0.05, 2048)),
-					carry
-				)
-			end
-			for i = 0, plates.triangleCount - 1 do
-				local at = i * 36
-				local function v(n: number): Vector3
-					return Vector3.new(read(plates.triangles, at + n * 12), read(plates.triangles, at + n * 12 + 4), read(plates.triangles, at + n * 12 + 8)) * K
-				end
-				triangle(model, v(0), v(1), v(2), Solid.floor * K)
-			end
+			steps += collider(model, plates, if job.rooms then belts else nil)
 			if old then
 				old.model:Destroy()
 			end

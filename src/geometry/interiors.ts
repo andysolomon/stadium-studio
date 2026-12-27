@@ -16,10 +16,10 @@ import {blend,type Lights,type Sweep,type Tone,radial,shade} from './surface'
 import type {Look} from '../interiors/look'
 import type {Signs} from './signage'
 import {skinSize,type Cladding,type Skin} from './skins'
-import type {Detail} from './types'
+import type {Detail,Inscription} from './types'
 
 /** Stone for walls and floors, glass for fronts, lamps for anything lit, steel for stairs and rails, and print for lettered signs where the venue's sign image is at hand. */
-export type Pens={s:Sweep;glass:Sweep;glow:Sweep;steel:Sweep;print?:Sweep;atlas?:Signs
+export type Pens={s:Sweep;glass:Sweep;glow:Sweep;steel:Sweep;print?:Sweep;atlas?:Signs;labels?:Inscription[];words?:Record<string,string>
  /** Surfaces with a picture to them, and the lamps whose light is worked into everything drawn. */
  skins?:Cladding;lights?:Lights;visit?:boolean}
 export type Tones={concrete:Tone;steel:Tone;brand:Tone;look?:Look}
@@ -92,8 +92,11 @@ export class Frame{
  returns(pen:Pens,depth:number,h:number,tone:Tone){
   for(const side of [-1,1]){
    const u=side*(this.width/2-.1)
-   this.box(pen.s,u,depth/2+.02,0,.2,depth-.04,h,tone)
-   pen.lights?.partition(this.point(u,.04,0),this.point(u,depth,0),h)
+   // The frontage of a skewed room can lean well away from its
+   // sides. A square box there can project into the adjacent stair.
+   const a=this.point(u,.04,0),b=this.point(u,depth,0)
+   pen.s.beam({...a,y:a.y+h/2},{...b,y:b.y+h/2},.2,h,tone)
+   pen.lights?.partition(a,b,h)
   }
  }
  /** Glazing and its sill must terminate at their jambs. The width on the
@@ -132,7 +135,12 @@ export class Frame{
   let w=height*pen.atlas!.aspect[id],h=height
   if(w>most){h*=most/w;w=most}
   const half=this.reads*w/2
-  this.picture(pen.print,cell,u-half,u+half,v,y+(height-h)/2,h,0,1,1.5)
+  const text=pen.words?.[id],base=y+(height-h)/2
+  if(text&&pen.labels&&h>=.13){
+   const at=(x:number)=>this.point(x,this.curved?v-.02:v,base)
+   pen.labels.push({left:at(u-half),right:at(u+half),height:h,text,exit:id==='exit'})
+  }
+  this.picture(pen.print,cell,u-half,u+half,v,base,h,0,1,1.5)
   return w
  }
  /**

@@ -61,7 +61,7 @@ export const qualityLevels=['Auto','Draft','Standard','Fine'] as const
 export const visualModes=['Realistic','White model','Clay','Wireframe','Structure','Capacity','Sightlines','Material ID','Transparent','Cutaway'] as const
 export type VisualMode=typeof visualModes[number]
 export const projections=['Perspective','Orthographic'] as const
-export const viewNames=['Aerial','Top','Touchline','End line','Field','Lower deck','Upper deck','Entrance','Concourse','Suite','Broadcast','Roof','Elevation','Section'] as const
+export const viewNames=['Aerial','Top','Touchline','End line','Field','Lower deck','Upper deck','Entrance','Entrance hall','Concourse','Players’ tunnel','Suite','Broadcast','Roof','Elevation','Section'] as const
 export type CameraName=typeof viewNames[number]
 export const tierSchema=Schema.Struct({
  name:Schema.optional(name),rows:integer(1,100),depth:n(.65,1.5),rise:n(.15,1),elevation:n(.2,15),front:n(0,30),rear:n(0,30),overhang:n(0,25),

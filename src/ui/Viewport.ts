@@ -56,14 +56,14 @@ const CompactViewMenu=(h:Html.H<Action>,e:Editor)=>{
  return h.div.key('compact').class('float compact-settings').children(MenuButton(h,{label:'View options',align:'end',items,width:203},[Icon(h,SlidersHorizontal,17)]))
 }
 const CameraMenu=Html.component({
- name:'CameraMenu',props:Schema.Struct({design:Schema.Boolean}),model:Schema.Null,message:Action,reads:{flat:part('Projection',metricsStore,m=>m.stats.projection)},
+ name:'CameraMenu',props:Schema.Struct({design:Schema.Boolean,players:Schema.Boolean,entry:Schema.Boolean}),model:Schema.Null,message:Action,reads:{flat:part('Projection',metricsStore,m=>m.stats.projection)},
 }).make({
  init:()=>null,update:acting,
  view:h=>{
  const {flat}=h.reads,name=flat?'Orthographic':'Perspective'
  const items:MenuItem[]=[
  ...[false,true].map(projection=>({label:projection?'Orthographic':'Perspective',checked:flat===projection,action:flat===projection?act.all():act.set({projection,command:{type:'projection'}})})),
- ...viewNames.filter(k=>h.props.design||k!=='Section').map((k,i)=>({label:k,action:act.camera(k),separator:!i})),
+ ...viewNames.filter(k=>k==='Players’ tunnel'?h.props.players:k==='Entrance hall'?h.props.entry:h.props.design||k!=='Section').map((k,i)=>({label:k,action:act.camera(k),separator:!i})),
  {label:'Saved cameras',separator:true,action:act.dialog('cameras')},
  ]
  return h.div.class('float').children(MenuButton(h,{key:'camera',label:'Camera and projection · '+name,className:'drop',items,width:214},[Icon(h,Box,16),h.span.class('projection-name').children(name),Chevron(h)]))
@@ -153,7 +153,7 @@ const Tools=(h:Html.H<Action>,e:Editor,ready:boolean,prefs:Preferences)=>{
  visit&&e.tool==='Tour'&&TourRoute(h,{}),
  site&&h.button.key('location').class('float location-chip').attr('type','button').on('click',act.openPanel('properties',true)).children(Icon(h,MapPinned,16),e.site.kind),
  h.div.key('bottom').class('view-bottom').children(
- h.div.class('view-camera').children(overview&&[Scale(h,{}),CameraMenu(h,{props:{design}})]),
+ h.div.class('view-camera').children(overview&&[Scale(h,{}),CameraMenu(h,{props:{design,players:Object.values(e.layout.walks).some(w=>!!w.players),entry:Object.values(e.layout.walks).some(w=>w.gates.length)}})]),
  design?SegmentButtons(h,{className:'float model-switch',label:'Assembly',items:[{value:'built',label:'Assembled',icon:Icon(h,Box,16)},{value:'apart',label:'Exploded',icon:Icon(h,Layers,16)}],value:e.exploded?'apart':'built',to:v=>act.setExplosion(v==='apart')})
  :visit?SegmentButtons(h,{className:'float model-switch explore-tools',label:'Navigation mode',items:visitTools.map(([value,icon])=>({value,label:value,icon:Icon(h,icon,16)})),value:e.tool,to:act.changeTool})
  :SegmentButtons(h,{className:'float model-switch site-tools',label:'Site camera',value:aimed==='Top'?'Top':aimed==='Entrance'?'Street':'Aerial',items:['Aerial','Street','Top'],to:v=>act.camera(siteCameras[v])}),

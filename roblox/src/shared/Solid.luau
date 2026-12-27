@@ -17,7 +17,7 @@ export type Plates = {
 	--- Fifteen numbers a plate: its middle, the way it runs, the way it faces, then how long, how thick and how wide it is.
 	boxes: buffer,
 	count: number,
-	--- Nine numbers a triangle: a level floor that is not four-sided.
+	--- Ten numbers per triangle, three corners followed by plate depth.
 	triangles: buffer,
 	triangleCount: number,
 }
@@ -27,6 +27,11 @@ local skipFinish = { lamp = true, graphic = true, plants = true, crowd = true, w
 
 --- Whether a part of the drawing is something a player could walk into.
 function Solid.takes(part: any): boolean
+	-- Some surveyed canopies include the podium, its street glazing and
+	-- bearing blades in the roof job. Keep those solid down to grade.
+	if part.layer == "roof" then
+		return part.name == "Surveyed roof" or part.name == "Surveyed roof glazing" or part.name == "Surveyed roof framing"
+	end
 	return not skipLayer[part.layer] and not skipFinish[part.finish] and part.name ~= "Playing equipment"
 end
 
@@ -37,13 +42,16 @@ function Solid.plates(parts: { any }): Plates
 			total += part.geometry.panels
 		end
 	end
-	local boxes, triangles = buffer.create(max(1, total) * 60), buffer.create(max(1, total) * 72)
+	local boxes, triangles = buffer.create(max(1, total) * 60), buffer.create(max(1, total) * 80)
 	local n, t = 0, 0
 	for _, part in parts do
 		if not Solid.takes(part) then
 			continue
 		end
 		local data = part.geometry.data
+		-- A tunnel roof can be much thinner than a concourse slab.
+		local depth = part.plateDepth or Solid.floor
+		local support = part.layer == "structure" or part.layer == "facade" or part.layer == "roof"
 		for k = 0, part.geometry.panels - 1 do
 			local at = k * 80
 			local nx, ny, nz = read(data, at + 48), read(data, at + 52), read(data, at + 56)
@@ -54,8 +62,9 @@ function Solid.plates(parts: { any }): Plates
 				-- A level triangle of some size: the ground inside a bowl, a floor with a corner cut off.
 				local ux, uz, vx, vz = bx - ax, bz - az, cx - ax, cz - az
 				if ny > 0.99 and abs(ux * vz - uz * vx) >= 1 then
-					local to = t * 36
+					local to = t * 40
 					buffer.copy(triangles, to, data, at, 36)
+					buffer.writef32(triangles, to + 36, depth)
 					t += 1
 				end
 				continue
@@ -97,9 +106,12 @@ function Solid.plates(parts: { any }): Plates
 			local sx, sy, sz = py * qz - pz * qy, pz * qx - px * qz, px * qy - py * qx
 			local spare = long * wide - sqrt(sx * sx + sy * sy + sz * sz) / 2
 			if floor and spare > 0.25 and spare > long * wide * 0.07 then
-				buffer.copy(triangles, t * 36, data, at, 36)
-				buffer.copy(triangles, t * 36 + 36, data, at, 12)
-				buffer.copy(triangles, t * 36 + 48, data, at + 24, 24)
+				local to = t * 40
+				buffer.copy(triangles, to, data, at, 36)
+				buffer.writef32(triangles, to + 36, depth)
+				buffer.copy(triangles, to + 40, data, at, 12)
+				buffer.copy(triangles, to + 52, data, at + 24, 24)
+				buffer.writef32(triangles, to + 76, depth)
 				t += 2
 				continue
 			end
@@ -109,12 +121,15 @@ function Solid.plates(parts: { any }): Plates
 				if min(long, wide) < 0.01 or long * wide < 0.15 and (max(long, wide) < 1 or min(long, wide) < 0.04) then
 					continue
 				end
-				thick = Solid.floor
+				thick = depth
 			else
 				-- How tall it stands at any one place along it. The side of a sloping rail or trim climbs a long way from
 				-- end to end and is still only a hand's width tall, so it is measured straight up through its middle.
 				local tall = min(long / max(abs(uy), 1e-6), wide / max(abs(wy), 1e-6))
-				if tall < 0.9 or max(long, wide) < 0.6 or min(long, wide) < 0.5 then
+				-- A narrow structural post can still stop a player. Keep it
+				-- without turning every fitting or strip of trim into a wall.
+				local width = if support and tall >= 1.3 then 0.18 else 0.5
+				if tall < 0.9 or max(long, wide) < 0.6 or min(long, wide) < width then
 					continue
 				end
 				thick = Solid.wall
@@ -177,12 +192,18 @@ end
 
 --- A number that changes when the plates do, to tell whether a piece has to be made again.
 function Solid.mark(plates: Plates): number
+	-- All coordinates matter. Sampling just the first component of
+	-- each vector let a floor move vertically without rebuilding it.
+	-- Fold the exact float bits, skipping the three unused box slots.
 	local sum = plates.count * 7919 + plates.triangleCount * 104729
-	for i = 0, plates.count * 15 - 1, 5 do
-		sum = (sum * 31 + read(plates.boxes, i * 4) * 1000) % 2147483647
+	local word = buffer.readu32
+	for at = 0, plates.count * 60 - 1, 60 do
+		for offset = at, at + 44, 4 do
+			sum = (sum * 65599 + word(plates.boxes, offset)) % 4294967291
+		end
 	end
-	for i = 0, plates.triangleCount * 9 - 1, 3 do
-		sum = (sum * 31 + read(plates.triangles, i * 4) * 1000) % 2147483647
+	for at = 0, plates.triangleCount * 40 - 1, 4 do
+		sum = (sum * 65599 + word(plates.triangles, at)) % 4294967291
 	end
 	return sum
 end

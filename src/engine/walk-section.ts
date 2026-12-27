@@ -41,11 +41,22 @@ export function galleryEntry(w:Walkway,a:number,b:number):[number,number]{
  return [walkStation(w,a,-1.3),walkStation(w,b,1.3)]
 }
 
+/** Depth of the outside frontage, in metres. A narrow drawn stand
+ * can have a single shaft in a wider stretch. Its approaches taper back
+ * to the cladding so the rest of the aisle keeps its full width. */
+export function outerDepth(w:Walkway,t:number){
+ if(!w.localCores)return w.bands.outer
+ const u=distanceAt(w.path,t)
+ let depth=w.bands.outer
+ for(const c of w.localCores)depth=Math.max(depth,c.depth*Math.max(0,1-Math.max(0,c.start-u,u-c.end)/c.returnLength))
+ return depth
+}
+
 /** True metre offsets at the solved floor. A clamped survey depth is not a metre
  * offset and the top of the rim must not tilt or collapse an occupied floor. */
 export function walkFace(plan:Plan,part:Segment,w:Walkway,band:Band,t:number,into=0):Sample{
  const outer=band==='outer',p=sample(plan,part,t,w[band],false)
- const offset=outer?into-w.bands.outer:w.apron-into
+ const offset=outer?into-outerDepth(w,t):w.apron-into
  return {x:p.x+p.nx*offset,y:w.floor,z:p.z+p.nz*offset,nx:p.nx,nz:p.nz}
 }
 
@@ -122,4 +133,16 @@ export function rakeLimit(plan:Plan,d:Deck,inner:Edge,stations:number[],head:num
  limit=Math.min(limit,(origin.x-lerp(start.x,end.x,f))*origin.nx+(origin.z-lerp(start.z,end.z,f))*origin.nz)
  }
  return limit
+}
+
+/** The stretches of a walkway, as fractions, that nothing in `taken` covers and that are long enough to wall. */
+export function gaps(taken:[number,number][],length:number,least=.6){
+ const out:[number,number][]=[]
+ let t=0
+ for(const [a,b] of [...taken].sort((x,y)=>x[0]-y[0])){
+  if((a-t)*length>=least)out.push([t,a])
+  t=Math.max(t,b)
+ }
+ if((1-t)*length>=least)out.push([t,1])
+ return out
 }

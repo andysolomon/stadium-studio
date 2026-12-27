@@ -1,4 +1,6 @@
 import {Vector3} from 'three'
+import {entryPoint} from '../engine/access'
+import {playersPoint} from '../geometry/walkout'
 import {passageAxes} from '../geometry/tunnels'
 import {getSeat,middleSeat,hasRoof,type Deck,type SeatAddress,type Layout,type Zone} from '../engine/layout'
 import {suiteFront} from '../engine/suite-section'
@@ -110,7 +112,7 @@ export function tunnelView(l:Layout,d:Deck,aim:number,setback:number){
 
 /** The middle gate of a stand, and how far back and to the side to stand to see it. */
 export function gateView(p:Project,l:Layout,zone:Zone){
- const gates=doorPositions(zone),context={p,l,q:1 as const,image:()=>undefined}
+ const gates=doorPositions(zone,l),context={p,l,q:1 as const,image:()=>undefined}
  const height=exteriorHeight(context,zone),venue=l.plan.venue
  // In a sunken bowl the approach must stay on the raised plaza. Even the
  // start of the guided shot (1.2 setbacks) needs room to take a step.
@@ -133,7 +135,7 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  if(name==='End line')return withPose(new Vector3(0,l.maxSeatY*.45+4,plan.a+4),target,62)
  if(name==='Field')return withPose(new Vector3(plan.b*.5,1.7,plan.a*.76),new Vector3(-plan.b*.12,3,-plan.a*.24),75)
  if(name==='Entrance'){
- const entry=l.zones.find(v=>isSide(v.part)&&v.decks.length&&p.stands[v.side].facade)??z
+ const entry=l.zones.find(v=>isSide(v.part)&&p.stands[v.side].facade&&doorPositions(v,l).length)??l.zones.find(v=>doorPositions(v,l).length)??z
  const {at,side,setback,look}=gateView(p,l,entry)
  return withPose(vec(radial(at,-side,setback,1.71)),look,68)
  }
@@ -142,6 +144,11 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  const raise=lift*roofLift(l)
  const a=sample(plan,z.part,.06,level(shifted(z.back,3),l.roofY+Math.max(8,l.roofY*.36)+raise))
  return withPose(vec(a),new Vector3(a.x*.12,l.roofY*.42+raise,a.z*-.12))
+ }
+ if(name==='Entrance hall'||name==='Players’ tunnel'){
+ const stop=name==='Entrance hall'?entryPoint(l,true):playersPoint(l)
+ if(stop)return withPose(vec(stop.at).setY(stop.at.y+1.66),vec(stop.look).setY(stop.look.y+1.52),72)
+ name='Concourse'
  }
  if(name==='Concourse'){
  // From the stand with the widest route, a few paces past one hung sign and looking along to the next.
@@ -167,8 +174,9 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  const floor=club.decks[p.suites.location]
  const edge=suiteFront(floor),path=arc(plan,club.part,edge)
  const bay=Math.min(path.length/club.suites,p.suites.width)
- const t=atDistance(path,path.length/2+(Math.floor(club.suites/2)-club.suites/2+.26)*bay)
- const pos=sample(plan,club.part,t,shifted(edge,Math.min(p.suites.depth*.62,2.4),1.71))
+ const fitted=club.suiteFit&&l.interiors?.rooms[club.part]?.find(r=>r.kind==='suite')
+ const t=fitted?(fitted.from+fitted.to)/2:atDistance(path,path.length/2+(Math.floor(club.suites/2)-club.suites/2+.26)*bay)
+ const pos=sample(plan,club.part,t,shifted(edge,Math.min((club.suiteFit?.depth??p.suites.depth)*.62,2.4),1.71))
  const focus=new Vector3(-pos.x*.38,Math.max(2,l.maxSeatY*.34),-pos.z*.38)
  return withPose(vec(pos),focus,75)
  }

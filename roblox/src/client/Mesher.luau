@@ -50,19 +50,7 @@ function Mesher.allowed(): (boolean, string?)
 	return ok, if ok then nil else tostring(result)
 end
 
---- A number that changes when a drawing does: how much of it there is, and a sample of where and what colour.
-function Mesher.mark(parts: { any }): number
-	local sum = #parts
-	for _, part in parts do
-		local g = part.geometry
-		sum = (sum * 131 + g.panels) % 2147483647
-		for k = 0, g.panels - 1, 5 do
-			local paint = g.paints[k + 1]
-			sum = (sum * 31 + (read(g.data, k * 80) + read(g.data, k * 80 + 28)) * 1000 + paint.r * 9973 + paint.b * 7919) % 2147483647
-		end
-	end
-	return sum
-end
+Mesher.mark = require(root.shared.DrawingMark)
 
 --- How many triangles a drawing comes to.
 function Mesher.triangles(parts: { any }): number

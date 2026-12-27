@@ -32,6 +32,8 @@ export type Part = {
 	part: string?,
 	level: number?,
 	cast: boolean?,
+	plateDepth: number?,
+	labels: { any }?,
 	map: any,
 	--- The clubs and shops of a concourse, furnished to be walked into.
 	closeRoom: boolean?,
@@ -253,6 +255,7 @@ function Venue.jobs(p: any, l: any, detail: Detail, furnished: boolean?): { Job 
 		close = furnished == true,
 		image = function() end,
 		signs = signs,
+		words = if detail == 1 then signage.wayfinding(nil, look) else nil,
 		skins = function(_: any, kind: string)
 			return { skin = kind }
 		end,
@@ -349,12 +352,14 @@ function Venue.jobs(p: any, l: any, detail: Detail, furnished: boolean?): { Job 
 	return jobs
 end
 
---- The pieces the ground is made from: the building in outline, and each concourse as it is seen close up, since that
---- is where the stairs, the escalators and the walls between the rooms are, and where a floor is cut open for them.
+--- Keep walkable assemblies at playing detail. Even a small change of
+--- facade subdivision can move a panel across a gate. Close-up jobs also
+--- carry the actual posts, stadium turnstiles, stair guards and landings.
+local occupied = { facade = true, frame = true, walkout = true, landmark = true, tunnels = true, concourse = true }
 function Venue.ground(p: any, l: any): { Job }
 	local near: { [string]: Job } = {}
 	for _, job in Venue.jobs(p, l, 1) do
-		if job.rooms then
+		if occupied[job.name] then
 			near[job.key] = job
 		end
 	end

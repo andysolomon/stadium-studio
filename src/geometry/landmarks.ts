@@ -4,19 +4,22 @@ import {canopy,canopyHeight} from '../survey/sofi'
 import {passages} from './tunnels'
 import {gallerySpans} from './gallery'
 import {lookOf} from './naming'
-import {passageFootprints,passageWall} from './passage-wall'
+import {crossings,passageFootprints,passageWall} from './passage-wall'
 import {randomAt} from '../model/project'
+import {gateLink,entryWalk,linkPoint} from '../engine/access'
+import {gateWidth} from '../engine/circulation'
+import {facadeSample} from './facade'
 import {sample,subdivisions} from '../engine/plan'
 import {walkFace} from '../engine/walk-section'
 import {Parts,roofLift,type Context} from './types'
-import {Surface,V,type V as Vec,add,blend,diff,mix,mul,shade,up,type Tone} from './surface'
+import {Surface,V,type V as Vec,add,blend,diff,mix,mul,radial,shade,up,type Tone} from './surface'
 
 /*
  * The parts of a surveyed venue that belong to no stand: roofs, ramp towers, press towers, podiums.
  * Coordinates are metres from the pitch centre, measured on laser scans. Tottenham has no scan and
  * follows published dimensions. Sources: docs/surveys.md.
  */
-type Kit={cuts?:ReturnType<typeof passageFootprints>;ctx:Context;s:Survey;stone:Surface;metal:Surface;glass:Surface;skin:Surface;panels:Surface;lamps:Surface;plants:Surface}
+type Kit={doors?:ReturnType<typeof approaches>;cuts?:ReturnType<typeof passageFootprints>;ctx:Context;s:Survey;stone:Surface;metal:Surface;glass:Surface;skin:Surface;panels:Surface;lamps:Surface;plants:Surface}
 type Flat=readonly (readonly [x:number,z:number])[]
 const turn=Math.PI*2
 /** Point along a survey ray, so features can follow the curve of the bowl. */
@@ -25,12 +28,30 @@ function ray(s:Survey,degrees:number,out:number,y=0){
  return V(-c*s.b+nx*k*out,y,-n*s.a+nz*k*out)
 }
 const center=(points:readonly Vec[])=>mul(points.reduce(add,V()),1/points.length)
-/** Upright wall between two curves, facing either way. */
-function wall(to:Surface,points:readonly Vec[],y0:number|((p:Vec)=>number),color:Tone,closed=true){
- for(let i=0;i<points.length-(closed?0:1);i++){
- const a=points[i],b=points[(i+1)%points.length],foot=(p:Vec)=>typeof y0==='number'?y0:y0(p)
- to.quad({...a,y:foot(a)},{...b,y:foot(b)},b,a,color)
- }
+/** Reserve a continuous passage across the street, the surveyed podium
+ * and the computed facade. These three outlines are independent. */
+function approaches(ctx:Context){
+ const {l}=ctx
+ return l.zones.flatMap(z=>{
+  const w=entryWalk(l,z)
+  if(!w)return []
+  return w.gates.map(t=>{
+   const r=gateLink(w,t),half=(r?.landing??gateWidth)/2
+   const at=facadeSample(ctx,z,t,0)
+   const outside=(side:number)=>({...radial(at,side*half,20,-.16),head:at.y+3.4})
+   const inside=(side:number)=>({...radial(walkFace(l.plan,z.part,w,'outer',t),side*half,r?0:-.4),y:at.y-.16,head:at.y+3.4})
+   return [inside(-1),outside(-1),outside(1),inside(1)]
+  })
+ })
+}
+function doors(k:Kit){return k.doors??=approaches(k.ctx)}
+/** Is a new support inside an entrance, including its own half width? */
+function atDoor(k:Kit,p:Vec,pad:number){
+ return doors(k).some(([a,b,,d])=>{
+  const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),x=p.x-a.x,z=p.z-a.z,u=(x*dx+z*dz)/L
+  const v=(x*dz-z*dx)/L,width=((d.x-a.x)*dz-(d.z-a.z)*dx)/L
+  return u>=-pad&&u<=L+pad&&v>=Math.min(0,width)-pad&&v<=Math.max(0,width)+pad
+ })
 }
 /** Glazed block on any plan, with floor lines and mullions. */
 function block(k:Kit,plan:Flat,y0:number,y1:number,tone:Tone,options:{floor?:number;bay?:number;glazed?:boolean;/** What its roof is left open around, such as the bowl it stands about. */well?:Flat}={}){
@@ -39,7 +60,7 @@ function block(k:Kit,plan:Flat,y0:number,y1:number,tone:Tone,options:{floor?:num
   // A press tower or pavilion can span the same space as the upper passages.
   const {p,l}=ctx,look=lookOf(p,l)
   const corner=(v:Vec,h:number)=>({...v,y:v.y-.04,head:v.y+h+.04})
-  const cuts=k.cuts??=l.decks.flatMap(d=>{
+  const cuts=k.cuts??=[...doors(k),...l.decks.flatMap(d=>{
    const w=l.walks[d.key]
    if(!w)return []
    const tunnels=passageFootprints(passages(l.plan,d,w,look).map(x=>x.passage))
@@ -48,19 +69,39 @@ function block(k:Kit,plan:Flat,y0:number,y1:number,tone:Tone,options:{floor?:num
    const n=Math.max(8,subdivisions(l.plan,d.part)),head=w.floor+Math.max(w.soffit.inner,w.soffit.outer)+.04
    const near=(t:number)=>({...walkFace(l.plan,d.part,w,'inner',t,.3),y:w.floor-.04,head}),far=(t:number)=>({...sample(l.plan,d.part,t,w.outer,false),y:w.floor-.04,head})
    const hall=w.accessible||w.hosts?Array.from({length:n},(_,i)=>[near(i/n),near((i+1)/n),far((i+1)/n),far(i/n)]):[]
-   return [...tunnels,...gallery,...hall]
-  })
+   const steps=(w.links??[]).flatMap(r=>{
+    const n=Math.ceil(r.length/2)
+    const at=(i:number,v:number)=>({...linkPoint(l.plan,d.part,w,r,i*r.length/n,v,Math.min(w.floor,r.y)-.1),head:Math.max(w.floor,r.y)+3})
+    return Array.from({length:n},(_,i)=>[at(i,0),at(i,r.depth),at(i+1,r.depth),at(i+1,0)])
+   })
+   return [...tunnels,...gallery,...hall,...steps]
+  })]
   stone.polygon([plan.flat()],y1,tone,y0,tone,(a,b)=>passageWall(stone,a,b,y1,tone,cuts))
   return
  }
  stone.polygon([plan.flat(),...well?[well.flat()]:[]],y1,tone,y1-.9)
  const ring=plan.map(([x,z])=>V(x,y1-.9,z))
- wall(glass,ring,y0,blend('#3b4854',tone,.12))
+ const entries=y0<=k.s.grade+.1?doors(k):[]
  const floors=Math.max(1,Math.round((y1-y0)/floor))
  for(const [i,a] of ring.entries()){
  const b=ring[(i+1)%ring.length],n=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.z-a.z)/bay))
- for(let j=0;j<floors;j++){const y=y0+(y1-y0)*j/floors+.3;stone.beam({...a,y},{...b,y},.5,.75,tone)}
- if(ctx.q)for(let j=0;j<n;j++){const p=mix(a,b,j/n);metal.beam({...p,y:y0},p,.22,.3,shade(tone,.8))}
+ const start={...a,y:y0},end={...b,y:y0},gaps=crossings(start,end,y0+1,entries).sort((x,y)=>x.from-y.from)
+ passageWall(glass,start,end,y1-.9,blend('#3b4854',tone,.12),entries)
+ let from=0
+ const sill=(to:number)=>{
+  if(to>from)stone.beam({...mix(a,b,from),y:y0+.3},{...mix(a,b,to),y:y0+.3},.5,.75,tone)
+ }
+ for(const gap of gaps){
+  sill(gap.from)
+  from=Math.max(from,gap.to)
+  stone.beam({...mix(a,b,gap.from),y:y0+3.55},{...mix(a,b,gap.to),y:y0+3.55},.55,.35,tone)
+ }
+ sill(1)
+ for(let j=1;j<floors;j++){const y=y0+(y1-y0)*j/floors+.3;stone.beam({...a,y},{...b,y},.5,.75,tone)}
+ if(ctx.q)for(let j=0;j<n;j++){
+  const p=mix(a,b,j/n),base=entries.length&&atDoor(k,p,.18)?y0+3.4:y0
+  metal.beam({...p,y:base},p,.22,.3,shade(tone,.8))
+ }
  }
 }
 /** Bank of floodlights on a raking frame. */
@@ -376,7 +417,12 @@ function sofi(k:Kit){
  // Blade columns lean out from the sunken bowl to the canopy.
  const count=38
  for(let i=0;i<count;i++){
- const a=(i+.5)/count*turn,c=Math.cos(a),n=Math.sin(a),x=3+c*121,z=4+n*152
+ const a=(i+.5)/count*turn
+ const site=(off:number)=>V(3+Math.cos(a+off/130)*121,s.grade-.2,4+Math.sin(a+off/130)*152)
+ // Slide a blade along its own support ring when the original bearing
+ // would stand in a public entrance. Keep the blade and its roof joint.
+ const bearing=[0,2,-2,4,-4,6,-6].map(site).find(p=>!atDoor(k,p,2.1))??site(0)
+ const {x,z}=bearing
  const inside=hit(x*.97,z*.97,outline);if(!inside)continue
  const topPoint=net(x*.955,z*.955),base=V(x,s.grade-.2,z)
  stone.beam(base,up(topPoint,-.6),1.5,3.2,'#dfe1e2')
@@ -412,18 +458,21 @@ function tottenhamBase(k:Kit){
  }
  for(let deg=0;deg<360;deg+=step){
  const b=deg+step,mid=deg+step/2
+ const door=crossings(at(deg,.1,0),at(b,.1,0),4,doors(k)).length>0
+ const bottom=door?3.4:0,foot=atDoor(k,at(deg,.1,0),.32)?3.4:0
+ if(door)stone.beam(at(deg,.14,bottom),at(b,.14,bottom),.44,.32,white)
  if(south(mid)){
  const crank=15
- glass.quad(at(b,.1,0),at(b,.9,crank),at(deg,.9,crank),at(deg,.1,0),'#7d929e')
+ glass.quad(at(b,.1,bottom),at(b,.9,crank),at(deg,.9,crank),at(deg,.1,bottom),'#7d929e')
  glass.quad(at(b,.9,crank),at(b,.1,40),at(deg,.1,40),at(deg,.9,crank),'#8ba0ab')
- if(deg%2===0){metal.beam(at(deg,.1,0),at(deg,.9,crank),.18,.35,white);metal.beam(at(deg,.9,crank),at(deg,.1,40),.18,.35,white)}
+ if(deg%2===0){metal.beam(at(deg,.1,foot),at(deg,.9,crank),.18,.35,white);metal.beam(at(deg,.9,crank),at(deg,.1,40),.18,.35,white)}
  for(const y of [8,15,21.5,28,34.5]){const z=.1+.8*(y<=crank?y/crank:1-(y-crank)/25);stone.beam(at(deg,z,y),at(b,z,y),.48,.7,white)}
  continue
  }
  // Concourse glazing and floor edges behind the skin.
- glass.quad(at(b,.02,0),at(b,.02,40),at(deg,.02,40),at(deg,.02,0),'#5d6f7c')
+ glass.quad(at(b,.02,bottom),at(b,.02,40),at(deg,.02,40),at(deg,.02,bottom),'#5d6f7c')
  for(const y of [4.6,9.4,14.2,19])if(y<hem(mid))stone.beam(at(deg,.21,y),at(b,.21,y),.52,.6,white)
- if(deg%6===0)stone.beam(at(deg,.24,0),at(deg,.24,hem(deg)+1),.52,.52,white)
+ if(deg%6===0)stone.beam(at(deg,.24,foot),at(deg,.24,hem(deg)+1),.52,.52,white)
  for(let j=0;j<rows;j++){
  const y0=40-33*(j+1)/rows,y1=40-33*j/rows,low=hem(mid)
  if(y1<=low+.2)continue

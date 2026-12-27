@@ -163,7 +163,7 @@ function build(form:Form,floor:BowlFloor,thickness?:number,open?:readonly boolea
  // Where no seats join two stands, they meet at the corner of the pitch with a gangway between them.
  const bend=foot(a,b,-floor.width/2,-floor.length/2).angle/rad,joints:NonNullable<Venue['joints']>={}
  for(const [i,k] of corners.entries())if(open?.[i]){const at=i%2?(i+1)*90-bend:i*90+bend;joints[k]=[at-1.5,at+1.5]}
- const key='drawn '+hash([a,b,form.grade,...front,...rim,...outer,...wall,...ground.flat(),...open??[]].map(Number))
+ const key='drawn '+hash([a,b,form.grade,...front,...rim,...outer,...wall,...ground.flat(),...(open??[]).map(b=>b?1:0)])
  return{name:'Drawn',joints,a,b,grade:form.grade,front,rim,outer,wall,eave,top,apron,ground,key,toJSON:()=>key,drawn:{reach:Math.max(...ground.map(p=>Math.hypot(...p))),roof}}
 }
 const recent=new Map<string,Venue>()

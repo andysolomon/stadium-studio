@@ -113,7 +113,9 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
  const {s,skins,glow,steel,print,lights,q}=pen,style=k.tunnels,L=p.length,m=lining(k),ds=p.cuts,steps=ds.length-1
  const section=(d:number)=>profile(style,p.half(d),p.height(d)),put=(d:number,[x,y]:Point)=>p.at(d,x,y)
  const along=p.forward,mid=(d:number)=>p.at(d,0,p.height(d)*.5)
- // The lining, in lengths that follow the rake and the splay at the doorway.
+ // Face the finish into the passage. Its floor carries the player and
+ // the outer shell carries the roof. A reversed ceiling acts as a floor
+ // projecting down into the opening when converted to solid plates.
  const floor=skins.get(m.floor),g=skinSize[m.floor]
  for(let i=0;i<steps;i++){
   const a=ds[i],b=ds[i+1],pa=section(a),pb=section(b),last=pa.length-2,run=[0]
@@ -121,15 +123,15 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
   for(let j=0;j<=last;j++){
    const wall=Math.abs(pa[j+1][1]-pa[j][1])>Math.abs(pa[j+1][0]-pa[j][0])*1.2,kind=wall?m.wall:m.roof,size=skinSize[kind]
    const side=style==='Mural'&&wall
-   if(side)s.quad(put(a,pa[j]),put(b,pb[j]),put(b,pb[j+1]),put(a,pa[j+1]),m.tone)
+   if(side)s.quad(put(a,pa[j+1]),put(b,pb[j+1]),put(b,pb[j]),put(a,pa[j]),m.tone)
    else{
     // A ceiling is measured from the middle, so that its pattern runs on where it comes down.
     const [u,v]=wall?[run[j],run[j+1]]:[pa[j][0],pa[j+1][0]]
-    skins.get(kind).quad(put(a,pa[j]),put(b,pb[j]),put(b,pb[j+1]),put(a,pa[j+1]),wall?m.tone:m.roofTone,a/size,u/size,b/size,v/size)
+    skins.get(kind).quad(put(a,pa[j+1]),put(b,pb[j+1]),put(b,pb[j]),put(a,pa[j]),wall?m.tone:m.roofTone,a/size,v/size,b/size,u/size)
    }
   }
   const wa=p.half(a),wb=p.half(b)
-  floor.quad(p.at(a,-wa,0),p.at(a,wa,0),p.at(b,wb,0),p.at(b,-wb,0),m.floorTone,-wa/g,a/g,wa/g,b/g)
+  floor.quad(p.at(a,wa,0),p.at(a,-wa,0),p.at(b,-wb,0),p.at(b,wb,0),m.floorTone,wa/g,a/g,-wa/g,b/g)
  }
  // Daylight from the far end, and the light of the passage itself.
  lights.add(p.at(L-.3,0,1.9),Math.min(9,L+2),.55,day)
@@ -300,9 +302,10 @@ function doorway(pen:PassagePens,p:Passage,k:Look,top:number,reach:number,wallTo
   }
  }
  const size2=style==='Mural'?Math.min(.62,(top-h)*.55):Math.min(tall,(top-h-.1)/1.4)
- // Under a low ceiling there is no wall over the opening, and the board hangs in its head.
+ // If a hanging sign would take away headroom, fix the number to a jamb.
  if(size2>=.2)numberBoard(pen,face(0,Math.min(y,top-size2*.75),.3),look,size2,k,number,prefix,true,style==='Mural'?k.accent:k.sign)
- else numberBoard(pen,face(0,Math.min(h-.18,top-.2),.3),look,.24,k,number,prefix,true)
+ else if(Math.min(h,top)>=2.43)numberBoard(pen,face(0,Math.min(h-.18,top-.2),.3),look,.24,k,number,prefix,true)
+ else numberBoard(pen,face(w+.13,1.55,.19),look,.2,k,number,undefined,false)
  // A blade across the route, read by people walking toward it from either side.
  if(q&&['Tiled','Steel','Timber','Canted','Hoops'].includes(style)&&top>2.6){
   const x=(n%2?1:-1)*(reach-.05),at=face(x,Math.min(2.5,top-.3),.62),across=p.across(0)
@@ -464,12 +467,12 @@ export function tunnels(ctx:Context,d:Deck){
  for(const sheet of [s,print,...skins.all.map(x=>x[1])])sheet.bake(lights)
  const parts=new Parts({part:d.part,layer:isCorner(d.part)?'corners':'stands',target:d.key,level:d.level,lift:tierLift(d.level)},true)
  parts.emit(sign,'Tunnel numbers','stone',{cast:false})
- parts.emit(outer,'Tunnel structure','stone',{cast:false})
+ parts.emit(outer,'Tunnel structure','stone',{cast:false,plateDepth:.14})
  parts.emit(paving,'Seating landings','stone',{cast:false,map:ctx.skins?.('slab'),lent:true})
- parts.emit(s,'Tunnel lining','interior',{cast:false})
+ parts.emit(s,'Tunnel lining','interior',{cast:false,plateDepth:.035})
  for(const [kind,sheet] of skins.all)parts.emit(sheet,'Tunnel '+kind,'interior',{cast:false,map:ctx.skins?.(kind),lent:true})
  parts.emit(glow,'Tunnel lighting','lamp',{cast:false})
- parts.emit(steel,'Tunnel rails and doors','metal',{cast:false})
+ parts.emit(steel,'Tunnel rails and doors','metal',{cast:false,plateDepth:.035})
  parts.emit(print,'Tunnel signs and graphics','graphic',{cast:false,map:ctx.signs?.map,lent:true})
  return parts.list
 }

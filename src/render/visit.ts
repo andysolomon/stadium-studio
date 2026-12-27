@@ -92,7 +92,7 @@ export function balconies(p:Project,l:Layout){
    const rows=balconyRows(l.plan,part,section.floor,bay,section.balcony,p.suites.seats)
    if(!rows.length)continue
    const {from,to}=bay,frame=new Frame(sweep,section.floor,from,to,bay.width,1,0,!!l.plan.ellipse,path)
-   out.push({part,from,to,rows,room:suiteView(l,part,from,to,section,frame,p.suites.depth),title:scopedName(p,part)+' · Suite '+n})
+   out.push({part,from,to,rows,room:suiteView(l,part,from,to,section,frame,z.suiteFit?.depth??p.suites.depth),title:scopedName(p,part)+' · Suite '+n})
   }
  }
  return out

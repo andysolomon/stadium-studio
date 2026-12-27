@@ -6,48 +6,55 @@
  * game's own sums are checked: the ball's flight, changes to a design, what can be stood on, and the seats. Then a
  * visitor is walked round the game's solid ground in four venues, the furnished clubs and shops of every venue are held
  * against the app's, and last its lifts and escalators.
- * `--full` also compares the close-up drawing and walks all 25 venues, which takes several minutes.
+ * `--full` also compares the close-up drawing and walks all 25 venues and the Riverside example.
+ *
+ * The engine is compiled once. Then each section of each venue is a job of its own, and several run at the same time:
+ * TEST_WORKERS says how many. `--job <section> <venue>` runs one of them alone, on the engine as last compiled.
  */
-import {execFileSync,spawnSync} from 'node:child_process'
+import {execFile,execFileSync,spawnSync} from 'node:child_process'
+import {availableParallelism} from 'node:os'
 import {join} from 'node:path'
 import {differences,luau,luauBin,luauEach} from './compare'
 import {drawing,furnished} from './drawing'
 import {ground} from './ground'
 import {roam} from '../../scripts/roam-audit'
 import {seatPaint,seatTable} from '../../src/engine/artwork'
+import {entryPoint} from '../../src/engine/access'
+import {playersPoint} from '../../src/geometry/walkout'
 import {solve} from '../../src/engine/layout'
 import {makePreset,templates} from '../../src/model/presets'
+import {readProject} from '../../src/model/project'
+import riverside from '../designs/riverside.json'
 import {belts,lifts} from '../../src/render/transit'
 
 const here=import.meta.dirname,full=process.argv.includes('--full')
 let failed=0
 const say=(ok:boolean,what:string,more='')=>{if(!ok)failed++;console.log((ok?'ok   ':'FAIL ')+what+(more?'\n     '+more:''))}
 
-console.log('Compiling the engine to Luau')
-execFileSync('bun',[join(here,'../compile/build.ts')],{stdio:'inherit'})
+type Section={title:string;ids:number[];run:(id:number)=>void|Promise<void>}
+const venues=[...templates.keys()],sections:Record<string,Section>={}
 
-console.log('\nLayouts, app against game')
+sections.layouts={title:'Layouts, app against game',ids:[0],run(){
 for(const [i,line] of luau('layout.luau').trim().split('\n').entries()){
  const theirs=JSON.parse(line),p=makePreset(i);p.id=theirs.project.id
- const d=differences({project:p,layout:solve(p)},theirs)
+ const l=solve(p),d=differences({project:p,layout:l,entrance:entryPoint(l,true),concourse:entryPoint(l,false),tunnel:playersPoint(l)},theirs)
  say(!d.length,`${p.name}: ${theirs.layout.total} seats`,d.slice(0,4).join('\n     '))
 }
+}}
 
-for(const q of full?[0,1] as const:[0] as const){
- console.log(`\nDrawings, app against game, ${q?'close up':'in outline'}`)
- for(const [i,t] of templates.entries()){
+for(const q of full?[0,1] as const:[0] as const)sections['drawings'+q]={title:`Drawings, app against game, ${q?'close up':'in outline'}`,ids:venues,run(i){
+  const t=templates[i]
   let theirs:any[]
-  try{theirs=JSON.parse(luau('drawing.luau',String(q),String(i)))}catch(e:any){say(false,t.name,String(e.stderr??e).slice(-400));continue}
+  try{theirs=JSON.parse(luau('drawing.luau',String(q),String(i)))}catch(e:any){say(false,t.name,String(e.stderr??e).slice(-400));return}
   const ours=drawing(i,q)
-  if(ours.length!==theirs.length){say(false,t.name,`the app drew ${ours.length} parts and the game ${theirs.length}`);continue}
+  if(ours.length!==theirs.length){say(false,t.name,`the app drew ${ours.length} parts and the game ${theirs.length}`);return}
   // Inside the tunnels and concourses the app lights each wall itself and the game leaves that to Roblox, so colour is not compared there.
   const lit=(x:any)=>x.job==='tunnels'||x.job==='walkout'||x.job==='concourse'
   const bad=ours.map((x,k)=>({x,d:differences(lit(x)?{...x,paint:0}:x,lit(x)?{...theirs[k],paint:0}:theirs[k],2e-3)})).filter(x=>x.d.length)
   say(!bad.length,`${t.name}: ${ours.length} parts`,bad.slice(0,4).map(({x,d})=>`${x.job} / ${x.name}: ${d.slice(0,2).join('; ')}`).join('\n     '))
- }
-}
+}}
 
-console.log('\nSeat colours, app against game')
+sections.tones={title:'Seat colours, app against game',ids:[0],run(){
 for(const [i,line] of luau('tones.luau').trim().split('\n').entries()){
  const p=makePreset(i),l=solve(p),ours={seats:0,red:0,green:0,blue:0}
  for(const d of l.decks){
@@ -60,27 +67,25 @@ for(const [i,line] of luau('tones.luau').trim().split('\n').entries()){
  const d=differences(ours,JSON.parse(line),0)
  say(!d.length,`${p.name}: ${ours.seats} seats`,d.join('\n     '))
 }
+}}
 
-for(const [file,what] of [['game.luau','Flight, edits and solid ground'],['seats.luau','Seats and crowd']]){
- console.log('\n'+what)
+for(const [file,what] of [['game.luau','Flight, edits and solid ground'],['seats.luau','Seats and crowd']])sections[file]={title:what,ids:[0],run(){
  const r=spawnSync(luauBin(),['-O2','--codegen',join(here,file)],{encoding:'utf8',maxBuffer:2**30})
  console.log((r.stdout+r.stderr).trim())
- if(r.status)failed++
-}
+ if(r.status!==0)failed++
+}}
 // A visitor on foot, sent round the game's solid ground as the app's own audit sends one round its drawing: along
 // every concourse, up and down every stair, ramp and escalator, out to the seats, and at the walls and guards.
-console.log('\nOn foot in the game')
-for(const id of full?templates.map((_,i)=>i):[3,12,18,21]){
- const r=roam(id,1.68,8/60,ground(id))
+sections.walks={title:'On foot in the game',ids:full?[...venues,templates.length]:[3,12,18,21],run(id){
+ const project=id===templates.length?readProject(riverside):undefined
+ const r=roam(id,1.68,8/60,ground(project??id),undefined,{project})
  say(!r.failed.length&&!r.pokes,`${r.name}: ${r.passed} of ${r.trips} walks`,r.failed.slice(0,4).map(t=>`${t.key} ${t.way}: ${t.note}`).join('\n     ')+(r.pokes?`\n     ${r.pokes} places where something was left between knee and eye`:''))
-}
+}}
 // The clubs and shops as they are when somebody is near, the signs in them, and where "Go to" puts people down.
-console.log('\nFurnished clubs and shops, app against game')
-const drawnRooms=await luauEach('rooms.luau',templates.map((_,i)=>[String(i+1)]))
-for(const id of templates.keys()){
+sections.rooms={title:'Furnished clubs and shops, app against game',ids:venues,async run(id){
  type Rooms={rooms:number;parts:any[];close:number;astray:number;panels:number;signs:number;lettered:number;wrong:string[]}
- const said=drawnRooms[id]
- if(said instanceof Error){say(false,templates[id].name,String((said as any).stderr||said).slice(-400));continue}
+ const [said]=await luauEach('rooms.luau',[[String(id+1)]])
+ if(said instanceof Error){say(false,templates[id].name,String((said as any).stderr||said).slice(-400));return}
  const theirs:Rooms=JSON.parse(said)
  const ours=furnished(id),d=Object.values(theirs.wrong as Record<string,string>|string[]).slice(0,4),plain=({paint,...x}:any)=>x
  if(ours.length!==theirs.parts.length)d.push(`the app drew ${ours.length} parts and the game ${theirs.parts.length}`)
@@ -89,10 +94,9 @@ for(const id of templates.keys()){
  if(theirs.rooms&&theirs.astray)d.push(`${theirs.astray} of ${theirs.panels} furnished surfaces are outside the rooms`)
  if(theirs.rooms&&(!theirs.close||!theirs.signs||!theirs.lettered))d.push(`${theirs.rooms} rooms with ${theirs.close} furnished parts, ${theirs.signs} signs and ${theirs.lettered} lines of lettering`)
  say(!d.length,`${templates[id].name}: ${theirs.rooms} rooms, ${theirs.panels} furnished surfaces, ${theirs.signs} signs`,d.slice(0,5).join('\n     '))
-}
+}}
 // The lifts stop and the escalators run where the app has them, and every step of every escalator is set moving.
-console.log('\nLifts and escalators, app against game')
-for(const id of templates.keys()){
+sections.transit={title:'Lifts and escalators, app against game',ids:venues,run(id){
  const p=makePreset(id),l=solve(p),theirs=JSON.parse(luau('transit.luau',String(id+1))) as {moved:number;wrong:number;lifts:unknown[];belts:unknown[];cover:{covered:number;gaps:string}[]}
  const d=differences({lifts:lifts(l).map(({key,stops})=>({key,stops})),belts:belts(l)},{lifts:theirs.lifts,belts:theirs.belts},1e-4),still=theirs.cover.filter(b=>b.covered<1)
  // Nothing else moves: a riser every 0.2 m of the climb, and level steps 0.4 m deep at each end. See escalators() in
@@ -102,6 +106,35 @@ for(const id of templates.keys()){
  if(theirs.wrong)d.push(`${theirs.wrong} steps run against their escalator`)
  if(still.length)d.push(`${still.length} escalators have steps that stand still: ${still[0].gaps} from the foot of the first`)
  say(!d.length,`${p.name}: ${theirs.lifts.length} lifts, ${theirs.belts.length} escalators with ${theirs.moved} moving steps`,d.slice(0,4).join('\n     '))
+}}
+
+const job=process.argv.indexOf('--job')
+if(job>0){
+ await sections[process.argv[job+1]].run(Number(process.argv[job+2]))
+ process.exit(failed?1:0)
 }
-console.log(failed?`\n${failed} failed`:'\nAll passed')
+console.log('Compiling the engine to Luau')
+execFileSync('bun',[join(here,'../compile/build.ts')],{stdio:'inherit'})
+const jobs=Object.entries(sections).flatMap(([key,s])=>s.ids.map(id=>({key,id,out:'',ok:false,done:false})))
+// The longest first, so that nothing long is left to run by itself at the end.
+const order=['game.luau','walks','drawings1','rooms'],rank=(key:string)=>(order.indexOf(key)+order.length+1)%(order.length+1)
+const queue=[...jobs].sort((a,b)=>rank(a.key)-rank(b.key))
+const run=(j:typeof jobs[number])=>new Promise<void>(done=>{
+ execFile(process.execPath,[import.meta.filename,...(full?['--full']:[]),'--job',j.key,String(j.id)],{encoding:'utf8',maxBuffer:2**30},(error,out,err)=>{
+  j.out=(out+err).trimEnd();j.ok=!error&&!!j.out;j.done=true
+  // A job that stopped without saying what failed is a failure too.
+  if(!j.ok&&!/^FAIL /m.test(j.out))j.out+=`\nFAIL ${j.key} ${j.id} stopped: ${String(error?.signal??error?.code??'no output')}`
+  done()
+ })
+})
+const workers=Number(process.env.TEST_WORKERS)||Math.max(1,Math.min(6,Math.floor(availableParallelism()/2)))
+const working=Array.from({length:workers},async()=>{for(let j=queue.shift();j;j=queue.shift())await run(j)})
+await Promise.all(working)
+for(const [key,s] of Object.entries(sections)){
+ console.log('\n'+s.title)
+ for(const j of jobs)if(j.key===key){console.log(j.out.trimStart());if(!j.ok)failed++}
+}
+const missed=jobs.filter(j=>!j.done).length
+if(missed)failed+=missed
+console.log(failed?`\n${failed} of ${jobs.length} jobs failed`:`\nAll passed: ${jobs.length} jobs`)
 process.exit(failed?1:0)

@@ -135,10 +135,25 @@ export const ConcourseEditor=(h:H,e:Editor)=>{
  const b=p.interiors??briefFor(p),plan=l.interiors,routes=routesFor(p)
  const short=plan?.fit.filter(f=>f.wanted>0&&f.placed<f.wanted*.95).sort((x,y)=>x.placed/x.wanted-y.placed/y.wanted)??[]
  const met=plan?plan.fit.filter(f=>f.wanted>0).length-short.length:0,placed=Object.values(l.walks).reduce((n,w)=>n+w.bays.length,0)
+ const walks=Object.values(l.walks).filter(w=>w.hosts)
+ const gates=walks.reduce((n,w)=>n+w.gates.length,0),halls=walks.reduce((n,w)=>n+(w.lobby===undefined?0:w.gates.length),0)
+ const links=walks.flatMap(w=>w.links??[]),split=links.filter(r=>r.end!==undefined).length
+ const closed=walks.reduce((n,w)=>n+(w.closedEnds?.length??0),0)/2
  const camera=plan?.camera,american=b.codes.egress==='IBC 2021'
  return[
  PanelGroup(h,{title:'Circulation'},[length('width','Public width',3,30),length('height','Floor height',2.4,12),choice('circulation','Connections',['Stairs','Escalators','Ramps','Lifts']),
  routes&&h.p.class('help').children(routes.description+' Positions and dimensions are approximate. Changing Connections replaces the venue layout.')]),
+ !!walks.length&&PanelGroup(h,{title:'Entrances and levels'},[
+ h.dl.class('fit').children(
+ h.div.children(h.dt('Street entrances'),h.dd(String(gates))),
+ !!halls&&h.div.children(h.dt('Double-height halls'),h.dd(String(halls))),
+ !!(links.length-split)&&h.div.children(h.dt('Entrance stairs'),h.dd(String(links.length-split))),
+ !!split&&h.div.children(h.dt('Stairs between stands'),h.dd(String(split))),
+ h.div.children(h.dt('Narrowest public aisle'),h.dd(Math.min(...walks.map(w=>w.aisle)).toFixed(2)+' m'))),
+ !gates&&h.p.class('help warning').children('No street entrance fits. Increase the public width or adjust the first tier.'),
+ !!closed&&h.p.class('help warning').children(`${closed} ${closed===1?'change of level needs':'changes of level need'} more room for stairs. A guard closes each end.`),
+ !!gates&&Button(h,'button wide','View entrance hall').on('click',act.camera('Entrance hall')),
+ walks.some(w=>!!w.players)&&Button(h,'button wide','View players’ tunnel').on('click',act.camera('Players’ tunnel'))]),
  // Every finish of the concourses and what opens off them. Each follows the building's architecture until it is chosen here.
  PanelGroup(h,{title:'Finishes'},[
  ...finishNames.map(([key,label])=>Select(h,{label,value:look[key] as string,items:finishes[key] as readonly string[],to:v=>systems.finish(key,label,v)})),

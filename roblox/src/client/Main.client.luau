@@ -10,6 +10,8 @@ local root = ReplicatedStorage:WaitForChild("Stadium")
 local Scale = require(root.shared.Scale)
 local Venue = require(root.shared.Venue)
 local plan = require(root.studio.engine.plan)
+local access = require(root.studio.engine.access)
+local walkout = require(root.studio.geometry.walkout)
 local Builder = require(script.Parent.Builder)
 local Hud = require(script.Parent.Hud)
 local Lights = require(script.Parent.Lights)
@@ -35,6 +37,8 @@ Hud.start()
 
 local design: any, layout: any
 local shown = 0
+--- The landings to go to, facing along the way in.
+local stops: { [string]: any } = {}
 --- The club and the shop to go to, by name: the ones nearest the south stand's first floor.
 local destinations: { [string]: Venue.Room } = {}
 local function visitable()
@@ -88,7 +92,12 @@ local function show(encoded: string, revision: number)
 	Sounds.show(design)
 	visitable()
 	Map.show(charted())
-	Hud.venue(design, layout)
+	stops = {
+		["Entrance hall"] = access.entryPoint(nil, layout, true),
+		Concourse = access.entryPoint(nil, layout, false),
+		["Players’ tunnel"] = walkout.playersPoint(nil, layout),
+	}
+	Hud.venue(design, layout, stops)
 end
 
 for _, name in HttpService:JSONDecode(remotes:GetAttribute("Own") or "[]") do
@@ -158,10 +167,17 @@ scored.OnClientEvent:Connect(function(side: string, points: number)
 end)
 
 -- Getting about.
-local function place(name: string): Vector3?
+local function place(name: string): (Vector3?, Vector3?)
 	local l = layout
 	if not l then
-		return nil
+		return nil, nil
+	end
+	local stop = stops[name]
+	if stop then
+		-- Stand the root just above the landing and face along the
+		-- route. A fixed radial offset can put it inside a room or well.
+		local a, b = stop.at, stop.look
+		return Vector3.new(a.x, a.y + 1.04, a.z), Vector3.new(b.x, a.y + 1.04, b.z)
 	end
 	local function on(part: string, edge: any, up: number, t: number?): Vector3
 		local s = plan.sample(nil, l.plan, part, t or 0.5, edge)
@@ -174,33 +190,33 @@ local function place(name: string): Vector3?
 		end
 	end
 	if name == "Pitch" then
-		return Vector3.new(4, l.event.platformH + 1.6, l.event.centerZ)
+		return Vector3.new(4, l.event.platformH + 1.6, l.event.centerZ), nil
 	elseif name == "Outside" or not south then
 		-- Where people arrive, which is on the street and not always at the height of the field.
 		local arrival = remotes:GetAttribute("Arrival")
 		if typeof(arrival) == "Vector3" then
-			return arrival + Vector3.new(0, 1.2, 0)
+			return arrival + Vector3.new(0, 1.2, 0), nil
 		end
 		local back = if south then south.back.d0 else 30
-		return on(if south then south.part else "south", plan.flat(nil, back + design.facade.offset + 26, 0), 1.6)
+		return on(if south then south.part else "south", plan.flat(nil, back + design.facade.offset + 26, 0), 1.6), nil
 	elseif name == "Lower tier" or name == "Upper tier" then
 		local deck = if name == "Lower tier" then south.decks[1] else south.decks[#south.decks]
 		local r = deck.rows[math.max(1, math.ceil(#deck.rows * 0.6))]
-		return on(south.part, r.front, 1.7, 0.5)
-	elseif name == "Concourse" then
-		for _, deck in south.decks do
-			local walk = l.walks[deck.key]
-			if walk then
-				return on(south.part, plan.shifted(nil, walk.inner, 1.5, walk.floor - walk.inner.y0), 1.7, 0.5)
-			end
-		end
+		return on(south.part, r.front, 1.7, 0.5), nil
 	end
-	return nil
+	return nil, nil
 end
 Hud.onGo = function(name: string)
 	local room = destinations[name]
 	local spot = room and Venue.inside(room)
-	local to = if spot then Vector3.new(spot.x, spot.y + 1.7, spot.z) else place(name)
+	local to: Vector3?, look: Vector3? = nil, nil
+	if room and spot then
+		to = Vector3.new(spot.x, spot.y + 1.7, spot.z)
+		look = to :: Vector3 + Vector3.new(room.into.x, 0, room.into.z)
+	else
+		to, look = place(name)
+	end
+	local revision = shown
 	local character = player.Character
 	if not to or not character then
 		return
@@ -211,7 +227,10 @@ Hud.onGo = function(name: string)
 		pcall(function()
 			player:RequestStreamAroundAsync(at, 5)
 		end)
-		local facing = CFrame.lookAt(at, if room then at + Vector3.new(room.into.x, 0, room.into.z) else Vector3.new(0, at.Y, 0))
+		if revision ~= shown or player.Character ~= character then
+			return
+		end
+		local facing = CFrame.lookAt(at, if look then look * K else Vector3.new(0, at.Y, 0))
 		character:PivotTo(facing)
 		-- The camera follows from where it looks, so it is turned to look the same way.
 		local camera = workspace.CurrentCamera
@@ -221,6 +240,7 @@ Hud.onGo = function(name: string)
 		local body = character.PrimaryPart
 		if body then
 			body.AssemblyLinearVelocity = Vector3.zero
+			body.AssemblyAngularVelocity = Vector3.zero
 		end
 	end)
 end

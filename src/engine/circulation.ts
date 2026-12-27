@@ -5,8 +5,9 @@
  * that overlap.
  */
 import {type Project,type Segment,clamp,isCorner,labels,segments,sides} from '../model/project'
-import {bayChord,clearWidth,frontage,galleryEntry,rakeLimit,walkFace,walkStations,walkStation,walkClearance,type Well} from './walk-section'
-import {suiteFront,suiteOffset} from './suite-section'
+import {bayChord,clearWidth,distinctStations,frontage,galleryEntry,rakeLimit,walkFace,walkSection,walkStations,walkStation,walkClearance,type Well} from './walk-section'
+import {linkAt,linkLimit,linkSize,stepLimit,type Link,type Threshold} from './access'
+import {fitDrawnSuites,suiteFront,suiteOffset} from './suite-section'
 import {arc,atDistance,distanceAt,flat,gradeOf,level,sample,shifted,wallTop,type Arc,type Plan,type Edge} from './plan'
 import type {Deck,Zone} from './layout'
 import {type Interiors,type Kind,type LevelKind,footprint,modules,rampLoop} from '../interiors/modules'
@@ -37,8 +38,20 @@ export type Walkway={path:Arc;stations:number[];inner:Edge;outer:Edge;floor:numb
  /** The way down to the field from here for the teams. */
  players?:[number,number]
  bays:Bay[];omitted:number;accessible:boolean
- /** Clear height of a low rear landing over a ground pavilion, never a public route. */
+ /** Clear height where the route still runs under a low rear landing. */
  lowLanding?:number
+ /** Extra depth on the paved apron to put an open pavilion beyond a low stand. */
+ setback?:number
+ /** A separate public level between the street doors and the foot of the cores. */
+ lobby?:number
+ /** Setback along each end per metre in from the outside corner. */
+ mitre?:[number,number]
+ links?:Link[];thresholds?:Threshold[];closedEnds?:(0|1)[]
+ /** Full-depth shafts in just the wide stretches of a tapered floor.
+  * All four dimensions are measured along or across the outside arc. */
+ localCores?:{start:number;end:number;depth:number;returnLength:number}[]
+ /** Raised ends without an adjoining walk, including missing upper tiers. */
+ exposed?:(0|1)[]
  /** At the top of its tier, where the bowl is in view over the back row, and not at the level of the tier's tunnels. */
  open:boolean
  /** On an open walkway, whether suites stand between it and the back row, so its inner edge is their back wall and not a rail. */
@@ -247,10 +260,16 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
  const floor=open?d.back.y0:ring??tunnelLevel(d)
  const minClear=p.concourse.height*.6
  const clear=open?undefined:d.rows.find(r=>r.front.y0-floor>minClear+d.config.thickness)
- const outer=level(shifted(z.back,p.facade.offset-.54),floor)
+ // A shallow open stand has no closed façade constraining its kiosks.
+ // Shift both edges together on the existing plinth. This keeps the room
+ // depths and the full aisle, without lifting the seats or lowering grade.
+ const landing=Math.min(d.back.y0,d.back.y1)-floor-d.config.thickness
+ const pavilion=entry&&!next&&!clear&&!open&&floor<=.1&&!plan.venue&&!isCorner(d.part)&&!p.stands[z.side].facade
+ const setback=pavilion&&landing<walkClearance?Math.min(4,d.config.rear+.2):0
+ const outer=level(shifted(z.back,p.facade.offset-.54+setback),floor)
  // Its wall stands far enough behind the openings between the rows for each to have a passage of its own, not a bare doorway.
  const reach=d.rows.findLast(r=>r.holes.some(h=>h.kind==='portal'))?.back.d0??-Infinity
- const innerD=Math.max(clear?.front.d0??d.back.d0,reach+1.2,outer.d0-Math.min(d.config.concourse,p.concourse.width))
+ const innerD=Math.max(clear?.front.d0??d.back.d0+setback,reach+1.2,outer.d0-Math.min(d.config.concourse,p.concourse.width))
  const inner=open?level(shifted(d.back,behind),floor):flat(Math.min(outer.d0-1.1,innerD),floor)
  if(!open)inner.d1=outer.d1-(outer.d0-inner.d0)
  const path=arc(plan,z.part,outer),len=path.length
@@ -292,8 +311,15 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
  if(inside<2.4){inside=0;apron=0;outside=spare>=2.2?Math.min(4.6,spare):0}
  // A narrow upper tier must reserve the continuous core first. Try the
  // full aisle, then the existing minimum aisle and a lower room head.
- if(outerCore&&clear&&outside>outerCore)outside=outerCore
- if(outerCore&&outside<outerCore&&clear&&width+under>=outerCore+1.8){
+ // Where the next floor narrows, a pair of 1.8 m flights can
+ // narrow together. Retain an unbroken shaft and at least 1.8 m
+ // beside it. Only the ground level sets the original target.
+ if(outerCore&&clear){
+  const limit=width+Math.max(under,Math.min(0,normal))-1.8
+  if(limit>=flight.shaft)outerCore=Math.min(outerCore,limit)
+  if(outside>outerCore)outside=outerCore
+ }
+ if(outerCore&&outside<outerCore&&clear&&width+under>=outerCore+1.8-1e-6){
   outside=outerCore
   if(width+under<outside+1.8+2.4)under=clamp(available(walkClearance),0,12)
   const fit=width+under-outside
@@ -309,7 +335,7 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
  }
  // In a ground pavilion, the wall must clear the actual rear landing.
  if(hosts&&!accessible&&Math.min(d.back.y0,d.back.y1)-floor-d.config.thickness<roomHeight){
-  outside=Math.max(0,Math.min(outside,between(shifted(d.back,d.config.rear),outer)))
+  outside=Math.max(0,Math.min(outside,between(shifted(d.back,d.config.rear+setback),outer)))
  }
  // Rooms are a storey tall at most. The route is as tall as the back of its tier and the floor above leave it, up to twice its rooms or the height the venue is known to have, and never so tall for its width that it is a slot.
  const back=Math.max(2.5,d.back.y0-floor-.66),storey=next?tunnelLevel(next)-floor-.9:Infinity
@@ -340,11 +366,12 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
  }
  for(const [a,b] of players?[...gatesAt,players]:gatesAt){const more=1.5+lean((a+b)/2);take(free.inner,distanceAt(path,a)-more,distanceAt(path,b)+more)}
  // People come in through the outer wall of the lowest level, so no room stands across a way in.
- const ways=entry&&hosts?gatePositions(z):[]
+ const rise=floor-gradeOf(plan)
+ const ways=entry&&hosts&&(Math.abs(rise)<=stepLimit||rise>=minimumStorey)?gatePositions(z):[]
  for(const g of ways)take(free.outer,distanceAt(path,g)-gateWidth/2,distanceAt(path,g)+gateWidth/2)
  return{deck:d,path,free,depth:{inner:inside,outer:outside},head,wants:[],rise:0,
   info:{path,stations,inner,outer,floor,previous,length:len,columns,portals:gatesAt,players,bays:[],omitted:0,accessible,open,suited:open&&suited,kind,hosts,aisle:width-outside-apron,apron,under,width,
-   bands:{inner:inside,outer:outside},soffit:{inner:innerHeight,outer:ceiling},gates:ways}}
+   bands:{inner:inside,outer:outside},soffit:{inner:innerHeight,outer:ceiling},gates:ways,setback:setback||undefined}}
 }
 /** Stand a module on a walkway where it fits, at full size if anywhere will take it and cut down to the widest gap if not. */
 function place(lane:Lane,kind:Kind,units:number,target:number,bands:Band[],rise=0,size?:{frontage:number;depth:number}){
@@ -380,10 +407,31 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   const list=lanes.filter(l=>(!levels||levels.includes(l.deck.level))&&(kind==='lift'||!l.pit))
   return kind==='escalator'?list.filter((l,i)=>i===list.length-1||l.rise>=stackedStorey):list
  }
- // At an unpierced corner the floor belongs to the adjoining concourse.
- // Guessing from the first row instead puts a step of several metres at the joint.
+ // Solve the ring before sizing shafts or placing rooms. An unpierced
+ // segment has no portal sill of its own. Continue a common datum through
+ // intervening corners and end stands, but never move a real tunnel or
+ // force a higher floor under a low rake. Surveyed split levels retain
+ // their assigned adjoining stand.
+ const pierced=(d:Deck)=>d.rows.some(r=>r.holes.some(h=>h.kind==='portal'))
  const ringFloor=(d:Deck)=>{
-  if(!routes||!isCorner(d.part)||gates(d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))).length)return
+  if(pierced(d))return
+  if(!routes){
+   const i=segments.indexOf(d.part),n=segments.length
+   let y:number|undefined
+   for(const direction of [-1,1])for(let step=1;step<n;step++){
+    const other=zones[(i+step*direction+n)%n]?.decks[d.level]
+    if(!other)break
+    if(!pierced(other))continue
+    const sill=tunnelLevel(other)
+    if(y!==undefined&&Math.abs(y-sill)>.001)return
+    y=sill
+    break
+   }
+   if(y===undefined)return
+   if(Math.min(d.back.y0,d.back.y1)-d.config.thickness-y<walkClearance+.1)return
+   return y
+  }
+  if(!isCorner(d.part))return
   const side=p.layout.survey==='hardrock'?(d.part==='ne'||d.part==='se'?'east':'west'):
    (d.part==='ne'||d.part==='nw'?'north':'south')
   const stand=zones.find(z=>z.part===side)?.decks[d.level]
@@ -397,11 +445,20 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
    if(!outerCore&&lane.info.accessible&&lane.info.hosts&&lane.info.floor>.1&&lane.depth.outer>=flight.shaft)outerCore=lane.depth.outer
    const w=lane.info
    const landing=Math.min(d.back.y0,d.back.y1)-w.floor-d.config.thickness
-   if(w.hosts&&!w.accessible&&landing<walkClearance)w.lowLanding=landing
+   if(w.hosts&&!w.accessible&&landing<walkClearance&&w.inner.d0+w.apron<d.back.d0+d.config.rear+.05)w.lowLanding=landing
    if(w.hosts&&w.aisle<1.8-1e-6)issues.add(labels[zone.part]+' has insufficient concourse width at a narrow section.')
    last=w.floor;walks[d.key]=w
    return lane
   })
+  // On a drawn wall a narrower storey can otherwise displace the
+  // whole stair sideways. Carry its front through the floors below.
+  if(plan.venue?.drawn){
+   const depth=Math.min(...lanes.filter(l=>l.info.hosts&&l.depth.outer>=flight.shaft).map(l=>l.depth.outer))
+   for(const l of lanes)if(l.depth.outer>depth){
+    l.info.aisle+=l.depth.outer-depth
+    l.depth.outer=l.info.bands.outer=depth
+   }
+  }
   // Stairs and lifts run in one shaft through every level, so each level's storey is measured from the one that holds rooms below it.
   // The lowest comes down to the street. In a sunken bowl the street is over the lowest concourse, which is then where the public shafts stop.
   const lowest=lanes.find(l=>l.info.hosts&&l.info.accessible)
@@ -413,6 +470,34 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   })
   return{zone,lanes,raised,above:raised.filter(l=>l.deck.level).reduce((n,l)=>n+l.deck.count,0)}
  })
+ // Intersect the offset lines at bevelled corners. The outer ends meet
+ // but a wall offset inwards and carried to that same station projects
+ // into the adjoining aisle. Reserve the whole depth of a room at a turn.
+ if(!plan.ellipse)for(const [i,s] of stands.entries()){
+  const next=stands[(i+1)%stands.length]
+  for(const [level,lane] of s.lanes.entries()){
+   const other=next.lanes[level]
+   if(!lane.info.hosts||!other?.info.hosts)continue
+   const a=sample(plan,s.zone.part,1,lane.info.outer),b=sample(plan,next.zone.part,0,other.info.outer)
+   const cosine=clamp(a.nx*b.nx+a.nz*b.nz,-1,1)
+   if(cosine>.99999||cosine<-.99||Math.hypot(a.x-b.x,a.z-b.z)>.05)continue
+   const factor=Math.sqrt((1-cosine)/(1+cosine))
+   const reserve=(l:Lane,end:0|1)=>{
+    const w=l.info
+    ;(w.mitre??=[0,0])[end]=factor
+    for(const band of ['inner','outer'] as const){
+     const depth=w.bands.outer+(band==='inner'?w.aisle+w.bands.inner:0)
+     // Inner bays are scheduled along the longer, outside arc. Work
+     // back from their actual frontage and leave the same return as a portal.
+     const ratio=band==='inner'?arc(plan,l.deck.part,w.inner).length/w.length:1
+     const trim=(depth*factor+(band==='inner'?1.5:.25))/Math.max(.1,ratio)
+     take(l.free[band],end?w.length-trim:0,end?w.length:trim)
+    }
+   }
+   reserve(lane,1)
+   reserve(other,0)
+  }
+ }
  const above=stands.reduce((n,s)=>n+s.above,0)
  const programme=program(total,b,p.concourse.height+.5,above)
  if(routes){
@@ -439,6 +524,70 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
  const tally=new Map<Kind,{placed:number;modules:number}>()
  const count=(kind:Kind,units:number,n=1)=>{const t=tally.get(kind)??{placed:0,modules:0};t.placed+=units;t.modules+=n;tally.set(kind,t)}
 
+ // A split-level stair has to meet the joint exactly. Reserve its
+ // landing before spacing movable cores. Surveyed banks have fixed
+ // positions, so fit the links into the spaces between them instead.
+ const joinLevels=()=>{
+  for(const [i,s] of stands.entries()){
+   const next=stands[(i+1)%stands.length]
+   for(let level=0;level<Math.max(s.lanes.length,next.lanes.length);level++){
+    const a=s.lanes[level],b=next.lanes[level]
+    if(!a?.info.hosts||!b?.info.hosts){
+     const w=a?.info.hosts?a.info:b?.info
+     if(w?.hosts&&w.floor>grade+stepLimit)(w.exposed??=[]).push(a?.info===w?1:0)
+     continue
+    }
+    const diff=a.info.floor-b.info.floor
+    if(Math.abs(diff)<=stepLimit)continue
+    const high=diff>0?a:b,low=diff>0?b:a,end=diff>0?1:0,other=end?0:1
+    const w=high.info,v=low.info,size=linkSize(diff,code,true)
+    const fits=(l:Lane,end:number,span:number)=>l.info.bands.outer>=2.5&&l.free.outer.some(([a,b])=>
+     end?b>=l.info.length-.41&&a<=l.info.length-span-.15:a<=.41&&b>=span+.15)
+    const reserve=(l:Lane,end:number,span:number)=>take(l.free.outer,end?l.info.length-span-.15:0,end?l.info.length:span+.15)
+    const p=walkFace(plan,high.deck.part,w,'outer',end),q=walkFace(plan,low.deck.part,v,'outer',other)
+    const below=stands[end?i:(i+1)%stands.length].lanes[level-1]
+    if(Math.abs(diff)<=linkLimit&&Math.hypot(p.x-q.x,p.z-q.z)<.05&&p.nx*q.nx+p.nz*q.nz>.999&&
+     (!below||v.floor-below.info.floor>walkClearance+.45)&&fits(high,end,size.length)&&fits(low,other,size.landing)){
+     const run=linkAt(w,size,end?w.length:0,end?-1:1,v.floor,end)
+     ;(w.links??=[]).push(run)
+     ;(v.thresholds??=[]).push({end:other,from:other?walkStation(v,1,-size.landing):0,to:other?1:walkStation(v,0,size.landing)})
+     reserve(high,end,size.length)
+     reserve(low,other,size.landing)
+    }else{
+     issues.add(labels[w===a.info?s.zone.part:next.zone.part]+' level '+(level+1)+(Math.abs(diff)>linkLimit?' is too far from its neighbour for a joining stair.':' has no room for a stair at the change of level.')+' Both ends are guarded.')
+     ;(w.closedEnds??=[]).push(end)
+     ;(v.closedEnds??=[]).push(other)
+    }
+   }
+  }
+ }
+ if(!routes)joinLevels()
+ // A shaft cannot descend into a link on another floor of this stand.
+ const reserved=(lanes:Lane[],end:0|1)=>Math.max(0,...lanes.map(({info:w})=>{
+  const run=w.links?.find(r=>r.end===end)
+  const turn=w.thresholds?.find(r=>r.end===end)
+  return run?run.length+.15:turn?frontage(w,turn.from,turn.to)+.15:0
+ }))
+
+ // Where no continuous outside room band fits on an upper tier,
+ // measure a proposed shaft locally, including the approach on both
+ // sides. Keep the lower shaft's position and the full clear aisle.
+ const localCore=(l:Lane,from:number,to:number,depth:number)=>{
+  const w=l.info
+  if(!plan.venue?.drawn||w.bands.outer||w.open||w.mitre||!l.deck.level||!depth)return false
+  const start=from-.1,end=to+.1,returnLength=1.5
+  if(start<returnLength||end+returnLength>w.length)return false
+  const extra=[start-returnLength,start,end,end+returnLength].map(s=>atDistance(w.path,s))
+  const stations=distinctStations([...w.stations,...extra])
+  const candidate={...w,localCores:[...w.localCores??[],{start,end,depth,returnLength}]}
+  const width=Math.min(...stations.map(t=>walkSection(plan,l.deck.part,candidate,t).width))
+  if(width<1.8-1e-6)return false
+  w.localCores=candidate.localCores
+  w.stations=stations
+  w.aisle=width
+  return true
+ }
+
  // Vertical circulation first: the same shafts on every raised level of a stand.
  const perSeat=american?ibcWidth(total,'stepped','Open air'):1/(flow.stepped*8)
  type Core={kind:Kind;width:number;depth:number;units:number;bank?:Bank;sag?:number}
@@ -447,10 +596,12 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   const lane=s.raised[0],list:Core[]=[]
   // Shafts stand on the outer wall, or under the seats where the walkway is too narrow to give them a band there.
   const band:Band=!lane||lane.depth.outer>=flight.shaft?'outer':'inner'
-  if(!lane)return{list,band,spare:0,deep:0,stair:0,narrow:0,tall:0}
-  const deep=lane.depth[band],len=lane.info.length-.8,tall=Math.max(0,...climbs('escalator',s.raised).map(l=>l.rise)),stair=shaftWidth(climbs('stair',s.raised),'stair')
+  const start=band==='outer'?reserved(s.lanes,0):0,end=band==='outer'?reserved(s.lanes,1):0
+  if(!lane)return{list,band,start,end,len:0,spare:0,deep:0,stair:0,narrow:0,tall:0}
+  const narrowest=Math.min(...s.raised.map(l=>l.depth[band]))
+  const deep=narrowest>=flight.shaft?Math.min(lane.depth[band],narrowest):lane.depth[band],len=Math.max(0,lane.info.length-.8-start-end),tall=Math.max(0,...climbs('escalator',s.raised).map(l=>l.rise)),stair=shaftWidth(climbs('stair',s.raised),'stair')
   // Never more than half the outer wall, so toilets keep a place on it, but always room for one stair and one lift.
-  return{list,band,deep,stair,tall,narrow:Math.min(flight.width,(deep-flight.wall)/2),spare:Math.min(len,Math.max(len*.5,stair+flight.car+2*gap))}
+  return{list,band,start,end,len:len+.8,deep,stair,tall,narrow:Math.min(flight.width,(deep-flight.wall)/2),spare:Math.min(len,Math.max(len*.5,stair+flight.car+2*gap))}
  })
  type Shafts=typeof cores[number]
  const add=(c:Shafts,kind:Kind,width:number,depth:number,units:number)=>{
@@ -521,8 +672,8 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   // into stair bays. One pair can serve multiple storeys.
   if(choice==='Stairs'&&s.above&&ask('escalator').count>0&&holds(i)&&s.raised.every(l=>l.depth[c.band]>=flight.escalator*2)){
    const width=escalatorPlan(c.tall).frontage
-   if(width+gap<=c.spare+s.raised[0].info.length*.15){
-    c.spare+=s.raised[0].info.length*.15
+   if(width+gap<=c.spare+c.len*.15){
+    c.spare+=c.len*.15
     add(c,'escalator',width,2*flight.escalator,2)
    }
   }
@@ -543,7 +694,7 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
    else break
   }
   // Escalators may take a little more of the wall than the stairs were allowed.
-  if(c.list.length&&!c.list.some(x=>x.kind==='escalator'))c.spare+=stands[i].raised[0].info.length*.15
+  if(c.list.length&&!c.list.some(x=>x.kind==='escalator'))c.spare+=c.len*.15
   for(let n=moving[i]-c.list.filter(x=>x.kind==='escalator').length*2;n>0;n-=2)if(!add(c,'escalator',escalatorPlan(c.tall).frontage,Math.min(2,n)*flight.escalator,Math.min(2,n)))break
  }
  }
@@ -576,7 +727,7 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   // Deal the kinds out evenly so lifts and escalators stand between the stairs, then space them along the wall.
   const seen=new Map<Kind,number>(),size=(k:Kind)=>list.filter(c=>c.kind===k).length
   const order=routes?[...list].sort((a,b)=>b.width-a.width):list.map(c=>{const k=seen.get(c.kind)??0;seen.set(c.kind,k+1);return{c,key:(k+.5)/size(c.kind)}}).sort((x,y)=>x.key-y.key).map(x=>x.c).sort((a,b)=>Number(b.kind==='escalator')-Number(a.kind==='escalator'))
-  const band=cores[i].band,len=first.info.length,shafts:Free=[[.4+wedge(s,0,band),len-.4-wedge(s,1,band)]]
+  const band=cores[i].band,len=first.info.length,shafts:Free=[[.4+Math.max(cores[i].start,wedge(s,0,band)),len-.4-Math.max(cores[i].end,wedge(s,1,band))]]
   if(band==='inner')for(const l of s.lanes)for(const [a,b] of l.info.players?[...l.info.portals,l.info.players]:l.info.portals)take(shafts,distanceAt(l.path,a)-1.5,distanceAt(l.path,b)+1.5)
   // A shaft comes down to the lowest level, where it keeps clear of the ways in if it can.
   const lowest=s.lanes[0].info,clear:Free=shafts.map(([a,b])=>[a,b])
@@ -616,7 +767,8 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
     // Reserve a boarding area below the first arrival, even when
     // that level has no downward flight of its own.
     if(j<0&&Math.abs(l.info.floor-(served[0].info.floor-served[0].rise))>.01)continue
-    if(l.depth[band]<c.depth+(c.sag??0)-1e-6){
+    if(l.depth[band]<c.depth+(c.sag??0)-1e-6&&
+     !(band==='outer'&&j>=0&&(c.kind==='stair'||c.kind==='lift')&&localCore(l,from,to,lowest.bands.outer))){
      if(s.raised.includes(l)){
       l.info.omitted++
       issues.add(labels[s.zone.part]+' cannot fit every shaft through all concourse levels.')
@@ -642,6 +794,53 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
    const machines=c.kind==='escalator'?served.length:1
    count(c.kind,c.units*machines,machines)
   }
+ }
+
+ if(routes)joinLevels()
+ // Street doors belong to the nearest usable floor. A tall first
+ // storey already has shafts to grade. A short podium or a sunken
+ // entrance needs its own flight in a clear length of the outer band.
+ for(const s of stands){
+  const first=s.lanes[0]
+  if(!first?.info.hosts)continue
+  const lowest=first.info
+  if(lowest.floor-grade>=minimumStorey&&lowest.bands.outer>=2.4)lowest.lobby=grade
+  if(isCorner(s.zone.part))continue
+  if(lowest.lobby!==undefined||Math.abs(lowest.floor-grade)<=stepLimit)continue
+  const lanes=s.lanes.filter(l=>l.info.hosts&&l.info.bands.outer>=2.5)
+  lanes.sort((a,b)=>Math.abs(a.info.floor-grade)-Math.abs(b.info.floor-grade))
+  const receive=lanes[0]
+  if(!receive)continue
+  const w=receive.info,delta=w.floor-grade
+  const targets=gatePositions(s.zone)
+  const level=Math.abs(delta)<=stepLimit,size=linkSize(delta,code,false)
+  const width=level?gateWidth:size.length
+  for(const target of targets){
+   // Keep the outside landing as close to the desired gate as the
+   // unbroken room frontage allows. Try both hands before moving it.
+   const at=distanceAt(w.path,target),offset=level?0:(width-size.landing)/2
+   const choices=([1,-1] as const).flatMap(dir=>{
+    const mid=slot(receive.free.outer,width+.3,at+dir*offset)
+    if(mid===undefined)return []
+    const door=mid-dir*offset
+    return [{mid,door,dir,cost:Math.abs(door-at)}]
+   })
+   const chosen=choices.sort((a,b)=>Math.abs(a.cost-b.cost)<tie?0:a.cost-b.cost)[0]
+   if(!chosen||chosen.cost>Math.max(9,w.length/targets.length*.55))continue
+   const {mid,door,dir}=chosen
+   take(receive.free.outer,mid-width/2-.15,mid+width/2+.15)
+   w.gates.push(atDistance(w.path,door))
+   if(!level)(w.links??=[]).push(linkAt(w,size,mid-dir*width/2,dir,grade))
+  }
+  w.gates.sort((a,b)=>a-b)
+ }
+ // The last deck owns the perimeter frame. Reserve the approach on the
+ // actual street floor, even if the top tier has no gates of its own.
+ for(const s of stands){
+  const top=s.lanes.at(-1)?.info
+  if(!top)continue
+  const entries=s.lanes.flatMap(l=>l.info.gates)
+  top.columns=top.columns.filter(t=>!entries.some(g=>Math.abs(distanceAt(top.path,g)-distanceAt(top.path,t))<gateWidth/2+.55))
  }
 
  // Rooms next. Each level takes a share of the programme in proportion to the seats it serves.
@@ -703,7 +902,11 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
  }
  if(ask('shop').count>shops)first('shop',pick('shop',99),30,ask('shop').count-shops,true)
  first('kitchen',pick('kitchen',99),24,1,true)
- first('firstAid',pick('firstAid',ask('firstAid').count,true),12)
+ const aid=pick('firstAid',ask('firstAid').count,true)
+ first('firstAid',aid,12)
+ // On a short stand the one unbroken frontage may be around the
+ // corner, especially once a stair or entrance has a proper landing.
+ if(!tally.get('firstAid')?.placed)first('firstAid',pick('firstAid',99).filter(l=>!aid.includes(l)),12,1)
  first('changingPlaces',pick('changingPlaces',99),8,ask('changingPlaces').count)
  const clubs=hosts.filter(h=>offered(h,'lounge')&&h.info.kind==='Club')
  if(ask('lounge').count)for(const h of clubs){
@@ -746,14 +949,16 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
  // A seating gallery can use only the space the fitted rooms leave behind them.
  for(const {info,deck} of hosts)info.gallery=seatingGallery(plan,deck,info)
 
+ fitDrawnSuites(p,plan,zones,walks)
  // The suite level: suites as drawn, press and broadcast on the halfway line of one touchline stand, lounges in what is left.
  const rooms:InteriorPlan['rooms']={},a=p.suites
  const behind=(deck:Deck,out:number,lift:number)=>shifted(deck.back,out,lift)
  /** A row of rooms looking at the pitch: the suite level of a stand, or the cabin behind the last row of one that has none. */
- type Front={z:Zone;edge:Edge;length:number;n:number;depth:number;cabin:number}
+ type Front={z:Zone;edge:Edge;start?:number;length:number;n:number;depth:number;cabin:number}
  const suited:Front[]=zones.filter(z=>!isCorner(z.part)&&z.suites>0&&z.decks[a.location+1]).map(z=>{
-  const deck=z.decks[a.location],edge=suiteFront(deck)
-  return{z,edge,length:arc(plan,z.part,edge).length,n:z.suites,depth:a.depth,cabin:0}
+  const deck=z.decks[a.location],edge=suiteFront(deck),path=arc(plan,z.part,edge)
+  const start=distanceAt(path,z.suiteFit?.from??0),end=distanceAt(path,z.suiteFit?.to??1)
+  return{z,edge,start,length:end-start,n:z.suites,depth:z.suiteFit?.depth??a.depth,cabin:0}
  })
  const spare=(s:Front)=>s.length-1-s.n*a.width,long=(s:{z:Zone})=>s.z.part==='north'||s.z.part==='south'
  // Mirrored touchlines tie: the first, north, is the main stand.
@@ -802,7 +1007,7 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   const start=m.length?centre-middle/2-ahead:(s.length-n*w)/2,list:Room[]=[]
   const ends=s.cabin?[0,0]:[start-.5,s.length-.5-(start+ahead+middle+rest)],pantry=fitted('pantry',1,s.depth).frontage
   const store=ends.map(e=>pantries>0&&e>=pantry+8?(pantries--,pantry):0),lounges=ends.map((e,i)=>e-store[i]>=4?e-store[i]:0)
-  let x=start-lounges[0]-store[0]
+  let x=(s.start??0)+start-lounges[0]-store[0]
   const put=(kind:Kind,width:number,units:number)=>{if(width>0){list.push({kind,from:atDistance(path,x),to:atDistance(path,x+width),width,units});x+=width}}
   const guests=(width:number)=>Math.floor(width*s.depth/loungeArea.clubSeat)
   put('pantry',store[0],1);put('lounge',lounges[0],guests(lounges[0]))

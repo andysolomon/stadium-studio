@@ -30,14 +30,17 @@ describe('drawn outlines',()=>{
  })
  it.each(starters)('%s preserves the bowl and roof and reports any shaft shortfall',name=>{
  const p=readProject(drawnFrom(name)),l=solve(p)
- // This outline already omitted the upper stair and lift. The narrowest
- // section cannot carry a constant shaft band alongside the minimum aisle.
+ // The east stand is too narrow for a constant shaft band, so its stair
+ // and lift stand where it widens and the aisle keeps its width.
  if(name==='Wedge'){
   const w=l.walks['east:1']
   expect(w.width).toBeCloseTo(3.19,2)
-  expect(w.omitted).toBe(2)
-  expect(l.warnings).toEqual(['East stand cannot fit every shaft through all concourse levels.'])
- }else expect(l.warnings).toEqual([])
+  expect(w.omitted).toBe(0)
+  expect(w.localCores?.length).toBeGreaterThan(0)
+  expect(w.aisle).toBeGreaterThanOrEqual(1.8)
+  expect(l.suites).toBe(23)
+ }
+ expect(l.warnings).toEqual([])
  expect(l.clash).toBeUndefined()
  expect(l.total).toBeGreaterThan(15000)
  expect(l.total).toBe(l.decks.reduce((n,d)=>n+d.count,0))
