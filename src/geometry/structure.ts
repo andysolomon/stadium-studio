@@ -12,6 +12,7 @@ import {occupiedTop} from './facade'
 import {furnishing} from './food'
 import {suiteFinish} from './hospitality'
 import {flareOf} from './tunnels'
+import {endWalls,rearWalls} from './ends'
 import {girth,suiteSection,suiteSlab,suiteSupport,type SuiteSection} from '../engine/suite-section'
 import {cornerFlight,landingRuns} from '../engine/corner-flight'
 
@@ -147,6 +148,10 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  parts.emit(beams,`Tier ${d.level+1} rakers and landing`,'stone',{level:d.level,lift:tierLift(d.level)})
  }
  parts.emit(cols,'Columns and transfers')
+ if(!study){
+  parts.emit(endWalls(ctx,z),'Stand end walls')
+  parts.emit(rearWalls(ctx,z),'Walls behind the seats')
+ }
  return parts.list
 }
 

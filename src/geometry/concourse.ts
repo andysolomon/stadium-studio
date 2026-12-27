@@ -8,12 +8,13 @@
  */
 import type {Deck} from '../engine/layout'
 import {type Band,type Bay,type Walkway,gateWidth,roomHeight,well} from '../engine/circulation'
-import {gaps,galleryEntry,walkStation,walkHeight,walkClearance} from '../engine/walk-section'
+import {gaps,galleryEntry,walkFace,walkStation,walkHeight,walkClearance} from '../engine/walk-section'
 import {access} from './access'
-import {gateLink} from '../engine/access'
+import {gateLink,stepLimit} from '../engine/access'
+import {footRoom,shaftFront} from './stairs'
 import {walkFloor,walkStrip} from './walk-floor'
 import {gallery} from './gallery'
-import {arc,atDistance,distanceAt,shifted,wallTop} from '../engine/plan'
+import {arc,atDistance,distanceAt,gradeOf,shifted,wallTop} from '../engine/plan'
 import type {Look} from '../interiors/look'
 import {gatesBefore,lookOf,sectionNumber} from './naming'
 import {ceiling} from './ceiling'
@@ -211,6 +212,23 @@ export const accentLight=[1.21,1.09,.96] as const
  * what is too small to see from there. The model holds that of every concourse the camera is not near, at a small part
  * of the memory. A draft has nothing to leave out.
  */
+/** A wall as tall as a guard along the outer edge of a concourse. It is set out on the floor, because the outer wall
+ * can stop below it, and a sweep would hold the parapet down to the top of that wall. */
+function parapet(s:Sweep,w:Walkway,tone:Tone,from=0,to=1){
+ const n=Math.max(1,Math.ceil((to-from)*w.length/2)),at=(i:number,h:number)=>{const p=walkFace(s.plan,s.part,w,'outer',from+(to-from)*i/n,w.bands.outer);return{...p,y:p.y+h}}
+ for(let i=0;i<n;i++)s.quad(at(i,0),at(i+1,0),at(i+1,1.12),at(i,1.12),tone)
+}
+/** Where the rooms of the next stand are deeper or shallower, the walls between the route and the rooms do not meet at
+ * the joint. Close the step between them, or the route is open there to the frame under the seats. */
+function returnWall(ctx:Context,d:Deck,w:Walkway,pen:Pens,k:Look){
+ const {l}=ctx,i=l.zones.findIndex(z=>z.part===d.part),z=l.zones[(i+1)%l.zones.length],next=z.enabled?z.decks[d.level]:undefined,v=next&&l.walks[next.key]
+ if(!next||!v?.accessible||v.open)return
+ const a=walkFace(l.plan,d.part,w,'inner',1),b=walkFace(l.plan,next.part,v,'inner',0)
+ if(Math.hypot(b.x-a.x,b.z-a.z)<.05)return
+ // Each from its floor to its ceiling, or one wall where the two are within a storey.
+ const mine=[w.floor-.1,w.floor+w.soffit.inner],theirs=[v.floor-.1,v.floor+v.soffit.inner],one=mine[0]<theirs[1]&&theirs[0]<mine[1]
+ for(const [y0,y1] of one?[[Math.min(mine[0],theirs[0]),Math.max(mine[1],theirs[1])]]:[mine,theirs])pen.s.quad({...b,y:y0},{...a,y:y0},{...a,y:y1},{...b,y:y1},k.wall)
+}
 export function concourse(ctx:Context,d:Deck,far=false,focus?:number){
  const steps=drawing(ctx,d,far,focus)
  for(;;){const step=steps.next();if(step.done)return step.value}
@@ -234,8 +252,12 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
   const cuts=(w.links??[]).filter(r=>r.y<w.floor&&r.end===undefined).map(r=>[r.from,r.to] as [number,number])
   for(const [a,b] of gaps(cuts,w.length,0))s.trim(shifted(w.outer,0,-.27),.42,.46,concrete,a,b)
   if(w.floor>.1&&!w.bands.outer){
-   s.trim(shifted(w.outer,0,.94),.08,.07,steel)
-   s.band(w.outer,shifted(w.outer,0,.59),shade(concrete,.91))
+   // As tall as a guard has to be, and closed to the top: there is nothing but the drop behind it. It is open to the
+   // stairs, lifts and bridges that stand outside the edge.
+   for(const [a,b] of gaps(w.bays.filter(b=>b.band==='outer'&&vertical(b)).map(b=>[b.from,b.to]),w.length,0)){
+    s.trim(shifted(w.outer,0,1.12),.08,.07,steel,a,b)
+    parapet(s,w,shade(concrete,.91),a,b)
+   }
   }
  }
  if(w.hosts&&q){
@@ -253,6 +275,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
   // A measured wall too low for a room leaves the outer band empty.
   const low=(t:number)=>wallTop(l.plan,part,t)-w.floor<2.2
   const front=(band:Band,from:number,to:number)=>walkFrame(s,w,band,from,to)
+  const under=zone.decks[zone.decks.indexOf(d)-1],beneath=under&&l.walks[under.key]
   for(const [i,bay] of w.bays.entries()){
    if(bay.band==='outer'&&low(bay.at)&&!vertical(bay))continue
    // A room follows its wall, in short straight lengths where a measured or curved wall bends.
@@ -269,6 +292,8 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    else if(close)furnished??=detailed()
    const pen=i===focus?local!:close?furnished!:pens
    drawBay(frame,pen,bay,pen===pens?fine:2,tones,code,i+d.level*3,!above?.bays.some(b=>vertical(b)&&b.band===bay.band&&b.from<bay.to&&b.to>bay.from),baySite(s,w,bay))
+   if(well(w,bay)&&beneath?.hosts&&!beneath.open&&Math.abs(w.floor-bay.rise-beneath.floor)<.05)shaftFront(frame,pens,bay,beneath.soffit.outer,k.wall,baySite(s,w,bay))
+   if(bay.ground&&w.lobby===undefined&&w.floor-bay.rise<gradeOf(l.plan)-stepLimit)footRoom(frame,pens,bay,k.wall)
    // A room is lower than the route in front of it, under the seats and wherever the concourse is tall. Wall closes the difference.
    const over=(bay.band==='inner'?hIn:hOut)-bay.head
    if(!vertical(bay)&&over>.05){
@@ -296,6 +321,8 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    const taken=(band:Band)=>w.bays.filter(b=>b.band===band).map(b=>pad(b.from,b.to))
    // What comes down from the level above lands in the band below it, and is left open to the route.
    const links=[...w.links??[],...w.thresholds??[]].map(r=>pad(r.from,r.to))
+   // The bridges to a ramp tower leave across the outer edge.
+   const bridges=w.bays.filter(b=>b.spiral).map(b=>pad(b.from,b.to))
    const landing=(band:Band)=>(above?.bays??[]).filter(b=>b.band===band&&vertical(b)).map(b=>pad(b.from,b.to,.2))
    let n=d.level
    if(deep&&!low(.5)){
@@ -310,6 +337,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
      if(roofed)lit.ribbon(w.outer,-deep,hOut,w.outer,0,hOut,shade(soffit,.9),a,b)
     }
    }
+   else if(deep)for(const [a,b] of gaps([...links,...bridges],len,0))parapet(s,w,shade(concrete,.91),a,b)
    const entries=w.gallery?.entries??w.portals.map(([a,b])=>pad(a,b,flareOf(k)))
    const mouths=[...entries,...w.players?[pad(...w.players,wayMargin)]:[]],prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
    if(w.open){
@@ -331,6 +359,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
     }
    }else{
     for(const [a,b] of gaps([...taken('inner'),...landing('inner'),...mouths],len))wall(front('inner',a,b),pens,hIn,k,fine,n++,bendy,furnish)
+    returnWall(ctx,d,w,pens,k)
     if(w.gallery){
      gallery(pens,w,k)
      if(fine)fitGallery(w,pens,k,furnish)

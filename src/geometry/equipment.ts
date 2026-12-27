@@ -99,7 +99,7 @@ export function platform(ctx:Context,table=false){
  // The plinth is street level, with the bowl sunk into it as built.
  const g=gradeOf(l.plan)-.06,{apron,ground}=l.plan.venue!
  if(ground){
- const inner=l.zones.flatMap(z=>Array.from({length:16},(_,j)=>{const p=radial({...facadeBase(l.plan,z.part,j/16),y:g},0,.2);return[p.x,p.z]})).flat()
+ const inner=l.zones.flatMap(z=>Array.from({length:32},(_,j)=>{const p=radial({...facadeBase(l.plan,z.part,j/32),y:g},0,.2);return[p.x,p.z]})).flat()
  s.polygon([ground.flat(),inner],g,top,-.67,shade(top,.74))
  }
  for(const z of l.zones){
@@ -108,11 +108,18 @@ export function platform(ctx:Context,table=false){
  const dug=z.decks.some(d=>{const w=l.walks[d.key];return w?.hosts&&w.accessible&&w.floor<g}),inset=dug?-.05:-1.4
  // Where stairs and lifts come down to the street inside the wall, the street runs in under the lowest concourse to meet them.
  const lobby=z.decks.map(d=>l.walks[d.key]).find(w=>w?.lobby!==undefined||w?.bays.some(b=>b.ground&&Math.abs(w.floor-b.rise-g-.06)<.05))
- const inside=(t:number)=>lobby?{...walkFace(l.plan,z.part,lobby,'inner',t,Math.max(0,lobby.apron)),y:g}:at(t,inset)
+ const lip=dug&&!lobby?z.decks.map(d=>l.walks[d.key]).filter(w=>w?.hosts&&w.accessible&&w.floor<g):[]
+ // Over those rooms it still covers the thickness of the outer wall, up to the back of the nearest of them.
+ const cover=(t:number)=>{
+ const wall=at(t,inset),n=radial({...facadeBase(l.plan,z.part,t),y:0},0,1),o=radial({...facadeBase(l.plan,z.part,t),y:0},0),nx=n.x-o.x,nz=n.z-o.z
+ const gap=lip.map(w=>{const p=walkFace(l.plan,z.part,w,'outer',t,w.bands.outer);return(wall.x-p.x)*nx+(wall.z-p.z)*nz}).filter(v=>v>0)
+ return gap.length?at(t,inset-Math.min(3,...gap)):wall
+ }
+ const inside=(t:number)=>lobby?{...walkFace(l.plan,z.part,lobby,'inner',t,Math.max(0,lobby.apron)),y:g}:cover(t)
  for(let j=0;j<32;j++){
  const a=j/32,b=(j+1)/32,i0=inside(a),i1=inside(b),o0=at(a,apron),o1=at(b,apron)
  // The street faces up, as every floor does: the game makes solid ground only of what does.
- if(lobby&&ground)s.quad(i1,at(b,.2),at(a,.2),i0,top)
+ if(ground)s.quad(i1,at(b,.2),at(a,.2),i0,top)
  if(!ground){s.quad(i1,o1,o0,i0,top);s.quad(o0,{...o0,y:-.67},{...o1,y:-.67},o1,shade(top,.74))}
  s.quad(i1,{...i1,y:-.2},{...i0,y:-.2},i0,shade(top,.6))
  s.tri(V(0,-.119,0),{...i1,y:-.119},{...i0,y:-.119},top)

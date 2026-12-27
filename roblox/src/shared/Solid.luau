@@ -2,16 +2,18 @@
 --!native
 --!optimize 2
 -- What can be stood on and what stops you, worked out from the drawing itself: every panel that faces up becomes a
--- floor plate under it, and every tall panel that faces sideways a wall plate behind it. The server makes one unseen
+-- floor plate under it, every tall panel that faces sideways a wall plate behind it, and every broad panel that faces
+-- down a ceiling plate over it, so that nobody jumps up through what they see over their head. The server makes one unseen
 -- part for each, so players and the ball meet the building exactly where it is drawn.
 local Solid = {}
 
 local read = buffer.readf32
 local sqrt, min, max, abs = math.sqrt, math.min, math.max, math.abs
 
---- Floors are this thick below what is drawn, and walls this thick behind it, in metres.
+--- Floors are this thick below what is drawn, walls this thick behind it, and ceilings this thick over it, in metres.
 Solid.floor = 0.3
 Solid.wall = 0.2
+Solid.ceiling = 0.12
 
 export type Plates = {
 	--- Fifteen numbers a plate: its middle, the way it runs, the way it faces, then how long, how thick and how wide it is.
@@ -44,6 +46,19 @@ function Solid.plates(parts: { any }): Plates
 	end
 	local boxes, triangles = buffer.create(max(1, total) * 60), buffer.create(max(1, total) * 80)
 	local n, t = 0, 0
+	--- One triangle of a panel. The plate is made under it, so for a ceiling it is first moved up by its own thickness.
+	local function corners(data: buffer, a: number, b: number, c: number, thick: number, lift: number)
+		local to = t * 40
+		buffer.copy(triangles, to, data, a, 12)
+		buffer.copy(triangles, to + 12, data, b, 12)
+		buffer.copy(triangles, to + 24, data, c, 12)
+		for i = 1, if lift > 0 then 3 else 0 do
+			local y = to + i * 12 - 8
+			buffer.writef32(triangles, y, read(triangles, y) + lift)
+		end
+		buffer.writef32(triangles, to + 36, thick)
+		t += 1
+	end
 	for _, part in parts do
 		if not Solid.takes(part) then
 			continue
@@ -51,7 +66,9 @@ function Solid.plates(parts: { any }): Plates
 		local data = part.geometry.data
 		-- A tunnel roof can be much thinner than a concourse slab.
 		local depth = part.plateDepth or Solid.floor
-		local support = part.layer == "structure" or part.layer == "facade" or part.layer == "roof"
+		-- The sides of a tunnel are drawn in slices less than half a metre long where its ceiling comes down to the seats.
+		-- Left out as trim, they were walls that anyone could walk through into the frame of the building.
+		local support = part.layer == "structure" or part.layer == "facade" or part.layer == "roof" or string.find(part.name, "unnel structure", 1, true) ~= nil
 		for k = 0, part.geometry.panels - 1 do
 			local at = k * 80
 			local nx, ny, nz = read(data, at + 48), read(data, at + 52), read(data, at + 56)
@@ -61,17 +78,14 @@ function Solid.plates(parts: { any }): Plates
 			if read(data, at + 76) == 3 then
 				-- A level triangle of some size: the ground inside a bowl, a floor with a corner cut off.
 				local ux, uz, vx, vz = bx - ax, bz - az, cx - ax, cz - az
-				if ny > 0.99 and abs(ux * vz - uz * vx) >= 1 then
-					local to = t * 40
-					buffer.copy(triangles, to, data, at, 36)
-					buffer.writef32(triangles, to + 36, depth)
-					t += 1
+				if abs(ny) > 0.99 and abs(ux * vz - uz * vx) >= 1 then
+					corners(data, at, at + 12, at + 24, if ny > 0 then depth else Solid.ceiling, if ny > 0 then 0 else Solid.ceiling)
 				end
 				continue
 			end
 			local dx, dy, dz = read(data, at + 36), read(data, at + 40), read(data, at + 44)
-			local floor = ny > 0.6
-			if not floor and abs(ny) >= 0.35 then
+			local floor, lid = ny > 0.6, ny < -0.6
+			if not floor and not lid and abs(ny) >= 0.35 then
 				continue
 			end
 			-- Along the longer side, kept square to the way the panel faces.
@@ -105,14 +119,14 @@ function Solid.plates(parts: { any }): Plates
 			local px, py, pz, qx, qy, qz = cx - ax, cy - ay, cz - az, dx - bx, dy - by, dz - bz
 			local sx, sy, sz = py * qz - pz * qy, pz * qx - px * qz, px * qy - py * qx
 			local spare = long * wide - sqrt(sx * sx + sy * sy + sz * sz) / 2
-			if floor and spare > 0.25 and spare > long * wide * 0.07 then
-				local to = t * 40
-				buffer.copy(triangles, to, data, at, 36)
-				buffer.writef32(triangles, to + 36, depth)
-				buffer.copy(triangles, to + 40, data, at, 12)
-				buffer.copy(triangles, to + 52, data, at + 24, 24)
-				buffer.writef32(triangles, to + 76, depth)
-				t += 2
+			if lid and (min(long, wide) < 0.5 or long * wide < 0.6) then
+				-- The underside of a beam, a lamp or a sign.
+				continue
+			end
+			if (floor or lid) and spare > 0.25 and spare > long * wide * 0.07 then
+				local deep, lift = if lid then Solid.ceiling else depth, if lid then Solid.ceiling else 0
+				corners(data, at, at + 12, at + 24, deep, lift)
+				corners(data, at, at + 24, at + 36, deep, lift)
 				continue
 			end
 			if floor then
@@ -122,6 +136,30 @@ function Solid.plates(parts: { any }): Plates
 					continue
 				end
 				thick = depth
+			elseif lid then
+				thick = Solid.ceiling
+				-- The underside of a slab needs nothing of its own: the plate of the floor on top fills it.
+				local slab = false
+				for j = max(0, k - 8), min(part.geometry.panels - 1, k + 8) do
+					local other = j * 80
+					if j == k or read(data, other + 76) == 3 or read(data, other + 52) < 0.6 then
+						continue
+					end
+					local gap = -((read(data, other) - ax) * nx + (read(data, other + 4) - ay) * ny + (read(data, other + 8) - az) * nz)
+					local function over(from: number): boolean
+						local ex, ey, ez = read(data, other + from) - ax, read(data, other + from + 4) - ay, read(data, other + from + 8) - az
+						local u, w = ex * ux + ey * uy + ez * uz, ex * wx + ey * wy + ez * wz
+						return u > u0 - 0.1 and u < u1 + 0.1 and w > w0 - 0.1 and w < w1 + 0.1
+					end
+					local ex, ey, ez = read(data, other + 24) - read(data, other), read(data, other + 28) - read(data, other + 4), read(data, other + 32) - read(data, other + 8)
+					if gap > 0 and gap < depth + 0.1 and over(0) and over(24) and ex * ex + ey * ey + ez * ez > 0.9 * (long * long + wide * wide) then
+						slab = true
+						break
+					end
+				end
+				if slab then
+					continue
+				end
 			else
 				-- How tall it stands at any one place along it. The side of a sloping rail or trim climbs a long way from
 				-- end to end and is still only a hand's width tall, so it is measured straight up through its middle.

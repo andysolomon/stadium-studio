@@ -447,6 +447,8 @@ export function tunnels(ctx:Context,d:Deck){
   else doorway(pen,t,k,w.gallery?.head??w.soffit.inner,t.half(0)+.14,k.wall,number,prefix,n)
   // From outside it is a concrete box that spans whatever is under it.
   const cuts=t.cuts,c=shade(concrete,.72)
+  // A passage that ends in a wall is closed by its box too, or people could walk out through the doors drawn on it.
+  if(x.closed){const r=t.half(0)+.16,h=t.height(0)+.14;outer.quad(t.at(0,-r,-.24),t.at(0,r,-.24),t.at(0,r,h),t.at(0,-r,h),c)}
   for(let j=0;j<cuts.length-1;j++){
    const a=cuts[j],b=cuts[j+1],r=(v:number)=>t.half(v)+.16,h=(v:number)=>t.height(v)+.14
    for(const side of [-1,1])outer.quad(t.at(a,side*r(a),-.24),t.at(b,side*r(b),-.24),t.at(b,side*r(b),h(b)),t.at(a,side*r(a),h(a)),c)

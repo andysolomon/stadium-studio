@@ -108,7 +108,7 @@ describe('joining the aisle to a longer stand',()=>{
  const trim=bowl({...ctx,p:exposed,l:open},tier).find(x=>x.name==='Rails and portals')!
  const height=flight.rows.at(-1)!.back.y0
  const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
- for(const [part,depth,y] of [[landing,d.config.rear/2,height],[trim,d.config.rear,height+.94+.03]] as const){
+ for(const [part,depth,y] of [[landing,d.config.rear/2,height],[trim,d.config.rear,height+1.12+.03]] as const){
  const mesh=new Mesh(part.geometry,new MeshBasicMaterial({side:DoubleSide}))
  const a=sample(l.plan,d.part,(flight.end+flight.inner)/2,shifted(d.back,depth))
  ray.ray.origin.set(a.x,y+.1,a.z)

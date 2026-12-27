@@ -45,7 +45,9 @@ export function accessRoutes(p:Project,l:Layout){
    if(w.lobby!==undefined){
     const y=w.lobby,depth=Math.min(1.5,w.aisle/2)
     const [start,end]=w.mitre??[0,0],reach=w.bands.outer+depth
-    const a=walkStation(w,0,Math.max(.3,start*reach)),c=walkStation(w,1,-Math.max(.3,end*reach))
+    // A hall that stops at its stand has a wall across the end, and a body cannot stand closer than this to it.
+    const before=l.zones[(i+l.zones.length-1)%l.zones.length].decks[d.level],near=(x?:Deck)=>x&&l.walks[x.key]?.lobby!==undefined?.3:.8
+    const a=walkStation(w,0,Math.max(near(before),start*reach)),c=walkStation(w,1,-Math.max(near(other),end*reach))
     const n=Math.ceil(w.length/1.5),line=Array.from({length:n+1},(_,i)=>fromWall(a+(c-a)*i/n,-depth,y))
     add(d.key,'lobby',line)
     // Join the door to its nearest ground-level core as one walk.

@@ -96,7 +96,7 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
  }
  const trip=(key:string,way:string,points:V[],slack?:number)=>{const r=go(points,slack,way);trips.push({key,way,...r});return r.ok}
  /** Push from a place on a floor, square at something that should stop a body. Passes if it holds. */
- function held(key:string,way:string,from:V,to:V,most:number){
+ function held(key:string,way:string,from:V,to:V,most:number,inside?:(at:V)=>boolean){
   const walker=before?new Before():new Walker(foot),at=new Vector3(from.x,from.y+eye,from.z),dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz)
   // On a balcony, the Walker's own drop limit can mask a missing guard.
   if(!before&&['end guard','overlook','stair wall'].includes(way)&&!around.sweep(from.x,from.z,to.x,to.z,from.y+.8,from.y+1.15)){
@@ -105,7 +105,9 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
   }
   for(let n=0;n<Math.ceil(d/pace);n++)walker.move(solids,at,{x:dx/d*pace,z:dz/d*pace},eye)
   const gone=(at.x-from.x)*dx/d+(at.z-from.z)*dz/d
-  trips.push({key,way,ok:gone<=most,...gone<=most?{}:{at:round(at),note:'went '+gone.toFixed(2)+' m, allowed '+most.toFixed(2)}})
+  // Sliding along a wall at an angle to the way out also counts as going forward, so a body still inside the edge is held.
+  const kept=gone<=most||!!inside?.(at)
+  trips.push({key,way,ok:kept,...kept?{}:{at:round(at),note:'went '+gone.toFixed(2)+' m, allowed '+most.toFixed(2)}})
  }
  // An arrival must have support at its actual height, headroom and a
  // body-width space to take a first step in the advertised direction.
@@ -141,7 +143,10 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
     if(w.gates.some(g=>Math.abs(g-t)*w.length<gateWidth/2+1.5)||w.bays.some(b=>b.spiral&&t>b.from&&t<b.to))continue
     const face=walkFace(l.plan,d.part,w,'inner',t),from=radial(face,0,out),edge=sample(l.plan,d.part,t,w.outer,false),reach=Math.hypot(edge.x-from.x,edge.z-from.z)
     // A wall that is not square to the way out stands a little further off than its nearest point.
-    held(d.key+' '+t.toFixed(3),'outer wall',from,radial(face,0,out+reach+3),reach+.6)
+    held(d.key+' '+t.toFixed(3),'outer wall',from,radial(face,0,out+reach+3),reach+.6,at=>{
+     const near=Array.from({length:401},(_,j)=>sample(l.plan,d.part,j/400,w.outer,false)).reduce((a,b)=>Math.hypot(b.x-at.x,b.z-at.z)<Math.hypot(a.x-at.x,a.z-at.z)?b:a)
+     return(at.x-near.x)*near.nx+(at.z-near.z)*near.nz<0
+    })
    }
   }
   for(const b of w.bays){

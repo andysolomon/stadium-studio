@@ -95,6 +95,12 @@ The access audit covers the 25 presets, the imported Riverside example and the f
 
 The Walk tool, and looking around during a tour, move a visitor as a body and not as a point. They stand on the floor under their hips, climb a step of up to 0.62 m, will not step off a drop of more than 0.81 m, stop at anything between knee and head height across their shoulders, slide along a wall they meet at an angle, and stoop under anything lower than their eyes down to 1.3 m. An escalator carries whoever stands on it at 0.5 m/s, the first machine of a bank up and the next down. A lift is ridden from door to door with Page Up and Page Down, or the lift buttons shown at its door.
 
+## Closed off from the frame
+
+Nobody should see or enter the space under the seats. Where a stand ends with nothing beside it, or beside a lower one, a wall closes it up to the underside of the seats (`src/geometry/ends.ts`). A wall also closes the gap behind the last row of a tier with another above it, and the open back of a small stand. The shafts of stairs, ramps and escalators are closed between one concourse's ceiling and the next floor. Where the rooms of two stands differ in depth, a return wall joins them. The lowest lift stop in a sunken bowl has a small landing of its own. Parapets and rear rails with a drop behind them are at least 1.1 m tall.
+
+`bun scripts/exposure-audit.ts` walks the Roblox game's solid ground everywhere a visitor can get to and reports each way in. `--jump` adds jumps and falls.
+
 ## Known limits
 
 - In the sunken venues the street is not a level of the model. Arrowhead's spirals reach it. At SoFi and Crypto.com the stairs and escalators stop at the lowest concourse. At Mercedes-Benz they stop on the street, which runs in under the lowest concourse, but the wall has no door drawn from there to the plaza.

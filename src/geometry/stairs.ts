@@ -90,6 +90,30 @@ function shaft(f:Frame,pen:Pens,o:Build,bay:Bay,q:Detail,top:boolean,span?:[numb
  }
 }
 
+/** The front of a shaft between two concourses, from the ceiling of the one below, `clear` metres over its floor, to the
+ * floor above. Between the two it passes the space over that ceiling, which nobody should see over the handrail or be
+ * able to climb into. The ends of a straight machine follow the wall, so its front turns to meet them. */
+export function shaftFront(f:Frame,pen:Pens,bay:Bay,clear:number,tone:Tone,site?:Site){
+ const low=clear-.06-bay.rise,high=-.02,v=.03
+ if(high-low<.25)return
+ if(!site){f.run(pen.s,-f.width/2,f.width/2,v,low,.06,high-low,tone);return}
+ const {start}=machine(f,bay),end=f.width/2-(start+f.width/2),[a,b]=site.ends
+ const line=[a.point(-a.width/2,v,low),a.point(a.width/2,v,low),f.point(start,v,low),f.point(end,v,low),b.point(-b.width/2,v,low),b.point(b.width/2,v,low)]
+ for(let i=1;i<line.length;i++)if(Math.hypot(line[i].x-line[i-1].x,line[i].z-line[i-1].z)>.01)pen.s.beam(up(line[i-1],(high-low)/2),up(line[i],(high-low)/2),.06,high-low,tone)
+}
+
+/** In a bowl sunk into the ground, the lowest stop is under the street, with no lobby to come out into. It gets a small
+ * landing of its own, walled off from the frame of the building around it. */
+export function footRoom(f:Frame,pen:Pens,bay:Bay,tone:Tone){
+ const y=-bay.rise,half=f.width/2,deep=2.2,tall=Math.min(2.7,bay.rise-.4),t=.12,{s}=pen
+ deck(f,pen,-half,half,y,y,-deep,.02,.2,tone)
+ f.run(s,-half,half,-deep-t,y-.2,t,tall+.2,tone)
+ for(const side of [-1,1])f.box(s,side*(half-t/2),-deep/2,y-.2,t,deep,tall+.2,tone)
+ deck(f,pen,-half,half,y+tall+t,y+tall+t,-deep-t,.02,t,tone)
+ // From its ceiling up to the concourse floor the shaft stays closed.
+ if(bay.rise-tall-t>.05)f.run(s,-half,half,.0,y+tall,.06,bay.rise-tall-.02,tone)
+}
+
 /** A flight can run either way and its room can face in or out.
  * The upper face must carry a player in all four orientations. */
 function topFace(s:Surface,a:V,b:V,c:V,d:V,color:Tone,down=false){
