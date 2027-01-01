@@ -210,7 +210,7 @@ export class Stage{
  this.nav.sync(e,prev,this.reduce,resized,lifted(e))
  this.saved=e;this.force=false
  const delta=Math.min(.055,(time-this.time)/1000)
- const moving=this.nav.tick(e,delta,time)||time<this.motion
+ const walked=this.nav.tick(e,delta,time)||time<this.motion,moving=this.model.swing(this.nav.camera.position,delta||.016)||walked
  this.time=time
  if(this.scene.fog instanceof Fog){
  const near=Math.max(this.nav.camera.position.length()+e.layout.radius*.4,220)

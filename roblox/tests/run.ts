@@ -26,6 +26,8 @@ import {solve} from '../../src/engine/layout'
 import {makePreset,templates} from '../../src/model/presets'
 import {readProject} from '../../src/model/project'
 import riverside from '../designs/riverside.json'
+import {doorsOf,leafOf} from '../../src/geometry/doors'
+import {teamVisits} from '../../src/geometry/team-draw'
 import {belts,lifts} from '../../src/render/transit'
 
 const here=import.meta.dirname,full=process.argv.includes('--full')
@@ -38,7 +40,7 @@ const venues=[...templates.keys()],sections:Record<string,Section>={}
 sections.layouts={title:'Layouts, app against game',ids:[0],run(){
 for(const [i,line] of luau('layout.luau').trim().split('\n').entries()){
  const theirs=JSON.parse(line),p=makePreset(i);p.id=theirs.project.id
- const l=solve(p),d=differences({project:p,layout:l,entrance:entryPoint(l,true),concourse:entryPoint(l,false),tunnel:playersPoint(l)},theirs)
+ const l=solve(p),d=differences({project:p,layout:l,entrance:entryPoint(l,true),concourse:entryPoint(l,false),tunnel:playersPoint(p,l)},theirs)
  say(!d.length,`${p.name}: ${theirs.layout.total} seats`,d.slice(0,4).join('\n     '))
 }
 }}
@@ -112,6 +114,17 @@ sections.transit={title:'Lifts and escalators, app against game',ids:venues,run(
  if(theirs.wrong)d.push(`${theirs.wrong} steps run against their escalator`)
  if(still.length)d.push(`${still.length} escalators have steps that stand still: ${still[0].gaps} from the foot of the first`)
  say(!d.length,`${p.name}: ${theirs.lifts.length} lifts, ${theirs.belts.length} escalators with ${theirs.moved} moving steps`,d.slice(0,4).join('\n     '))
+}}
+
+// The doors hang where the app hangs them, give way to whoever walks at them, and "Go to" puts people in the right room.
+sections.doors={title:'Doors and the teams\u2019 rooms, app against game',ids:venues,run(id){
+ const p=makePreset(id),l=solve(p),theirs=JSON.parse(luau('doors.luau',String(id+1))) as {doors:any[];leaves:any[];rooms:any[];stuck:number;ajar:number;astray:number}
+ const doors=doorsOf(p,l),leaves=doors.flatMap(d=>Array.from({length:d.leaves},(_,i)=>leafOf(d,i))),rooms=teamVisits(p,l),list=(x:any)=>Array.isArray(x)?x:[]
+ const plain=({tone,...d}:any)=>d,d=differences({doors:doors.map(plain),leaves,rooms},{doors:list(theirs.doors).map(plain),leaves:list(theirs.leaves),rooms:list(theirs.rooms)},1e-4)
+ if(theirs.stuck)d.push(`${theirs.stuck} doors do not open for someone who walks through them`)
+ if(theirs.ajar)d.push(`${theirs.ajar} doors stay open behind them`)
+ if(theirs.astray)d.push(`${theirs.astray} rooms are not where "Go to" puts people`)
+ say(!d.length,`${p.name}: ${doors.length} doors, ${rooms.length} rooms for the teams`,d.slice(0,4).join('\n     '))
 }}
 
 const job=process.argv.indexOf('--job')

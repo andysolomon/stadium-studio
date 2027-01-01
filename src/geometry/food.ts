@@ -11,6 +11,7 @@ import type {Skin} from './skins'
 import {blend,shade,type Tone} from './surface'
 import type {Detail} from './types'
 import {FurniturePlan,roomFloor} from './furniture'
+import {staffGap,staffWay} from './openings'
 import {counterFace,gallery,placeSetting} from './hospitality'
 
 const dark='#2c3136',cool='#cfe6ff',warm='#ffe9bd',timber='#6d4c34',ink='#17191b'
@@ -53,7 +54,10 @@ export function room(f:Frame,pen:Pens,depth:number,h:number,skin:Skin,wall:Tone,
 }
 /** The sign over a counter, as a painted band, a striped awning, a box that stands out from the wall, or neon on black. */
 function header(f:Frame,pen:Pens,h:number,style:Style['fascia'],ground:Tone,second:Tone,sign:string|undefined,q:Detail){
- const {s,glow,steel}=pen,w=f.width,y=Math.min(2.25,h-.35),tall=h-y,letters=(v:number,y0:number,size:number)=>{if(!(sign&&f.sign(pen,sign,0,v,y0,size,w-.5)))f.run(glow,-w*.3,w*.3,v-.01,y0+size*.3,.03,.18,warm)}
+ const {s,glow,steel}=pen,w=f.width,y=Math.min(2.25,h-.35),tall=h-y;
+ // Cloth hung from a low front would be at head height.
+ if(style==='awning'&&y<2.2)style='band'
+ const letters=(v:number,y0:number,size:number)=>{if(!(sign&&f.sign(pen,sign,0,v,y0,size,w-.5)))f.run(glow,-w*.3,w*.3,v-.01,y0+size*.3,.03,.18,warm)}
  const size=Math.min(.95,Math.max(.3,tall*.72),tall-.12,w*.16)
  if(style==='box'){f.partition(pen,-w/2,w/2,.12,y,.24,tall,second);f.run(s,-w/2+.15,w/2-.15,-.1,y+.05,.24,Math.min(tall-.1,size+.14),ground);letters(-.232,y+.05+Math.max(.03,(Math.min(tall-.1,size+.14)-size*.9)/2),size*.9);f.run(glow,-w/2+.15,w/2-.15,-.1,y+.03,.2,.02,warm)}
  else if(style==='neon'){f.partition(pen,-w/2,w/2,.12,y,.24,tall,ink);letters(-.012,y+.06,size);for(const v of [y+.02,h-.05])f.run(glow,-w/2+.1,w/2-.1,-.012,v,.02,.035,second)}
@@ -70,12 +74,12 @@ function header(f:Frame,pen:Pens,h:number,style:Style['fascia'],ground:Tone,seco
  for(const u of f.along(Math.max(1,Math.round(w/3.4)))){f.lamp(pen,u,.9,y-.25,4.2,.6,'#ffe6bd');f.lamp(pen,u,-.9,y+.3,3.2,.34,'#ffe6bd')}
 }
 /** A serving counter faced in the stand's own material, with a lowered length at one end for a wheelchair user and a staff door at the other. */
-function counter(f:Frame,pen:Pens,st:{front:Skin;counter:Tone;top:Tone},height=1.02,door=.9){
- const {s}=pen,w=f.width,a=-w/2+.2,low=Math.min(lowCounter.ada.length,w/4),b=w/2-.2-(door?door+.2:0)
+function counter(f:Frame,pen:Pens,h:number,st:{front:Skin;counter:Tone;top:Tone},height=1.02,door=staffGap(f)){
+ const {s}=pen,w=f.width,a=-w/2+.2,low=Math.min(lowCounter.ada.length,w/4),b=w/2-.2-(door>0?door+.1:0)
  f.run(s,a+low,b,.45,0,.7,height-.05,st.counter);f.clad(pen,st.front,a+low,b,.095,.12,height-.05,st.counter);f.run(s,a+low,b,.45,height-.05,.82,.05,st.top)
  f.run(s,a+low,b,.085,0,.03,.12,'#2a2d30')
  f.box(s,a+low/2,.45,0,low,.7,lowCounter.uk.height-.05,st.counter);f.box(s,a+low/2,.45,lowCounter.uk.height-.05,low,.82,.05,st.top)
- if(door)f.box(s,w/2-.2-door/2,.1,0,door,.08,2.1,dark)
+ if(door>0)staffWay(f,s,b,h)
  return[a+low,b] as const
 }
 /** A till at each point of sale. */
@@ -218,7 +222,7 @@ export function stand(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,i:numbe
  const ground:Tone=k?[k.accent,k.sign,k.second][index%3]:shade(t.brand,.85),sign=k&&(bay.place!==undefined?'place:'+bay.place:'stand:'+index)
  room(f,pen,d,h,st.wall,st.tone,'#5d6163','slab','#e3e2dc')
  header(f,pen,h,st.fascia,ground,st.second,sign,q)
- const [a,b]=counter(f,pen,st)
+ const [a,b]=counter(f,pen,h,st)
  // The line works against a partition, with the menu over it. An open kitchen has glass there and the fire in view behind.
  if(k?.kitchens){
   f.run(pen.glass,-f.width/2+.2,f.width/2-.2,back,.9,.04,Math.max(.2,Math.min(1.3,h-1.9)),'#a9c6cd');f.partition(pen,-f.width/2+.2,f.width/2-.2,back,0,.12,.9,'#3a3f43')
@@ -248,7 +252,7 @@ export function bar(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones,i:number)
  room(f,pen,d,h,skin,tone,floor,under,mode==='Coastal'?'#f1efe8':shade(tone,.8))
  const sign=k&&(place!==undefined?'place:'+place:'bar:'+i%k.bars.length)
  header(f,pen,h,mode==='Coastal'?'awning':mode==='Loft'?'neon':mode==='Modern'?'band':'box',pub?'#1d3329':place!==undefined||i%2===0?'#17130f':k?.accent??'#241f1d',mode==='Coastal'?k?.accent??'#2f6b85':mode==='Loft'?'#ffb04a':'#1f1813',sign,q)
- const [a,b]=counter(f,pen,front,1.1,0)
+ const [a,b]=counter(f,pen,h,front,1.1,0)
  f.run(steel,a,b,.06,.2,.05,.05,'#b08d57')
  if(style==='Kegs'&&q){
   // A wall of kegs over the back bar, stacked to the ceiling.

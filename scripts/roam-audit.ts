@@ -17,6 +17,8 @@ import {Sweep,radial,type V} from '../src/geometry/surface'
 import {StadiumModel} from '../src/render/model'
 import {meets,Surroundings,walk,Walker,type Solid} from '../src/render/walker'
 import {lifts} from '../src/render/transit'
+import {carSolids} from '../src/render/doors'
+import {doorsOf} from '../src/geometry/doors'
 
 // Signs and turf are painted on canvases, which nobody here looks at.
 const pen:unknown=new Proxy(()=>{},{get:(_,k)=>k==='canvas'?{width:1024,height:1024}:k==='width'?10:k===Symbol.toPrimitive?()=>0:pen,apply:()=>pen,set:()=>true})
@@ -48,7 +50,8 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
  const met:Met[]=world??m!.items.filter(meets).map(i=>({name:[i.tag.part,i.tag.level,i.tag.name].filter(k=>k!==undefined).join('/'),solid:i.mesh}))
  // Ground made of blocks has hairline cracks between them, which a foot spans.
  const foot=world?.06:0
- const solids:Solid[]=met.map(i=>i.solid),around=new Surroundings(solids,foot)
+ // The cars of the lifts come to whoever is at their doors, so they are met at every stop.
+ const cars=carSolids(doorsOf(p,l)),solids:Solid[]=[...met.map(i=>i.solid),...cars?[{geometry:cars,position:{x:0,y:0,z:0}}]:[]],around=new Surroundings(solids,foot)
  const trips:Trip[]=[]
  let pokes=0
  const clearance:Record<string,number>={},stepHeight:Record<string,number>={}
@@ -111,7 +114,7 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
  }
  // An arrival must have support at its actual height, headroom and a
  // body-width space to take a first step in the advertised direction.
- for(const {key,stop} of destinations(l)){
+ for(const {key,stop} of destinations(p,l)){
   if(!stop)continue
   const {at,look}=stop,dx=look.x-at.x,dz=look.z-at.z,dist=Math.hypot(dx,dz)
   const floor=around.floor(at.x,at.z,at.y-.18,at.y+.18)
@@ -196,12 +199,14 @@ export function roam(id:number,eye=1.68,pace=8/60,world?:Met[],trod?:(x:number,f
    trip(d.key+' entrance '+(i+1),'out',line,.6);trip(d.key+' entrance '+(i+1),'in',[...line].reverse(),.6)
   }
  }
- // A lift is ridden, not walked: each car's stops must be floors a visitor can stand on and step away from.
+ // A lift is ridden, not walked: each car's stops must be floors a visitor can stand on and step away from, and its doors wide enough to go in and out by.
  for(const bank of lifts(l))for(const [i,stop] of bank.stops.entries()){
   const key=bank.key+' stop '+(i+1)
   const floor=around.floor(stop.x,stop.z,stop.y-.3,stop.y+.3)
   if(floor===undefined){trips.push({key,way:'lift',ok:false,at:round(stop),note:'no floor at the door'});continue}
   trip(key,'lift',[{...stop,y:floor},{x:stop.x-stop.nx*1.2,y:floor,z:stop.z-stop.nz*1.2}],.5)
+  const car={x:stop.x+stop.nx*2.2,y:floor,z:stop.z+stop.nz*2.2}
+  trip(key,'into a lift',[{...stop,y:floor},car],.3);trip(key,'out of a lift',[car,{...stop,y:floor}],.3)
  }
  }
  m?.dispose()

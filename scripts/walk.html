@@ -7,6 +7,8 @@ import {makePreset,templates} from '../src/model/presets.ts'
 import {solve} from '../src/engine/layout.ts'
 import * as tours from '../src/render/tour.ts'
 import {planTours} from '../src/render/tours.ts'
+import {teamPoint,teamsOf} from '../src/geometry/team-level.ts'
+import {doorsOf} from '../src/geometry/doors.ts'
 import {sample} from '../src/engine/plan.ts'
 import {presetPose,route} from '../src/render/cameras.ts'
 await document.fonts.ready
@@ -32,6 +34,7 @@ const draw=(shots,w,h,cols)=>{
   const cam=half?new OrthographicCamera(-half*w/h,half*w/h,half,-half,.048,6000):new PerspectiveCamera(x.fov??74,w/h,.048,6000);cam.position.copy(x.position);cam.lookAt(x.target);m.lod(cam,false,false)
   // `whole` draws even what is too small to see from far off, to check that nothing is missed.
   if(x.whole)for(const v of m.items)if(v.broad!==undefined)v.mesh.geometry.setDrawRange(0,Infinity)
+  for(let k=0;k<200&&m.swing(x.swung===false?new Vector3(0,900,0):x.position,.1);k++);
   r.render(s,cam)
   const at=[i%cols*w,Math.floor(i/cols)*h];c.drawImage(r.domElement,...at,w,h)
   c.fillStyle='#000a';c.fillRect(at[0],at[1],w,22);c.fillStyle='#fff';c.font='14px sans-serif';c.fillText(x.label??'',at[0]+6,at[1]+16)
@@ -43,6 +46,14 @@ window.tour=({kind,stops,shares=[.1,.5,.9],w=480,h=300,cols=shares.length})=>{
  const all=planTours(now.p,now.l).find(t=>t.id===(kind??'visit'))?.stops??[]
  const list=all.filter(x=>!stops||stops.some(k=>x.id.startsWith(k)))
  return draw(list.flatMap(x=>shares.map(k=>({...tours.tourPose(x,k,w/h),light:x.light,label:now.p.name+' · '+x.title+' · '+k}))),w,h,cols)
+}
+/** Doors of these kinds, each seen by someone `far` from it, in front of it, or behind it where that is negative, `aside` of its middle. */
+window.doors=({rooms,each=1,far=[1.9],aside=0,w=480,h=340,cols=4,fov=74,skip=0})=>{
+ const all=doorsOf(now.p,now.l,now.q)
+ return draw(rooms.flatMap(room=>all.filter(d=>d.room===room).filter((d,i)=>i%7===skip).slice(0,each).flatMap(d=>far.map(k=>{
+  const at=(f,u,y)=>new Vector3(d.x-d.nx*f-d.nz*u,d.y+y,d.z-d.nz*f+d.nx*u)
+  return{position:at(k,aside,1.66),target:at(-k,0,1.25),fov,label:now.p.name+' · '+d.deck+' '+room+' '+k}
+ }))),w,h,cols)
 }
 /** Along a walkway: `views` are [part, level, t, metres ahead, eye out from the inner edge, target out, target height]. */
 window.views=({views,w=640,h=400,cols=2})=>draw(views.map(([part,level,t,ahead=12,out,to,drop=1.4,light])=>{
@@ -66,6 +77,17 @@ window.bays=({kinds,each=1,w=480,h=300,cols=4,side=.35,low=false,level,fov=78,pl
   }
  }
  return draw(shots,w,h,cols)
+}
+/** The teams' level: the corridor each way, the tunnel, and every room from its doorway. `only` names rooms, 'corridor' or 'tunnel'. */
+window.team=({only,w=640,h=400,cols=3,swung=false})=>{
+ const t=teamsOf(now.p,now.l);if(!t)return[0,0]
+ const c=t.corridor,mid=(c.v0+c.v1)/2,P=(u,v,y)=>{const q=teamPoint(t,u,v,y);return new Vector3(q.x,q.y,q.z)},shots=[]
+ const add=(name,a,b,fov=76)=>{if(!only||only.includes(name))shots.push({position:P(...a),target:P(...b),fov,label:now.p.name+' '+name})}
+ add('corridor',[0,mid,1.66],[c.u0,mid,1.4]);add('corridor',[0,mid,1.66],[c.u1,mid,1.4]);add('tunnel',[0,c.v1-.4,1.66],[0,0,1.3]);add('tunnel',[0,1,1.66],[0,c.v1+3,1.4])
+ for(const x of t.rooms){const k=x.band==='field'?-1:1,front=k<0?x.v1:x.v0,far=k<0?x.v0:x.v1,m=(x.u0+x.u1)/2
+  if(swung)add(x.kind,[x.door.u,front-k*1.6,1.66],[x.door.u,far,1.2])
+  else{const side=x.door.u>=m?1:-1;add(x.kind,[side>0?x.u1-.7:x.u0+.7,front+k*.7,1.75],[side>0?x.u0+(x.u1-x.u0)*.25:x.u1-(x.u1-x.u0)*.25,far-k*1,.9],84)}}
+ return draw(shots.map(x=>({...x,swung})),w,h,cols)
 }
 window.free=({shots,w=640,h=400,cols=2})=>draw(shots.map(x=>({...x,position:new Vector3(...x.position),target:new Vector3(...x.target)})),w,h,cols)
 window.state=()=>now

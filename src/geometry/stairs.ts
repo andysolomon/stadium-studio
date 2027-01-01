@@ -340,11 +340,13 @@ export function escalators(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,top=true,si
  if(!top)sign(f,pen,k,'escalator',-w/2+1.25,0,2.28)
 }
 
-/** One continuous hoistway per car. Its front has a sill, two sliding
- * leaves, jambs and a header at each stop. Nothing spans the car path. */
+/** The colour of the lift doors that go with this kind of stair. */
+export const liftDoor=(kind?:string):Tone=>kind==='Brick'?'#b08d57':'#b5bfc5'
+/** One continuous hoistway per car. Its front has a sill, a doorway, jambs and a header at each stop. Nothing spans
+ * the car path: the doors slide and the car comes, so both are kept apart from the drawing (see doors.ts). */
 export function lift(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
  const {s,glow,glass,steel}=pen,k=t.look,w=f.width,d=bay.depth,n=Math.max(1,Math.round(bay.units)),kind=k?.stairs??'Concrete',clear=kind==='Glass'||kind==='Steel'
- const wall=kind==='Core'?k!.accent:kind==='Brick'?k!.wall:kind==='Curved'?'#f3f0e8':t.concrete,metal='#8b969e',door=kind==='Brick'?'#b08d57':'#b5bfc5'
+ const wall=kind==='Core'?k!.accent:kind==='Brick'?k!.wall:kind==='Curved'?'#f3f0e8':t.concrete,metal='#8b969e'
  const low=-bay.rise,high=bay.last?Math.max(3.4,h):0,height=high-low
  f.run(s,-w/2,w/2,d-.075,low,.15,height,wall)
  for(let j=0;j<=n;j++){
@@ -363,7 +365,6 @@ export function lift(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
    for(const side of [-1,1]){
     f.box(s,u+side*(half+.6)/2,.079,y,half-.6,.15,2.18,wall)
     f.box(steel,u+side*.63,-.014,y,.09,.14,2.25,metal)
-    f.box(steel,u+side*.298,.027,y,.589,.046,2.16,side===1?door:shade(door,.93))
    }
    f.box(steel,u,-.02,y,1.26,.22,.022,metal)
    f.box(steel,u,-.015,y+2.16,1.35,.14,.1,metal)

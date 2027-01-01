@@ -13,6 +13,6 @@ for i = 0, #presets.templates - 1 do
 		layout = l,
 		entrance = access.entryPoint(nil, l, true),
 		concourse = access.entryPoint(nil, l, false),
-		tunnel = walkout.playersPoint(nil, l),
+		tunnel = walkout.playersPoint(nil, project, l),
 	}))
 end

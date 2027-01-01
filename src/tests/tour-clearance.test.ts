@@ -187,8 +187,16 @@ describe('paths follow their hosts',()=>{
    expect(check(parts,stop).every(x=>x.supported)).toBe(true)
   }
  })
+ it('goes out level from the teams\u2019 corridor to the field where they have a storey of their own',()=>{
+  for(const i of [0,4,13,18]){
+   const p=makePreset(i),l=solve(p),stops=planTours(p,l).find(t=>t.id==='team')!.stops,stop=stops.find(x=>x.id==='walkout')!
+   expect(stop.descent).toBeUndefined()
+   expect(check(walkout({p,l,q:2,image:()=>undefined},l.decks.find(d=>d.key===stop.target)!),stop).every(x=>x.supported)).toBe(true)
+  }
+ })
  it('tracks treads, landings and the sloping exit mat through the whole descent',()=>{
-  const p=makePreset(0),l=solve(p),stop=planTours(p,l).flatMap(t=>t.stops).find(x=>x.id==='walkout')!
+  // An arena dug into the ground: its teams still come down from the concourse.
+  const p=makePreset(12),l=solve(p),stop=planTours(p,l).flatMap(t=>t.stops).find(x=>x.id==='walkout')!
   expect(stop.descent?.flights.length).toBeGreaterThan(0)
   const d=l.decks.find(d=>d.key===stop.target)!
   const points=check(walkout({p,l,q:2,image:()=>undefined},d),stop)

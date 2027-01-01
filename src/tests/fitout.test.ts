@@ -190,7 +190,8 @@ describe('interiors of a project saved before it had a brief',()=>{
   expect(fit(solve(ipc),'womenWC').wanted).toBeGreaterThan(2*fit(base,'womenWC').wanted)
   const fixed=copy(p);fixed.interiors={...brief,counts:{...brief.counts,bar:4,escalator:0}}
   const l=solve(fixed)
-  expect(fit(l,'bar').modules).toBeLessThanOrEqual(8)
+  expect(fit(l,'bar').placed).toBeLessThanOrEqual(fit(l,'bar').wanted)
+  expect(fit(l,'bar').modules).toBeLessThan(fit(base,'bar').modules/2)
   expect(lanes(l).flatMap(x=>x.w.bays).some(b=>b.kind==='escalator')).toBe(false)
   // A wider concourse holds more of the brief.
   const wide=copy(p);wide.concourse.width=14

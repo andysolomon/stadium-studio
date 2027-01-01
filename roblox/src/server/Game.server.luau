@@ -14,6 +14,7 @@ local Scale = require(root.shared.Scale)
 local Solid = require(root.shared.Solid)
 local collider = require(script.Parent.Collider)
 local Arrival = require(root.shared.Arrival)
+local Doors = require(root.shared.Doors)
 local Transit = require(root.shared.Transit)
 local Venue = require(root.shared.Venue)
 local plan = require(root.studio.engine.plan)
@@ -417,14 +418,36 @@ resetBall.OnServerEvent:Connect(function(player: Player)
 	end
 end)
 
--- The lifts. A car is not drawn moving and its doors stay shut, as in the app: someone at a door asks for the floor
--- above or below and is set down in front of the same door there, facing out.
+-- The lifts. Their doors slide open for whoever comes, and a car is there behind them (src/client/Swing.luau draws it),
+-- as in the app. Someone at a door or in the car asks for the floor above or below. Those in the car get there in it,
+-- and the others are set down in front of the same door, all of them facing out.
 local liftParts = Instance.new("Folder")
 liftParts.Name = "Lifts"
 liftParts.Parent = world
 local ride: (player: Player, lift: Transit.Lift, floor: number, by: number) -> ()
 local function makeLifts()
 	liftParts:ClearAllChildren()
+	-- What is solid of the cars: a floor and walls at every stop, as the car is there for everybody who goes in.
+	for _, door in Doors.of(design, layout) do
+		if not door.slide then
+			continue
+		end
+		local at = Doors.carFrame(door, K)
+		for _, box in Doors.car do
+			if box.solid then
+				local part = Instance.new("Part")
+				part.Name = "Lift car"
+				part.Anchored = true
+				part.Transparency = 1
+				part.CanTouch = false
+				part.CanQuery = false
+				part.CastShadow = false
+				part.Size = Vector3.new(box.dx, box.dy, box.dz) * K
+				part.CFrame = at * CFrame.new(Vector3.new(box.x, box.y + box.dy / 2, box.z) * K)
+				part.Parent = liftParts
+			end
+		end
+	end
 	for _, lift in Transit.lifts(layout) do
 		for floor, stop in lift.stops do
 			-- Something to ask at: on the door, at the height of a hand.
@@ -496,11 +519,12 @@ function ride(player: Player, lift: Transit.Lift, floor: number, by: number)
 	-- so the floor is told by the middle being above it and under the floor over it.
 	local here = body.Position / K
 	local above = here.Y - from.y
-	if math.sqrt((here.X - from.x) ^ 2 + (here.Z - from.z) ^ 2) > Transit.door.stand + Transit.door.reach + 1 or above < 0 or above > 2.6 then
+	if math.sqrt((here.X - from.x) ^ 2 + (here.Z - from.z) ^ 2) > Transit.door.stand + Transit.door.deep + 1 or above < 0 or above > 2.6 then
 		return
 	end
 	-- Set down as high above the new floor as they stood above the old one, so nobody arrives in it or drops onto it.
-	local at = Vector3.new(to.x, to.y + math.min(above, 1.6), to.z) * K
+	local place = Transit.ridden(from, to, here.X, here.Z)
+	local at = Vector3.new(place.x, to.y + math.min(above, 1.6), place.z) * K
 	character:PivotTo(CFrame.lookAt(at, at - Vector3.new(to.nx, 0, to.nz)))
 	body.AssemblyLinearVelocity = Vector3.zero
 end

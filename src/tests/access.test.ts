@@ -21,7 +21,7 @@ describe('street, concourse and stand interfaces',()=>{
   expect(hall.part).toBe(inside.part)
   const a=presetPose('Entrance hall',p,l,1.6)
   expect(a.position.toArray()).toEqual([hall.at.x,hall.at.y+1.66,hall.at.z])
-  const team=playersPoint(l)
+  const team=playersPoint(p,l)
   if(team)expect(presetPose('Players’ tunnel',p,l,1.6).position.toArray()).toEqual([team.at.x,team.at.y+1.66,team.at.z])
   let split=0,matched=0
   for(const [j,z] of l.zones.entries()){
@@ -123,6 +123,6 @@ describe('street, concourse and stand interfaces',()=>{
   for(const s of Object.values(p.stands))s.enabled=false
   const l=solve(p)
   expect(entryPoint(l,true)).toBeUndefined()
-  expect(playersPoint(l)).toBeUndefined()
+  expect(playersPoint(p,l)).toBeUndefined()
  })
 })

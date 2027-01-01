@@ -146,7 +146,7 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  return withPose(vec(a),new Vector3(a.x*.12,l.roofY*.42+raise,a.z*-.12))
  }
  if(name==='Entrance hall'||name==='Players’ tunnel'){
- const stop=name==='Entrance hall'?entryPoint(l,true):playersPoint(l)
+ const stop=name==='Entrance hall'?entryPoint(l,true):playersPoint(p,l)
  if(stop)return withPose(vec(stop.at).setY(stop.at.y+1.66),vec(stop.look).setY(stop.look.y+1.52),72)
  name='Concourse'
  }

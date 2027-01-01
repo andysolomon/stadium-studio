@@ -12,6 +12,7 @@ import {carveryIsland,cuisineOf,type Cuisine} from '../geometry/food'
 import {Frame,bayFrame} from '../geometry/interiors'
 import {lookOf} from '../geometry/naming'
 import {Sweep} from '../geometry/surface'
+import {teamPoint,teamsOf,turnOf,type TeamLevel,type TeamRoom} from '../geometry/team-level'
 import {mannerOf,walkoutOf,type Manner} from '../geometry/walkout'
 import {clamp,isCorner,type Project} from '../model/project'
 import {tunnelView,vec} from './cameras'
@@ -203,25 +204,43 @@ function hospitality(p:Project,l:Layout,all:Found[],visit:Stop[]):Stop[]{
  return stops
 }
 const finished:Record<Manner,string>={Lit:'Rings of light that close up toward the field.',Panelled:'Timber walls, and shirts from the venue’s past in frames.',Heritage:'Glazed walls and old pictures, as it might have been built.',Painted:'The team’s colours, and arrows all the way out.'}
-/** Down the steps from the guarded door, along the passage, and out between the front rows. */
+/** From the corridor of the teams' rooms, or down the steps from a guarded door, along the passage and out between the front rows. */
 function walk(p:Project,l:Layout):Stop|undefined{
- const d=l.decks.find(d=>l.walks[d.key]?.players),x=d&&walkoutOf(l.plan,d,l.walks[d.key])
+ const d=l.decks.find(d=>l.walks[d.key]?.players),x=d&&walkoutOf(p,l,d)
  if(!d||!x)return
  const t=x.passage,L=t.length,at=(f:number,x=0)=>vec(t.at(f,x,1.66)),k=lookOf(p,l),beyond=L+d.rows[x.stop].back.d0-d.front.d0
  // At the field the walk stops at the last hoop, with the stand opposite in view.
- const out=vec(t.at(Math.min(beyond+.6,beyond+d.front.d0),0,1.66)),ahead=vec(t.at(L+26,0,2.6)),line=[at(x.closed?1.2:.9,x.foot?.75:0),...x.foot?[at(x.foot*.55,.75),at(x.foot+1,.6)]:[],at(x.foot+(L-x.foot)*.5),at(L-1),out]
+ const out=vec(t.at(Math.min(beyond+.6,beyond+d.front.d0),0,1.66)),ahead=vec(t.at(L+26,0,2.6)),line=[at(x.teams?-1.5:x.closed?1.2:.9,x.foot?.75:0),...x.foot?[at(x.foot*.55,.75),at(x.foot+1,.6)]:[],at(x.foot+(L-x.foot)*.5),at(L-1),out]
  return{id:'walkout',descent:x.flights.length?{origin:at(0),axis:vec(t.forward),flights:x.flights,going:x.going,rise:x.rise}:undefined,title:'Players’ tunnel',place:deckName(p,d),line:finished[mannerOf(k)],facts:[['Length',beyond],...(x.drop>.1?[['Down to the field',x.drop] as Fact]:[])],target:d.key,edit:'Edit tier',
   shots:line.map((position,i)=>({position,target:i===line.length-1?ahead:i>=line.length-3?vec(t.at(L+10,0,1.5)):vec(t.at(Math.max(x.foot,0)+(L-x.foot)*.55,0,1.3))})),fov:74,hold:.5,light:'Daylight'}
+}
+/** In at the doors of a room on the teams' level, and along it. */
+function teamStop(p:Project,l:Layout,t:TeamLevel,r:TeamRoom,id:string,title:string,line:string):Stop{
+ const d=l.decks.find(d=>d.key===t.deck)!,way=r.band==='field'?-1:1,front=way<0?r.v1:r.v0,far=way<0?r.v0:r.v1,deep=r.v1-r.v0
+ const at=(u:number,v:number,y:number)=>vec(teamPoint(t,u,v,y)),side=r.kind==='press'?turnOf(t,r.band):r.door.u>(r.u0+r.u1)/2?1:-1,end=side>0?r.u0:r.u1,clear=t.post+.4
+ // The view goes to the longer side of the doorway, and not through a post.
+ const inside=[.5,.8,1.1,1.4,0].map(k=>r.door.u+side*Math.min(k,Math.abs((side>0?r.u1:r.u0)-r.door.u)-.7)).find(u=>!t.posts.some(([x,v])=>Math.hypot(x-u,v-front-way*1.5)<clear))??r.door.u
+ return{id,title,line,facts:[['Floor',Math.round((r.u1-r.u0)*deep)+' m²']],place:deckName(p,d),target:d.key,edit:'Edit tier',fov:74,hold:.72,light:'Daylight',shots:[
+  {position:at(r.door.u,front-way*1.9,1.66),target:at(r.door.u,far,1.3)},
+  {position:at(r.door.u,front+way*.7,1.66),target:at(r.door.u+(end-r.door.u)*.25,far,1.15)},
+  {position:at(inside,front+way*1.5,1.66),target:at(r.door.u+(end-r.door.u)*.7,front+way*deep*.72,1.05)},
+ ]}
 }
 /** From the dressing room to the field, and the questions afterwards. */
 function team(p:Project,l:Layout,all:Found[],visit:Stop[]):Stop[]{
  const k=lookOf(p,l),of=(kind:string)=>all.find(r=>r.bay.place!==undefined&&k.places[r.bay.place].kind===kind),stops:Stop[]=[],size=(r:Found):Fact=>['Floor',Math.round(r.bay.width*r.bay.depth)+' m²']
- const home=of('dressing'),press=of('press'),field=visit.find(s=>s.id==='field')
- if(home)stops.push(stop(p,home,'dressing','Dressing room','A stall for every player, and the team’s table under a ring of light.',[size(home)],into(l,home)))
+ const home=of('dressing'),press=of('press'),field=visit.find(s=>s.id==='field'),t=teamsOf(p,l)
+ const level=(kind:TeamRoom['kind'],id:string,title:string,line:string)=>{const r=t?.rooms.find(r=>r.kind===kind);if(t&&r)stops.push(teamStop(p,l,t,r,id,title,line))}
+ const stalls='A stall for every player, and the team’s table under a ring of light.',podium='Cameras at the back, and a table in front of the venue’s colours.'
+ if(home)stops.push(stop(p,home,'dressing','Dressing room',stalls,[size(home)],into(l,home)))
+ level('home','dressing','Dressing room',stalls)
+ level('treatment','treatment',proper(k.words.teams.treatment),'Couches in rows, and the medical staff’s cupboards along the back.')
  const way=walk(p,l)
  if(way)stops.push(way)
  if(field&&stops.length)stops.push({...field,line:'Out into the noise.'})
- if(press)stops.push(stop(p,press,'press','Press conference','Cameras at the back, and a table in front of the venue’s colours.',[size(press)],into(l,press,1)))
+ level('interviews','interviews',proper(k.words.teams.interviews),'The first questions, a few steps from the field.')
+ if(press)stops.push(stop(p,press,'press','Press conference',podium,[size(press)],into(l,press,1)))
+ level('press','press','Press conference',podium)
  return home||press||way?stops:[]
 }
 /** Every tour this design can offer. The visit always comes first, and one with too little to see is left out. */

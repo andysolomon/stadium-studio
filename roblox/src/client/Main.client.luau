@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local root = ReplicatedStorage:WaitForChild("Stadium")
+local Doors = require(root.shared.Doors)
 local Scale = require(root.shared.Scale)
 local Venue = require(root.shared.Venue)
 local plan = require(root.studio.engine.plan)
@@ -21,6 +22,7 @@ local Pictures = require(script.Parent.Pictures)
 local Sight = require(script.Parent.Sight)
 local Signs = require(script.Parent.Signs)
 local Sounds = require(script.Parent.Sounds)
+local Swing = require(script.Parent.Swing)
 local Sky = require(script.Parent.Sky)
 
 local K = Scale.metre
@@ -42,6 +44,12 @@ local shown = 0
 local stops: { [string]: any } = {}
 --- The club and the shop to go to, by name: the ones nearest the south stand's first floor.
 local destinations: { [string]: Venue.Room } = {}
+--- A sign's capitals as a name to read.
+local function titled(sign: string): string
+	return (sign:gsub("%u%u%u+", function(word)
+		return word:sub(1, 1) .. word:sub(2):lower()
+	end))
+end
 local function visitable()
 	destinations = {}
 	local names = {}
@@ -59,6 +67,22 @@ local function visitable()
 		end
 	end
 	Hud.rooms = names
+end
+--- The rooms of the teams, and the ones of them "Go to" lists, by name. Nobody gets there from a concourse: the way in on
+--- foot is down the players' tunnel from the field.
+local teams: { Doors.Visit } = {}
+local sent: { [string]: Doors.Visit } = {}
+local function backstage()
+	teams, sent = Doors.rooms(design, layout), {}
+	for _, kind in { "home", "away", "press" } do
+		for _, room in teams do
+			local name = titled(room.name)
+			if room.kind == kind and not destinations[name] and not sent[name] then
+				sent[name] = room
+				table.insert(Hud.rooms, name)
+			end
+		end
+	end
 end
 --- The outlines on the map, read from the plan as the app reads them.
 local function charted(): Map.Plan
@@ -92,11 +116,13 @@ local function show(encoded: string, revision: number)
 	Sky.show(design)
 	Sounds.show(design)
 	visitable()
+	backstage()
+	Swing.show(design, layout)
 	Map.show(charted())
 	stops = {
 		["Entrance hall"] = access.entryPoint(nil, layout, true),
 		Concourse = access.entryPoint(nil, layout, false),
-		["Players’ tunnel"] = walkout.playersPoint(nil, layout),
+		["Players’ tunnel"] = walkout.playersPoint(nil, design, layout),
 	}
 	Hud.venue(design, layout, stops)
 end
@@ -134,6 +160,7 @@ else
 	Builder.start()
 end
 Sight.start()
+Swing.start()
 Lights.start(function()
 	return Builder.lamps
 end)
@@ -211,10 +238,14 @@ end
 Hud.onGo = function(name: string)
 	local room = destinations[name]
 	local spot = room and Venue.inside(room)
+	local team = sent[name]
 	local to: Vector3?, look: Vector3? = nil, nil
 	if room and spot then
 		to = Vector3.new(spot.x, spot.y + 1.7, spot.z)
 		look = to :: Vector3 + Vector3.new(room.into.x, 0, room.into.z)
+	elseif team then
+		to = Vector3.new(team.at.x, team.at.y + 1.04, team.at.z)
+		look = Vector3.new(team.look.x, team.at.y + 1.04, team.look.z)
 	else
 		to, look = place(name)
 	end
@@ -352,6 +383,11 @@ RunService.Heartbeat:Connect(function()
 		if Venue.holds(room, at.X, at.Y, at.Z) then
 			inside = room.name
 			break
+		end
+	end
+	for _, room in teams do
+		if not inside and Doors.holds(room, at.X, at.Y, at.Z) then
+			inside = titled(room.name)
 		end
 	end
 	Map.at(at.X, at.Z, look.X, look.Z, inside)

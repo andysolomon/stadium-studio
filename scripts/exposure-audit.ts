@@ -21,7 +21,7 @@ export function reach(id:number,jump=0){
  const p=makePreset(id),l=solve(p),met=ground(id),around=new Surroundings(met.map(m=>m.solid),.06)
  const seen=new Map<string,Place>(),queue:string[]=[],limit=l.radius+8
  const push=(i:number,j:number,y:number,from?:string)=>{const k=i+','+j+','+Math.round(y/1.2);if(!seen.has(k)){seen.set(k,{x:i*step,y,z:j*step,from});queue.push(k)}}
- for(const {stop} of destinations(l))if(stop){
+ for(const {stop} of destinations(p,l))if(stop){
   const i=Math.round(stop.at.x/step),j=Math.round(stop.at.z/step),y=around.floor(i*step,j*step,stop.at.y-.4,stop.at.y+.4)
   if(y!==undefined)push(i,j,y)
  }
