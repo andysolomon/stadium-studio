@@ -346,7 +346,8 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    // With no wall outside it, the glass round an escalator stops short of the corners of its landings.
    if(deep&&p.facade.style==='Open concrete'&&w.floor>1)for(const b of w.bays)if(b.band==='outer'&&b.kind==='escalator')parapet(s,w,shade(concrete,.91),b.from,b.to)
    const entries=w.gallery?.entries??w.portals.map(([a,b])=>pad(a,b,flareOf(k)))
-   const mouths=[...entries,...teamWays(w).map(([a,b])=>pad(a,b,wayMargin))],prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
+   // The teams' way is a hole in this wall only where it leaves from here, and not where it runs on the floor below.
+   const mouths=[...entries,...(w.below?[]:teamWays(w)).map(([a,b])=>pad(a,b,wayMargin))],prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
    if(w.open){
     // Open to the bowl: a rail to lean on behind the back row, and each block of seats named over the head of its aisle.
     const sections=d.config.sections

@@ -18,7 +18,7 @@ import {differences,luau,luauBin,luauEach} from './compare'
 import {drawing,furnished} from './drawing'
 import {ground} from './ground'
 import {roam} from '../../scripts/roam-audit'
-import {exposure} from '../../scripts/exposure-audit'
+import {exposure,jumpHeight} from '../../scripts/exposure-audit'
 import {audit as solidity} from '../../scripts/solid-audit'
 import {seatPaint,seatTable} from '../../src/engine/artwork'
 import {entryPoint} from '../../src/engine/access'
@@ -100,6 +100,11 @@ sections.exposure={title:'Closed off from the frame of the building',ids:full?ve
  const falls=r.falls.filter(f=>f.drop>4.6)
  say(!falls.length,`${r.name}: nothing to walk off that is higher than ${Math.max(0,...r.falls.map(f=>f.drop))} m`,falls.slice(0,4).map(f=>`${f.drop} m at ${f.from}`).join('\n     '))
 }}
+// Nor by jumping, which gets over a sill that stops somebody on foot.
+sections.jumps={title:'Closed off from somebody who jumps',ids:full?venues:[6],run(id){
+ const r=exposure(id,jumpHeight)
+ say(r.bare<=5,`${r.name}: ${r.reached} places reached by jumping, ${r.bare} among the frames`,r.ways.slice(0,4).join('\n     '))
+}}
 // The clubs and shops as they are when somebody is near, the signs in them, and where "Go to" puts people down.
 sections.rooms={title:'Furnished clubs and shops, app against game',ids:venues,async run(id){
  type Rooms={rooms:number;parts:any[];close:number;astray:number;panels:number;signs:number;lettered:number;wrong:string[]}
@@ -147,7 +152,7 @@ console.log('Compiling the engine to Luau')
 execFileSync('bun',[join(here,'../compile/build.ts')],{stdio:'inherit'})
 const jobs=Object.entries(sections).flatMap(([key,s])=>s.ids.map(id=>({key,id,out:'',ok:false,done:false})))
 // The longest first, so that nothing long is left to run by itself at the end.
-const order=['game.luau','walks','exposure','solid','drawings1','rooms'],rank=(key:string)=>(order.indexOf(key)+order.length+1)%(order.length+1)
+const order=['game.luau','walks','jumps','exposure','solid','drawings1','rooms'],rank=(key:string)=>(order.indexOf(key)+order.length+1)%(order.length+1)
 const queue=[...jobs].sort((a,b)=>rank(a.key)-rank(b.key))
 const run=(j:typeof jobs[number])=>new Promise<void>(done=>{
  execFile(process.execPath,[import.meta.filename,...(full?['--full']:[]),'--job',j.key,String(j.id)],{encoding:'utf8',maxBuffer:2**30},(error,out,err)=>{

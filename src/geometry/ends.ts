@@ -4,7 +4,7 @@
  * in under them. The wall fills that end from the ground, or from the top of the neighbour, to the underside of the seats.
  */
 import {arc,lerp,sample,shifted,type Edge} from '../engine/plan'
-import {gaps} from '../engine/walk-section'
+import {gaps,walkStation} from '../engine/walk-section'
 import {suiteSection} from '../engine/suite-section'
 import type {Deck,Layout,Zone} from '../engine/layout'
 import {Sweep,shade,up,type Tone} from './surface'
@@ -84,7 +84,9 @@ export function rearWalls(ctx:Context,z:Zone){
     return y!==undefined&&v&&v.floor>roof.y0&&depth(roof,end)>Math.min(depth(v.inner,end)-.35,...mouths)?Math.min(y,v.floor-.18):y
    })
    if(lids[0]!==undefined&&lids[1]!==undefined&&Math.max(lids[0]-roof.y0,lids[1]-roof.y1)>.25){
-    const under=crossing(roof.d0,1.2).filter(x=>x.to>suited.from&&x.from<suited.to),head={...roof,y0:Math.max(roof.y0,lids[0]+.08),y1:Math.max(roof.y1,lids[1]+.08)}
+    // So it does under each room that reaches out past it.
+    const rooms=v?v.bays.filter(b=>b.band==='inner'&&b.at>suited.from&&b.at<suited.to&&lerp(v.inner.d0,v.inner.d1,b.at)-b.depth<lerp(roof.d0,roof.d1,b.at)+.05).map(b=>({from:walkStation(v,b.from,-.2),to:walkStation(v,b.to,.2),y:v.floor-.18})):[]
+    const under=[...crossing(roof.d0,1.2),...rooms].filter(x=>x.to>suited.from&&x.from<suited.to),head={...roof,y0:Math.max(roof.y0,lids[0]+.08),y1:Math.max(roof.y1,lids[1]+.08)}
     for(const [g,h] of gaps(under.map(x=>[x.from,x.to] as [number,number]),1,0)){const i=Math.max(suited.from,g),j=Math.min(suited.to,h);if(j-i>1e-4)s.band(roof,head,tone,i,j)}
     for(const x of under){const i=Math.max(suited.from,x.from),j=Math.min(suited.to,x.to),top={...head,y0:Math.min(head.y0,x.y),y1:Math.min(head.y1,x.y)};if(j-i>1e-4&&top.y0>roof.y0)s.band(roof,top,tone,i,j)}
    }

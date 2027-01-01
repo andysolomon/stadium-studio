@@ -11,6 +11,8 @@ import {solve} from '../src/engine/layout'
 import {Surroundings,walk} from '../src/render/walker'
 import {ground} from '../roblox/tests/ground'
 import {destinations} from './access-routes'
+import {doorsOf} from '../src/geometry/doors'
+import {carSolids} from '../src/render/doors'
 
 const step=.75
 /** CharacterJumpHeight in roblox/default.project.json, in metres, at 0.28 m a stud. */
@@ -20,7 +22,9 @@ type Place={x:number;y:number;z:number;from?:string}
 export type Fall=Place&{drop:number;to:[number,number]}
 /** Every place reached on foot, on a grid, each with the one it was reached from, and every edge with a fall behind it. */
 export function reach(id:number,jump=0){
- const p=makePreset(id),l=solve(p),met=ground(id),around=new Surroundings(met.map(m=>m.solid),.06)
+ const p=makePreset(id),l=solve(p),cars=carSolids(doorsOf(p,l))
+ // The server stands a car at every stop of every lift, as it is there for whoever comes to the doors.
+ const met=[...ground(id),...cars?[{name:'Lift cars',solid:{geometry:cars,position:{x:0,y:0,z:0}}}]:[]],around=new Surroundings(met.map(m=>m.solid),.06)
  const falls:Fall[]=[],seen=new Map<string,Place>(),queue:string[]=[],limit=l.radius+8
  const push=(i:number,j:number,y:number,from?:string)=>{const k=i+','+j+','+Math.round(y/1.2);if(!seen.has(k)){seen.set(k,{x:i*step,y,z:j*step,from});queue.push(k)}}
  for(const {stop} of destinations(p,l))if(stop){
