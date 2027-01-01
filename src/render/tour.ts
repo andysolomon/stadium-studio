@@ -3,7 +3,7 @@ import {enclosed,findDeck,getSeat,middleSeat,zoneFor,type Deck,type Layout,type 
 import {entryWalk} from '../engine/access'
 import {suiteFront} from '../engine/suite-section'
 import {flat,sample,shifted} from '../engine/plan'
-import {clamp,isCorner,labels,scopedName,segments,sides,tierKey,type Project,type Segment,type Side,type Target} from '../model/project'
+import {boardPlaces,clamp,isCorner,isHung,isSide,labels,scopedName,segments,sides,tierKey,type Project,type Segment,type Side,type Target} from '../model/project'
 import {flightFloor,type Walkout} from '../geometry/walkout'
 import {hungSigns} from '../geometry/concourse'
 import {radial} from '../geometry/surface'
@@ -115,8 +115,9 @@ export function planTour(p:Project,l:Layout):Stop[]{
  if(approach&&shown('concourse'))stops.push(approach.concourse)
  if(approach?.tunnel)stops.push({...approach.tunnel,joins:shown('concourse')})
 
- // An end board hangs over the east stand, so sit opposite it when there is a choice.
- const end=(['west','east',opposite[start],start] as Side[]).find(s=>s!==start&&has(s))??start
+ // Sit opposite the scoreboard when there is a choice.
+ const board=boardPlaces(p.equipment).find(isSide)
+ const end=([board&&!isHung(p.equipment.board)?opposite[board]:'west','west','east',opposite[start],start] as Side[]).find(s=>s!==start&&has(s))??start
  const endDeck=zoneFor(l,end).decks.find(d=>d.count)!
  const endSeat=middleSeat(endDeck,Math.floor(endDeck.rows.length*.6))!
  const {address,d,...seated}=seatStop(p,l,endSeat)

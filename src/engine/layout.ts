@@ -4,7 +4,7 @@ import {besideTower,spirals} from './spirals'
 import {walkFace} from './walk-section'
 import {gateLink} from './access'
 import {planEvent,type EventPlan} from './event'
-import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isFieldSport,isSide,labels,tierKey} from '../model/project'
+import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isFieldSport,isHung,isSide,labels,tierKey} from '../model/project'
 import {characterOf} from '../interiors/character'
 import {around} from '../survey/rings'
 import {headroom,rayPoint} from './form'
@@ -299,7 +299,7 @@ export function solve(p:Project,details=true):Layout{
  const fitted=measured?.eave!==undefined&&builtRoof(p.roof.kind)
  const roofY=fitted?measured.eave!:maxSeatY+(roofActive?Math.max(p.roof.clearance,p.roof.trussDepth+2.5):1.3)
  if(roofActive&&!fitted&&p.roof.clearance<p.roof.trussDepth+2.5)warnings.add('Raised the canopy to leave room for the trusses.')
- if(['Center hung','Cylinder','Halo'].includes(p.equipment.board)&&!enclosed(p))warnings.add('Suspended display needs an overhead roof. The display was omitted.')
+ if(isHung(p.equipment.board)&&!enclosed(p))warnings.add('Suspended display needs an overhead roof. The display was omitted.')
  const height=measured&&(fitted||!roofActive)?Math.max(measured.top,measured.drawn?maxSeatY:0):roofActive?roofY+p.roof.thickness+(p.roof.kind==='Dome'?p.roof.dome:p.roof.kind==='Cable'?10:Math.abs(Math.tan(p.roof.pitch*Math.PI/180))*p.roof.depth):maxSeatY+1.3
  const outer=maxDepth+p.facade.offset
  const footprint=plan.ellipse?Math.PI*(plan.a+outer)*(plan.b+outer):4*(plan.a+outer)*(plan.b+outer)-(4-Math.PI)*(plan.radius+outer)**2

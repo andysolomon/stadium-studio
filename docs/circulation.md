@@ -34,7 +34,7 @@ Rules that keep them buildable:
 - **Sunken bowls.** Where the field lies below the street, stairs, ramps and escalators stop at the street or at the lowest concourse. Only a lift goes on down to the field.
 - **Corners.** A shaft keeps clear of the end of a stand where the next stand's concourse is at another level and reaches across it.
 - **Ground.** A shaft that lands where there is no concourse floor gets a slab of its own. Where shafts land at street height inside the wall of a sunken venue, the street runs in under the lowest concourse to meet them.
-- **Kept clear.** Ceiling posts stay off the foot of a shaft that comes down from the level above. Floodlight masts stand on the pavement outside the wall, beside a way in and not in it. A scoreboard over a roofed stand hangs under the front of the roof; over an open stand it stands behind the wall. A surveyed tower is opened where a concourse runs through its walls.
+- **Kept clear.** Ceiling posts stay off the foot of a shaft that comes down from the level above. Floodlight masts stand on the pavement outside the wall, beside a way in and not in it. A scoreboard at a stand under a whole roof hangs behind the front of it, one at an open canopy is fixed to the canopy's front edge and rises above it, and one at an open stand stands on posts behind the wall, clear of the ways in. A surveyed tower is opened where a concourse runs through its walls.
 - **Structure.** The perimeter frame has no tie beam or brace across a shaft. A leaning façade stands plumb beside the occupied floors and leans only above them.
 - **Signs.** A hung sign moves aside from the stairs and lifts of its own level and of the level above.
 

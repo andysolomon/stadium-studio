@@ -43,7 +43,7 @@ Three venues carry the names of real stadiums and teams' homes (Arrowhead, SoFi 
 
 The longer the kick is held, the harder and higher it goes. It goes where the camera looks. A ball through the goal scores; in American football it must go between the uprights above the bar.
 
-**Design** changes the time of day, sport, shape, roof, facade, tiers, rows, seats, colours, scoreboard and crowd. **Go to** moves you to the pitch, a tier, the entrance hall, a concourse, the players' tunnel, outside, or into a club or the shop, by name. The map shows where you are and which way you look, with north at the top, and names the room you are in.
+**Design** changes the time of day, sport, shape, roof, facade, tiers, rows, seats, colours, scoreboard design and size, and crowd. **Go to** moves you to the pitch, a tier, the entrance hall, a concourse, the players' tunnel, outside, or into a club or the shop, by name. The map shows where you are and which way you look, with north at the top, and names the room you are in.
 
 ## Your own stadium
 

@@ -10,8 +10,9 @@ local Signs = {}
 
 local K = Scale.metre
 local read = buffer.readf32
-local screens: { [TextLabel]: boolean } = {}
-local score = "0 – 0"
+--- Every score on show, and which part of it: both sides' goals, or one side's.
+local screens: { [TextLabel]: string } = {}
+local scores = { both = "0 – 0", home = "0", away = "0" }
 
 local function label(parent: Instance, text: string, size: UDim2, at: UDim2, color: Color3, weight: Enum.FontWeight): TextLabel
 	local t = Instance.new("TextLabel")
@@ -42,7 +43,7 @@ local function panel(name: string, a: Vector3, across: Vector3, up: Vector3, col
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Back
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	gui.CanvasSize = Vector2.new(math.clamp(math.round(480 * across.Magnitude / up.Magnitude), 120, 2400), 480)
+	gui.CanvasSize = Vector2.new(math.clamp(math.round(480 * across.Magnitude / up.Magnitude), 16, 2400), 480)
 	gui.LightInfluence = if name == "Stadium name" then 1 else 0
 	gui.Brightness = if name == "Stadium name" then 1 else 1.6
 	gui.Parent = board
@@ -77,12 +78,88 @@ local function directions(labels: { any }): { Instance }
 	return made
 end
 
+--- The picture on a scoreboard, laid out for its proportions as the app's boardTexture does. A ring or a bent board is
+--- made of strips that each show the part of it from `u0` to `u1`, so only the words that reach into a strip are made.
+local function scoreboard(back: Frame, title: string, classic: boolean, aspect: number, u0: number, u1: number)
+	local span = u1 - u0
+	back.Size = UDim2.fromScale(1 / span, 1)
+	back.Position = UDim2.fromScale(-u0 / span, 0)
+	local amber = Color3.fromRGB(255, 194, 71)
+	local function put(text: string, x: number, y: number, w: number, h: number, weight: Enum.FontWeight?, part: string?)
+		if x + w / 2 <= u0 or x - w / 2 >= u1 then
+			return
+		end
+		if classic and part then
+			local window = Instance.new("Frame")
+			window.BorderSizePixel = 0
+			window.BackgroundColor3 = Color3.fromRGB(11, 13, 12)
+			window.Size = UDim2.fromScale(w, h)
+			window.Position = UDim2.fromScale(x - w / 2, y - h / 2)
+			window.Parent = back
+		end
+		local t = label(
+			back,
+			if part and scores[part] then scores[part] else text,
+			UDim2.fromScale(w, h),
+			UDim2.fromScale(x - w / 2, y - h / 2),
+			if classic and part then amber else ink,
+			weight or Enum.FontWeight.SemiBold
+		)
+		if part and scores[part] then
+			screens[t] = part
+			t.Destroying:Connect(function()
+				screens[t] = nil
+			end)
+		end
+	end
+	local bold = Enum.FontWeight.Bold
+	if classic then
+		back.BackgroundColor3 = Color3.new():Lerp(back.BackgroundColor3, 0.6)
+		put("HOME", 0.17, 0.13, 0.3, 0.13)
+		put("GUEST", 0.83, 0.13, 0.3, 0.13)
+		put("TIME", 0.5, 0.13, 0.3, 0.11)
+		put("0", 0.17, 0.43, 0.23, 0.42, bold, "home")
+		put("0", 0.83, 0.43, 0.23, 0.42, bold, "away")
+		put("00:00", 0.5, 0.38, 0.32, 0.32, bold, "clock")
+		return
+	end
+	if aspect >= 4.5 then
+		-- The score in the middle, and the club to each side of it.
+		local half = 1.55 / aspect
+		local room = 0.5 - half
+		put("0 – 0", 0.5, 0.45, half * 0.95, 0.66, bold, "both")
+		put("HOME", 0.5 - half * 0.74, 0.46, half * 0.45, 0.24)
+		put("AWAY", 0.5 + half * 0.74, 0.46, half * 0.45, 0.24)
+		local n = math.max(1, math.round(room * aspect / 5))
+		for side = 0, 1 do
+			for i = 0, n - 1 do
+				put(title, side * (0.5 + half) + room * (i + 0.5) / n, 0.52, room / n * 0.84, 0.4, bold)
+			end
+		end
+	elseif aspect <= 1.3 then
+		put(title, 0.5, 0.075, 0.88, 0.08)
+		for i, who in { "home", "away" } do
+			put(who:upper(), 0.5, 0.21 + (i - 1) * 0.34, 0.8, 0.06)
+			put("0", 0.5, 0.36 + (i - 1) * 0.34, 0.8, 0.25, bold, who)
+		end
+	else
+		put(title, 0.5, 0.115, 0.85, 0.13)
+		put("0 – 0", 0.5, 0.51, 0.86, 0.44, bold, "both")
+		put("HOME", 0.215, 0.83, 0.25, 0.1)
+		put("AWAY", 0.785, 0.83, 0.25, 0.1)
+	end
+end
+
 --- What to hang on a part of the drawing: a board for each of its panels that shows a whole picture.
 function Signs.dress(part: any, p: any): { Instance }
 	if part.labels then
 		return directions(part.labels)
 	end
-	local kind = if part.name == "Video display" then "screen" elseif part.name == "Stadium name" then "name" elseif part.name == "Stage screens" then "stage" else nil
+	local kind = if part.name == "Video display" or part.name == "Lamp scoreboard"
+		then "screen"
+		elseif part.name == "Stadium name" then "name"
+		elseif part.name == "Stage screens" then "stage"
+		else nil
 	if not kind then
 		return {}
 	end
@@ -92,7 +169,12 @@ function Signs.dress(part: any, p: any): { Instance }
 	local title = (if p.equipment.name ~= "" then p.equipment.name else p.name):upper()
 	for k = 0, g.panels - 1 do
 		local at = k * 80
-		if read(g.data, at + 76) ~= 4 or math.abs(read(g.data, at + 68) - read(g.data, at + 60)) < 0.9 or math.abs(read(g.data, at + 72) - read(g.data, at + 64)) < 0.9 then
+		local u0, u1 = read(g.data, at + 60), read(g.data, at + 68)
+		if
+			read(g.data, at + 76) ~= 4
+			or (if kind == "screen" then u1 - u0 < 1e-3 else math.abs(u1 - u0) < 0.9)
+			or math.abs(read(g.data, at + 72) - read(g.data, at + 64)) < 0.9
+		then
 			continue
 		end
 		local a = Vector3.new(read(g.data, at), read(g.data, at + 4), read(g.data, at + 8)) * K
@@ -105,20 +187,7 @@ function Signs.dress(part: any, p: any): { Instance }
 		local color = if kind == "stage" then Color3.fromRGB(18, 24, 34) else brand
 		local board, back = panel(part.name, a, across, up, color)
 		if kind == "screen" then
-			local top = Instance.new("Frame")
-			top.Size = UDim2.fromScale(1, 0.22)
-			top.BorderSizePixel = 0
-			top.BackgroundColor3 = Color3.new(0, 0, 0)
-			top.BackgroundTransparency = 0.76
-			top.Parent = back
-			label(back, title, UDim2.fromScale(0.85, 0.13), UDim2.fromScale(0.075, 0.05), ink, Enum.FontWeight.SemiBold)
-			local main = label(back, score, UDim2.fromScale(0.86, 0.44), UDim2.fromScale(0.07, 0.29), ink, Enum.FontWeight.Bold)
-			screens[main] = true
-			main.Destroying:Connect(function()
-				screens[main] = nil
-			end)
-			label(back, "HOME", UDim2.fromScale(0.25, 0.1), UDim2.fromScale(0.09, 0.78), ink, Enum.FontWeight.SemiBold)
-			label(back, "AWAY", UDim2.fromScale(0.25, 0.1), UDim2.fromScale(0.66, 0.78), ink, Enum.FontWeight.SemiBold)
+			scoreboard(back, title, part.name == "Lamp scoreboard", across.Magnitude / up.Magnitude / (u1 - u0), u0, u1)
 		elseif kind == "stage" then
 			label(back, title, UDim2.fromScale(0.82, 0.3), UDim2.fromScale(0.09, 0.28), ink, Enum.FontWeight.Bold)
 			label(back, "LIVE IN CONCERT", UDim2.fromScale(0.7, 0.11), UDim2.fromScale(0.15, 0.62), Color3.fromRGB(255, 248, 232), Enum.FontWeight.SemiBold)
@@ -200,9 +269,9 @@ end
 
 --- Puts the score on every screen.
 function Signs.score(home: number, away: number)
-	score = `{home} – {away}`
-	for main in screens do
-		main.Text = score
+	scores = { both = `{home} – {away}`, home = tostring(home), away = tostring(away) }
+	for main, part in screens do
+		main.Text = scores[part]
 	end
 end
 

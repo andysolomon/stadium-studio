@@ -51,6 +51,16 @@ export const facadeStyles=['Open concrete','Curtain glass','Vertical fins','Perf
 export const frameTypes=['Reinforced concrete','Exposed steel','Hybrid','Heavy frame','Lightweight'] as const
 export const seatStyles=['Bucket','Folding','Padded','Club','Bench','Terrace'] as const
 export const patternTypes=['Solid','Rows','Sections','Checker','Bands','Vertical','Diagonal','Scatter','Weighted','Gradient','Blocks','Radial','Lettering','Image'] as const
+/** Scoreboards that hang over the middle of the field, and so need a roof there. */
+export const hungBoards=['Center hung','Tapered','Octagon','Cylinder','Stacked','Twin screens','Halo','Oval ring'] as const
+/** Scoreboards that stand at, or hang in front of, the stands and corners chosen for them. */
+export const standBoards=['End board','Panorama','Triptych','Portrait pair','Marquee','Traditional','Corner','Freestanding'] as const
+export const boardTypes=['None',...hungBoards,...standBoards] as const
+export type Board=typeof boardTypes[number]
+export const isHung=(k:Board)=>hungBoards.some(b=>b===k)
+/** Where a scoreboard stands when its design does not say. */
+export const boardPlaces=(e:{board:Board;boardPlaces?:readonly Segment[]}):readonly Segment[]=>e.boardPlaces??[e.board==='Corner'?'ne':'east']
+export const boardSizes=[.5,3] as const
 export const cityNames=['Miami','New York','Atlanta','Los Angeles','Seattle'] as const
 export const neighborhoods=['Studio','School grounds','Neighborhood','Intersection','Meadow','Plaza','Suburban','Campus','Downtown','Waterfront','Parkland','Industrial'] as const
 export const locations=[...neighborhoods,...cityNames,'Custom map'] as const
@@ -119,7 +129,7 @@ export const scheme=Schema.Struct({
  /** Finishes and names chosen for this design. They come before the ones its architecture suggests. */
  look:Schema.optional(lookSchema)}),
  suites:Schema.Struct({enabled:flag,count:integer(0,100),width:n(3,26),depth:n(3,16),height:n(3,8),glass:n(.1,1),balcony:n(0,4),seats:integer(0,24),detail:flag,location:integer(0,3)}),
- equipment:Schema.Struct({board:oneOf(['None','End board','Corner','Center hung','Cylinder','Halo','Traditional','Freestanding']),ribbon:flag,lights:flag,signs:flag,benches:flag,flags:flag,name:text(34),brand:color,screen:Schema.optional(raster),sponsor:Schema.optional(raster),logo:Schema.optional(raster)}),
+ equipment:Schema.Struct({board:oneOf(boardTypes),boardSize:Schema.optional(n(...boardSizes)),boardPlaces:Schema.optional(list(oneOf(segments),8,1)),ribbon:flag,lights:flag,signs:flag,benches:flag,flags:flag,name:text(34),brand:color,screen:Schema.optional(raster),sponsor:Schema.optional(raster),logo:Schema.optional(raster)}),
  crowd:Schema.Struct({enabled:flag,attendance:n(0,1),home:n(0,1),away:n(0,1),intensity:n(0,1),standing:n(0,1),flags:flag,scarves:flag,variation:n(0,1),seed:integer(1,2147483646),detail:oneOf(['Low','Medium','High'])}),
  site:Schema.Struct({kind:oneOf(locations),details:since(flag,true),density:n(0,1),scale:n(.4,2),rotation:n(0,360),custom:Schema.optional(text(4000000)),east:since(n(-720,720),0),south:since(n(-720,720),0),seed:integer(1,2147483646)}),
  lighting:Schema.Struct({preset:oneOf(lights),exposure:n(.25,2.5),sun:n(0,360),shadows:flag}),
