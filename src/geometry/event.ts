@@ -11,7 +11,7 @@ export function eventFloorSeats(ev:EventPlan,primaryColor:string,secondaryColor:
  const count=ev.floorSeats
  const matrices=new Float32Array(count*16),colors=new Float32Array(count*3)
  if(!count)return {matrices,colors,count}
- const c1=new Color(primaryColor),c2=new Color(secondaryColor),flatCol=new Color('#2d353f'),flatAlt=new Color('#36404c')
+ const c1=new Color(primaryColor),c2=new Color(secondaryColor),flatCol=new Color('#2d353f'),flatAlt=new Color('#36404c'),c3=new Color()
  let idx=0
  for(const r of ev.risers){
   const yaw=Math.atan2(r.fx,r.fz),cs=Math.cos(yaw),sn=Math.sin(yaw)
@@ -20,7 +20,7 @@ export function eventFloorSeats(ev:EventPlan,primaryColor:string,secondaryColor:
   const wScale=Math.min(1.15,spacing/.5)
   for(let row=0;row<r.rows;row++){
    const d=(row+.52)*r.tread,y=r.baseY+row*r.rise
-   const col=r.raked?(row%8===0?c2:c1):(row%2?flatAlt:flatCol)
+   const col=r.color?c3.set(r.color):r.raked?(row%8===0?c2:c1):(row%2?flatAlt:flatCol)
    for(let k=0;k<r.seatsPerRow;k++){
     const u=-r.width/2+.2+(k+.5)*spacing
     const x=r.x+bx*d+rx*u,z=r.z+bz*d+rz*u
@@ -46,7 +46,7 @@ function buildRisers(deck:Surface,metal:Surface,ev:EventPlan,brand:string,q:numb
   if(!r.raked){
    // Crisp floor seating zone mat border so blocks and egress aisles read cleanly from above
    const a=riserPt(r,-hw,0,.008),b=riserPt(r,hw,0,.008),c=riserPt(r,hw,r.depth,.008),d=riserPt(r,-hw,r.depth,.008)
-   deck.quad(a,d,c,b,'#3e444b')
+   deck.quad(a,d,c,b,ev.courtside?'#2b2e32':'#3e444b')
    continue
   }
   const topY=r.baseY+(r.rows-1)*r.rise
@@ -62,9 +62,10 @@ function buildRisers(deck:Surface,metal:Surface,ev:EventPlan,brand:string,q:numb
    metal.quad(fl0,fl,fr,fr0,i===0?brand:darkSteel)
   }
   // Rear wall & side cheek panels
+  if(r.joined&&!q)continue
   const backL0=riserPt(r,-hw,r.depth,0),backR0=riserPt(r,hw,r.depth,0)
   const backL1=riserPt(r,-hw,r.depth,topY),backR1=riserPt(r,hw,r.depth,topY)
-  metal.quad(backL0,backR0,backR1,backL1,darkSteel)
+  if(!r.joined)metal.quad(backL0,backR0,backR1,backL1,darkSteel)
   for(const side of [-1,1]){
    const x=side*hw
    const f0=riserPt(r,x,0,0),f1=riserPt(r,x,0,r.baseY),b0=riserPt(r,x,r.depth,0),b1=riserPt(r,x,r.depth,topY)
@@ -79,6 +80,7 @@ function buildRisers(deck:Surface,metal:Surface,ev:EventPlan,brand:string,q:numb
     metal.beam(p,up(p,1.05),.045,.045,truss)
    }
   }
+  if(r.joined)continue
   // Rear guardrail
   metal.beam(up(backL1,1.08),up(backR1,1.08),.06,.06,truss)
   metal.beam(up(backL1,.58),up(backR1,.58),.04,.04,truss)
@@ -343,6 +345,16 @@ function buildCourtExtras(metal:Surface,deck:Surface,lamps:Surface,ev:EventPlan,
    metal.box(V(ev.surfaceWidth/2+1.65,h+.42,cz),.68,.84,tw,brand)
    deck.box(V(ev.surfaceWidth/2+1.65,h+.86,cz),.78,.06,tw+.1,'#f1efe8')
   }
+ }
+ if(ev.courtside){
+  // The scorers' table carries a lit board along the court, with chairs for the officials behind it.
+  const {table:t,benches}=ev.courtside,dark='#22252a'
+  metal.box(V(t.x,.4,t.z),t.w,.8,t.l,dark);metal.box(V(t.x+t.w/2+.03,.43,t.z),.05,.7,t.l,'#3d4650')
+  lamps.box(V(t.x+t.w/2+.065,.43,t.z),.02,.56,t.l-.16,brand);deck.box(V(t.x,.83,t.z),t.w+.14,.05,t.l+.1,'#d9d7d0')
+  const seat=(x:number,z:number,tone:string,high=.46)=>{metal.box(V(x,high,z),.48,.08,.5,tone);metal.box(V(x-.22,high+.3,z),.07,.56,.48,tone);if(q)for(const s of [-1,1])metal.box(V(x,high/2,z+s*.2),.42,high,.04,steel)}
+  const n=Math.floor(t.l/.9);for(let i=0;i<n;i++)seat(t.x-.78,t.z+(i-(n-1)/2)*.9,dark)
+  if(q)for(let i=0;i<n;i+=2){metal.box(V(t.x-.05,.99,t.z+(i-(n-1)/2)*.9),.05,.26,.42,'#111417')}
+  for(const b of benches){const m=Math.floor(b.l/.52);for(let i=0;i<m;i++)seat(b.x,b.z+(i-(m-1)/2)*.52,b.z>0?brand:'#3a3d42')}
  }
  // Boxing fighter entrance ramp
  if(ev.entranceRamp){

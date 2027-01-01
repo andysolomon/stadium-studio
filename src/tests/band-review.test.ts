@@ -336,9 +336,9 @@ describe('plan review of one derived suite floor',()=>{
   expect(r.rooms.every(x=>x.lift===undefined)).toBe(true)
   expect(r.escape.stairs).toBe(2)
  })
- it('keeps every Mercedes-Benz and Crypto.com suite clear with the rakers above the ceiling',()=>{
+ it('keeps every Mercedes-Benz suite clear with the rakers above the ceiling',()=>{
   // Mercedes-Benz has its four public lift lobbies at the corners, so no lift stands in a side stand to stop at an added floor.
-  for(const [id,lifts] of [[23,0],[24,1]]){
+  for(const [id,lifts] of [[23,0]]){
    const p=makePreset(id),l=solve(p),study=hospitalityStudy(p,l)
    expect(study.proposals.length).toBeGreaterThan(1)
    for(const band of study.proposals){

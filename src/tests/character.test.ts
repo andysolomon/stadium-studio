@@ -45,7 +45,7 @@ describe('the look of a venue',()=>{
   // What the research gives is kept as it is. The finishes it is silent on and the team's rooms are added to it.
   const {places=[],...known}=character[p.layout.survey!]!
   expect(given).toMatchObject(known);expect(given.places!.slice(0,places.length)).toEqual(places)
-  expect(given.places!.slice(places.length).map(x=>x.kind)).toEqual(['dressing','press'])
+  expect(given.places!.slice(places.length).map(x=>x.kind)).toEqual(p.concourse.undercroft?[]:['dressing','press'])
   if(given.accent)expect(look.accent).toBe(given.accent)
   expect(look.places).toEqual(given.places??[])
   const plain=makePreset(0)

@@ -50,11 +50,11 @@ Rules that keep them buildable:
 | SoFi Stadium | Stairs and escalators on every side, one ramp at the southeast end, lifts at the sides and corners. | Stairs 12/12, lifts 23/23, ramp 1/1, escalators 38/50 |
 | Rose Bowl | 28 tunnels, seven to a side, and no vertical circulation but one lift to the field. | Lift 1/1 |
 | Mercedes-Benz Stadium | One ramp on the north side, a lift lobby at each corner, two stairs a side, escalator banks that each serve a different pair of levels. | Ramp 1/1, stairs 8/8, lifts 8/8, escalators 18/20 |
-| Crypto.com Arena | Two stairs, a lift bank and an escalator bank on each side, one more of each of the last two at a corner. | Stairs 8/8, lifts 10/10, escalators 9/11 |
+| Crypto.com Arena | One storey of 15.9 m from the main concourse to the upper one. Two stairs on every side and one at two corners. Lifts at the two ends and three corners. A long escalator behind the glass on each long side and at the two corners by the plazas. | Stairs 10/10, lifts 10/10, escalators 4/11 |
 
 Why some escalators are missing:
 
-- **Hard Rock, Mercedes-Benz, Crypto.com.** A corner or a round end is too curved for two machines side by side on a chord inside the outer band. Hard Rock's four corner banks, Mercedes-Benz's Sky Bridge bank and Crypto.com's north bank hold one machine a storey in place of two.
+- **Hard Rock, Mercedes-Benz, Crypto.com.** A corner or a round end is too curved for two machines side by side on a chord inside the outer band. Hard Rock's four corner banks and Mercedes-Benz's Sky Bridge bank hold one machine a storey in place of two. Crypto.com has one storey to climb where the building has landings at its suite floors, so one machine 46 m long stands for several short ones, and four fill what wall there is.
 - **Tottenham.** The storey from the street to the podium is 3.0 m. The banks start at the podium.
 - **SoFi.** The table also names the storey from the field to the lowest concourse. Only lifts go there, so twelve machines are not placed. Every bank that is placed holds its pair.
 
@@ -82,7 +82,7 @@ bun scripts/roam-audit.ts > roam.json
 
 The roam audit builds each preset as the app draws it and sends a visitor through it on foot, moved by the Walk tool's own rules (`src/render/walker.ts`): along every concourse, down and up every stair, ramp and escalator, out to the seats and back through every entrance, and to every lift door. It also pushes the visitor at the guards of the stairs, the balustrades of the escalators and the outer wall of each concourse, which have to hold. A trip fails where the visitor is stopped, and the result names the part that stopped them. `--before` runs the same trips by the Walk tool's old rules. All 25 presets pass every trip. `src/tests/roam.test.ts` keeps five of them passing and `src/tests/walker.test.ts` and `src/tests/navigation.test.ts` cover the rules, the lifts and the escalators.
 
-The same trips are walked in the Roblox game's solid ground, which is made of blocks worked out from the drawing (`roblox/src/shared/Solid.luau`) and is not the drawing itself. `bun run roblox:test` walks four venues and `bun run roblox:test --full` all 25. There a foot bridges a crack of up to 6 cm between two blocks. All 25 pass every trip. The game's lifts and escalators are the app's own (`src/render/transit.ts`, compiled to Luau), and the same run checks that every escalator step in all 25 venues is set moving the way its machine runs.
+The same trips are walked in the Roblox game's solid ground, which is made of blocks worked out from the drawing (`roblox/src/shared/Solid.luau`) and is not the drawing itself. `bun run roblox:test` walks five venues and `bun run roblox:test --full` all 25. There a foot bridges a crack of up to 6 cm between two blocks. All 25 pass every trip. The game's lifts and escalators are the app's own (`src/render/transit.ts`, compiled to Luau), and the same run checks that every escalator step in all 25 venues is set moving the way its machine runs.
 
 ```
 bun scripts/access-audit.ts --starters > access.json
@@ -103,7 +103,7 @@ Nobody should see or enter the space under the seats. Where a stand ends with no
 
 ## Known limits
 
-- In the sunken venues the street is not a level of the model. Arrowhead's spirals reach it. At SoFi and Crypto.com the stairs and escalators stop at the lowest concourse. At Mercedes-Benz they stop on the street, which runs in under the lowest concourse, but the wall has no door drawn from there to the plaza.
+- In the sunken venues the street is not a level of the model. Arrowhead's spirals reach it. At SoFi the stairs and escalators stop at the lowest concourse. At Crypto.com the lowest concourse is the street, and the level under it is the back of house, which has [a way in of its own](surveys.md#cryptocom-arena-inside). At Mercedes-Benz they stop on the street, which runs in under the lowest concourse, but the wall has no door drawn from there to the plaza.
 - This is a conceptual model for a design tool and a game. Its members are sized to look and fit right. Nothing here is a structural calculation or a code review.
 - A stand raised more than 9 m over its neighbour is not joined to it on the upper levels. People go down and round.
 - The ground stairs behind the gates have no lift beside them. In those venues the way without steps is not modelled.

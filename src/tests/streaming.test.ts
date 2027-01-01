@@ -29,7 +29,7 @@ describe('a concourse seen from far off',()=>{
    for(const v of [...rough.min.toArray(),...rough.max.toArray()])expect(Number.isFinite(v)).toBe(true)
    expect(box.containsBox(rough),d.key).toBe(true)
    // Where a concourse is open to the sky its 4.3 m light posts are the tallest thing on it, and too thin to draw from far off.
-   if(l.walks[d.key].hosts)for(const axis of ['x','y','z'] as const)expect(rough.max[axis]-rough.min[axis],d.key+axis).toBeGreaterThan((box.max[axis]-box.min[axis])*(axis==='y'?.5:.6))
+   if(l.walks[d.key]?.hosts)for(const axis of ['x','y','z'] as const)expect(rough.max[axis]-rough.min[axis],d.key+axis).toBeGreaterThan((box.max[axis]-box.min[axis])*(axis==='y'?.5:.6))
   }
   expect(small).toBeLessThan(full*.3)
  })

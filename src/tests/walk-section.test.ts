@@ -19,7 +19,7 @@ describe('concourse sections',()=>{
   const p=makePreset(id),l=solve(p),errors:string[]=[]
   for(const d of l.decks){
    const w=l.walks[d.key]
-   if(!w.hosts)continue
+   if(!w?.hosts)continue
    if(w.omitted||w.aisle<1.8-1e-6||Math.min(w.soffit.inner,w.soffit.outer)<walkClearance)errors.push(d.key+' envelope')
    for(const t of w.stations){
     const {inner,outer,width}=walkSection(l.plan,d.part,w,t)

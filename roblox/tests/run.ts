@@ -4,7 +4,7 @@
  * The game uses the app's own engine, compiled to Luau. These checks run that compiled engine in the Luau command
  * line and hold it against the app: every venue must solve to the same layout and draw the same parts. Then the
  * game's own sums are checked: the ball's flight, changes to a design, what can be stood on, and the seats. Then a
- * visitor is walked round the game's solid ground in four venues, the furnished clubs and shops of every venue are held
+ * visitor is walked round the game's solid ground in five venues, the furnished clubs and shops of every venue are held
  * against the app's, and last its lifts and escalators.
  * `--full` also compares the close-up drawing and walks all 25 venues and the Riverside example.
  *
@@ -49,8 +49,8 @@ for(const q of full?[0,1] as const:[0] as const)sections['drawings'+q]={title:`D
   try{theirs=JSON.parse(luau('drawing.luau',String(q),String(i)))}catch(e:any){say(false,t.name,String(e.stderr??e).slice(-400));return}
   const ours=drawing(i,q)
   if(ours.length!==theirs.length){say(false,t.name,`the app drew ${ours.length} parts and the game ${theirs.length}`);return}
-  // Inside the tunnels and concourses the app lights each wall itself and the game leaves that to Roblox, so colour is not compared there.
-  const lit=(x:any)=>x.job==='tunnels'||x.job==='walkout'||x.job==='concourse'
+  // Inside the tunnels, the concourses and the event level the app lights each wall itself and the game leaves that to Roblox, so colour is not compared there.
+  const lit=(x:any)=>x.job==='tunnels'||x.job==='walkout'||x.job==='concourse'||x.job==='undercroft'
   const bad=ours.map((x,k)=>({x,d:differences(lit(x)?{...x,paint:0}:x,lit(x)?{...theirs[k],paint:0}:theirs[k],2e-3)})).filter(x=>x.d.length)
   say(!bad.length,`${t.name}: ${ours.length} parts`,bad.slice(0,4).map(({x,d})=>`${x.job} / ${x.name}: ${d.slice(0,2).join('; ')}`).join('\n     '))
 }}
@@ -77,13 +77,13 @@ for(const [file,what] of [['game.luau','Flight, edits and solid ground'],['seats
 }}
 // A visitor on foot, sent round the game's solid ground as the app's own audit sends one round its drawing: along
 // every concourse, up and down every stair, ramp and escalator, out to the seats, and at the walls and guards.
-sections.walks={title:'On foot in the game',ids:full?[...venues,templates.length]:[3,12,18,21],run(id){
+sections.walks={title:'On foot in the game',ids:full?[...venues,templates.length]:[3,12,18,21,24],run(id){
  const project=id===templates.length?readProject(riverside):undefined
  const r=roam(id,1.68,8/60,ground(project??id),undefined,{project})
  say(!r.failed.length&&!r.pokes,`${r.name}: ${r.passed} of ${r.trips} walks`,r.failed.slice(0,4).map(t=>`${t.key} ${t.way}: ${t.note}`).join('\n     ')+(r.pokes?`\n     ${r.pokes} places where something was left between knee and eye`:''))
 }}
 // Nobody gets in under the seats, among the frames, by any way there is on foot.
-sections.exposure={title:'Closed off from the frame of the building',ids:full?venues:[0,3,11,19],run(id){
+sections.exposure={title:'Closed off from the frame of the building',ids:full?venues:[0,3,11,19,24],run(id){
  const r=exposure(id)
  say(r.bare<=5,`${r.name}: ${r.reached} places reached, ${r.bare} among the frames`,r.ways.slice(0,4).join('\n     '))
 }}

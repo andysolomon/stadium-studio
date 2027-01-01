@@ -21,6 +21,7 @@ local structure = require("../studio/geometry/structure")
 local surface = require("../studio/geometry/surface")
 local three = require("../studio/three")
 local tunnels = require("../studio/geometry/tunnels")
+local undercroft = require("../studio/geometry/undercroft")
 local walkout = require("../studio/geometry/walkout")
 
 --- What the compiled engine hands over for each mesh. See src/geometry/types.ts and compile/runtime/geometry/surface.luau.
@@ -290,6 +291,11 @@ function Venue.jobs(p: any, l: any, detail: Detail, furnished: boolean?): { Job 
 	add("equipment", "equipment", middle, function()
 		return equipment.equipment(nil, ctx)
 	end)
+	if p.concourse.undercroft then
+		add("undercroft", "event level", middle, function()
+			return undercroft.undercroft(nil, ctx)
+		end)
+	end
 	for _, z in l.zones do
 		if not z.enabled then
 			continue
@@ -355,7 +361,7 @@ end
 --- Keep walkable assemblies at playing detail. Even a small change of
 --- facade subdivision can move a panel across a gate. Close-up jobs also
 --- carry the actual posts, stadium turnstiles, stair guards and landings.
-local occupied = { facade = true, frame = true, walkout = true, landmark = true, tunnels = true, concourse = true }
+local occupied = { facade = true, frame = true, walkout = true, landmark = true, tunnels = true, concourse = true, undercroft = true }
 function Venue.ground(p: any, l: any): { Job }
 	local near: { [string]: Job } = {}
 	for _, job in Venue.jobs(p, l, 1) do

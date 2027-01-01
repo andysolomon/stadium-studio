@@ -1,10 +1,10 @@
-import {suiteCapacity,suiteFront,type SuiteFit} from './suite-section'
+import {shareSuites,suiteCapacity,suiteFront,type SuiteFit,type SuiteFloor} from './suite-section'
 import {planWalks,type InteriorPlan,type Walkway} from './circulation'
 import {besideTower,spirals} from './spirals'
 import {walkFace} from './walk-section'
 import {gateLink} from './access'
 import {planEvent,type EventPlan} from './event'
-import {type Project,type Segment,type Side,type Target,type Tier,clamp,segments,sides,isCorner,isFieldSport,isHung,isSide,labels,tierKey} from '../model/project'
+import {type Project,type Segment,type Side,type Target,type Tier,type Corner,clamp,segments,sides,isCorner,isFieldSport,isHung,isSide,labels,tierKey} from '../model/project'
 import {characterOf} from '../interiors/character'
 import {around} from '../survey/rings'
 import {headroom,rayPoint} from './form'
@@ -13,18 +13,22 @@ export type Span={start:number;end:number;section:number;count:number;first:numb
 export type Gap={start:number;end:number;section:number;kind:'portal'|'accessible'|'closed'|'cut'|'players'}
 export type Row={index:number;front:Edge;back:Edge;mid:Edge;path:Arc;spans:Span[];holes:Gap[];count:number;first:number;clearance:number;landing:number}
 export type Deck={key:Target;part:Segment;side:Side;level:number;config:Tier;rows:Row[];front:Edge;back:Edge;count:number;bySection:number[];reserved:number;aisleWidth:number;minC:number;maxRake:number;cut:boolean
+ /** The floor its tunnels come out on, where that is the landing of the tier in front rather than one of its own rows. */
+ sill?:number
  /** Where the teams come out: how far along the front row, and the last row cut away over them. */
- players?:{at:number;section:number;stop:number}}
-export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string;suiteFit?:SuiteFit}
+ players?:{at:number;section:number;stop:number;width?:number}}
+export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string;suiteFit?:SuiteFit;
+ /** The floors of suites over the first. */
+ storeys?:SuiteFloor[]}
 export type Layout={plan:Plan;zones:Zone[];decks:Deck[];walks:Record<string,Walkway>;interiors?:InteriorPlan;event:EventPlan;warnings:string[];total:number;bySide:Record<Side,number>;height:number;radius:number;maxDepth:number;sections:number;tiers:number;footprint:number;roofCoverage:number;roofY:number;maxSeatY:number;reserved:number;suites:number;clash?:Clash}
 /** Where a drawn roof comes too close to the seats, and how high it would have to be there. */
 export type Clash={x:number;z:number;gap:number;need:number}
 export type Seat={id:string;index:number;part:Segment;level:number;section:number;row:number;number:number;pos:Sample;yaw:number;u:number;v:number}
 export type SeatAddress={part:Segment;level:number;row:number;index:number}
 
-type Profile={config:Tier;rows:{d:number;end:number;y:number;gap:number;c:number}[]}
+type Profile={config:Tier;sill?:number;rows:{d:number;end:number;y:number;gap:number;c:number}[]}
 function profiles(p:Project,plan:Plan,side:Side,issues:Set<string>):Profile[]{
- const s=p.stands[side];let d=s.offset,y=0,prev:Tier|undefined
+ const s=p.stands[side];let d=s.offset,y=0,prev:Tier|undefined,sill:number|undefined
  const floor=bowlFloor(p)
  const ahead=plan.venue?.drawn?around(plan.venue.front,sides.indexOf(side)*Math.PI/2):0
  const distance=(side==='north'||side==='south')?Math.max(1,plan.b+ahead-(floor.width/2-floor.runoff)):Math.max(1,plan.a+ahead-(floor.length/2-floor.runoff))
@@ -33,8 +37,9 @@ function profiles(p:Project,plan:Plan,side:Side,issues:Set<string>):Profile[]{
  if(prev){
  const overlap=Math.min(t.overhang,Math.max(0,prev.rows*prev.depth-1))
  d+=t.front-overlap
+ sill=t.storey===0?y:undefined
  const useClub=s.suites&&p.suites.enabled&&level-1===p.suites.location
- y+=Math.max(p.concourse.height,useClub?p.suites.height+.3:0)+t.thickness+t.elevation
+ y+=(t.storey??Math.max(p.concourse.height,useClub?p.suites.height+.3:0))+t.thickness+t.elevation
  }else{d+=t.front;y=t.elevation}
  const rows:Profile['rows']=[]
  for(let j=0;j<t.rows;j++){
@@ -53,7 +58,7 @@ function profiles(p:Project,plan:Plan,side:Side,issues:Set<string>):Profile[]{
  rows.push({d,end:d+t.depth,y,gap,c})
  d+=t.depth
  }
- prev=t;return{config:t,rows}
+ prev=t;return{config:t,rows,sill}
  })
 }
 /** Keep shared row breaks exact. Dividing first can put a boundary just inside the preceding tread. */
@@ -102,7 +107,8 @@ function teamsOut(rows:Profile['rows'],config:Tier,length:number,aisle:number,po
 }
 function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undefined,level:number,p:Project,issues:Set<string>):Deck{
  const part=zone.key,spec=a.config,corner=isCorner(part)
- const rows:Row[]=[],config=corner?{...spec,sections:p.corners[part].sections,portals:0,disabledSections:[],accessible:0,rows:Math.min(spec.rows,b!.config.rows)}:spec
+ const between=!!spec.between,cells=p.corners[part as Corner]?.split?.[level]??p.corners[part as Corner]?.sections
+ const rows:Row[]=[],config=corner?{...spec,sections:cells,portals:between&&b!.config.between?Math.max(0,cells-1):0,disabledSections:[],accessible:0,rows:Math.min(spec.rows,b!.config.rows)}:spec
  let count=0,minC=Infinity,maxRake=0,reserved=0
  const bySection=Array<number>(config.sections).fill(0)
  let aisleWidth=config.aisle,cut=false
@@ -118,11 +124,13 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  }
  return out.filter(([a,b])=>b>a)
  }
- const sectionHasPortal=(k:number)=>Math.floor((k+1)*config.portals/config.sections)>Math.floor(k*config.portals/config.sections)
+ // Between sections, the tunnel numbered `k` is in the aisle after section `k`.
+ const places=between?config.sections-1:config.sections
+ const sectionHasPortal=(k:number)=>k>=0&&k<places&&Math.floor((k+1)*config.portals/places)>Math.floor(k*config.portals/places)
  // A tunnel's opening runs far enough down the rows to stand up in, however shallow the rake came out.
  const stop=Math.min(config.rows-1,Math.max(0,config.portalRow-1)),steep=Math.max(0,stop-Math.max(1,Math.ceil(config.portalHeight/Math.max(config.rise,.25)))+1)
  const clear=a.rows.findLastIndex((r,j)=>j<=stop&&a.rows[stop].y-r.y-config.thickness-.03>=tunnelHeight),standing=clear<0?steep:clear
- const lowest=Math.min(steep,standing)
+ const lowest=a.sill===undefined?Math.min(steep,standing):0
  const line=(j:number)=>{
  const r=a.rows[j]
  let front=flat(r.d,r.y),back=flat(r.end,r.y)
@@ -134,7 +142,9 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  return{front,back,mid,path,gone:beyond(t=>lerp(back.d0,back.d1,t),path)}
  }
  // A tier cut down by the rim takes a tunnel only where it still reaches the row the tunnel comes in under.
- const under=line(stop),short=(k:number)=>under.gone.some(([from,to])=>from<(k+1)*under.path.length/config.sections&&to>k*under.path.length/config.sections)
+ const under=line(stop),short=(k:number)=>under.gone.some(([from,to])=>between?from<(k+1)*under.path.length/config.sections+config.portalWidth&&to>(k+1)*under.path.length/config.sections-config.portalWidth:from<(k+1)*under.path.length/config.sections&&to>k*under.path.length/config.sections)
+ // The row of the wheelchair spaces.
+ const level0=Math.min(config.rows-1,(config.spaces??1)-1)
  let players:Deck['players']
  for(let j=0;j<config.rows;j++){
  const r=a.rows[j],{front,back,mid,path,gone}=line(j),cell=path.length/config.sections
@@ -144,10 +154,19 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  if(gone.length)cut=true
  if(j===0&&aisle<config.aisle-.001)issues.add(labels[part]+' has narrow sections. Reduce section count or widen the stand.')
  if(j===0)aisleWidth=aisle
- if(j===0&&!corner&&level===0&&teamStand(p)===part&&!gone.length)players=teamsOut(a.rows,config,path.length,aisle,k=>config.rows>=6&&sectionHasPortal(k),lowest)
+ if(j===0&&!corner&&level===0&&teamStand(p)===part&&!gone.length)players=teamsOut(a.rows,config,path.length,aisle,k=>!between&&config.rows>=6&&sectionHasPortal(k),lowest)
+ const mouth=corner&&level===0&&p.concourse.undercroft?p.corners[part as Corner].mouth:undefined
+ if(j===0&&mouth){
+ const stop=a.rows.findIndex(r=>r.y-config.thickness-.03>=playersWay.height)
+ // A narrow first section gives its whole front to the opening.
+ const width=Math.min(mouth,cell-aisle)
+ if(stop>0&&width>=3)players={at:.5/config.sections,section:0,stop,width}
+ }
  const start=lowest
+ const opens=(k:number)=>between&&j>=start&&j<=stop&&sectionHasPortal(k)&&cell-aisle>=config.portalWidth+.4&&config.rows>=6&&!short(k)
  for(let k=0;k<config.sections;k++){
- const lo=k*cell+aisle/2,hi=Math.min(len,(k+1)*cell-aisle/2)
+ const half=config.portalWidth/2
+ const lo=k*cell+(opens(k-1)?half:aisle/2),hi=Math.min(len,(k+1)*cell-(opens(k)?half:aisle/2))
  const span=(l:number,h:number):void=>{
  const gap=gone.find(([a,b])=>a<h&&b>l)
  if(gap){span(l,Math.min(h,gap[0]));if(gap[1]<h)span(gap[1],h);return}
@@ -159,7 +178,7 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  if(config.disabledSections.includes(k)){
  holes.push({start:lo,end:hi,section:k,kind:'closed'})
  }else if(players?.section===k&&j<=players.stop){
- const m=players.at*path.length,w=playersWay.width/2
+ const m=players.at*path.length,w=(players.width??playersWay.width)/2
  // The spaces kept in the front row stand on both sides of the opening, as many as there were.
  let spaces=j?0:config.accessible
  for(const [from,to] of [[lo,m-w],[m+w,hi]]){
@@ -168,14 +187,15 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  span(last,to)
  if(to===m-w)holes.push({start:m-w,end:m+w,section:k,kind:'players'})
  }
- }else if(j>=start&&j<=stop&&sectionHasPortal(k)&&cell-aisle>=config.portalWidth+.4&&config.rows>=6&&!short(k)){
+ }else if(!between&&j>=start&&j<=stop&&sectionHasPortal(k)&&cell-aisle>=config.portalWidth+.4&&config.rows>=6&&!short(k)){
  const m=(k+.5)*cell,w=config.portalWidth/2
  span(lo,m-w);holes.push({start:m-w,end:m+w,section:k,kind:'portal'});span(m+w,hi)
- }else if(j===0&&config.accessible>0){
+ }else if(j===level0&&config.accessible>0){
  const n=Math.min(config.accessible,Math.floor((hi-lo)/1.1)),last=lo+n*1.1
  if(n){holes.push({start:lo,end:last,section:k,kind:'accessible'});reserved+=n}
  span(last,hi)
  }else span(lo,hi)
+ if(opens(k))holes.push({start:hi,end:(k+1)*cell+half,section:k,kind:'portal'})
  }
  for(const [from,to] of gone)holes.push({start:from,end:to,section:Math.min(config.sections-1,Math.floor(from/cell)),kind:'cut'})
  if(j===stop&&config.portals>0&&!gone.length&&holes.filter(h=>h.kind==='portal').length<config.portals)issues.add(labels[part]+' could not fit every portal in the available sections.')
@@ -187,8 +207,8 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  if(config.rake==='Manual'&&minC<0&&!corner)issues.add(labels[part]+' has a negative conceptual sightline. Check its section.')
  if(maxRake>config.maxRake+.01&&!corner)issues.add(labels[part]+' exceeds the configured rake limit.')
  if(config.portals>config.sections)issues.add(labels[part]+' is limited to one portal per section.')
- if(count===0&&!(corner&&plan.venue?.drawn))issues.add(labels[part]+' has an empty tier.')
- return {part,level,side:zone.left,key:tierKey(part,level),config,rows,front:rows[0].front,back:rows[rows.length-1].back,count,bySection,aisleWidth,minC,maxRake,reserved,cut,players}
+ if(count===0&&!(corner&&plan.venue?.drawn)&&!(cut&&plan.venue?.corner!==undefined))issues.add(labels[part]+' has an empty tier.')
+ return {part,level,side:zone.left,key:tierKey(part,level),config,rows,front:rows[0].front,back:rows[rows.length-1].back,count,bySection,aisleWidth,minC,maxRake,reserved,cut,...a.sill===undefined?{}:{sill:a.sill},players}
 }
 /** Roofs that follow the building's own outline rather than the canopy settings. */
 export const builtRoof=(kind:Project['roof']['kind'])=>kind==='Surveyed'||kind==='Freeform'
@@ -251,6 +271,7 @@ export function solve(p:Project,details=true):Layout{
  let decks:Deck[]=[],zones:Zone[]=[],maxSeatY=0,maxDepth=0,tiers=0,total=0,sections=0,reserved=0,suites=0,covered=0
  const enabledCount=sides.filter(s=>p.stands[s].enabled&&p.stands[s].suites).length
  let suiteIndex=0
+ const stacked=!!(p.suites.corners||p.suites.above||p.suites.open)
  for(const part of plan.parts){
  const a=profilesBySide[part.left],b=profilesBySide[part.right]
  const complex=part.corner&&['Suite tower','Scoreboard','Support','Entrance'].includes(part.type)
@@ -268,7 +289,7 @@ export function solve(p:Project,details=true):Layout{
  const height=Math.max(back.y0,back.y1)
  const length=arc(plan,part.key,back).length
  const zone:Zone={part:part.key,side:part.left,enabled:part.enabled,front,back,decks:dz,capacity:dz.reduce((n,d)=>n+d.count,0),height,length,suites:0,extra:complex?part.type:undefined}
- if(!part.corner&&part.enabled&&p.stands[part.left].suites&&p.suites.enabled&&enabledCount){
+ if(!stacked&&!part.corner&&part.enabled&&p.stands[part.left].suites&&p.suites.enabled&&enabledCount){
  const wanted=Math.floor(p.suites.count/enabledCount)+(suiteIndex++<p.suites.count%enabledCount?1:0)
  const host=dz[p.suites.location],frontage=dz[p.suites.location+1]?arc(plan,part.key,suiteFront(host)).length:0
  const fit=suiteCapacity(frontage,p.suites.width)
@@ -285,6 +306,7 @@ export function solve(p:Project,details=true):Layout{
  else bySide[part.left]+=zone.capacity
  tiers=Math.max(tiers,dz.length)
  }
+ if(stacked&&p.suites.enabled)suites=shareSuites(p,plan,zones)
  if(!total)warnings.add('No usable seating in this layout.')
  if(p.layout.radius>plan.radius&&!plan.ellipse&&['Rounded rectangle','Custom','Octagonal'].includes(p.layout.shape))warnings.add('Corner radius limited to retain field clearance.')
  if(measured?.drawn&&isFieldSport(p.sport.kind)&&Array.from(measured.front).some((d,i)=>{

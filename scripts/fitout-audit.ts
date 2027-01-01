@@ -2,7 +2,7 @@
 import {Ray,Triangle,Vector3,type BufferGeometry} from 'three'
 import {solve} from '../src/engine/layout'
 import {sample,shifted,subdivisions} from '../src/engine/plan'
-import {suiteSection} from '../src/engine/suite-section'
+import {upperSuites,suiteSection} from '../src/engine/suite-section'
 import {drawBay,walkFrame} from '../src/geometry/interiors'
 import {lookOf} from '../src/geometry/naming'
 import {Cladding} from '../src/geometry/skins'
@@ -30,12 +30,16 @@ export function auditFitout(id:number,q:1|2,p=makePreset(id)){
  const suite={rooms:l.suites,requested:l.suites*p.suites.seats,chairs:0,offSlab:0,raised:0,guardKnots:0,open:0}
  for(const z of l.zones){
   const band=suiteSection(p,z)
-  if(!band?.balcony||!z.enabled||z.extra)continue
+  const upper=upperSuites(p,z)
+  if(!band?.balcony&&!upper.length||!z.enabled||z.extra)continue
   const parts=suites({p,l,q,image:()=>undefined},z)
   const solid=parts.find(x=>x.name==='Hospitality suites')!.geometry
   const glass=parts.find(x=>x.name==='Suite glazing')!.geometry
-  const nose=shifted(band.floor,-band.balcony),n=subdivisions(l.plan,z.part)
-  for(let i=0;i<=n;i++){
+  const n=subdivisions(l.plan,z.part)
+  if(band?.balcony)for(let i=0;i<=n;i++){
+   const nose=shifted(band.floor,-band.balcony)
+   // A floor of suites that stops part way along has no guard past its end.
+   if(z.suiteFit&&(i/n<z.suiteFit.from+.02||i/n>z.suiteFit.to-.02)&&(z.suiteFit.from>0||z.suiteFit.to<1))continue
    const v=sample(l.plan,z.part,i/n,nose)
    function height(g:BufferGeometry,range:number,low:number){
     const a=g.attributes.position,levels=[]
@@ -49,8 +53,9 @@ export function auditFitout(id:number,q:1|2,p=makePreset(id)){
    suite.guardKnots++
    if(!close(panel,cap))suite.open++
   }
-  if(!z.suites)continue
-  const y=band.floor.y0,deck=planes(solid,y).filter(t=>!close(t.getArea(),.49*.4/2)),pos=solid.attributes.position
+  const floors=[...band?[band.floor.y0]:[],...upper.map(f=>f.floor.y0)],each=parts.filter(x=>x.name==='Hospitality suites')
+  for(const y of floors)for(const {geometry:solid} of each){
+  const deck=planes(solid,y).filter(t=>!close(t.getArea(),.49*.4/2)),pos=solid.attributes.position
   // A suite chair base has a 490 × 400 mm horizontal face. Read its four
   // corners directly from the unsorted suite mesh, including the old lift.
   for(let j=0;j+3<pos.count;j+=4){
@@ -60,6 +65,7 @@ export function auditFitout(id:number,q:1|2,p=makePreset(id)){
    if(!close(a[0].y,y))suite.raised++
    // Exclude the base itself, including a second coplanar triangle.
    if(!a.every(v=>above(deck,v)))suite.offSlab++
+  }
   }
  }
  const rooms=[]

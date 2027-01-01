@@ -130,8 +130,8 @@ describe('the tours of one part of the building',()=>{
  const {position,target}=tourPose(stop,share,.46)
  for(const v of [...position.toArray(),...target.toArray()])expect(Number.isFinite(v),stop.id).toBe(true)
  expect(position.distanceTo(target),stop.id).toBeGreaterThan(.8)
- // Eye height over the floor of one of the levels, which on a measured corner follows the seats up or down a little.
- if(stop.target==='concourse')expect(Math.min(...Object.values(l.walks).flatMap(w=>[w.floor,...w.lobby===undefined?[]:[w.lobby]]).map(y=>Math.abs(position.y-y-1.66))),stop.id).toBeLessThan(.6)
+ // Eye height over the floor of one of the levels, the event level at 0 among them where there is one, which on a measured corner follows the seats up or down a little.
+ if(stop.target==='concourse')expect(Math.min(...[...Object.values(l.walks).flatMap(w=>[w.floor,...w.lobby===undefined?[]:[w.lobby]]),...p.concourse?.undercroft?[0]:[]].map(y=>Math.abs(position.y-y-1.66))),stop.id).toBeLessThan(.6)
  }
  }
  })

@@ -1,5 +1,6 @@
 import {clamp,corners,isCorner,segments,sides,type BowlFloor,type Project,type Segment} from '../model/project'
 import {around,survey,type Venue} from '../survey/rings'
+import {basePoint} from '../survey/base'
 import {drawn} from './form'
 
 export type Point = {x:number;z:number;nx:number;nz:number}
@@ -68,6 +69,11 @@ export function point(plan:Plan,part:Segment,t:number,d:number):Point{
  const h=plan.parts[segments.indexOf(part)]
  if(plan.ellipse){
  const theta=lerp(h.from,h.to,t)
+ if(plan.venue?.corner!==undefined){
+ const q=basePoint(plan.venue,theta)
+ if(plan.survey)d=surveyed(plan.venue,plan.survey,h,t,theta,d)
+ return {x:q.x+q.nx*d,z:q.z+q.nz*d,nx:q.nx,nz:q.nz}
+ }
  const s=Math.sin(theta), c=Math.cos(theta),nx0=-c/plan.b,nz0=-s/plan.a
  const inv=1/Math.hypot(nx0,nz0),nx=nx0*inv,nz=nz0*inv
  if(plan.venue&&plan.survey)d=surveyed(plan.venue,plan.survey,h,t,theta,d)

@@ -55,14 +55,15 @@ describe('scoreboard designs',()=>{
   }
  })
  it('never shows a picture in a mirror',()=>{
-  for(const board of [...hungBoards,...standBoards])for(const {at:[a,b],facing:f,u} of draw(11,board).screens){
+  for(const board of [...hungBoards,...standBoards])for(const {at:[a,b,,d],facing:f,u} of draw(11,board).screens){
    expect(u[1]).toBeGreaterThan(u[0])
    // Someone in front of the panel has its start on their left: the way it runs, up, and the way it faces are a right-handed set.
-   expect((b[0]-a[0])*f[2]-(b[2]-a[2])*f[0],board).toBeGreaterThan(0)
+   const x=b.map((v,k)=>v-a[k]),y=d.map((v,k)=>v-a[k])
+   expect((x[1]*y[2]-x[2]*y[1])*f[0]+(x[2]*y[0]-x[0]*y[2])*f[1]+(x[0]*y[1]-x[1]*y[0])*f[2],board).toBeGreaterThan(0)
   }
  })
  it('runs one picture on from each panel of a round or bent board to the next',()=>{
-  for(const board of ['Cylinder','Stacked','Halo','Oval ring','Panorama'] as const){
+  for(const board of ['Cylinder','Stacked','Wraparound','Halo','Oval ring','Panorama'] as const){
    const all=draw(11,board).screens;let joints=0
    for(const s of all)for(const o of all){
     if(s===o||Math.hypot(...s.at[1].map((v,i)=>v-o.at[0][i]))>.02||s.facing[0]*o.facing[0]+s.facing[2]*o.facing[2]<.5)continue
@@ -70,7 +71,7 @@ describe('scoreboard designs',()=>{
     const jump=Math.abs(s.u[1]-o.u[0]);joints++
     expect(Math.min(jump,Math.abs(jump-1)),board).toBeLessThan(.001)
    }
-   expect(joints,board).toBeGreaterThan(board==='Panorama'?1:60)
+   expect(joints,board).toBeGreaterThan(board==='Panorama'?1:board==='Wraparound'?50:60)
   }
  })
  it.each([...hungBoards,...standBoards])('%s grows with its size',board=>{

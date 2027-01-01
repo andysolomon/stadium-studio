@@ -236,6 +236,7 @@ export function concourse(ctx:Context,d:Deck,far=false,focus?:number){
 /** The same a few milliseconds at a time, so a concourse can be drawn over several frames without holding any of them up. */
 export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<void,Part[]>{
  const {p,l,q}=ctx,coarse=far&&q>0,fine:Detail=coarse?0:q,part=d.part,w=l.walks[d.key]
+ if(!w)return[]
  const s=new Sweep(l.plan,part),lit=new Sweep(l.plan,part),glow=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),metal=new Sweep(l.plan,part),print=new Sweep(l.plan,part)
  const labels:Part['labels']=ctx.words?[]:undefined
  const parts=new Parts({part,target:'concourse',layer:'concourse',level:d.level,lift:tierLift(d.level)+.22},true)
@@ -358,7 +359,8 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
      }
     }
    }else{
-    for(const [a,b] of gaps([...taken('inner'),...landing('inner'),...mouths],len))wall(front('inner',a,b),pens,hIn,k,fine,n++,bendy,furnish)
+    // Where the seats of a tier are left out for a terrace, the concourse is open to it.
+    if(d.count||l.plan.venue?.corner===undefined)for(const [a,b] of gaps([...taken('inner'),...landing('inner'),...mouths],len))wall(front('inner',a,b),pens,hIn,k,fine,n++,bendy,furnish)
     returnWall(ctx,d,w,pens,k)
     if(w.gallery){
      gallery(pens,w,k)

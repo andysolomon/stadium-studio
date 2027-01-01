@@ -108,9 +108,9 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // gold is the tenant's, not the building's.
  crypto:{
   lamps:'Linear',ribs:'None',tunnels:'Tiled',stairs:'Core',lounge:'Modern',walls:'Painted',
-  second:'#fdb927',floor:'#d6d1c7',flooring:'Terrazzo',ceiling:'Finished',section:'AISLE',numbering:'Plain',prefixes:['M','','U'],
+  second:'#fdb927',floor:'#d6d1c7',flooring:'Terrazzo',ceiling:'Finished',section:'AISLE',numbering:'Plain',prefixes:['','M','U'],
   stands:['FRIED CHICKEN','HOT DOGS','PIZZA','DELI','GRILL','MARKET','TACOS','PRETZELS'],bars:['BREW HOUSE','SPORTS BAR','BAR'],shop:'TEAM LA STORE',club:'PREMIER',
-  places:[{name:'City View Terrace',kind:'bar',stand:'north',level:2,units:24}],
+  places:[{name:'TEAM LA STORE',kind:'shop',stand:'nw',level:1,units:160},{name:'Brew House',kind:'bar',stand:'north',level:1,units:24,at:.08},{name:'City View Terrace',kind:'bar',stand:'west',level:2,units:24}],
  },
 }
 /**
@@ -118,6 +118,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  * are or how large, so both are assumed: either end of the longest stand that has a concourse, in 100 and 80 square metres.
  */
 function teamRooms(p:Project):Place[]{
+ if(p.concourse.undercroft)return[]
  const stand=(['south','north','west','east'] as const).find(s=>p.stands[s].enabled&&p.stands[s].tiers.length>0)
  return stand?[{name:'Home Dressing Room',kind:'dressing',stand,level:0,units:100,at:.1},{name:'Press Conference',kind:'press',stand,level:0,units:80,at:.9}]:[]
 }

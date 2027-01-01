@@ -11,7 +11,7 @@ import type {Context} from '../geometry/types'
 import {presetPose} from '../render/cameras'
 
 const copy=(p:Project):Project=>JSON.parse(JSON.stringify(p))
-const lanes=(l:Layout)=>l.decks.map(d=>({d,w:l.walks[d.key]}))
+const lanes=(l:Layout)=>l.decks.filter(d=>l.walks[d.key]).map(d=>({d,w:l.walks[d.key]}))
 /** Where a bay stands along its walkway, in metres. */
 const span=(l:Layout,part:Bay,w:Walkway,d:Layout['decks'][number])=>{const path=arc(l.plan,d.part,w.outer);return[distanceAt(path,part.from),distanceAt(path,part.to)]}
 const solved=templates.map((t,i)=>{const p=makePreset(i);return{name:t.name,p,l:solve(p)}})

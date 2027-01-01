@@ -136,7 +136,7 @@ describe('paths follow their hosts',()=>{
   for(const part of parts)part.geometry.dispose()
   material.dispose()
  })
- it.each([[11,'north:0'],[18,'north:2'],[20,'west:0'],[22,'north:0'],[24,'east:0']] as const)('carries the walk between the rooms and every block of %i %s', (i,key)=>{
+ it.each([[11,'north:0'],[18,'north:2'],[20,'west:0'],[22,'north:0'],[24,'east:1']] as const)('carries the walk between the rooms and every block of %i %s', (i,key)=>{
   const p=makePreset(i),l=solve(p),d=l.decks.find(d=>d.key===key)!,w=l.walks[key]
   const ctx={p,l,q:1 as const,image:()=>undefined},points:Probe[]=[]
   for(const x of passageAxes(l.plan,d,w)){

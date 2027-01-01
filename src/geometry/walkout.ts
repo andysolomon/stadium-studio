@@ -6,7 +6,7 @@
 import {playersWay,type Layout,type Deck} from '../engine/layout'
 import type {Walkway} from '../engine/circulation'
 import {walkFace} from '../engine/walk-section'
-import {atDistance,level,sample,shifted,type Plan} from '../engine/plan'
+import {atDistance,flat,level,sample,shifted,type Plan} from '../engine/plan'
 import {isFieldSport} from '../model/project'
 import type {Look} from '../interiors/look'
 import {lookOf} from './naming'
@@ -67,6 +67,9 @@ export function walkoutOf(plan:Plan,d:Deck,w:Walkway|undefined):Walkout|undefine
 }
 /** Start on the flat landing beside the rail, looking toward the field. */
 export function playersPoint(l:Layout){
+ // In an arena they come in at the corners. The home side's way is the last of them going round.
+ const c=l.decks.findLast(d=>d.players?.width&&!l.walks[d.key])
+ if(c){const t=atDistance(c.rows[0].path,c.players!.at*c.rows[0].path.length);return{part:c.part,at:sample(l.plan,c.part,t,flat(14,0)),look:sample(l.plan,c.part,t,flat(2,0))}}
  const d=l.decks.find(d=>l.walks[d.key]?.players),p=d&&walkoutOf(l.plan,d,l.walks[d.key])?.passage
  if(!p||!d)return
  return {part:d.part,at:p.at(1.55,.72,0),look:p.at(Math.min(9,p.length),.72,0)}

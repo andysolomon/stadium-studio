@@ -75,7 +75,7 @@ roblox/
 ## Checks
 
 ```sh
-bun run roblox:test           # the outlines, and walks in four venues
+bun run roblox:test           # the outlines, and walks in five venues
 bun run roblox:test --full    # also compares the close-up drawing and walks every venue
 ```
 
@@ -88,7 +88,7 @@ These run the compiled engine in the Luau command line and hold it against the a
 - a visitor on foot gets round the game's blocks: `scripts/roam-audit.ts`, which walks the app's drawing, is sent
   along every concourse, up and down every stair, ramp and escalator, out to the seats through every entrance, and
   at the walls, guards and balustrades, in from the street, across the joints between stands and through the players'
-  tunnels, in four venues, or all 25 and the Riverside example with `--full`;
+  tunnels, in five venues, or all 25 and the Riverside example with `--full`;
 - in all 25 venues the furnished clubs and shops match the app's, nothing outside the rooms changes, every sign has
   something on it, and "Go to" puts people on a floor and clear of anything solid;
 - in all 25 venues the lifts stop and the escalators run where the app's do, every step of every escalator moves the

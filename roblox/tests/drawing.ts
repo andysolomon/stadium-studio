@@ -2,6 +2,7 @@
 import {solve} from '../../src/engine/layout'
 import {bowl} from '../../src/geometry/bowl'
 import {equipment,platform} from '../../src/geometry/equipment'
+import {undercroft} from '../../src/geometry/undercroft'
 import {eventGeometry} from '../../src/geometry/event'
 import {facade} from '../../src/geometry/facade'
 import {field} from '../../src/geometry/field'
@@ -52,6 +53,7 @@ export function drawing(venue:number,detail:Detail){
  if(p.roof.kind==='Freeform'&&drawn?.roof)add('sculpt',sculptedRoof(c))
  if(l.plan.survey&&!drawn)add('landmark',landmark(c))
  add('equipment',equipment(c))
+ add('undercroft',undercroft(c))
  for(const z of l.zones){
   if(!z.enabled)continue
   if(z.extra){add('corner',cornerFeature(c,z));continue}

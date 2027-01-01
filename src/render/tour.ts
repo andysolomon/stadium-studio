@@ -6,6 +6,7 @@ import {flat,sample,shifted} from '../engine/plan'
 import {boardPlaces,clamp,isCorner,isHung,isSide,labels,scopedName,segments,sides,tierKey,type Project,type Segment,type Side,type Target} from '../model/project'
 import {flightFloor,type Walkout} from '../geometry/walkout'
 import {hungSigns} from '../geometry/concourse'
+import {seatSection} from '../geometry/naming'
 import {radial} from '../geometry/surface'
 import {framed,gateView,route,seatPose,tunnelView,vec} from './cameras'
 import type {Kind} from '../interiors/modules'
@@ -76,7 +77,7 @@ function seatStop(p:Project,l:Layout,key:SeatAddress):Pick<Stop,'shots'|'fov'|'h
  const clearance=d.rows[key.row].clearance
  return{
  d,target:d.key,place:deckName(p,d),fov,hold:.5,seated:true,seat:key,
- address:`Section ${seat.section+1}, row ${key.row+1}, seat ${key.index+1}.`,
+ address:`Section ${seatSection(p,l,key,seat.section)}, row ${key.row+1}, seat ${key.index+1}.`,
  shots:[-1,0,1].map(k=>({position:position.clone(),target:target.clone().addScaledVector(aside,k)})),
  facts:[['To field center',position.length()],['Sightline clearance',isFinite(clearance)?Math.round(clearance)+' mm':'First row']],
  }
@@ -169,7 +170,7 @@ export function visitApproach(p:Project,l:Layout,open=ring.filter(s=>zoneFor(l,s
  if(!open.length)return
  const zone=zoneFor(l,open.find(s=>p.stands[s].facade)??open[0])
  // Where suites stand between this stand's concourse and the bowl, walk the concourse of a stand that has the bowl in view.
- const lowest=(z:Zone)=>z.decks[0]&&l.walks[z.decks[0].key]
+ const lowest=(z:Zone)=>z.decks.map(d=>l.walks[d.key]).find(Boolean)
  const walked=lowest(zone)?.suited?open.map(s=>zoneFor(l,s)).find(z=>lowest(z)?.open&&!lowest(z)!.suited)??zone:zone
  return inside(p,l,walked)
 }

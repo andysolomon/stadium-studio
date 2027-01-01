@@ -26,7 +26,7 @@ export function chained(walks:Walkway[],bay:Bay,grade=0){
 /** Every outer stair and lift that could stop at the floors, in bay order.
  * A shaft elsewhere in the building cannot serve them. */
 export function served(l:Layout,z:Zone,host:Host,back:Edge,stations:number[],floors:number[],code:EgressCode){
- const walks=z.decks.slice(0,host.level+2).map(d=>l.walks[d.key])
+ const walks=z.decks.slice(0,host.level+2).flatMap(d=>l.walks[d.key]??[])
  const upper=walks.at(-1)!,lower=walks.at(-2)!
  const stops=[lower.floor,...floors,upper.floor]
  const depth=clearWidth(l.plan,z.part,stations,back,upper.outer)
@@ -68,6 +68,8 @@ export function studyEdges(p:Project,d:Deck){
 function studyGap(p:Project,l:Layout,z:Zone,host:Host,existing:Band|undefined,code:EgressCode){
  const {side,level}=host,a=p.suites,d=z.decks[level],above=z.decks[level+1]
  const lower:Walkway=l.walks[d.key],upper=l.walks[above.key]
+ // Over a back of house there is no concourse for a stair to start from, and floors of suites one over another fill their storey.
+ if(!lower||!upper||p.suites.above&&level===p.suites.location)return{options:[],links:[],rejection:{...host,reason:'No continuous stair' as const}}
  const {face,end,balcony}=studyEdges(p,d),path=arc(l.plan,side,face),stations=walkStations(l.plan,side,path)
  const capacity=suiteCapacity(path.length,a.width)
  const options:Option[]=[],links:Link[]=[]

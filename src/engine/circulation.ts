@@ -7,7 +7,7 @@
 import {type Project,type Segment,clamp,isCorner,labels,segments,sides} from '../model/project'
 import {bayChord,clearWidth,distinctStations,frontage,galleryEntry,rakeLimit,walkFace,walkSection,walkStations,walkStation,walkClearance,type Well} from './walk-section'
 import {linkAt,linkLimit,linkSize,stepLimit,type Link,type Threshold} from './access'
-import {fitDrawnSuites,suiteFront,suiteOffset} from './suite-section'
+import {fitDrawnSuites,hostsSuites,suiteFront,suiteOffset} from './suite-section'
 import {arc,atDistance,distanceAt,flat,gradeOf,level,sample,shifted,wallTop,type Arc,type Plan,type Edge} from './plan'
 import type {Deck,Zone} from './layout'
 import {type Interiors,type Kind,type LevelKind,footprint,modules,rampLoop} from '../interiors/modules'
@@ -246,14 +246,14 @@ type Lane={info:Walkway;deck:Deck;path:Arc;free:Record<Band,Free>;depth:Record<B
  /** The storey under the lowest concourse of a sunken bowl, down to the field. Only a lift goes there. */
  pit?:boolean}
 /** The level of the walkway behind a tier: that of its tunnels, or a little under its front row where it has none. */
-const tunnelLevel=(d:Deck)=>d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))?.front.y0??Math.max(0,d.front.y0-1.5)
+const tunnelLevel=(d:Deck)=>d.sill??d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))?.front.y0??Math.max(0,d.front.y0-1.5)
 /** The tallest a room is built. A concourse can be taller, and then has wall above its rooms. */
 export const roomHeight=3.4
 /** The walkway behind a deck, its openings and columns, and the two bands rooms can stand in. `next` is the tier above. */
 function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKind,entry:boolean,next?:Deck,outerCore=0,ring?:number):Lane{
  const gatesAt=gates(d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))),players=teams(d),look=characterOf(p)
  // Suites behind this tier stand between its back row and the concourse.
- const suited=p.suites.enabled&&p.stands[z.side].suites&&p.suites.location===d.level&&!!next
+ const suited=p.suites.enabled&&hostsSuites(p,z.part)&&p.suites.location===d.level&&!!next
  const behind=Math.max(d.config.rear,suited?suiteOffset(d)+p.suites.depth+.3:0)
  // A main concourse that looks into the bowl is the floor at the top of the lowest tier, from behind its back row to the outer wall.
  const open=entry&&!!look?.overlook&&!d.cut&&!!next&&z.back.d0+p.facade.offset-.54-d.back.d0-behind>8
@@ -431,17 +431,22 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
    if(Math.min(d.back.y0,d.back.y1)-d.config.thickness-y<walkClearance+.1)return
    return y
   }
-  if(!isCorner(d.part))return
+  // A tier that is left out of a whole stand, for a terrace say, keeps its floor on the level of its neighbours.
+  if(!isCorner(d.part)&&!d.cut)return
+  const empty=!isCorner(d.part)?d.count===0&&zones.find(z=>z.part===(d.part==='east'||d.part==='west'?'north':'east')):undefined
+  if(!isCorner(d.part)){const other=empty?empty.decks[d.level]:undefined;return other&&pierced(other)?tunnelLevel(other):undefined}
   const side=p.layout.survey==='hardrock'?(d.part==='ne'||d.part==='se'?'east':'west'):
    (d.part==='ne'||d.part==='nw'?'north':'south')
   const stand=zones.find(z=>z.part===side)?.decks[d.level]
   if(!stand)return
   return tunnelLevel(stand)
  }
+ // Where the field has a back of house of its own, the lowest concourse is the one behind the tier above it.
+ const street=p.concourse.undercroft?1:0
  const stands=zones.map(zone=>{
   let last=0,outerCore=0
-  const lanes=zone.decks.map((d,i)=>{
-   const lane=walkway(p,plan,zone,d,last,b.levels[d.level]??'Public',d===zone.decks[0],zone.decks[i+1],outerCore,ringFloor(d))
+  const lanes=zone.decks.slice(street).map((d,i)=>{
+   const lane=walkway(p,plan,zone,d,last,b.levels[d.level]??'Public',d.level===street,zone.decks[i+street+1],outerCore,ringFloor(d))
    if(!outerCore&&lane.info.accessible&&lane.info.hosts&&lane.info.floor>.1&&lane.depth.outer>=flight.shaft)outerCore=lane.depth.outer
    const w=lane.info
    const landing=Math.min(d.back.y0,d.back.y1)-w.floor-d.config.thickness

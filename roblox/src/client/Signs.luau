@@ -155,7 +155,7 @@ function Signs.dress(part: any, p: any): { Instance }
 	if part.labels then
 		return directions(part.labels)
 	end
-	local kind = if part.name == "Video display" or part.name == "Lamp scoreboard"
+	local kind = if part.name == "Video display" or part.name == "Lamp scoreboard" or part.name == "End screens"
 		then "screen"
 		elseif part.name == "Stadium name" then "name"
 		elseif part.name == "Stage screens" then "stage"

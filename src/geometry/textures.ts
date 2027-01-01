@@ -1,6 +1,7 @@
 import {paintCanvas} from './canvas'
 import type {Context} from './types'
 import {rgb} from './surface'
+import type {Project} from '../model/project'
 
 const tone=(color:string,s:number)=>'#'+rgb(color).clone().multiplyScalar(s).getHexString()
 function pitchLines(c:CanvasRenderingContext2D,L:number,W:number){
@@ -57,7 +58,7 @@ function football(c:CanvasRenderingContext2D,brand:string,title:string){
  c.strokeRect(-25*yard,sign*(x+1.3),50*yard,sign*1.85)
  }
 }
-function sportsCourt(c:CanvasRenderingContext2D,kind:string,L:number,W:number,brand:string){
+function sportsCourt(c:CanvasRenderingContext2D,kind:string,L:number,W:number,brand:string,paint?:Project['sport']['court']){
  const z=L/2,x=W/2
  const circle=(u:number,v:number,r:number)=>{c.beginPath();c.arc(u,v,r,0,Math.PI*2);c.stroke()}
  const line=(a:number,b:number,d:number,e:number)=>{c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()}
@@ -66,7 +67,7 @@ function sportsCourt(c:CanvasRenderingContext2D,kind:string,L:number,W:number,br
  c.strokeStyle='#272c30';c.strokeRect(-z,-x,L,W);circle(0,0,1.81);line(0,-x,0,x)
  for(const s of [-1,1]){
  c.save();c.scale(s,1)
- c.fillStyle=brand;c.fillRect(z-5.8,-2.43,5.8,4.86);c.strokeRect(z-5.8,-2.43,5.8,4.86)
+ c.fillStyle=paint?.lane??brand;c.fillRect(z-5.8,-2.43,5.8,4.86);c.strokeRect(z-5.8,-2.43,5.8,4.86)
  circle(z-5.8,0,1.8)
  const r=kind.endsWith('NBA')?7.24:6.75
  const corner=Math.min(r-.15,x-.91)
@@ -104,7 +105,7 @@ export function fieldTexture(ctx:Context,fieldL:number,fieldW:number){
  c.beginPath();c.roundRect(-fieldL/2,-fieldW/2,fieldL,fieldW,track?fieldW/2:Math.min(8.53,fieldW*.42))
  c.clip()
  }
- c.fillStyle=green?tone(f.color,.76):ice?f.color:basketball?p.equipment.brand:tone(f.color,.62)
+ c.fillStyle=green?tone(f.color,.76):ice?f.color:basketball?f.court?.apron??p.equipment.brand:tone(f.color,.62)
  c.fillRect(-fieldL/2,-fieldW/2,fieldL,fieldW)
  if(track){
  c.fillStyle='#af5944'
@@ -140,7 +141,29 @@ export function fieldTexture(ctx:Context,fieldL:number,fieldW:number){
  c.save();c.scale(L/105,W/68);pitchLines(c,105,68);c.restore()
  }else if(kind==='American football'){
  c.save();c.scale(L/109.728,W/48.768);football(c,p.equipment.brand,p.equipment.name);c.restore()
- }else sportsCourt(c,kind,L,W,p.equipment.brand)
+ }else{
+ const court=basketball?f.court:undefined
+ if(court?.centre){
+ // A ball at the centre with the name across it.
+ c.fillStyle=court.apron;c.beginPath();c.arc(0,0,2.5,0,Math.PI*2);c.fill()
+ c.strokeStyle=court.ink;c.lineWidth=.05
+ for(const r of [0,Math.PI/2]){c.save();c.rotate(r);c.beginPath();c.moveTo(-2.5,0);c.lineTo(2.5,0);c.stroke();for(const s of [-1,1]){c.beginPath();c.ellipse(s*2.5,0,1.35,2.05,0,0,Math.PI*2);c.save();c.beginPath();c.arc(0,0,2.5,0,Math.PI*2);c.clip();c.beginPath();c.ellipse(s*2.7,0,1.35,2.05,0,0,Math.PI*2);c.stroke();c.restore()}c.restore()}
+ }
+ sportsCourt(c,kind,L,W,p.equipment.brand,court)
+ if(court){
+ const word=(text:string,x:number,y:number,turn:number,size:number,wide:number,line=0)=>{
+ if(!text)return
+ c.save();c.translate(x,y);c.rotate(turn);c.font='italic 900 '+size+'px Inter, sans-serif'
+ if(line){c.strokeStyle=court.apron;c.lineWidth=line;c.lineJoin='round';c.strokeText(text,0,0,wide)}
+ c.fillStyle=court.ink;c.fillText(text,0,0,wide);c.restore()
+ }
+ // The lettering at each baseline reads from behind the basket, and along the side from the far seats.
+ const edge=(fieldL-L)/4,rim=(fieldW-W)/4
+ for(const s of [-1,1]){word(court.baseline,s*(L/2+edge),-s*W*.29,s*Math.PI/2*-1,Math.min(1.25,edge*1.5),W*.36);word(court.baseline,s*(L/2+edge),s*W*.29,s*Math.PI/2*-1,Math.min(1.25,edge*1.5),W*.36)}
+ for(const s of [-1,1])word(court.sideline,s*L*.27,W/2+rim,0,Math.min(1,rim*1.5),L*.34)
+ word(court.centre,0,0,Math.PI/2*0,1.5,6,.28)
+ }
+ }
  }
  const logo=ctx.image(f.logo)
  if(logo){const size=Math.min(W,L)*.26;c.drawImage(logo,-size/2,-size/2,size,size)}

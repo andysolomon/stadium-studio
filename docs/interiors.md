@@ -211,7 +211,7 @@ All 25 pre-built stadiums solve with no warning and the same suites as before. T
 - **Fan shops.** The larger stadiums have one shop of up to 360 m² where the brief asks for 500 to 2,200 m²; the small grounds have the shop they ask for. The benchmark comes from six venues.
 - **Stairs.** Liberty Bowl holds 38 of 70 stair channels, Arrowhead 20 of 52 (it has eight ramps as well), Capital Ground 56 of 69.
 - **Escalators.** About half of what the survey gives on most large stadiums, and none on Alton Field, Courtside, Exchange Hall and the Rose Bowl.
-- **Suites on built venues.** One suite level is modelled. Arrowhead holds 36 of 91 suites, Hard Rock 32 of 195, SoFi 34 of 260, Mercedes-Benz 32 of 180, Tottenham 36 of 70, Crypto.com Arena 20 of 162.
+- **Suites on built venues.** One suite level is modelled in most. Arrowhead holds 36 of 91 suites, Hard Rock 32 of 195, SoFi 34 of 260, Mercedes-Benz 32 of 180, Tottenham 36 of 70. Crypto.com Arena is the exception: it has three floors of suites, 161 of 162, on the corners as well as the sides.
 - **Press boxes.** Arrowhead and SoFi have no press box, and Hard Rock and Mercedes-Benz a token one, because suites fill every stand. Courtside's touchline stand is 22 m long, which leaves no room for a control room or press box beside the cameras.
 - **Camera angles.** Ten stadiums on European codes look down 4 to 11 degrees where UEFA asks for 12 to 15; Tottenham at 14.0 is inside. Of the American ones, Liberty Bowl, The Foundry, Courtside, Exchange Hall, Hard Rock and SoFi are inside 19 to 25 degrees; the rest are between 14 and 19.
 
@@ -261,7 +261,7 @@ A look is optional at every point. `lookFor` fills what is missing from the trad
 | SoFi Stadium | Open to the bowl, glass guards and no outer wall, open kitchens, numbered entries | Two Executive Clubs, Beach House, The Equipment Room |
 | Rose Bowl | Bare concrete, paving, open sky, tunnels numbered in one run, lettered gates | Field Club, Loge Lounge |
 | Mercedes-Benz Stadium | Open to the bowl at the ends and corners, painted, framed art, dark ceiling, fan-first prices | Biergarten, 100 Yard Club, two Red Zone Bars |
-| Crypto.com Arena | Terrazzo, finished ceiling, aisles numbered with a letter for the level | City View Terrace |
+| Crypto.com Arena | Terrazzo, finished ceiling, aisles numbered with a letter for the level | City View Terrace, Brew House, team store |
 
 A named place goes in before the programme is spread, on the stand and level it has in the building, and counts toward the programme (a museum does not). Where the wall is broken up by vomitories or ways in it is built smaller than the real room, down to a quarter of the module's smallest size. The Goal Line Bar is 32 m long here and 65 m in the building.
 

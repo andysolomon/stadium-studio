@@ -7,9 +7,13 @@
  */
 export type Knots=readonly (readonly [degrees:number,metres:number])[]
 import {canopy} from './sofi'
+import {arena} from './crypto'
+import {reach} from './base'
 type Source={
  name:string
  a:number;b:number
+ /** Radius of the corners of a base with straight sides. Left out, the base is an ellipse. */
+ corner?:number
  /** Street level above the playing surface. */
  grade:number
  /** Front of the first row. */
@@ -37,6 +41,8 @@ const even=(...values:number[]):Knots=>values.map((v,i)=>[i*360/values.length,v]
 const mirror=(...quarter:[number,number][]):Knots=>[...new Map([
  ...quarter,...quarter.map(([d,v])=>[180-d,v] as const),...quarter.map(([d,v])=>[180+d,v] as const),...quarter.map(([d,v])=>[(360-d)%360,v] as const),
 ].map(k=>[k[0],k] as const)).values()].sort((x,y)=>x[0]-y[0])
+/** A value for each degree, drawn as it is given. */
+const degrees=(f:(degree:number)=>number):Knots=>Array.from({length:360},(_,d)=>[d,f(d)] as const)
 const sources={
  arrowhead:{
  name:'Arrowhead Stadium',a:60,b:38,grade:12.7,top:57,apron:26,
@@ -57,11 +63,20 @@ const sources={
  outer:even(74,74,74,73,70,67,66,67,70,73,74,74),
  wall:even(64,64),
  },
+ // The front row follows the boards of the ice rink, which stay under it all year. Everything behind it is set out from
+ // published lengths and the seating plan. The upper deck stops at the round wall under the roof, and is shorter where
+ // that wall is nearer: fifteen rows on the scorers' side, twelve across from it, seven at the ends.
  crypto:{
- name:'Crypto.com Arena',a:33,b:18,grade:7,eave:38,top:52,apron:34,
- front:even(0,.6,1.6,3,3.6,1.8,0,1.8,3.6,3,1.6,.6,0,.6,1.6,3,3.6,1.8,0,1.8,3.6,3,1.6,.6),
- outer:even(50,48,42,36,42,48,50,48,42,36,42,48),
+ name:'Crypto.com Arena',...arena.base,grade:7,eave:arena.eave,top:45.7,apron:34,
+ front:even(0,0),
+ rim:degrees(d=>{
+ const wall=reach(arena.base,d,arena.drum)
+ if(d>arena.terrace[0]&&d<arena.terrace[1])return arena.deck-.3
+ return Math.min(wall,arena.deck+.84*(d>90&&d<270?12:15)+.1)
+ }),
+ outer:degrees(d=>reach(arena.base,d,arena.ring)),
  wall:even(30,30),
+ joints:{ne:[32.7,53.5],se:[126.5,147.3],sw:[212.7,233.5],nw:[306.5,327.3]},
  },
  hardrock:{
  name:'Hard Rock Stadium',a:70,b:36,grade:0,eave:44,top:108,opening:[68,41],apron:26,

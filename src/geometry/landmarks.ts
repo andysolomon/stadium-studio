@@ -1,5 +1,7 @@
 import {spiralRamps} from './spirals'
 import {around,survey,type Survey,type SurveyId} from '../survey/rings'
+import {arenaCeiling} from './arena'
+import {basePoint} from '../survey/base'
 import {canopy,canopyHeight} from '../survey/sofi'
 import {passages} from './tunnels'
 import {gallerySpans} from './gallery'
@@ -19,12 +21,14 @@ import {Surface,V,type V as Vec,add,blend,diff,mix,mul,radial,shade,up,type Tone
  * Coordinates are metres from the pitch centre, measured on laser scans. Tottenham has no scan and
  * follows published dimensions. Sources: docs/surveys.md.
  */
-type Kit={doors?:ReturnType<typeof approaches>;cuts?:ReturnType<typeof passageFootprints>;ctx:Context;s:Survey;stone:Surface;metal:Surface;glass:Surface;skin:Surface;panels:Surface;lamps:Surface;plants:Surface}
+export type Kit={doors?:ReturnType<typeof approaches>;cuts?:ReturnType<typeof passageFootprints>;ctx:Context;s:Survey;stone:Surface;metal:Surface;glass:Surface;skin:Surface;panels:Surface;lamps:Surface;plants:Surface}
 type Flat=readonly (readonly [x:number,z:number])[]
 const turn=Math.PI*2
 /** Point along a survey ray, so features can follow the curve of the bowl. */
 function ray(s:Survey,degrees:number,out:number,y=0){
- const t=degrees*Math.PI/180,c=Math.cos(t),n=Math.sin(t),nx=-c/s.b,nz=-n/s.a,k=1/Math.hypot(nx,nz)
+ const t=degrees*Math.PI/180
+ if(s.corner!==undefined){const q=basePoint(s,t);return V(q.x+q.nx*out,y,q.z+q.nz*out)}
+ const c=Math.cos(t),n=Math.sin(t),nx=-c/s.b,nz=-n/s.a,k=1/Math.hypot(nx,nz)
  return V(-c*s.b+nx*k*out,y,-n*s.a+nz*k*out)
 }
 const center=(points:readonly Vec[])=>mul(points.reduce(add,V()),1/points.length)
@@ -366,6 +370,7 @@ function crypto(k:Kit){
  metal.beam(up(a,.3),up(b,.3),.9,.7,f.color);metal.beam({...a,y:low},up(a,-3.2),.35,.45,shade(f.color,.85))
  if(ctx.q&&i%2===0)for(let j=1;j<8;j++)metal.beam(up(point(i,j/8),.05),up(point(i,(j+1)/8),.05),.12,.09,shade(r.color,.85))
  }
+ arenaCeiling(k,at,disc,R)
  const steps=40
  for(let i=0;i<steps;i++){
  const u0=-82+i*147/steps,u1=-82+(i+1)*147/steps

@@ -65,8 +65,9 @@ describe('the teams\u2019 way out',()=>{
  const way=(l:typeof built[number]['l'])=>l.decks.flatMap(d=>{const x=walkoutOf(l.plan,d,l.walks[d.key]);return x?[{d,x}]:[]})
  it('gives a tunnel to every venue with the depth and a concourse for one',()=>{
   const without=built.filter(b=>!way(b.l).length).map(b=>b.name)
-  // The Rose Bowl has 28 tunnels, seven to a side, which leaves a section of its long side free for the teams.
-  expect(without).toEqual(['Cedar Green','Ridge High','Willow Track'])
+  // The Rose Bowl has 28 tunnels, seven to a side, which leaves a section of its long side free for the teams. In
+  // Crypto.com Arena they come in at the corners, from a back of house on the level of the floor.
+  expect(without).toEqual(['Cedar Green','Ridge High','Willow Track','Crypto.com Arena'])
   for(const b of built)expect(way(b.l).length,b.name).toBeLessThanOrEqual(1)
  })
  it.each(built)('$name: nothing lies across the teams\u2019 way',({p,l})=>{
