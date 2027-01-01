@@ -29,13 +29,24 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alo
  let start=stop
  while(start>0&&d.rows[start-1].holes.some(a=>a.kind===h.kind&&a.section===h.section))start--
  // The teams come out on the level of the field, under the front row.
- const begin=d.rows[start],floor=teams?level(begin.front,0):begin.front,lip=begin.front.y0-floor.y0+(teams?0:.35)
+ const begin=d.rows[start],sunk=!teams&&d.sill!==undefined,floor=teams?level(begin.front,0):sunk?level(begin.front,d.sill!):begin.front,lip=begin.front.y0-floor.y0+(teams?0:.35)
  const soffit=teams?row.front.y0-t.thickness+.06:portalSoffit(d,row)
  const ceiling=shifted(level(row.back,Math.max(floor.y0+(teams?playersWay.height:tunnelHeight),soffit)),.04)
  const shut=alone&&!teams,exit=shut?shifted(level(d.back,floor.y0),Math.max(1,t.rear)):shifted(level(ceiling,floor.y0),.02)
  const wall=shade(concrete,.67)
  s.slab(shifted(floor,-.045),exit,.21,wall,from,to)
  const cheek=teams?floor:portalReturn(begin,row)
+ // Out of a tunnel that comes out below the front row, steps at each side lead up to it.
+ if(sunk){
+ const rise=begin.front.y0-floor.y0,n=Math.max(1,Math.ceil(rise/.3)),run=Math.min(.3,(to-from)*arc(s.plan,s.part,begin.front).length*.14)
+ for(const side of [0,1])for(let i=1;i<n;i++){
+ const edge=side?to:from,in0=(side?-1:1)*(n-i)*run/Math.max(1,arc(s.plan,s.part,begin.front).length),lo=Math.min(edge,edge+in0),hi=Math.max(edge,edge+in0)
+ const y=floor.y0+rise*i/n,face=level(begin.front,y),back=level(begin.back,y)
+ s.band(face,back,shade(concrete,.8),lo,hi);s.band(level(face,floor.y0),face,concrete,lo,hi);s.band(back,level(back,floor.y0),concrete,lo,hi)
+ const m=edge+in0,p=s.at(m,face),q=s.at(m,back),drop=(v:typeof p)=>({...v,y:floor.y0})
+ if(side)s.quad(drop(q),drop(p),p,q,concrete);else s.quad(drop(p),drop(q),q,p,concrete)
+ }
+ }
  for(const [j,k] of [from,to].entries()){
  const a=s.at(k,cheek),b=s.at(k,exit),c=s.at(k,ceiling),m=s.at(k,level(ceiling,a.y))
  s.quad(a,m,c,up(a,lip),concrete)
@@ -165,9 +176,16 @@ export function bowl(ctx:Context,d:Deck,flight=cornerFlight(ctx.l,d)){
  }
  }else shell.band(d.back,shifted(d.back,0,-t.thickness),concrete)
  // The edge and rail of the front row stop at each side of the way the teams come out.
- const open=d.players?intervals(d.rows[0]):[[0,1] as [number,number]]
+ const open=d.players||d.sill!==undefined?intervals(d.rows[0]):[[0,1] as [number,number]]
+ // Steps from the floor come up in the aisles at the two ends of a corner.
+ if(d.level===0&&p.concourse.undercroft&&p.sport.kind!=='Ice hockey'){const way=d.aisleWidth/2/d.rows[0].path.length;if(open.length){open[0]=[Math.max(way,open[0][0]),open[0][1]];const end=open[open.length-1];open[open.length-1]=[end[0],Math.min(1-way,end[1])]}}
  for(const [u,v] of open)shell.trim(shifted(d.front,-.045,-.05),.18,.16,concrete,u,v)
- if(d.level>0){
+ if(d.sill!==undefined)for(const [u,v] of open){
+ // Padding along the front of the tier, in the colour of the court's edge where it has one.
+ const pad=p.sport.court?.apron,high=t.fascia+(pad?.3:0)
+ shell.trim(shifted(d.front,-.07,-t.fascia+high/2),.14,high,pad??shade(concrete,.87),u,v)
+ }
+ else if(d.level>0){
  const nose=shifted(d.front,-.07)
  shell.trim(shifted(nose,0,-t.fascia*.53),.24,t.fascia,shade(concrete,.87))
  shell.trim(shifted(nose,-.14,-t.fascia),.11,.14,steel)
@@ -190,7 +208,9 @@ export function bowl(ctx:Context,d:Deck,flight=cornerFlight(ctx.l,d)){
  }
  // Behind the last row there can be a long drop. That rail is there from any distance, and tall enough not to be hopped over.
  const protectedRear=p.suites.location===d.level&&suiteSection(p,zoneFor(l,part))?.protectedRear
- if(t.rail&&!d.cut&&!protectedRear)for(const {edge,from,to} of landingRuns(d,flight))guard(trim,shifted(edge,t.rear),steel,2.7,from,to,1.12)
+ // Nor is there a drop where the next tier stands straight behind the landing.
+ const closed=zoneFor(l,part).decks[d.level+1]?.sill!==undefined
+ if(t.rail&&!d.cut&&!protectedRear&&!closed)for(const {edge,from,to} of landingRuns(d,flight))guard(trim,shifted(edge,t.rear),steel,2.7,from,to,1.12)
  // Beside a stand cut down to a lower rim, the landing behind the last row ends in the air.
  if(!d.cut&&t.rear>.05)for(const end of [0,1]){
   const at=l.zones.findIndex(z=>z.part===part),z=l.zones[(at+(end?1:-1)+l.zones.length)%l.zones.length]

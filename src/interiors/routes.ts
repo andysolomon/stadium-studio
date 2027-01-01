@@ -101,8 +101,12 @@ export const venueRoutes:Record<SurveyId,Routes>={
   escalator:'Escalators run along the glass perimeter of the arena.',
   lift:'Elevators link the main concourse with the suite and upper levels.',
   banks:[
-   ...sides.flatMap(part=>[stair(part,.12),stair(part,.88),lift(part,.23),escalators(part,.54,[1,2],part==='south'?1:part==='north'?2:1)]),
-   lift('nw',.45),escalators('ne',.5,[1],1),
+   // The two long sides have the escalators behind the glass. The ends are left clear for the doors from the plazas.
+   ...long.flatMap(part=>[escalators(part,.55,[2],2),stair(part,.04),stair(part,.97)]),
+   ...ends.flatMap(part=>[stair(part,.1),stair(part,.9),lift(part,.25)]),
+   ...corners.flatMap((part,i)=>[lift(part,.06),...i%2?[stair(part,.94)]:[]]),
+   // The corner by each plaza has one more.
+   escalators('se',.5,[2],1),escalators('nw',.5,[2],1),
   ],
  },
 }

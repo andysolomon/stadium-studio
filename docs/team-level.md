@@ -26,7 +26,8 @@ Clear height is the concourse floor less 0.35 m of slab. Free area is behind the
 | Group | Venues | Clear height | Free area |
 |---|---|---|---|
 | Fits now | 18 | 2.6 to 11.1 | 419 to 8,742 m² |
-| Fits if the concourse is raised | Alton Field, The Foundry, Glacier Arena, Crypto.com | 0.6 to 1.6 now, about 3.1 after | 1,006 to 2,078 m² |
+| Fits if the concourse is raised | Alton Field, The Foundry, Glacier Arena | 0.6 to 1.6 now, about 3.1 after | 1,006 to 2,078 m² |
+| Has an event level of its own | Crypto.com Arena | see [Surveys](surveys.md) | all the way round |
 | No storey under the seats | Cedar Green, Ridge High, Willow Track | none | none |
 
 - Tottenham has the least height of the 18, at 2.6 m. Courtside has the least area.
@@ -37,9 +38,10 @@ Clear height is the concourse floor less 0.35 m of slab. Free area is behind the
 | Alton Field | 10 | 14 | 2.0 to 3.5 | 0 |
 | The Foundry | 12 | 16 | 2.0 to 3.4 | 0 |
 | Glacier Arena | 10 | 16 | 1.3 to 3.4 | 0 |
-| Crypto.com | 10 | 18 | 0.9 to 3.5 | -12 |
 
-No new warnings came up. Headroom on the raised concourse is tightest at Crypto.com, at 2.5 m. Crypto.com is a surveyed venue, so check its concourse level against a source before moving it.
+No new warnings came up.
+
+Crypto.com Arena does not use this plan. Its main concourse stands behind the tier above the floor seats, and `concourse.undercroft` puts a back of house on the level of the court, laid out by `src/engine/undercroft.ts`. The teams come in at the corners, and its Team areas group says so in place of the choices below. Its rooms have open doorways: `doorsOf` hangs no leaves on that level yet.
 
 ## Rules for the layout
 
@@ -143,7 +145,7 @@ The seven real venues have an entrance and a passage that go with the rest of th
 
 1. **Move the teams down.** Built. Team level and flat tunnel for the 18 venues that fit now (`src/geometry/team-level.ts`, `src/geometry/team-draw.ts`).
 2. **Variety.** Built. Positions, field entrances, passages, the tunnel club, editor controls and the venues above.
-3. **The other seven.** Raise four concourses; add field houses to three grounds.
+3. **The other six.** Raise three concourses; add field houses to three grounds.
 4. **Arrival.** Team bus door, loading dock, and the researched real venues.
 
 ## Doors

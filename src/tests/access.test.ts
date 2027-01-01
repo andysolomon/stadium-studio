@@ -26,10 +26,13 @@ describe('street, concourse and stand interfaces',()=>{
   let split=0,matched=0
   for(const [j,z] of l.zones.entries()){
    const entry=entryWalk(l,z)
-   expect(z.decks.filter(d=>l.walks[d.key].gates.length).length).toBe(entry?1:0)
+   expect(z.decks.filter(d=>l.walks[d.key]?.gates.length).length).toBe(entry?1:0)
    expect(doorPositions(z,l)).toEqual(entry?.gates??[])
    for(const d of z.decks){
-    const w=l.walks[d.key],cuts=apronOpenings(w,gateWidth)
+    const w=l.walks[d.key]
+    // The tier over a back of house has no concourse.
+    if(!w)continue
+    const cuts=apronOpenings(w,gateWidth)
     if(!w.hosts)continue
     expect(w.closedEnds,d.key).toBeUndefined()
     expect(w.lowLanding,d.key).toBeUndefined()

@@ -1,9 +1,9 @@
 import {suiteRows} from '../interiors/modules'
-import {lerp,sample,shifted,subdivisions,type Edge,type Plan,type Sample} from './plan'
-import {suiteFront} from './suite-section'
+import {arc,atDistance,distanceAt,lerp,sample,shifted,subdivisions,type Edge,type Plan,type Sample} from './plan'
+import {suiteFront,upperSuites} from './suite-section'
 import {suite} from '../interiors/standards'
-import type {Layout} from './layout'
-import type {Project,Segment} from '../model/project'
+import type {Layout,Zone} from './layout'
+import {isCorner,type Project,type Segment} from '../model/project'
 
 /** Metres above the balcony slab. The bottom of the cap bears on the glass. */
 export const balconyGuard={top:1,cap:.08}
@@ -58,14 +58,23 @@ export function balconyRows(plan:Plan,part:Segment,floor:Edge,span:Span,depth:nu
 export function balconyReport(p:Project,l:Layout){
  const a=p.suites
  let fitted=0,twoRows=0
+ const count=(z:Zone,floor:Edge,r:Span)=>{
+  const rows=balconyRows(l.plan,z.part,floor,r,a.balcony,a.seats)
+  for(const row of rows)fitted+=row.length
+  if(rows.length===2)twoRows++
+ }
+ /** Suites with no interior plan of their own stand side by side along their floor. */
+ const beside=(z:Zone,floor:Edge,n:number,lo:number,hi:number)=>{
+  const path=arc(l.plan,z.part,floor),from=distanceAt(path,lo),wide=(distanceAt(path,hi)-from)/Math.max(1,n)
+  for(let i=0;i<n;i++)count(z,floor,{from:atDistance(path,from+wide*i),to:atDistance(path,from+wide*(i+1))})
+ }
+ const stacked=!!(a.corners||a.above||a.open)
  for(const z of l.zones){
+  if(stacked)for(const f of upperSuites(p,z))beside(z,f.floor,f.count,f.from,f.to)
   if(!z.suites)continue
-  const floor=suiteFront(z.decks[a.location])
-  for(const r of l.interiors?.rooms[z.part]??[])if(r.kind==='suite'){
-   const rows=balconyRows(l.plan,z.part,floor,r,a.balcony,a.seats)
-   for(const row of rows)fitted+=row.length
-   if(rows.length===2)twoRows++
-  }
+  const floor=suiteFront(z.decks[a.location]),rooms=isCorner(z.part)?undefined:l.interiors?.rooms[z.part]
+  if(rooms){for(const r of rooms)if(r.kind==='suite')count(z,floor,r)}
+  else if(stacked)beside(z,floor,z.suites,z.suiteFit?.from??0,z.suiteFit?.to??1)
  }
  return {requested:l.suites*a.seats,fitted,illustrated:a.detail?fitted:0,twoRows}
 }

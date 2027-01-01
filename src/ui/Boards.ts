@@ -13,6 +13,7 @@ const drawings:Record<Exclude<Board,'None'>,{lines?:string;screens:string;solid?
  'Octagon':{lines:'M17 3v7M37 3v7',screens:'M16 10h22v14H16ZM9 12l5-1.600v13l-5-1.800ZM45 12l-5-1.600v13l5-1.800Z',solid:'M12 26h30l-6 4H18Z'},
  'Cylinder':{lines:'M17 3v7M37 3v7',screens:'M12 11q15 5 30 0v14q-15 5-30 0Z'},
  'Stacked':{lines:'M13 2v5M41 2v5',screens:'M9 7q18 6 36 0v4q-18 6-36 0ZM16 16h22v11H16ZM18 30q9 2 18 0v4q-9 2-18 0Z'},
+ 'Wraparound':{lines:'M14 3v5M40 3v5M11 4q16 4 32 0',screens:'M10 9q17 5 34 0v13q-17 5-34 0ZM16 27q11 2 22 0l-4 5H20Z'},
  'Twin screens':{lines:'M8 3v8M26 3v5M33 3v5M46 3v8',screens:'M5 11l22-3v22L5 26ZM30 8h18v22H30Z'},
  'Halo':{lines:'M10 3v9M27 3v6M44 3v9',screens:'M5 15a22 7 0 0 1 44 0v4a22 7 0 0 0-44 0ZM5 21a22 7 0 0 0 44 0v5a22 7 0 0 1-44 0Z'},
  'Oval ring':{lines:'M9 2v6M45 2v6',screens:'M3 14q0-7 9-7h30q9 0 9 7v5q0-6-9-6H12q-9 0-9 6ZM3 21q0 5 9 5h30q9 0 9-5v8q0 6-9 6H12q-9 0-9-6Z'},

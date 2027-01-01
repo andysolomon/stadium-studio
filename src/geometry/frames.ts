@@ -77,7 +77,7 @@ export function slabOver(plan:Plan,d:Deck,u:number,front:V,back:V,from:number,to
  */
 export function frames(l:Layout,p:Project,d:Deck){
  const t=d.config,a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24),long=arc(l.plan,d.part,b).length,n=Math.max(1,Math.round(long/p.structure.bay))
- const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];if(!w)return[];return[...w.portals.map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const),...teamWays(w).map(([from,to])=>[from-.95/w.length,to+.95/w.length] as const)]})
+ const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];if(!w)return e.players?[[e.players.at-((e.players.width??0)/2+.9)/e.rows[0].path.length,e.players.at+((e.players.width??0)/2+.9)/e.rows[0].path.length] as const]:[];return[...w.portals.map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const),...teamWays(w).map(([from,to])=>[from-.95/w.length,to+.95/w.length] as const)]})
  // A lift needs an uninterrupted approach through every storey of
  // the stand. Leave its narrow doorway free when lining rakers up
  // with the room walls above a possible suite corridor.

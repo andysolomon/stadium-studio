@@ -7,7 +7,7 @@
 import {type Project,type Segment,clamp,isCorner,labels,segments,sides} from '../model/project'
 import {bayChord,clearWidth,distinctStations,frontage,galleryEntry,rakeLimit,walkFace,walkSection,walkStations,walkStation,walkClearance,type Well} from './walk-section'
 import {linkAt,linkLimit,linkSize,stepLimit,type Link,type Threshold} from './access'
-import {fitDrawnSuites,suiteFront,suiteOffset} from './suite-section'
+import {fitDrawnSuites,hostsSuites,suiteFront,suiteOffset} from './suite-section'
 import {arc,atDistance,distanceAt,flat,gradeOf,level,sample,shifted,wallTop,type Arc,type Plan,type Edge} from './plan'
 import type {Deck,Zone} from './layout'
 import {type Interiors,type Kind,type LevelKind,footprint,modules,rampLoop} from '../interiors/modules'
@@ -260,17 +260,19 @@ function roomBelow(d:Deck,floor:number,outer:number,lobby:number,length:number){
 export const teamWays=(w:Pick<Walkway,'players'|'away'>):[number,number][]=>[...w.players?[w.players]:[],...w.away?[w.away]:[]]
 type Want={kind:Kind;units:number;n:number;done:number;placed:number;extra:number}
 type Lane={info:Walkway;deck:Deck;path:Arc;free:Record<Band,Free>;depth:Record<Band,number>;head:(band:Band,depth:number)=>number;wants:Want[];rise:number
+ /** How much of a width along the walkway a room between two distances has on the ground, where it is narrowest. */
+ ground:(band:Band,a:number,b:number,depth:number)=>number
  /** The storey under the lowest concourse of a sunken bowl, down to the field. Only a lift goes there. */
  pit?:boolean}
 /** The level of the walkway behind a tier: that of its tunnels, or a little under its front row where it has none. */
-const tunnelLevel=(d:Deck)=>d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))?.front.y0??Math.max(0,d.front.y0-1.5)
+const tunnelLevel=(d:Deck)=>d.sill??d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))?.front.y0??Math.max(0,d.front.y0-1.5)
 /** The tallest a room is built. A concourse can be taller, and then has wall above its rooms. */
 export const roomHeight=3.4
 /** The walkway behind a deck, its openings and columns, and the two bands rooms can stand in. `next` is the tier above. */
 function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKind,entry:boolean,next?:Deck,outerCore=0,ring?:number):Lane{
  const gatesAt=gates(d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))),players=teams(d),away=d.players?.away&&teams(d,d.players.away.section),look=characterOf(p)
  // Suites behind this tier stand between its back row and the concourse.
- const suited=p.suites.enabled&&p.stands[z.side].suites&&p.suites.location===d.level&&!!next
+ const suited=p.suites.enabled&&hostsSuites(p,z.part)&&p.suites.location===d.level&&!!next
  const behind=Math.max(d.config.rear,suited?suiteOffset(d)+p.suites.depth+.3:0)
  // A main concourse that looks into the bowl is the floor at the top of the lowest tier, from behind its back row to the outer wall.
  const open=entry&&!!look?.overlook&&!d.cut&&!!next&&z.back.d0+p.facade.offset-.54-d.back.d0-behind>8
@@ -387,9 +389,10 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
  const rise=floor-gradeOf(plan)
  const ways=entry&&hosts&&(Math.abs(rise)<=stepLimit||rise>=minimumStorey)?gatePositions(z):[]
  for(const g of ways)take(free.outer,distanceAt(path,g)-gateWidth/2,distanceAt(path,g)+gateWidth/2)
- return{deck:d,path,free,depth:{inner:inside,outer:outside},head,wants:[],rise:0,
-  info:{path,stations,inner,outer,floor,previous,length:len,columns,portals:gatesAt,players,away,below,bays:[],omitted:0,accessible,open,suited:open&&suited,kind,hosts,aisle:width-outside-apron,apron,under,width,
-   bands:{inner:inside,outer:outside},soffit:{inner:innerHeight,outer:ceiling},gates:ways,setback:setback||undefined}}
+ const made:Walkway={path,stations,inner,outer,floor,previous,length:len,columns,portals:gatesAt,players,away,below,bays:[],omitted:0,accessible,open,suited:open&&suited,kind,hosts,aisle:width-outside-apron,apron,under,width,
+   bands:{inner:inside,outer:outside},soffit:{inner:innerHeight,outer:ceiling},gates:ways,setback:setback||undefined}
+ return{deck:d,path,free,depth:{inner:inside,outer:outside},head,wants:[],rise:0,info:made,
+  ground:(band,a,b,depth)=>Math.min(...[0,depth].map(v=>{const p=walkFace(plan,z.part,made,band,atDistance(path,a),v),q=walkFace(plan,z.part,made,band,atDistance(path,b),v);return Math.hypot(q.x-p.x,q.z-p.z)/(b-a)}))}
 }
 /** Stand a module on a walkway where it fits, at full size if anywhere will take it and cut down to the widest gap if not. */
 function place(lane:Lane,kind:Kind,units:number,target:number,bands:Band[],rise=0,size?:{frontage:number;depth:number}){
@@ -405,8 +408,13 @@ function place(lane:Lane,kind:Kind,units:number,target:number,bands:Band[],rise=
    if(u<min||u>=units)continue
    f=fitted(kind,u,deep)
   }
-  const x=slot(free,f.frontage+gap,target)
+  let x=slot(free,f.frontage+gap,target)
   if(x===undefined)continue
+  // A room this small loses its turning space where the wall behind the walkway bends, so it takes a longer front there.
+  if(kind==='accessibleWC'){
+   const held=lane.ground(band,x-f.frontage/2,x+f.frontage/2,f.depth),longer=f.frontage/held,y=held<.9?slot(free,longer+gap,x):undefined
+   if(y!==undefined){x=y;f={...f,frontage:longer}}
+  }
   take(free,x-f.frontage/2-gap/2,x+f.frontage/2+gap/2)
   w.bays.push({kind,band,at:atDistance(lane.path,x),from:atDistance(lane.path,x-f.frontage/2),to:atDistance(lane.path,x+f.frontage/2),width:f.frontage,depth:f.depth,head:lane.head(band,f.depth),units:u,rise})
   return u
@@ -449,17 +457,22 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
    if(Math.min(d.back.y0,d.back.y1)-d.config.thickness-y<walkClearance+.1)return
    return y
   }
-  if(!isCorner(d.part))return
+  // A tier that is left out of a whole stand, for a terrace say, keeps its floor on the level of its neighbours.
+  if(!isCorner(d.part)&&!d.cut)return
+  const empty=!isCorner(d.part)?d.count===0&&zones.find(z=>z.part===(d.part==='east'||d.part==='west'?'north':'east')):undefined
+  if(!isCorner(d.part)){const other=empty?empty.decks[d.level]:undefined;return other&&pierced(other)?tunnelLevel(other):undefined}
   const side=p.layout.survey==='hardrock'?(d.part==='ne'||d.part==='se'?'east':'west'):
    (d.part==='ne'||d.part==='nw'?'north':'south')
   const stand=zones.find(z=>z.part===side)?.decks[d.level]
   if(!stand)return
   return tunnelLevel(stand)
  }
+ // Where the field has a back of house of its own, the lowest concourse is the one behind the tier above it.
+ const street=p.concourse.undercroft?1:0
  const stands=zones.map(zone=>{
   let last=0,outerCore=0
-  const lanes=zone.decks.map((d,i)=>{
-   const lane=walkway(p,plan,zone,d,last,b.levels[d.level]??'Public',d===zone.decks[0],zone.decks[i+1],outerCore,ringFloor(d))
+  const lanes=zone.decks.slice(street).map((d,i)=>{
+   const lane=walkway(p,plan,zone,d,last,b.levels[d.level]??'Public',d.level===street,zone.decks[i+street+1],outerCore,ringFloor(d))
    if(!outerCore&&lane.info.accessible&&lane.info.hosts&&lane.info.floor>.1&&lane.depth.outer>=flight.shaft)outerCore=lane.depth.outer
    const w=lane.info
    const landing=Math.min(d.back.y0,d.back.y1)-w.floor-d.config.thickness

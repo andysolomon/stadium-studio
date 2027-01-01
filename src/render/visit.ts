@@ -6,6 +6,7 @@ import {findDeck,getSeat,middleSeat,type Layout,type SeatAddress} from '../engin
 import {arc,sample,shifted,wallTop,type Sample} from '../engine/plan'
 import {suiteSection,type SuiteSection} from '../engine/suite-section'
 import {bayFrame,Frame} from '../geometry/interiors'
+import {seatSection} from '../geometry/naming'
 import {Sweep} from '../geometry/surface'
 import {clamp,isCorner,isFieldSport,scopedName,tierKey,type Project,type Segment} from '../model/project'
 import {visible} from './appearance'
@@ -151,7 +152,7 @@ export function samePoint(a?:Viewpoint,b?:Viewpoint){
 export function visitPoint(p:Project,l:Layout,v:Visit,point:Viewpoint){
  if(point.place==='seat'){
   const k=point.seat,seat=getSeat(p,l,k)!
-  return {position:vec(seat.pos),name:scopedName(p,k.part)+' · '+scopedName(p,tierKey(k.part,k.level)),address:'Section '+(seat.section+1)+' · Row '+(k.row+1)+' · Seat '+(k.index+1)}
+  return {position:vec(seat.pos),name:scopedName(p,k.part)+' · '+scopedName(p,tierKey(k.part,k.level)),address:'Section '+seatSection(p,l,k,seat.section)+' · Row '+(k.row+1)+' · Seat '+(k.index+1)}
  }
  const suite=v.plan.suites[point.suite]
  return {position:vec(suite.rows[point.row][point.chair]),name:suite.title,address:'Row '+(point.row+1)+' · Chair '+(point.chair+1)}

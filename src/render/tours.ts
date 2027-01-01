@@ -2,6 +2,7 @@
  * The tours on offer: the visit from the gate to the farthest seat, and shorter ones that go through one part of the
  * building. Each is planned from the rooms the design really has, so two venues seldom have the same stops.
  */
+import {Vector3} from 'three'
 import {flight,rampPlan,stairPlan,type Bay} from '../engine/circulation'
 import {spiralPoint,spiralFloor,spirals,type Spiral} from '../engine/spirals'
 import {routesFor} from '../interiors/routes'
@@ -12,6 +13,7 @@ import {carveryIsland,cuisineOf,type Cuisine} from '../geometry/food'
 import {Frame,bayFrame} from '../geometry/interiors'
 import {lookOf} from '../geometry/naming'
 import {Sweep} from '../geometry/surface'
+import {planUndercroft,type CroftRoom} from '../engine/undercroft'
 import {teamPoint,teamsOf,turnOf,type TeamLevel,type TeamRoom} from '../geometry/team-level'
 import {walkoutOf} from '../geometry/walkout'
 import type {Look} from '../interiors/look'
@@ -169,7 +171,7 @@ function ways(p:Project,l:Layout,all:Found[]):Stop[]{
   const room=group.sort((a,b)=>Number(!a.d.level)-Number(!b.d.level)||a.d.level-b.d.level||Number(isCorner(a.d.part))-Number(isCorner(b.d.part))||b.bay.units-a.bay.units)[0]
   if(!room)return
   const {d,bay}=room
-  const start=l.decks.find(x=>x.part===d.part&&Math.abs(l.walks[x.key].floor-room.floor+bay.rise)<.01)
+  const start=l.decks.find(x=>x.part===d.part&&Math.abs((l.walks[x.key]?.floor??Infinity)-room.floor+bay.rise)<.01)
   const place=bay.name??(start?deckName(p,start):'Ground entrance')
   const count=group.filter(x=>x.bay.first).length
   const machines=group.reduce((sum,x)=>sum+x.bay.units,0)
@@ -215,6 +217,26 @@ function walk(p:Project,l:Layout):Stop|undefined{
  return{id:'walkout',descent:x.flights.length?{origin:at(0),axis:vec(t.forward),flights:x.flights,going:x.going,rise:x.rise}:undefined,title:'Players’ tunnel',place:deckName(p,d),line:finished[k.passage],facts:[['Length',beyond],...(x.drop>.1?[['Down to the field',x.drop] as Fact]:[])],target:d.key,edit:'Edit tier',
   shots:line.map((position,i)=>({position,target:i===line.length-1?ahead:i>=line.length-3?vec(t.at(L+10,0,1.5)):vec(t.at(Math.max(x.foot,0)+(L-x.foot)*.55,0,1.3))})),fov:74,hold:.5,light:'Daylight'}
 }
+/** The back of house on the level of the floor, where an arena has one: a team's room, the way out, the press and the docks. */
+function backstage(p:Project,l:Layout,field:Stop|undefined):Stop[]{
+ const u=planUndercroft(p,l)
+ if(!u)return[]
+ const at=(s:number,d:number,y=1.66)=>{const q=u.place(s,d);return new Vector3(q.x,y,q.z)},mid=(u.corridor[0]+u.corridor[1])/2
+ const common={place:'Event level',target:'concourse' as const,edit:'Edit concourses',fov:78,hold:.6,light:'Daylight' as const}
+ const size=(r:CroftRoom):Fact=>{const a=at(r.from,(r.d0+r.d1)/2),b=at(r.to,(r.d0+r.d1)/2);return['Floor',Math.round(a.distanceTo(b)*(r.d1-r.d0))+' m²']}
+ /** In at the door, and a slow look across the room. */
+ const inside=(kind:CroftRoom['kind'],title:string,line:string):Stop[]=>{
+  const r=u.rooms.findLast(r=>r.kind===kind)
+  if(!r)return[]
+  const way=r.side==='out'?1:-1,near=r.side==='out'?r.d0:r.d1,door=r.doors[0].at,c=(r.from+r.to)/2,far=near+way*(r.d1-r.d0)*.8
+  return[{...common,id:'croft-'+kind,title,line,facts:[size(r)],shots:[{position:at(door,near-way*1.4),target:at(door,far,1.4)},{position:at(door,near+way*1.3),target:at(c,far,1.35)},{position:at(door,near+way*1.9),target:at(c+(r.to-r.from)*.3,far,1.35)}]}]
+ }
+ const home=u.rooms.findLast(r=>r.kind==='lockers')!,m=u.mouths.reduce((a,b)=>Math.abs(a.at-home.from)<=Math.abs(b.at-home.from)?a:b),from=home.doors[0].at
+ const out:Stop={...common,id:'walkout',title:'Players’ tunnel',line:'Along the corridor under the seats, and in at the corner of the floor.',facts:[['Corridor',u.length]],
+  shots:[{position:at(from+4,mid),target:at(m.at-4,mid,1.5)},{position:at(m.at+.6,mid),target:at(m.at,8,1.5)},{position:at(m.at,12),target:at(m.at,-6,1.6)},{position:at(m.at,1.4),target:new Vector3(0,3,0)}]}
+ return[...inside('lockers','Locker room','A place for every player, and the team’s colours underfoot.'),out,...field?[{...field,line:'Out into the noise.'}]:[],
+  ...inside('press','Press room','Desks for the writers, and every game on the wall.'),...inside('marshalling','Loading dock','Where the trucks back in, and a show becomes a game overnight.')]
+}
 /** In at the doors of a room on the teams' level, and along it. */
 function teamStop(p:Project,l:Layout,t:TeamLevel,r:TeamRoom,id:string,title:string,line:string):Stop{
  const d=l.decks.find(d=>d.key===t.deck)!,way=r.band==='field'?-1:1,front=way<0?r.v1:r.v0,far=way<0?r.v0:r.v1,deep=r.v1-r.v0
@@ -231,6 +253,7 @@ function teamStop(p:Project,l:Layout,t:TeamLevel,r:TeamRoom,id:string,title:stri
 function team(p:Project,l:Layout,all:Found[],visit:Stop[]):Stop[]{
  const k=lookOf(p,l),of=(kind:string)=>all.find(r=>r.bay.place!==undefined&&k.places[r.bay.place].kind===kind),stops:Stop[]=[],size=(r:Found):Fact=>['Floor',Math.round(r.bay.width*r.bay.depth)+' m²']
  const home=of('dressing'),press=of('press'),field=visit.find(s=>s.id==='field'),t=teamsOf(p,l)
+ if(p.concourse.undercroft){const list=backstage(p,l,field);if(list.length)return list}
  const level=(kind:TeamRoom['kind'],id:string,title:string,line:string)=>{const r=t?.rooms.find(r=>r.kind===kind);if(t&&r)stops.push(teamStop(p,l,t,r,id,title,line))}
  const stalls='A stall for every player, and the team’s table under a ring of light.',podium='Cameras at the back, and a table in front of the venue’s colours.'
  if(home)stops.push(stop(p,home,'dressing','Dressing room',stalls,[size(home)],into(l,home)))

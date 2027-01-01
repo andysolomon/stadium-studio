@@ -152,8 +152,10 @@ export function presetPose(name:CameraName,p:Project,l:Layout,aspect:number,site
  }
  if(name==='Concourse'){
  // From the stand with the widest route, a few paces past one hung sign and looking along to the next.
- const wide=l.zones.filter(z=>isSide(z.part)&&z.decks.length&&l.walks[z.decks[0].key]?.hosts).sort((a,b)=>Number(l.walks[a.decks[0].key].suited)-Number(l.walks[b.decks[0].key].suited)||Math.round(l.walks[b.decks[0].key].aisle*10)-Math.round(l.walks[a.decks[0].key].aisle*10)||l.walks[b.decks[0].key].width-l.walks[a.decks[0].key].width)[0]??z
- const walk=l.walks[wide.decks[0].key],len=walk.length,from=(hungSigns(len).find(t=>t*len>12)??.2)+3/len
+ // Over an arena's back of house, the lowest concourse is behind the second tier.
+ const lowest=(z:typeof l.zones[number])=>z.decks.map(d=>l.walks[d.key]).find(Boolean)!
+ const wide=l.zones.filter(z=>isSide(z.part)&&z.decks.length&&lowest(z)?.hosts).sort((a,b)=>Number(lowest(a).suited)-Number(lowest(b).suited)||Math.round(lowest(b).aisle*10)-Math.round(lowest(a).aisle*10)||lowest(b).width-lowest(a).width)[0]??z
+ const walk=lowest(wide),len=walk.length,from=(hungSigns(len).find(t=>t*len>12)??.2)+3/len
   if(walk.open&&!walk.suited){
    // Over an open concourse the view takes in the bowl: the eye goes ahead and down over the back rows, from a place where no column of the tiers above stands in the way.
    const view=(t:number)=>[route(l,wide.part,walk,t,1.66),route(l,wide.part,walk,Math.min(.96,t+Math.min(.3,26/len)),-5,-14)] as const

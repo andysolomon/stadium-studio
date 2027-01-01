@@ -22,7 +22,7 @@ export function doorWall(f:Frame,pen:Pens,list:Opening[],h:number,tone:Tone,trim
   // Its door is shut until someone comes, so the light stays in the room.
   pen.lights?.partition(f.point(to,.1,0),f.point(from,.1,0),o.high)
   for(const side of [-1,1])f.box(pen.s,o.at+side*(o.wide/2+.03),.09,0,.1,.28,o.high+.06,trim)
-  f.box(pen.s,o.at,.09,o.high-.02,o.wide+.16,.28,.08,trim)
+  f.run(pen.s,o.at-o.wide/2-.08,o.at+o.wide/2+.08,.09,o.high-.02,.28,.08,trim)
  }
 }
 /** Shelves on a frame, with what is kept on them. */

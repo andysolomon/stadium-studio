@@ -8,6 +8,7 @@ import {part} from '../app/registry'
 import {isBackdrop,lightInside,roams} from '../app/roam'
 import {active,cuts,editorStore,filters,fmt,metricsStore,set,type Editor,type Metrics} from '../app/store'
 import {getSeat,seatsIn} from '../engine/layout'
+import {seatSection} from '../geometry/naming'
 import {cityLocation,lights,scopedName,tierKey,viewNames,views,visualModes} from '../model/project'
 import {activeSite,runtime,Stage} from '../render/stage'
 import {attribution} from '../site/data'
@@ -111,7 +112,7 @@ const ExplorePrompts=(h:Html.H<Action>,e:Editor,properties:boolean)=>{
  IconButton(h,'Move one seat left',Icon(h,ArrowLeft,16)).disabled(k.index<1).on('click',act.stepSeat('index',-1)),
  h.button.class('seat-id').attr('type','button').on('click',act.openPanel('properties',true)).children(
  h.span(`${scopedName(e.project,k.part)} · ${scopedName(e.project,tierKey(k.part,k.level))}`),
- h.strong(`Section ${s.section+1} · Row ${k.row+1} · Seat ${k.index+1}`)),
+ h.strong(`Section ${seatSection(e.project,e.layout,k,s.section)} · Row ${k.row+1} · Seat ${k.index+1}`)),
  IconButton(h,'Move one seat right',Icon(h,ArrowRight,16)).on('click',act.stepSeat('index',1)))
  if(e.tool==='Orbit')return e.selecting?h.div.key('hint').class('visit-hint').children('Choose a seat in the bowl'):h.div.key('entry').class('visit-entry').children(VisitLaunch(h),h.span('Or select a seat in the bowl'))
  if(e.tool==='Tour')return !properties&&h.button.key('start').class('float tour-start-float').attr('type','button').on('click',tours.startTour()).children(Icon(h,Play,16),'Start tour')

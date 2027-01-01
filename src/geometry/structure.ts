@@ -1,10 +1,10 @@
 import {balconyChair,balconyGuard,balconyRows} from '../engine/balcony'
 import {walkClearance,walkHeight} from '../engine/walk-section'
-import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Sample} from '../engine/plan'
+import {arc,atDistance,distanceAt,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Sample} from '../engine/plan'
 import type {Deck,Layout,Zone} from '../engine/layout'
 import {builtRoof,hasRoof,intervals} from '../engine/layout'
 import {Frame,drawRoom,walkFrame} from './interiors'
-import {isCorner} from '../model/project'
+import {isCorner,type Project} from '../model/project'
 import {blend,radial,shade,Sweep,up,mix,type Tone,type V} from './surface'
 import {Parts,tierLift,type Context} from './types'
 import {lookOf} from './naming'
@@ -14,7 +14,7 @@ import {suiteFinish} from './hospitality'
 import {bearing,columnAt,frames,headOf,locate,shaftsOf,wallLine,slabOver} from './frames'
 import {endWalls,rearWalls} from './ends'
 import {teamRoom} from '../engine/circulation'
-import {girth,suiteSection,suiteSlab,suiteSupport,type SuiteSection} from '../engine/suite-section'
+import {girth,suiteSection,suiteSlab,suiteSupport,upperSuites,type SuiteSection} from '../engine/suite-section'
 import {cornerFlight,landingRuns} from '../engine/corner-flight'
 
 export {columnAt,columnBase,frames} from './frames'
@@ -169,13 +169,19 @@ function raker(s:Sweep,front:V,back:V,from:number,to:number,width:number,clear:(
  }
 }
 export function suites(ctx:Context,z:Zone,upholstered=false){
- const {l,p,q}=ctx,part=z.part,a={...p.suites,depth:z.suiteFit?.depth??p.suites.depth}
- const section=suiteSection(p,z)
- if(!section)return[]
- const parts=new Parts({part,target:'suites',layer:'suites',level:a.location,lift:tierLift(a.location)+.67})
+ const section=suiteSection(ctx.p,z),fit=z.suiteFit
+ return[...section?suiteFloor(ctx,z,section,{lo:fit?.from??0,hi:fit?.to??1,count:z.suites,index:0},upholstered):[],
+  ...upperSuites(ctx.p,z).flatMap(f=>suiteFloor(ctx,z,f,{lo:f.from,hi:f.to,count:f.count,index:f.index}))]
+}
+/** Floors of suites one over another, rather than a single one: they run round the corners, and each has a corridor behind it. */
+const stackedSuites=(p:Project)=>!!(p.suites.corners||p.suites.above||p.suites.open)
+/** How wide the corridor behind stacked suites is. */
+export const suiteCorridor=2.4
+function suiteFloor(ctx:Context,z:Zone,section:SuiteSection,{lo,hi,count,index}:{lo:number;hi:number;count:number;index:number},upholstered=false){
+ const {l,p,q}=ctx,part=z.part,a={...p.suites,depth:z.suiteFit?.depth||p.suites.depth},stacked=stackedSuites(p)
+ const parts=new Parts({part,target:'suites',layer:'suites',level:a.location,lift:tierLift(a.location)+.67+index*.3})
  const s=new Sweep(l.plan,part),glass=new Sweep(l.plan,part),lit=new Sweep(l.plan,part)
  const {floor,height,back:end}=section,ceiling=shifted(floor,0,height)
- const lo=z.suiteFit?.from??0,hi=z.suiteFit?.to??1
  const concrete=p.structure.concrete,dark='#3b4143',trim='#9ea2a0'
  const tones={concrete,steel:p.structure.steel,brand:p.equipment.brand}
  // The lounge is prelit. Suites receive scene light, so retain the light
@@ -208,17 +214,17 @@ export function suites(ctx:Context,z:Zone,upholstered=false){
   }
  }
  const path=arc(l.plan,part,floor),length=path.length
- const n=isCorner(part)?Math.max(1,Math.round(length/6)):z.suites
+ const n=stacked?count:isCorner(part)?Math.max(1,Math.round(length/6)):z.suites
  const span=Math.min(1,n*a.width/length),margin=(1-span)*.5
  const h=height*a.glass
  glass.band(shifted(floor,0,(height-h)*.38),shifted(floor,0,height-(height-h)*.62),'#6e8490',lo,hi)
  s.band(floor,shifted(floor,0,(height-h)*.38),trim,lo,hi)
  s.band(shifted(floor,0,height-(height-h)*.62),ceiling,dark,lo,hi)
- const metal=new Sweep(l.plan,part),rooms=isCorner(part)?undefined:l.interiors?.rooms[part]
+ const metal=new Sweep(l.plan,part),rooms=isCorner(part)||index?undefined:l.interiors?.rooms[part]
  const print=upholstered?new Sweep(l.plan,part):undefined
  /** What a suite holds behind its glass, and its seats on the balcony. */
  const fitOut=(at:Sample,w:number,from:number,to:number)=>{
- if(isCorner(part)||!a.detail)return
+ if(isCorner(part)&&!stacked||!a.detail)return
  s.bay(at,1.04,2.25,.13,palette.wood,-w*.27,a.depth-.13,1.125)
  s.bay(at,w*.61,1,.57,palette.wood,0,1,.5,0,palette.top)
  if(q===2){
@@ -263,6 +269,16 @@ export function suites(ctx:Context,z:Zone,upholstered=false){
  drawRoom(frame,pens,r,a.depth,height,q,tones,a.balcony)
  }
  }
+ }else if(q&&stacked){
+ const from=distanceAt(path,lo),reach=distanceAt(path,hi)-from,wide=reach/Math.max(1,n),station=(i:number)=>atDistance(path,from+wide*i)
+ for(let i=0;i<=n&&n>0;i++){
+ wall(station(i),s.at(station(i),floor))
+ if(!i)continue
+ const at=s.at(station(i-.5),floor)
+ s.bay(at,.08,height,.15,dark,0,0,height/2)
+ lit.bay(at,wide*.68,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
+ fitOut(at,wide,station(i-1),station(i))
+ }
  }else if(q)for(let i=0;i<=n;i++){
  const u=margin+span*i/Math.max(n,1)
  const r=s.at(u,floor)
@@ -273,6 +289,33 @@ export function suites(ctx:Context,z:Zone,upholstered=false){
  s.bay(at,.13,height,a.depth,partition,w*.5,a.depth*.5,height*.5)
  lit.bay(at,w*.68,.08,.22,'#ffe6b0',0,a.depth*.42,height-.31)
  fitOut(at,w,u-span/n,u)
+ }
+ if(stacked){
+ // The corridor, with a door into each suite.
+ const far=shifted(end,suiteCorridor),tone=finished?palette.tone:shade(concrete,.83)
+ s.slab(end,far,suiteSlab,finished?{edge:concrete,top:palette.floorTone}:concrete,lo,hi)
+ s.slab(shifted(end,0,height),shifted(far,0,height),.22,concrete,lo,hi)
+ s.band(far,shifted(far,0,height),tone,lo,hi);s.band(shifted(far,0,height),far,tone,lo,hi)
+ s.band(shifted(end,.03,height),shifted(end,.03),tone,lo,hi)
+ if(q){
+ const line=arc(l.plan,part,end),from=distanceAt(line,lo),reach=distanceAt(line,hi)-from
+ for(let i=0;i<count;i++){
+ const at=s.at(atDistance(line,from+reach*(i+.5)/count),end)
+ s.bay(at,1.16,2.2,.07,dark,0,.06,1.1);s.bay(at,1,2.1,.08,palette.wood,0,.07,1.05)
+ lit.bay(at,1.2,.05,.14,'#ffe6b0',0,suiteCorridor/2,height-.26)
+ }
+ }
+ // Every floor over the first carries a ribbon board along its edge.
+ if(index&&p.equipment.ribbon){
+ const ribbon=new Sweep(l.plan,part),nose=shifted(floor,-a.balcony-.06)
+ s.trim(shifted(nose,.05,-.36),.1,.84,'#17191c',lo,hi)
+ ribbon.band(shifted(nose,-.02,-.74),shifted(nose,-.02,.02),p.equipment.brand,lo,hi)
+ if(q){
+ const m=Math.max(1,Math.round(length*(hi-lo)/12))
+ for(let i=0;i<m;i++){const f=lo+(hi-lo)*(i+.5)/m,k=shifted(nose,-.035,-.36);ribbon.band(shifted(k,0,-.06),shifted(k,0,.06),'#e3e1d7',f-.17/m*(hi-lo),f+.17/m*(hi-lo))}
+ }
+ parts.emit(ribbon,'Ribbon display','graphic',{layer:'equipment',cast:false})
+ }
  }
  parts.emit(s,'Hospitality suites')
  parts.emit(glass,'Suite glazing','glass',{cast:false})

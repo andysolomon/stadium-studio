@@ -49,6 +49,9 @@ export const checkDoors=(from:number)=>describe.each(templates.map((t,i)=>({name
   })
   expect(bad.slice(0,+(process.env.SHOW??6)),bad.length+' of '+doors.length).toEqual([])
  })
+ it('leave an accessible toilet a doorway a wheelchair gets through',()=>{
+  expect(doors.filter(d=>d.room==='accessibleWC'&&d.wide<.8).map(d=>`${say(d)}: ${d.wide.toFixed(2)} m`)).toEqual([])
+ })
  it('swing clear of the walls and of what stands near them',()=>{
   const bad=doors.flatMap((d,k)=>{
    for(let n=0;n<d.leaves;n++)for(const way of d.slide?[1]:[-1,1])for(const share of [.35,.7,1]){

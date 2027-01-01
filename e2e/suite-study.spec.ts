@@ -15,7 +15,7 @@ async function sectionFile(page:Page){
 }
 
 test('suite study is temporary and never changes the section export',async({page})=>{
- const errors=await start(page),project=makePreset(24)
+ const errors=await start(page),project=makePreset(23)
  const chooser=page.waitForEvent('filechooser')
  await projectAction(page,'Import project file')
  await (await chooser).setFiles({name:'arena.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(project))})

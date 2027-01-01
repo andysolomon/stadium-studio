@@ -142,14 +142,14 @@ export function field(ctx:Context){
  }
  if(!concert){
   const pad=ice?0:Math.min(ev.platformH>0?3.6:10,f.runoff*1.4)
-  const w=track?84*ev.trackScale:Math.min(l.plan.b*2-1.2,ev.surfaceWidth+pad)
-  const length=track?184*ev.trackScale:Math.min(l.plan.a*2-1.2,ev.surfaceLength+pad)
+  const w=track?84*ev.trackScale:Math.min(l.plan.b*2-1.2,ev.surfaceWidth+(ev.courtside?3.4:pad))
+  const length=track?184*ev.trackScale:Math.min(l.plan.a*2-1.2,ev.surfaceLength+(ev.courtside?4.8:pad))
   const z=length*.5,x=w*.5,a=ev.surfaceLength*.5,b=ev.surfaceWidth*.5,y0=ev.platformH,cz=ev.centerZ
   lines.quad(V(x,y0+.004,cz+z),V(x,y0+.004,cz-z),V(-x,y0+.004,cz-z),V(-x,y0+.004,cz+z),white)
   if(f.kind==='Soccer'||track)soccer(kit,ctx,a,b)
   else if(f.kind==='American football')posts(kit,a)
   else arena(kit,ctx,a,b,y0,cz)
-  if(p.equipment.benches&&!track&&!ice&&f.kind!=='Boxing'){
+  if(p.equipment.benches&&!ev.courtside&&!track&&!ice&&f.kind!=='Boxing'){
    const benchOffset=ev.platformH>0?Math.min(ev.apronW/2-b-.45,1.65):Math.min(f.runoff*.62,Math.max(.8,l.plan.b-b-1.2))
    if(b+benchOffset<l.plan.b-.6){
     for(const side of both){

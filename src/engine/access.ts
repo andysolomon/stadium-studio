@@ -55,7 +55,8 @@ export function linkTreads(w:Walkway,r:Link){
 /** Which level actually receives the street. There is at most one per
  * stand, even when the pitch is several storeys below it. */
 export function entryWalk(l:Layout,z:Zone){
- return z.decks.map(d=>l.walks[d.key]).find(w=>w?.gates.length)
+ // A floor without a concourse is left out: the game's lists end at the first empty place.
+ return z.decks.flatMap(d=>l.walks[d.key]??[]).find(w=>w.gates.length)
 }
 export function gateLink(w:Walkway,t:number){
  return w.links?.find(r=>r.end===undefined&&Math.abs(distanceAt(w.path,t)-r.start-r.dir*r.landing/2)<.01)

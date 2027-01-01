@@ -109,9 +109,9 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // gold is the tenant's, not the building's.
  crypto:{
   lamps:'Linear',ribs:'None',tunnels:'Tiled',stairs:'Core',lounge:'Modern',entrance:'Arena curtain',passage:'Lit',walls:'Painted',
-  second:'#fdb927',floor:'#d6d1c7',flooring:'Terrazzo',ceiling:'Finished',section:'AISLE',numbering:'Plain',prefixes:['M','','U'],
+  second:'#fdb927',floor:'#d6d1c7',flooring:'Terrazzo',ceiling:'Finished',section:'AISLE',numbering:'Plain',prefixes:['','M','U'],
   stands:['FRIED CHICKEN','HOT DOGS','PIZZA','DELI','GRILL','MARKET','TACOS','PRETZELS'],bars:['BREW HOUSE','SPORTS BAR','BAR'],shop:'TEAM LA STORE',club:'PREMIER',
-  places:[{name:'City View Terrace',kind:'bar',stand:'north',level:2,units:24}],
+  places:[{name:'TEAM LA STORE',kind:'shop',stand:'nw',level:1,units:160},{name:'Brew House',kind:'bar',stand:'north',level:1,units:24,at:.08},{name:'City View Terrace',kind:'bar',stand:'west',level:2,units:24}],
  },
 }
 /**
@@ -120,6 +120,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  * They go with the tunnel to a stand behind the goal where the design asks for that and has such a stand.
  */
 function teamRooms(p:Project):Place[]{
+ if(p.concourse.undercroft)return[]
  const order=p.concourse.tunnel==='End'?['west','east','south','north'] as const:['south','north','west','east'] as const
  const stand=order.find(s=>p.stands[s].enabled&&p.stands[s].tiers.length>0)
  return stand?[{name:'Home Dressing Room',kind:'dressing',stand,level:0,units:100,at:.1},{name:'Press Conference',kind:'press',stand,level:0,units:80,at:.9}]:[]

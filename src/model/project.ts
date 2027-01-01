@@ -39,11 +39,12 @@ export const sports={
  'Soccer':[105,68],'American football':[109.728,48.768],'Basketball · NBA':[28.65,15.24],'Basketball · FIBA':[28,15],'Ice hockey':[60.96,25.91],'Tennis':[23.77,10.97],'Boxing':[6.1,6.1],'Athletics':[105,68],'Concert':[50,34],'Custom':[95,60]
 } as const
 export type Sport=keyof typeof sports
-export const eventLayouts=['Standard','Center bowl','End stage','Center 360°','Half-stadium','Festival GA','Open floor'] as const
+export const eventLayouts=['Standard','Center bowl','End stage','Center 360°','Half-stadium','Festival GA','Open floor','Courtside'] as const
 export type EventLayout=typeof eventLayouts[number]
 export function eventLayoutsFor(kind:Sport):readonly EventLayout[]{
  if(kind==='Concert')return ['End stage','Center 360°','Half-stadium','Festival GA']
- if(['Basketball · NBA','Basketball · FIBA','Tennis','Boxing','Ice hockey'].includes(kind))return ['Center bowl','Half-stadium','Open floor']
+ if(kind==='Basketball · NBA'||kind==='Basketball · FIBA')return ['Center bowl','Courtside','Half-stadium','Open floor']
+ if(['Tennis','Boxing','Ice hockey'].includes(kind))return ['Center bowl','Half-stadium','Open floor']
  return ['Standard']
 }
 export const isFieldSport=(kind:Sport)=>['Soccer','American football','Athletics','Custom'].includes(kind)
@@ -55,7 +56,7 @@ export const frameTypes=['Reinforced concrete','Exposed steel','Hybrid','Heavy f
 export const seatStyles=['Bucket','Folding','Padded','Club','Bench','Terrace'] as const
 export const patternTypes=['Solid','Rows','Sections','Checker','Bands','Vertical','Diagonal','Scatter','Weighted','Gradient','Blocks','Radial','Lettering','Image'] as const
 /** Scoreboards that hang over the middle of the field, and so need a roof there. */
-export const hungBoards=['Center hung','Tapered','Octagon','Cylinder','Stacked','Twin screens','Halo','Oval ring'] as const
+export const hungBoards=['Center hung','Tapered','Octagon','Cylinder','Stacked','Wraparound','Twin screens','Halo','Oval ring'] as const
 /** Scoreboards that stand at, or hang in front of, the stands and corners chosen for them. */
 export const standBoards=['End board','Panorama','Triptych','Portrait pair','Marquee','Traditional','Corner','Freestanding'] as const
 export const boardTypes=['None',...hungBoards,...standBoards] as const
@@ -82,13 +83,23 @@ export const tierSchema=Schema.Struct({
  rake:oneOf(['Manual','Sightline']),cValue:n(0,240),maxRake:n(15,44),eye:n(.8,1.8),
  spacing:n(.4,.8),locked:flag,seatStyle:Schema.optional(oneOf(seatStyles)),paint:Schema.optional(color),
  disabledSections:list(integer(0,39),40),accessible:integer(0,24),rail:flag,
+ /** Height left under this tier for the floors behind the one below it. Left out, that is one concourse. None at all sets the tier straight behind the landing of the one below, and its tunnels then come out on that landing. */
+ storey:Schema.optional(n(0,20)),
+ /** The tunnels come out at the aisles between the sections, and in the corners too, rather than in the middle of a section. */
+ between:Schema.optional(flag),
+ /** The row that holds the wheelchair spaces. Left out, they are in the front row. */
+ spaces:Schema.optional(integer(1,100)),
 })
 export type Tier=Plain<typeof tierSchema>
 export const standSchema=Schema.Struct({
  name,enabled:flag,offset:n(0,30),start:n(0,40),end:n(0,40),tiers:list(tierSchema,4,1),
  roof:flag,roofDepth:Schema.NullOr(n(0,80)),facade:flag,facadeStyle:Schema.NullOr(oneOf(facadeStyles)),suites:flag,link:oneOf(['None','Sides','Ends','All']),locked:flag,
 })
-const cornerSchema=Schema.Struct({type:oneOf(cornerTypes),sections:integer(1,12),enabled:flag})
+const cornerSchema=Schema.Struct({type:oneOf(cornerTypes),sections:integer(1,12),enabled:flag,
+ /** Sections of each tier, from the lowest, where they are not all divided alike. */
+ split:Schema.optional(list(integer(1,12),4)),
+ /** Width of a way out to the floor through the front rows here, in metres, where there is a back of house under them. */
+ mouth:Schema.optional(n(2,8))})
 export const patternSchema=Schema.Struct({
  kind:oneOf(patternTypes),primary:color,secondary:color,ink:color,text:text(32),font:oneOf(['Inter','IBM Plex Sans','Newsreader','monospace']),weight:integer(400,900),
  size:n(.2,2),stretch:n(.2,3),track:n(-.12,.4),x:n(-1,1),y:n(-1,1),rotate:n(-180,180),align:oneOf(['Left','Center','Right']),
@@ -118,7 +129,10 @@ export const formSchema=Schema.Struct({
 export type Spot=Plain<typeof spot>
 export type Form=Plain<typeof formSchema>
 export const scheme=Schema.Struct({
- version:Schema.Literal(1),id:name,name,seed:integer(1,2147483646),sport:Schema.Struct({kind:oneOf(Object.keys(sports) as Sport[]),length:n(4,200),width:n(4,140),color,runoff:n(1,40),stripes:flag,lines:flag,logo:Schema.optional(raster),event:Schema.optional(eventSchema)}),
+ version:Schema.Literal(1),id:name,name,seed:integer(1,2147483646),sport:Schema.Struct({
+ /** Colours and lettering painted on a basketball court. Left out, it takes the venue's colour. */
+ court:Schema.optional(Schema.Struct({apron:color,lane:color,ink:color,baseline:text(24),sideline:text(24),centre:text(16)})),
+ kind:oneOf(Object.keys(sports) as Sport[]),length:n(4,200),width:n(4,140),color,runoff:n(1,40),stripes:flag,lines:flag,logo:Schema.optional(raster),event:Schema.optional(eventSchema)}),
  layout:Schema.Struct({shape:oneOf(shapes),radius:n(0,60),target:integer(100,300000),mode:oneOf(['Geometry','Target']),lockSpacing:flag,lockCorners:flag,lockTiers:flag,floor:Schema.optional(floorSchema),survey:Schema.optional(oneOf(surveyIds)),form:Schema.optional(formSchema)}),
  stands:Schema.Struct({north:standSchema,east:standSchema,south:standSchema,west:standSchema}),
  corners:Schema.Struct({ne:cornerSchema,se:cornerSchema,sw:cornerSchema,nw:cornerSchema}),
@@ -129,11 +143,19 @@ export const scheme=Schema.Struct({
  concourse:Schema.Struct({width:n(3,30),height:n(2.4,12),shops:integer(0,60),restrooms:integer(0,30),food:integer(0,80),circulation:oneOf(['Stairs','Escalators','Ramps','Lifts']),signs:flag,furniture:flag,
  /** Whether the teams have a way of their own out to the field. Left out, they do. */
  players:Schema.optional(flag),
+ /** The floor at the level of the field is a back of house of its own, under the lowest tier, in place of a concourse. src/engine/undercroft.ts lays it out. */
+ undercroft:Schema.optional(flag),
  /** Where that way comes out. Left out, in the middle of a side. */
  tunnel:Schema.optional(oneOf(tunnelPlaces)),
  /** Finishes and names chosen for this design. They come before the ones its architecture suggests. */
  look:Schema.optional(lookSchema)}),
- suites:Schema.Struct({enabled:flag,count:integer(0,100),width:n(3,26),depth:n(3,16),height:n(3,8),glass:n(.1,1),balcony:n(0,4),seats:integer(0,24),detail:flag,location:integer(0,3)}),
+ suites:Schema.Struct({enabled:flag,count:integer(0,100),width:n(3,26),depth:n(3,16),height:n(3,8),glass:n(.1,1),balcony:n(0,4),seats:integer(0,24),detail:flag,location:integer(0,3),
+ /** Suites run on round the corners. */
+ corners:Schema.optional(flag),
+ /** A stretch of the bowl left without suites, by its length in metres about the middle of one stand. */
+ open:Schema.optional(Schema.Struct({side:oneOf(sides),width:n(1,200)})),
+ /** Further floors of suites straight over the first, from the lowest. One that is `round` closes the stretch left open below it. */
+ above:Schema.optional(list(Schema.Struct({count:integer(0,100),round:flag}),3))}),
  equipment:Schema.Struct({board:oneOf(boardTypes),boardSize:Schema.optional(n(...boardSizes)),boardPlaces:Schema.optional(list(oneOf(segments),8,1)),ribbon:flag,lights:flag,signs:flag,benches:flag,flags:flag,name:text(34),brand:color,screen:Schema.optional(raster),sponsor:Schema.optional(raster),logo:Schema.optional(raster)}),
  crowd:Schema.Struct({enabled:flag,attendance:n(0,1),home:n(0,1),away:n(0,1),intensity:n(0,1),standing:n(0,1),flags:flag,scarves:flag,variation:n(0,1),seed:integer(1,2147483646),detail:oneOf(['Low','Medium','High'])}),
  site:Schema.Struct({kind:oneOf(locations),details:since(flag,true),density:n(0,1),scale:n(.4,2),rotation:n(0,360),custom:Schema.optional(text(4000000)),east:since(n(-720,720),0),south:since(n(-720,720),0),seed:integer(1,2147483646)}),

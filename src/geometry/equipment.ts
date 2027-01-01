@@ -6,6 +6,7 @@ import {isCorner,segments,type Segment} from '../model/project'
 import {Parts,type Context} from './types'
 import {Surface,Sweep,V,mix,up,radial,shade} from './surface'
 import {paintCanvas} from './canvas'
+import {arenaFittings} from './arena'
 import {signTexture} from './textures'
 import {doorPositions,exteriorHeight,facadeSample} from './facade'
 import {behind,doorway,scoreboards} from './boards'
@@ -108,8 +109,8 @@ export function platform(ctx:Context,table=false){
  // It reaches a little way in under the building, but not where rooms below street level stand against the outer wall.
  const dug=z.decks.some(d=>{const w=l.walks[d.key];return w?.hosts&&w.accessible&&w.floor<g}),inset=dug?-.05:-1.4
  // Where stairs and lifts come down to the street inside the wall, the street runs in under the lowest concourse to meet them.
- const lobby=z.decks.map(d=>l.walks[d.key]).find(w=>w?.lobby!==undefined||w?.bays.some(b=>b.ground&&Math.abs(w.floor-b.rise-g-.06)<.05))
- const lip=dug&&!lobby?z.decks.map(d=>l.walks[d.key]).filter(w=>w?.hosts&&w.accessible&&w.floor<g):[]
+ const lobby=z.decks.flatMap(d=>l.walks[d.key]??[]).find(w=>w.lobby!==undefined||w.bays.some(b=>b.ground&&Math.abs(w.floor-b.rise-g-.06)<.05))
+ const lip=dug&&!lobby?z.decks.flatMap(d=>l.walks[d.key]??[]).filter(w=>w.hosts&&w.accessible&&w.floor<g):[]
  // Over those rooms it still covers the thickness of the outer wall, up to the back of the nearest of them.
  const cover=(t:number)=>{
  const wall=at(t,inset),n=radial({...facadeBase(l.plan,z.part,t),y:0},0,1),o=radial({...facadeBase(l.plan,z.part,t),y:0},0),nx=n.x-o.x,nz=n.z-o.z
@@ -245,6 +246,7 @@ export function equipment(ctx:Context){
  }
  }
  if(q&&e.signs)gateGraphics(ctx,out,s)
+ if(p.layout.survey==='crypto')out.list.push(...arenaFittings(ctx))
  out.emit(s,'Venue equipment','metal')
  if(banner.size)out.emit(banner,'Stadium name','graphic',{map:signTexture(ctx,'building'),cast:false})
  if(flags.size)out.emit(flags,'Flags','fabric',{map:signTexture(ctx,'flag')})

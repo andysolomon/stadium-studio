@@ -161,7 +161,8 @@ export const ConcourseEditor=(h:H,e:Editor)=>{
  !!closed&&h.p.class('help warning').children(`${closed} ${closed===1?'change of level needs':'changes of level need'} more room for stairs. A guard closes each end.`),
  !!gates&&Button(h,'button wide','View entrance hall').on('click',act.camera('Entrance hall')),
  walks.some(w=>!!w.players)&&Button(h,'button wide','View players’ tunnel').on('click',act.camera('Players’ tunnel'))]),
- PanelGroup(h,{title:'Team areas'},[
+ // An arena with an event level has its team rooms there, and no tunnel to place under a stand.
+ PanelGroup(h,{title:'Team areas'},p.concourse.undercroft?[h.p.class('help').children('The teams have their rooms on the event level, and come in at the corners of the floor.')]:[
  Toggle(h,{label:'Players’ tunnel',checked:p.concourse.players!==false,to:players=>act.change('Players’ tunnel','concourse',{players})}),
  ...p.concourse.players===false?[]:[
  Select(h,{label:'Position',value:p.concourse.tunnel??'Centre',items:tunnelPlaces,to:tunnel=>act.change('Tunnel position','concourse',{tunnel})}),

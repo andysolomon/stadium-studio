@@ -52,8 +52,9 @@ describe('drawn outlines',()=>{
  const l=solve(readProject(p))
  expect(p.layout.shape).toBe('Freeform');expect(p.layout.survey).toBeUndefined()
  expect(l.clash).toBeUndefined()
- // Courtside squeezes its corner rows together, which a drawn rim does not.
- expect(l.total/before.total).toBeGreaterThan(templates[i].name==='Courtside'?.75:.88)
+ // Courtside squeezes its corner rows together, which a drawn rim does not. The terrace at the end of Crypto.com Arena
+ // is a notch in its rim, and a drawn rim comes down to it over the corners instead of at once.
+ expect(l.total/before.total).toBeGreaterThan(templates[i].name==='Courtside'?.75:templates[i].name==='Crypto.com Arena'?.8:.88)
  })
  it('adds seats where the rim is pushed out, and takes the wall along',()=>{
  const p=drawnFrom('Ring'),before=solve(p),form=p.layout.form!

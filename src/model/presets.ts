@@ -1,8 +1,9 @@
-import { type Board,type Segment,type Project,type Stand,type Tier,type Sport,type Pattern,type EventConfig,type BowlFloor,readProject,sports,sides,corners,labels,newId,randomAt,facadeStyles,neighborhoods,tunnelPlaces,clamp,isFieldSport,isHung } from './project'
+import { type Board,type Segment,type Project,type Stand,type Tier,type Sport,type Pattern,type EventConfig,type BowlFloor,type Corner,readProject,sports,sides,corners,labels,newId,randomAt,facadeStyles,neighborhoods,tunnelPlaces,clamp,isFieldSport,isHung } from './project'
 import {houses,tunnelSites} from '../interiors/houses'
 import {finishes,type LookBrief} from '../interiors/look'
 import {bowlFloor,floorForSport} from '../engine/plan'
 import type {SurveyId} from '../survey/rings'
+import {arena} from '../survey/crypto'
 import {briefFor} from '../interiors/brief'
 import type {Interiors} from '../interiors/modules'
 import {venues} from '../interiors/survey'
@@ -263,24 +264,31 @@ export const templates:Recipe[]=[
   }
  },
  {
-  name:'Crypto.com Arena',subtitle:'Los Angeles · Surveyed, formerly Staples Center',target:19068,rows:[19,7,15],sport:'Basketball · NBA',shape:'Surveyed',survey:'crypto',roof:'Surveyed',facade:'Curtain glass',palette:['#4c2473','#4c2473'],famous:true,
+  name:'Crypto.com Arena',subtitle:'Los Angeles · Surveyed, formerly Staples Center',target:18997,rows:[20,12,15],sport:'Basketball · NBA',shape:'Surveyed',survey:'crypto',roof:'Surveyed',facade:'Curtain glass',palette:['#26272b','#26272b'],famous:true,
+  // Three levels of seats: the 100s, the 200s and premier sections straight behind them, and the 300s over three floors of suites.
   customize(p){
-   p.layout.floor={length:66,width:36,runoff:4,oval:false}
+   p.layout.floor={length:arena.base.a*2,width:arena.base.b*2,runoff:6.4,oval:false}
    for(const [j,side] of sides.entries()){
     const st=p.stands[side],[t0,t1,t2]=st.tiers
-    Object.assign(t0,{depth:.84,rake:'Sightline',cValue:17,elevation:.6,front:.6,rear:1.5})
-    Object.assign(t1,{depth:.86,rake:'Sightline',cValue:5,maxRake:40,overhang:1,portals:0,rear:1.5})
-    Object.assign(t2,{depth:.84,rake:'Sightline',cValue:5,maxRake:43,overhang:1,rear:1.5})
-    st.tiers.forEach(t=>Object.assign(t,{sections:j%2?4:6,spacing:.48,aisle:1.1,portalWidth:2.2}))
+    Object.assign(t0,{name:'100 level',depth:.84,rake:'Sightline',cValue:25,elevation:1.1,front:0,rear:2,portals:0,thickness:.35,sections:j%2?2:5,accessible:3,spaces:20})
+    Object.assign(t1,{name:'200 level',depth:.86,rake:'Sightline',cValue:60,maxRake:40,storey:0,thickness:.3,elevation:.25,fascia:.55,front:2,overhang:0,rear:.9,between:true,portalRow:5,sections:j%2?4:5,accessible:0})
+    Object.assign(t2,{name:'300 level',depth:.84,rake:'Sightline',cValue:20,maxRake:43,storey:10.1,thickness:.4,elevation:.2,front:arena.deck-(20*.84+2+12*.86),overhang:0,rear:1.5,between:true,portalRow:7,sections:j%2?4:5,accessible:0})
+    t1.portals=t1.sections-1;t2.portals=t2.sections-1
+    st.tiers.forEach((t,i)=>Object.assign(t,{spacing:[.5385,.588,.527][i],aisle:1.25,portalWidth:2.4,concourse:14}))
     st.facade=false
    }
-   p.concourse.height=3.4
-   Object.assign(p.roof,{color:'#c9ced4',steel:'#59626c'})
+   p.sport.color='#dcb888'
+   p.sport.court={apron:'#f0b32a',lane:'#4f2683',ink:'#4f2683',baseline:'LAKERS',sideline:'LOS ANGELES',centre:'LAKERS'}
+   p.sport.event={layout:'Courtside',risers:true,raised:false,catwalk:false,drapes:false,towers:false}
+   for(const [k,n] of Object.entries({ne:2,se:1,sw:1,nw:1}))Object.assign(p.corners[k as Corner],{split:[n,3,4],mouth:4.2})
+   Object.assign(p.concourse,{height:4.2,width:14,undercroft:true,players:false})
+   Object.assign(p.roof,{color:'#c9ced4',steel:'#1d1f22'})
    p.structure.columns=false
    Object.assign(p.facade,{color:'#e3e6e9',accent:'#4c2473',offset:3,taper:0,metalness:.3,roughness:.35})
    p.seating.style='Padded';p.seating.pattern.kind='Solid'
-   Object.assign(p.suites,{count:20,width:5,depth:4,height:3.4,location:0})
-   Object.assign(p.equipment,{board:'Center hung',ribbon:true,lights:false,signs:false,brand:'#4c2473'})
+   // 56 suites on A and 62 on B, both open at the west end. C runs all the way round.
+   Object.assign(p.suites,{count:56,width:4.4,depth:5.5,height:3,balcony:1.9,seats:12,location:1,corners:true,open:{side:'west',width:61},above:[{count:62,round:false},{count:44,round:true}]})
+   Object.assign(p.equipment,{board:'Wraparound',ribbon:true,lights:false,signs:false,brand:'#552583'})
   }
  },
 ]

@@ -10,6 +10,7 @@ import type {RiserBlock} from '../engine/event'
 import {hospitalityStudy} from '../engine/hospitality-study'
 import {hasRoof,roofDepth,type Deck,type Layout} from '../engine/layout'
 import {bowlFloor,flat,sample,shifted,type Edge} from '../engine/plan'
+import {sectionName} from '../geometry/naming'
 import {bandReview,planFit} from '../geometry/band-review'
 import {facadeLean,occupiedTop} from '../geometry/facade'
 import {clamp,isSide,scopedName,sides,targetInfo,tierKey,type Project,type Side,type Target} from '../model/project'
@@ -173,7 +174,7 @@ const PlanView=Html.component({
  ]
  const block=(d:Deck)=>(n:number,i:number)=>{
  const current=(selected===d.key||selected===d.part)&&(selected===d.part||e.filter!=='Section'||e.section===i)
- const title=scopedName(p,d.part)+' · '+scopedName(p,d.key)+' · Section '+(i+1)+' · '+fmt(n)+' seats',choose=drawing.section(d.key,i)
+ const title=scopedName(p,d.part)+' · '+scopedName(p,d.key)+' · Section '+sectionName(p.layout.survey,d,i)+' · '+fmt(n)+' seats',choose=drawing.section(d.key,i)
  return h.path.key(`${i}`).attrs({
  d:blockOutline(l,d,i),stroke:current?'var(--accent)':'var(--field)','stroke-width':current?'.64':'.23',
  fill:current?'var(--accent)':n===0?'var(--stroke)':mode==='Tiers'?tierColors[d.level]:fills[Math.round(n/peak*(fills.length-1))],

@@ -3,6 +3,7 @@ import type {Deck,Layout} from '../engine/layout'
 import {characterOf} from '../interiors/character'
 import {type Look,lookFor} from '../interiors/look'
 import type {Project,Segment} from '../model/project'
+import {sectionNames} from '../survey/crypto'
 
 /** The look of a project's interiors: its brief's, filled in from its tradition and colour. */
 export function lookOf(p:Project,l:Layout):Look{
@@ -17,6 +18,15 @@ export function sectionNumber(l:Layout,d:Deck,section:number,plain=false){
   before+=z.decks.find(x=>x.level===d.level)?.config.sections??0
  }
  return plain?before+section+1:(d.level+1)*100+(before+section)%99+1
+}
+/** What a block of seats is called: as the venue numbers it where that is known, and otherwise by its place in its stand. */
+export function sectionName(survey:string|undefined,d:Pick<Deck,'level'|'part'|'config'>,section:number){
+ const names=survey==='crypto'?sectionNames[d.level]?.[d.part]:undefined
+ return names?.length===d.config.sections?names[section]:String(section+1)
+}
+export function seatSection(p:Project,l:Layout,k:{part:Segment;level:number},section:number){
+ const d=l.decks.find(d=>d.part===k.part&&d.level===k.level)
+ return d?sectionName(p.layout.survey,d,section):String(section+1)
 }
 /** How many ways in come before a stand's own, going round the bowl. */
 export function gatesBefore(l:Layout,part:Segment){

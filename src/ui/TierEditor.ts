@@ -18,7 +18,7 @@ type EventConfig=ReturnType<typeof resolveEventConfig>
 /** What each event layout comes with. */
 const eventLayouts:Partial<Record<EventLayout,Partial<EventConfig>>>={
  'Festival GA':{risers:false,drapes:true},'End stage':{risers:true,drapes:true},'Center 360°':{drapes:false},
- 'Half-stadium':{drapes:true,risers:true},'Center bowl':{risers:true,drapes:false},'Open floor':{risers:false,drapes:false},
+ 'Half-stadium':{drapes:true,risers:true},'Center bowl':{risers:true,drapes:false},'Open floor':{risers:false,drapes:false},'Courtside':{risers:true,raised:false,drapes:false},
 }
 const rakes={Shallow:20,Standard:29,Steep:34.5}
 const stands=actions('stands',{

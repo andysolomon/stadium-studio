@@ -5,7 +5,7 @@
  */
 import {playersWay,type Layout,type Deck} from '../engine/layout'
 import {walkFace} from '../engine/walk-section'
-import {atDistance,sample,shifted} from '../engine/plan'
+import {atDistance,flat,sample,shifted} from '../engine/plan'
 import {isFieldSport} from '../model/project'
 import type {Project} from '../model/project'
 import type {Look} from '../interiors/look'
@@ -78,6 +78,9 @@ export function walkoutOf(p:Project,l:Layout,d:Deck,away=false):Walkout|undefine
 export const waysOut=(p:Project,l:Layout,d:Deck):Walkout[]=>[false,true].flatMap(away=>{const x=walkoutOf(p,l,d,away);return x?[x]:[]})
 /** Where a visit to the teams' way starts: in the corridor of their rooms, or on the flat landing beside the rail, looking toward the field. */
 export function playersPoint(p:Project,l:Layout){
+ // In an arena they come in at the corners. The home side's way is the last of them going round.
+ const c=l.decks.findLast(d=>d.players?.width&&!l.walks[d.key])
+ if(c){const t=atDistance(c.rows[0].path,c.players!.at*c.rows[0].path.length);return{part:c.part,at:sample(l.plan,c.part,t,flat(14,0)),look:sample(l.plan,c.part,t,flat(2,0))}}
  const d=l.decks.find(d=>l.walks[d.key]?.players),x=d&&walkoutOf(p,l,d),t=x?.passage
  if(!x||!t||!d)return
  if(x.teams)return{part:d.part,at:t.at(-1.2,0,0),look:t.at(Math.min(9,t.length),0,0)}

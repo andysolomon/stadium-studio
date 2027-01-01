@@ -6,7 +6,13 @@ export type Rect={x:number;z:number;w:number;l:number}
 export type RiserBlock={
  id:string;x:number;z:number;fx:number;fz:number;width:number;depth:number
  rows:number;tread:number;rise:number;baseY:number;seatsPerRow:number;seats:number;raked:boolean
+ /** Colour of its chairs, where they are not the venue's. */
+ color?:string
+ /** It backs onto the front row of the permanent seats, so it has no wall or rail behind it. */
+ joined?:boolean
 }
+/** What stands beside a court with seats on its floor: the scorers' table, and the benches at each end of it. */
+export type Courtside={table:Rect;benches:Rect[]}
 export type CatwalkSpec={kind:'thrust'|'radial';length:number;width:number;bStageW:number;bStageL:number;dirZ:number}
 export type StageSpec={
  kind:'end'|'center';x:number;z:number;w:number;l:number;h:number;roofH:number;wingsW:number
@@ -38,6 +44,7 @@ export type EventPlan={
  entranceRamp?:EntranceRamp
  overheadRig?:OverheadRig
  drape?:DrapeSpec
+ courtside?:Courtside
  floorSeats:number
  standingCapacity:number
  blockedBowlSeats:number
@@ -51,8 +58,8 @@ export type EventPlan={
 export function maxXAtZ(plan:Plan,z:number){
  const az=Math.abs(z)
  if(az>=plan.a)return 0
- if(plan.ellipse)return plan.b*Math.sqrt(Math.max(0,1-(az/plan.a)**2))
- const r=plan.radius
+ if(plan.ellipse&&plan.venue?.corner===undefined)return plan.b*Math.sqrt(Math.max(0,1-(az/plan.a)**2))
+ const r=plan.venue?.corner??plan.radius
  if(r<=0||az<=plan.a-r)return plan.b
  const dz=az-(plan.a-r)
  return Math.max(0,plan.b-r+Math.sqrt(Math.max(0,r*r-dz*dz)))
@@ -62,8 +69,8 @@ export function maxXAtZ(plan:Plan,z:number){
 export function maxZAtX(plan:Plan,x:number){
  const ax=Math.abs(x)
  if(ax>=plan.b)return 0
- if(plan.ellipse)return plan.a*Math.sqrt(Math.max(0,1-(ax/plan.b)**2))
- const r=plan.radius
+ if(plan.ellipse&&plan.venue?.corner===undefined)return plan.a*Math.sqrt(Math.max(0,1-(ax/plan.b)**2))
+ const r=plan.venue?.corner??plan.radius
  if(r<=0||ax<=plan.b-r)return plan.a
  const dx=ax-(plan.b-r)
  return Math.max(0,plan.a-r+Math.sqrt(Math.max(0,r*r-dx*dx)))
@@ -335,6 +342,36 @@ function fitSurface(kind:Sport,reqL:number,reqW:number,availL:number,availW:numb
  return {l:Math.min(reqL,availL),w:Math.min(reqW,availW),trackScale:1,fitted:true}
 }
 
+/**
+ * The floor of an arena set for basketball. Chairs stand in rows along both sidelines, behind the scorers' table and the
+ * benches on one of them, with a walkway between them and the front row of the stands. Behind each basket are rows of
+ * chairs on the floor and then a low temporary riser that runs back to the front row at its height.
+ */
+function courtside(p:Project,plan:Plan,length:number,width:number,front:number){
+ const risers:RiserBlock[]=[],tread=.9,step=.84,chair=.56,aisle=1.3
+ const block=(id:string,x:number,z:number,fx:number,fz:number,wide:number,rows:number,more:Partial<RiserBlock>={})=>{
+  const pitch=more.raked?.52:chair,n=Math.floor((wide-.4)/pitch),t=more.raked?step:tread
+  if(n>3&&rows>0)risers.push({id,x,z,fx,fz,width:wide,depth:rows*t,rows,tread:t,rise:0,baseY:0,seatsPerRow:n,seats:n*rows,raked:false,...more})
+ }
+ const edge=width/2,long=length/2
+ const table:Rect={x:-(edge+1.25),z:0,w:.75,l:Math.min(12.4,length*.44)}
+ const reach=length/2-.2,benches=[-1,1].map(s=>({x:table.x-.1,z:s*(table.l/2+.7+(reach-table.l/2-.7)/2),w:.6,l:reach-table.l/2-.7}))
+ // The benches take up the first of the floor on one side, so the walkway behind the chairs there is narrower.
+ for(const [side,gap,way] of [[-1,2.65,1],[1,1,1.9]] as const){
+  const rows=Math.min(3,Math.floor((plan.b-edge-gap-way)/tread+1e-6)),cell=(length+2*.2)/3
+  for(let i=0;i<3;i++)block('side-'+(side<0?'n':'s')+i,side*(edge+gap),(i-1)*cell,-side,0,cell-aisle,1,{color:'#9f2029'})
+  for(let i=0;i<3;i++)block('sides-'+(side<0?'n':'s')+i,side*(edge+gap+tread),(i-1)*cell,-side,0,cell-aisle,rows-1,{color:'#1d1e22'})
+ }
+ const apron=2.9,flats=plan.a-long-apron>6?3:1,start=long+apron+flats*tread+.3,n=Math.max(0,Math.floor((plan.a-.45-start)/step+1e-6)),back=start+n*step
+ const half=Math.min(edge,maxXAtZ(plan,back)-.05),mid=1.3
+ for(const side of [-1,1])for(const s of [-1,1]){
+  const id=(side<0?'e':'w')+(s<0?'n':'s')
+  block('baseline-'+id,s*(mid/2+1+(half-mid/2-1)/2),side*(long+apron),0,-side,half-mid/2-1,flats,{color:'#1d1e22'})
+  block('end-'+id,s*(mid/2+(half-mid/2)/2),side*start,0,-side,half-mid/2,n,{raked:true,joined:true,baseY:.15,rise:Math.max(0,Math.min(.24,(front-.1-.15)/Math.max(1,n-1))),color:p.seating.pattern.primary})
+ }
+ return{risers,courtside:{table,benches}}
+}
+
 export function planEvent(p:Project,plan:Plan,zones:Zone[],roofY=24):EventPlan{
  const config=resolveEventConfig(p),kind=p.sport.kind
  const permanentTotal=zones.reduce((s,z)=>s+z.capacity,0)
@@ -354,6 +391,14 @@ export function planEvent(p:Project,plan:Plan,zones:Zone[],roofY=24):EventPlan{
   }
  }
 
+ if(config.layout==='Courtside'&&kind.startsWith('Basketball')){
+  const set=config.risers?courtside(p,plan,surfaceLength,surfaceWidth,zones.find(z=>z.decks.length)?.front.y0??0):undefined,floorSeats=set?.risers.reduce((s,r)=>s+r.seats,0)??0
+  return {
+   active:true,config,centerZ:0,surfaceLength,surfaceWidth,trackScale,fitted,turfCover:false,platformH:0,apronW:surfaceWidth,apronL:surfaceLength,
+   risers:set?.risers??[],courtside:set?.courtside,standing:[],delayTowers:[],
+   floorSeats,standingCapacity:0,blockedBowlSeats:0,blockedParts:[],eventCapacity:permanentTotal+floorSeats,
+  }
+ }
  // Court / Ring / Ice hockey inside a stadium or arena
  const basketball=kind.startsWith('Basketball'),boxing=kind==='Boxing',tennis=kind==='Tennis',ice=kind==='Ice hockey'
  const halfMode=config.layout==='Half-stadium'&&plan.a*2>=surfaceLength+24

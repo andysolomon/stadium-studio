@@ -21,7 +21,7 @@ type Face={surface:Surface;aspect:number;classic:boolean}
 /** What a board is drawn with. Its screens are kept by their proportions, so that no picture is stretched over one. */
 type Kit={ctx:Context;metal:Surface;light:Surface;names:Surface;faces:Map<string,Face>;towers:Tower[]}
 /** The width of a plain board at its usual size. The larger designs are set out for the size of the venue. */
-const widths=(l:Layout,kind:Board)=>Math.min(['End board','Corner','Freestanding','Center hung','Cylinder'].includes(kind)?15:25,l.plan.b*.64)
+const widths=(l:Layout,kind:Board)=>Math.min(['End board','Corner','Freestanding','Center hung','Cylinder','Wraparound'].includes(kind)?15:25,l.plan.b*.64)
 const casing='#1b2227',frame='#23282d',deck='#7d8384',white='#ffffff'
 
 function face(k:Kit,aspect:number,classic=false){
@@ -138,14 +138,58 @@ function fixing({p,l}:Context){
   return V(open?(x<0?-gap:gap)*1.01:x,open?middle+.4:height(x,z),z)
  }
 }
+/** One screen all the way round, with curved corners, five more underneath that face the floor, and a round truss over it for speakers and lights.
+ * `level` is the height of a place on it above its lowest screen, which is `w` times 1.533 below its top. */
+function wraparound(k:Kit,w:number,level:(v:number)=>number,cable:(from:V,thick?:number)=>void){
+ const {ctx,metal,light}=k,half=w*.81,bend=half*.55,high=half*1.12,drop=w*.166,low=level(drop),top=low+high,n=12,black='#15181b'
+ const ring=(r:number,y:number)=>Array.from({length:4},(_,k)=>Array.from({length:n+1},(_,i)=>{const a=(k+i/n)*Math.PI/2,c=Math.cos(a),d=Math.sin(a),sx=k===0||k===3?1:-1,sz=k<2?1:-1;return V(sx*(half-bend)+c*(bend+r),y,sz*(half-bend)+d*(bend+r))})).flat()
+ const edge=ring(0,low),crown=ring(.25,top),skirt=ring(.18,low)
+ const run=edge.map((p,i)=>{const q=edge[(i+1)%edge.length];return Math.hypot(q.x-p.x,q.z-p.z)}),all=run.reduce((a,b)=>a+b,0)
+ const print=face(k,all/4/high),cap=w*.127
+ // The picture is shown four times round, once to each side of the floor.
+ let at=-run.slice(0,Math.floor(n/2)).reduce((a,b)=>a+b,0)
+ for(const [i,a] of edge.entries()){
+  const j=(i+1)%edge.length,b=edge[j],len=run[i]
+  if(len<1e-6)continue
+  const u0=((at/all*4)%1+1)%1
+  // A panel that crosses from one picture to the next is drawn in two.
+  for(let f=0;f<1-1e-6;){
+   const u=(u0+f*len/all*4)%1,step=Math.min(1-f,(1-u+1e-9)/(len/all*4)),p=mix(a,b,f),q=mix(a,b,Math.min(1,f+step)),v=Math.min(1,u+step*len/all*4)
+   if(step>1e-6)print.quad(q,p,up(p,high),up(q,high),white,1-v,0,1-u,1)
+   f+=step
+  }
+  at+=len
+  metal.quad(crown[j],crown[i],up(crown[i],cap),up(crown[j],cap),ctx.p.equipment.brand);metal.quad(up(crown[i],cap),up(crown[i],0),up(crown[j],0),up(crown[j],cap),black)
+  metal.beam(up(crown[i],cap+.05),up(crown[j],cap+.05),.34,.16,black);metal.beam(skirt[i],skirt[j],.5,.34,black)
+  metal.tri(V(0,top+.6,0),up(crown[j],.6),up(crown[i],.6),'#1b1e22')
+ }
+ // Underneath: one picture flat to the floor, and one on each side leaning down to the seats beside the court.
+ const u=w*.305,wide=w*.277,floor=level(0),out=half-.35,flat=face(k,1),corner=(x:number,z:number)=>V(x*u,floor,z*u)
+ flat.quad(corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1),white)
+ const lean=face(k,(u+wide)/Math.hypot(out-u,drop))
+ for(const [x,z] of [[1,0],[0,1],[-1,0],[0,-1]]){
+  const p=(k:number,r:number,y:number)=>V(x*r-z*k,y,z*r+x*k)
+  lean.quad(p(u,u+.1,floor),p(-u,u+.1,floor),p(-wide,out,low-.05),p(wide,out,low-.05),white)
+  metal.quad(p(-u,u+.1,floor+.3),p(u,u+.1,floor+.3),p(wide,out,low+.25),p(-wide,out,low+.25),black)
+  const turn=half-bend*.34;metal.tri(p(wide,out,low-.02),V((x-z)*turn,low,(z+x)*turn),p(u,u+.1,floor),black);metal.tri(V((x+z)*turn,low,(z-x)*turn),p(-wide,out,low-.02),p(-u,u+.1,floor),black)
+ }
+ const rig=half*1.28,lift=top+w*.377,deep=w*.078,point=(i:number,y=0)=>V(Math.cos(i*Math.PI/20)*rig,lift+y,Math.sin(i*Math.PI/20)*rig)
+ for(let i=0;i<40;i++){
+  for(const y of [0,deep])metal.beam(point(i,y),point(i+1,y),.12,.12,'#24272b')
+  if(ctx.q)metal.beam(point(i,i%2*deep),point(i+1,(i+1)%2*deep),.07,.07,'#24272b')
+  if(i%5===0){cable(point(i,deep),.07);metal.box(point(i,-w*.122),w*.078,w*.188,w*.078,'#17191c')}
+  else if(i%5===2||i%5===3)light.box(point(i,-.25),.34,.24,.34,'#fff4d8')
+ }
+ for(const x of [-1,1])for(const z of [-1,1])cable(V(x*half*.5,top+1,z*half*.5),.11)
+}
 /** Boards over the middle of the field. They keep below the roof, and above the line from the last row to the far side of the field. */
 function hung(k:Kit){
  const {ctx,metal}=k,{p,l}=ctx,e=p.equipment,{a,b}=l.plan,steel=p.structure.steel,kind=e.board,hold=fixing(ctx)
  const W=widths(l,kind),halo=kind==='Halo',ring=kind==='Oval ring',twin=kind==='Twin screens'
  const around=halo?circle(b*.89):oval(b*.86,a*.76)
  /** How tall the whole board is, and how far it reaches from the middle, at its usual size. */
- const tall=halo?2.25:ring?clamp(b*.095,1.5,4.2):{'Tapered':W*.72,'Octagon':W*.62,'Cylinder':W*.46,'Stacked':W*.9,'Twin screens':W*.95}[kind as string]??W*.52+.51
- const reach=halo?b*.89:ring?b*.86:twin?W*1.1:W*.9
+ const tall=halo?2.25:ring?clamp(b*.095,1.5,4.2):{'Tapered':W*.72,'Octagon':W*.62,'Cylinder':W*.46,'Stacked':W*.9,'Wraparound':W*1.533,'Twin screens':W*.95}[kind as string]??W*.52+.51
+ const reach=halo?b*.89:ring?b*.86:twin?W*1.1:kind==='Wraparound'?W*.81:W*.9
  const floor=(r:number)=>Math.max(5.5,(l.maxSeatY+1.2)*(b+Math.min(r,b*.8))/(2*b+l.maxDepth)),top=l.roofY-.6
  const wide=halo||ring
  let scale=e.boardSize??1
@@ -215,6 +259,7 @@ function hung(k:Kit){
   for(let i=0;i<8;i++)cable({...circle(w*.94)((i+.5)/8),y:level(h)})
   return
  }
+ if(kind==='Wraparound'){wraparound(k,w,level,cable);return}
  if(twin){
   // Two long screens for the stands along the field, closed at their ends by a smaller one for each end.
   const L=h*2.3,off=L*.18,end=off*2-1

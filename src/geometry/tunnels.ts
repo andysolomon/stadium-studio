@@ -344,7 +344,7 @@ export function passageAxes(plan:Plan,d:Deck,w:Walkway){
  // The floor at the mouth is that of the row the opening starts at.
  return holes.map((h,i)=>{
   const [a,b]=w.gallery?.doors[i]??w.portals[i]??[0,0],edge=level(shifted(row.back,.04),floor),start=d.rows.find(r=>r.holes.some(x=>x.kind==='portal'&&x.section===h.section))!
-  const base=start.front.y0
+  const base=d.sill??start.front.y0
   const doorA=w.open?at(a,shifted(d.back,d.config.rear)):seatingFace(plan,d.part,w,a),doorB=w.open?at(b,shifted(d.back,d.config.rear)):seatingFace(plan,d.part,w,b)
   const from=atDistance(row.path,h.start),to=atDistance(row.path,h.end),mouthA=at(from,edge),mouthB=at(to,edge),lift=(v:V)=>V(v.x,base,v.z),A=lift(mix(doorA,doorB,.5)),M=lift(mix(mouthA,mouthB,.5)),L=length(diff(M,A))
   // The landing ends at the first open row. On a surveyed stand the
@@ -376,7 +376,7 @@ function rowSign(pen:PassagePens,on:Surface,x:Entrance,side:number,c:V,look:V,ac
  const {atlas}=pen,{start,section}=x
  if(!atlas)return false
  const gap=start.holes.find(h=>h.section===section&&h.kind==='portal')!
- const span=start.spans.find(s=>s.section===section&&s.count>0&&(side?s.start===gap.end:s.end===gap.start))
+ const span=start.spans.find(s=>s.count>0&&(side?s.start===gap.end:s.end===gap.start))
  if(!span)return false
  const seats=span.count===1?String(span.first+1):[span.first+1,span.first+span.count].join('–')
  const lines=[['Row',...String(start.index+1)],['Seats',...seats]]

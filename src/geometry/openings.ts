@@ -23,6 +23,8 @@ export function stallsOf(f:Frame,bay:Bay,posts:readonly {x:number;z:number}[]=[]
  // A shallow room has no screens, and its cubicles are as small as they come.
  const w=bay.width,shallow=bay.depth<3.5,v=bay.depth-(shallow?1.4:1.6),wide=shallow?.64:.68,ways=washroomWays(w),tight=!shallow&&v<2.35,scale=real(f,v),n=Math.max(1,Math.floor((w-.6)*scale/.96))
  const at=spread(w,n,.3).filter(u=>u+wide/2<w/2-1/scale&&!(tight&&ways.at.some(x=>Math.abs(x-u)*scale<ways.wide/2+.5+wide/2))
+  // Nor where the side wall, round a bend, stands closer to it than along the front.
+  &&[-w/2,w/2].every(e=>{const c=f.point(u,v,0),a=f.point(e,v,0);return Math.hypot(c.x-a.x,c.z-a.z)>=wide/2+.15})
   // Nor where a column of the stand comes down in it.
   &&!posts.some(q=>{const c=f.point(u,v+.5,0);return Math.hypot(c.x-q.x,c.z-q.z)<1.05}))
  return{at,v,each:Math.min(1.2,(w-.6)*scale/n),wide,shallow}
@@ -38,6 +40,16 @@ export function real(f:Frame,v:number){
 function lean(f:Frame,u:number){
  const a=f.point(u-1,.1,0),b=f.point(u,.1,0),c=f.point(u,1.1,0),long=Math.hypot(b.x-a.x,b.z-a.z)||1
  return{long,drift:((c.x-b.x)*(b.x-a.x)+(c.z-b.z)*(b.z-a.z))/long}
+}
+/** Where the front of a room bends inside it, some of it is much shorter on the ground than along the walkway. The doorway there, in the middle of a room `wide` along the front and as broad on the ground as a door has to be. Nothing where the front runs true. */
+function onGround(f:Frame,u:number,width:number,door:number){
+ const n=32,places=Array.from({length:n+1},(_,i)=>u-width/2+width*i/n),run=[0]
+ for(let i=1;i<=n;i++){const a=f.point(places[i-1],.1,0),b=f.point(places[i],.1,0);run.push(run[i-1]+Math.hypot(b.x-a.x,b.z-a.z))}
+ const long=run[n]
+ if(long/width>=.9)return
+ const at=(s:number)=>{let i=1;while(i<n&&run[i]<s)i++;return places[i-1]+(places[i]-places[i-1])*(s-run[i-1])/Math.max(1e-6,run[i]-run[i-1])}
+ const half=Math.min(door,long-.4)/2,a=at(long/2-half),b=at(long/2+half)
+ return{at:(a+b)/2,wide:b-a}
 }
 /** The gap beside a serving counter, measured along its front, where the staff go in and out, and how much of it the door takes. Where the side of the room runs in at a slant the gap is wider by as much as the wall leans across it, and the door keeps to the counter's end, clear of that wall. */
 function staffSide(f:Frame){
@@ -63,7 +75,10 @@ export function openings(f:Frame,bay:Bay,h:number,k:Look|undefined,q:Detail,post
   case'accessibleWC':case'changingPlaces':case'firstAid':{
    // In a room that runs in at a slant the door stands a little to the side it leans to, clear of the other wall.
    const {n,wide}=cabinsOf(bay)
-   return spread(w,n).map(u=>{const aside=Math.max(-.2,Math.min(.2,lean(f,u).drift*.5));return{...wall,at:u+aside,wide:Math.min(wide,w/n-.3)-Math.abs(aside)*.4,high:Math.min(2.1,h-.4),tone:bay.kind==='firstAid'?'#e6ebe7':'#44556b'}})
+   return spread(w,n).map(u=>{
+    const fits=onGround(f,u,w/n,wide)
+    if(fits)return{...wall,...fits,high:Math.min(2.1,h-.4),tone:bay.kind==='firstAid'?'#e6ebe7':'#44556b'}
+    const aside=Math.max(-.2,Math.min(.2,lean(f,u).drift*.5));return{...wall,at:u+aside,wide:Math.min(wide,w/n-.3)-Math.abs(aside)*.4,high:Math.min(2.1,h-.4),tone:bay.kind==='firstAid'?'#e6ebe7':'#44556b'}})
   }
   case'womenWC':case'menWC':{
    if(q<2)return[]

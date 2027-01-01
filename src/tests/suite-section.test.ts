@@ -36,6 +36,8 @@ describe('hospitality level',()=>{
  for(const z of l.zones.filter(z=>z.suites)){
  const d=z.decks[p.suites.location],edge=shifted(d.back,Math.max(.1,d.config.rear-.76),.02),path=arc(l.plan,z.part,edge)
  const rooms=l.interiors!.rooms[z.part]!
+ // Floors that run round the corners are shared out without a plan of their own there.
+ if(!rooms&&p.suites.corners)continue
  expect(rooms.filter(r=>r.kind==='suite')).toHaveLength(z.suites)
  for(const r of rooms)expect(distanceAt(path,r.to)-distanceAt(path,r.from),z.part+' '+r.kind).toBeCloseTo(r.width,7)
  }

@@ -88,10 +88,9 @@ describe('read-only hospitality sections',()=>{
   w.soffit.outer=20
   expect(hospitalityStudy(p,l)).toMatchObject({proposals:[],rejected:[{reason:'Concourse overlap'}]})
  })
- it('uses the local glazing arc and rear row on both arena axes',()=>{
-  const p=makePreset(24),l=solve(p),study=hospitalityStudy(p,l)
-  expect(study.proposals.map(x=>x.side)).toEqual(['north','east','south','west'])
-  expect(new Set(study.proposals.map(x=>x.count)).size).toBeGreaterThan(1)
+ it('uses the local glazing arc and rear row along both sides of a measured bowl',()=>{
+  const p=makePreset(23),l=solve(p),study=hospitalityStudy(p,l)
+  expect(study.proposals.map(x=>x.side)).toEqual(['north','south'])
   for(const b of study.proposals){
    const z=l.zones.find(z=>z.part===b.side)!,d=z.decks[b.level],upper=z.decks[b.level+1]
    expect(b.front-b.balcony).toBeGreaterThanOrEqual(d.back.d0-1e-6)
@@ -108,6 +107,10 @@ describe('read-only hospitality sections',()=>{
   expect(study.rejected.some(x=>x.level===0&&x.reason==='Concourse overlap')).toBe(true)
   expect(study.proposals.every(x=>x.level>0)).toBe(true)
   expect(study.proposals.length).toBeGreaterThan(0)
+ })
+ it('leaves a storey alone that floors of suites already fill',()=>{
+  const p=makePreset(24)
+  expect(hospitalityStudy(p,solve(p)).proposals).toEqual([])
  })
  it('reconciles all presets after reopening without changing the live layout or inferring measured levels',()=>{
   for(let i=0;i<templates.length;i++){
