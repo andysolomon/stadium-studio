@@ -32,7 +32,7 @@ describe('concourse sections',()=>{
     const width=clearWidth(l.plan,d.part,w.stations,g.edge,w.inner)+w.apron-g.depth
     if(width<2.4||rakeLimit(l.plan,d,g.edge,w.stations,g.head)<-.001)errors.push(d.key+' gallery clearance')
     for(const [a,b] of g.runs){
-     if(w.players&&w.players[0]<b&&w.players[1]>a)errors.push(d.key+' players')
+     if(w.players&&!w.below&&w.players[0]<b&&w.players[1]>a)errors.push(d.key+' players')
      if(w.bays.some(r=>r.band==='inner'&&r.from<b&&r.to>a&&r.depth>g.depth))errors.push(d.key+' room back')
     }
     for(const [x,y] of [...g.doors,...g.entries])if(!g.runs.some(([a,b])=>x>=a&&y<=b))errors.push(d.key+' isolated entrance')
@@ -86,8 +86,8 @@ describe('concourse sections',()=>{
     doors++
    }
    for(const {a,b,passage} of passages(l.plan,d,w,lookOf(p,l)))check(a,b,passage.at(0,0,0),true)
-   const teams=walkoutOf(l.plan,d,w)
-   if(teams&&w.players)check(...w.players,teams.passage.at(0,0,0))
+   const teams=walkoutOf(p,l,d)
+   if(teams&&w.players&&!w.below)check(...w.players,teams.passage.at(0,0,0))
    expect(route(l,d.part,w,.37,1.65).y).toBeCloseTo(w.floor+1.65,6)
   }
   expect(doors).toBeGreaterThan(0)

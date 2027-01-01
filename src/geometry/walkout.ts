@@ -1,13 +1,13 @@
 /**
- * The way the teams come out: a guarded door in the concourse wall, steps down to the level of the field, a passage under
- * the seats, and the opening through the front rows. A venue whose concourse is above its lowest tier has no door there,
- * so the passage starts at the rooms behind the tier instead. Widths, heights and steps are working figures.
+ * The way the teams come out. Where there is a storey under the concourse the teams have a level of their own there, and
+ * the passage runs flat from its corridor, under the seats, to the opening through the front rows. At a ground too low for
+ * that it starts at a guarded door in the concourse wall and goes down by steps. Widths, heights and steps are working figures.
  */
 import {playersWay,type Layout,type Deck} from '../engine/layout'
-import type {Walkway} from '../engine/circulation'
 import {walkFace} from '../engine/walk-section'
 import {atDistance,level,sample,shifted,type Plan} from '../engine/plan'
 import {isFieldSport} from '../model/project'
+import type {Project} from '../model/project'
 import type {Look} from '../interiors/look'
 import {lookOf} from './naming'
 import {Cladding,skinSize,type Skin} from './skins'
@@ -15,6 +15,8 @@ import {Lights,Surface,Sweep,V,add,blend,diff,length,mix,mul,radial,shade,type T
 import {Passage,headroom,plaque,strut} from './tunnels'
 import {Parts,tierLift,type Context,type Detail} from './types'
 import type {Signs} from './signage'
+import {teamPoint,teamsOf,type TeamLevel} from './team-level'
+import {teamLevel} from './team-draw'
 
 const unit=(a:V)=>mul(a,1/(length(a)||1)),both=[-1,1] as const
 const ink='#15181b',steelTone='#c2c8cc',warm='#fff1d6'
@@ -37,15 +39,26 @@ export function flightFloor(flights:Flight[],rise:number,going:number,far:number
  for(const f of flights)y-=rise*Math.max(0,Math.min(f.n,(far-f.from)/going))
  return y
 }
-export type Walkout={passage:Passage;flights:Flight[];rise:number;going:number;drop:number;closed:boolean;from:number;to:number;stop:number;
+export type Walkout={passage:Passage;flights:Flight[];rise:number;going:number;drop:number;closed:boolean;
+ /** The rooms it comes from, where the teams have their own level. */
+ teams?:TeamLevel;from:number;to:number;stop:number;
  /** Where the passage meets the bottom of its steps. */
  foot:number}
-/** The line the teams walk, from the door to the last row over their heads. */
-export function walkoutOf(plan:Plan,d:Deck,w:Walkway|undefined):Walkout|undefined{
+/** The line the teams walk, from the corridor of their rooms or the door of a concourse to the last row over their heads. */
+export function walkoutOf(p:Project,l:Layout,d:Deck):Walkout|undefined{
+ const w=l.walks[d.key],plan=l.plan
  if(!d.players||!w?.players)return
- const row=d.rows[d.players.stop],h=row.holes.find(h=>h.kind==='players')!,closed=w.open||!w.hosts||!w.accessible,top=closed?0:w.floor
- const at=(t:number,e:Parameters<typeof shifted>[0],out=0)=>radial({...sample(plan,d.part,t,e),y:top},0,out)
- const [a,b]=w.players,from=atDistance(row.path,h.start),to=atDistance(row.path,h.end),edge=shifted(row.back,.04)
+ const row=d.rows[d.players.stop],h=row.holes.find(h=>h.kind==='players')!,from=atDistance(row.path,h.start),to=atDistance(row.path,h.end),edge=shifted(row.back,.04)
+ if(w.below){
+  const teams=teamsOf(p,l)
+  if(!teams)return
+  const c=teams.corridor.v0,half=playersWay.width/2,a=teamPoint(teams,-half,c),b=teamPoint(teams,half,c),at=(t:number)=>radial({...sample(plan,d.part,t,edge),y:0},0)
+  const mouthA=at(from),mouthB=at(to),M=mix(mouthA,mouthB,.5),under=headroom(d,0),most=Math.min(3,teams.height)
+  const height=(far:number)=>Math.max(playersWay.height-.1,Math.min(most,...[-.4,0,.4].map(o=>under(Math.max(edge.d0+.02,edge.d0+c-far+o)))))
+  return{passage:new Passage(mix(a,b,.5),M,teams.across,unit(diff(mouthB,mouthA)),half,length(diff(mouthB,mouthA))/2,0,height),flights:[],rise:0,going:steps.going,drop:0,closed:true,from,to,stop:d.players.stop,foot:0,teams}
+ }
+ const closed=w.open||!w.hosts||!w.accessible,top=closed?0:w.floor
+ const at=(t:number,e:Parameters<typeof shifted>[0],out=0)=>radial({...sample(plan,d.part,t,e),y:top},0,out),[a,b]=w.players
  const doorA=closed?at(a,shifted(d.back,d.config.rear)):walkFace(plan,d.part,w,'inner',a),doorB=closed?at(b,shifted(d.back,d.config.rear)):walkFace(plan,d.part,w,'inner',b),mouthA=at(from,edge),mouthB=at(to,edge)
  const A=mix(doorA,doorB,.5),M=mix(mouthA,mouthB,.5),L=length(diff(M,A))
  // Full landings if there is room for them, and then without.
@@ -65,11 +78,12 @@ export function walkoutOf(plan:Plan,d:Deck,w:Walkway|undefined):Walkout|undefine
  const passage=new Passage(A,M,unit(diff(doorB,doorA)),unit(diff(mouthB,mouthA)),length(diff(doorB,doorA))/2,length(diff(mouthB,mouthA))/2,0,height,floor,flights.flatMap(f=>[f.from,f.from+f.n*steps.going]))
  return{passage,flights,rise,going:steps.going,drop:top,closed,from,to,stop:d.players.stop,foot}
 }
-/** Start on the flat landing beside the rail, looking toward the field. */
-export function playersPoint(l:Layout){
- const d=l.decks.find(d=>l.walks[d.key]?.players),p=d&&walkoutOf(l.plan,d,l.walks[d.key])?.passage
- if(!p||!d)return
- return {part:d.part,at:p.at(1.55,.72,0),look:p.at(Math.min(9,p.length),.72,0)}
+/** Where a visit to the teams' way starts: in the corridor of their rooms, or on the flat landing beside the rail, looking toward the field. */
+export function playersPoint(p:Project,l:Layout){
+ const d=l.decks.find(d=>l.walks[d.key]?.players),x=d&&walkoutOf(p,l,d),t=x?.passage
+ if(!x||!t||!d)return
+ if(x.teams)return{part:d.part,at:t.at(-1.2,0,0),look:t.at(Math.min(9,t.length),0,0)}
+ return {part:d.part,at:t.at(1.55,.72,0),look:t.at(Math.min(9,t.length),.72,0)}
 }
 type Pen={s:Sweep;skins:Cladding;glow:Surface;steel:Surface;print:Surface;lights:Lights;atlas?:Signs;q:Detail}
 type Finish={wall:Skin;tone:Tone;dado?:Tone;lid:Tone;floor:Skin;floorTone:Tone}
@@ -88,15 +102,6 @@ function overhead(pen:Pen,p:Passage,d:number,id:string,tall:number){
  const a=pen.atlas?.aspect[id]??5,wide=Math.min(2*p.half(d)-.5,tall*a),h=wide/a,y=p.height(d)-h/2-.16,look=square(p.across(d),p.forward)
  pen.s.prism(p.at(d,0,y),mul(p.across(d),wide+.16),V(0,h+.14,0),mul(look,.1),ink)
  for(const side of both){plaque(pen,id,diff(p.at(d,0,y),mul(look,side*.056)),mul(look,side),h,wide);pen.steel.beam(p.at(d,side*wide*.4,y+h/2+.06),p.at(d,side*wide*.4,p.height(d)),.03,.03,ink)}
-}
-/** A pair of doors in the side of the passage, with the name of who uses them over it. */
-function sideDoor(pen:Pen,p:Passage,d:number,side:-1|1,id:string,tone:Tone){
- const look=square(p.forward,mul(p.across(d),side)),at=(o:number,y:number,off:number)=>add(p.at(d,side*(p.half(d)-off),y),mul(p.forward,o)),b=mul(p.forward,1)
- pen.s.prism(at(0,1.08,.03),mul(b,1.84),V(0,2.16,0),mul(look,.06),ink)
- for(const o of both){pen.s.prism(at(o*.43,1.04,.07),mul(b,.82),V(0,2.06,0),mul(look,.05),tone);pen.glow.prism(at(o*.43,1.5,.1),mul(b,.18),V(0,.62,0),mul(look,.012),'#ffe7bd');pen.steel.prism(at(o*.1,1.02,.13),mul(b,.03),V(0,.46,0),mul(look,.04),steelTone)}
- const tall=Math.min(.24,p.height(d)-2.24)
- if(tall>.1)plaque(pen,id,at(0,2.2+tall/2,.05),look,tall)
- pen.lights.add(at(0,2.2,1),3.2,.35,warm)
 }
 function draw(pen:Pen,x:Walkout,k:Look,m:Manner){
  const {s,skins,glow,steel,lights,q}=pen,p=x.passage,L=p.length,f=finish(m,k),ds=p.cuts,along=p.forward
@@ -129,15 +134,12 @@ function draw(pen:Pen,x:Walkout,k:Look,m:Manner){
  for(let i=0;i<ds.length-1;i++){const a=ds[i],b=ds[i+1];if(a<x.foot-1e-6)continue;s.quad(p.at(a,-matW(a),.01),p.at(a,matW(a),.01),p.at(b,matW(b),.01),p.at(b,-matW(b),.01),m==='Lit'?'#22262a':'#2d3235')}
  for(const side of both)line(m==='Lit'?glow:s,d=>side*(matW(d)+.05),()=>.012,.07,.012,m==='Lit'?blend(k.accent,'#ffffff',.25):k.accent,x.foot)
  if(!q)return
- const flat=Math.max(x.foot,x.drop?0:1.5),run=L-flat,tall=(d:number)=>p.height(d)
+ const flat=Math.max(x.foot,x.drop?0:1.5),tall=(d:number)=>p.height(d)
  const ring=(d:number,on:Surface,wide:number,deep:number,tone:Tone)=>{const w=p.half(d),h=tall(d),c=p.at(d,0,h/2),pts=[p.at(d,-w,0),p.at(d,-w,h),p.at(d,w,h),p.at(d,w,0)];for(let i=0;i<3;i++)strut(on,pts[i],pts[i+1],along,c,wide,deep,tone)}
- // Frames of light stand closer together toward the field. Doors and pictures keep to the wall between them.
+ // Frames of light stand closer together toward the field. Pictures keep to the wall between them.
  const n=Math.max(3,Math.round(L/2.3)),rings=m==='Lit'?Array.from({length:n},(_,i)=>L*(1-((n-i-.5)/n)**1.15)).filter(d=>!stepped(d,d)):[]
- const between=rings.slice(1).map((d,i)=>({d:(d+rings[i])/2,gap:d-rings[i]})).filter(v=>v.d>flat+.4),near=(d:number)=>between.reduce((b,v)=>v.gap>2.1&&Math.abs(v.d-d)<Math.abs(b-d)?v.d:b,between.length?Infinity:d)
- const doors=run>9?[{d:near(flat+2.2),side:1 as const,id:'team:away'},...run>15?[{d:near(flat+5.8),side:-1 as const,id:'team:officials'}]:[]].filter(v=>v.d<L-1.5):[]
- const busy=(d:number,side:number,half:number)=>doors.some(v=>v.side===side&&Math.abs(v.d-d)<half+1)
+ const between=rings.slice(1).map((d,i)=>({d:(d+rings[i])/2,gap:d-rings[i]})).filter(v=>v.d>flat+.4)
  const picture=(d:number,side:number,id:string,high:number,y:number,frame:Tone,wide?:number,from=0,span=1)=>{
-  if(busy(d,side,(wide??high)/2))return
   const look=square(along,mul(p.across(d),side)),at=p.at(d,side*(p.half(d)-.045),y),w=wide??high*(pen.atlas?.aspect[id]??1)
   s.prism(add(at,mul(look,.02)),mul(along,w+.1),V(0,high+.1,0),mul(look,.03),frame);plaque(pen,id,diff(at,mul(look,.002)),look,high,w,from,span)
  }
@@ -157,7 +159,6 @@ function draw(pen:Pen,x:Walkout,k:Look,m:Manner){
    for(const side of both){line(s,d=>side*(p.half(d)-.04),()=>.1,.08,.2,'#26201c');line(glow,d=>side*(p.half(d)-.05),d=>tall(d)-.12,.05,.04,'#ffe2b0')}
    // Shirts from the venue's past, framed, with a light over each.
    for(const [i,d] of spaced(2.7,flat,L-1.2).entries())for(const side of both){
-    if(busy(d,side,.5))continue
     const high=1,y=1.55,look=square(along,mul(p.across(d),side)),at=(o:number,yy:number,off:number)=>add(p.at(d,side*(p.half(d)-off),yy),mul(along,o))
     s.prism(at(0,y,.04),mul(along,.92),V(0,high+.1,0),mul(look,.06),'#2b1f17');s.prism(at(0,y,.075),mul(along,.8),V(0,high,0),mul(look,.012),'#f1ece0')
     const tone=(i+(side>0?1:0))%3===0?k.second:(i+(side>0?1:0))%3===1?k.accent:shade(k.accent,.7)
@@ -176,7 +177,7 @@ function draw(pen:Pen,x:Walkout,k:Look,m:Manner){
   case'Painted':{
    for(const d of spaced(2.5)){lights.add(p.at(d,0,tall(d)-.3),4.8,.62,'#fff6e6');for(const side of both)strut(glow,p.at(d-.55,side*.5,tall(d)-.02),p.at(d+.55,side*.5,tall(d+.55>L?L:d+.55)-.02),p.across(d),p.at(d,0,1),.1,.05,'#fff8ea',0)}
    // Chevrons that point the way out, and pipes left in view overhead.
-   for(const d of spaced(1.6,flat+.3,L-.6))for(const side of both){if(busy(d,side,.35))continue;const at=(o:number,y:number)=>add(p.at(d,side*(p.half(d)-.03),y),mul(along,o));s.beam(at(-.22,.24),at(.22,.6),.03,.2,k.second);s.beam(at(.22,.6),at(-.22,.96),.03,.2,k.second)}
+   for(const d of spaced(1.6,flat+.3,L-.6))for(const side of both){const at=(o:number,y:number)=>add(p.at(d,side*(p.half(d)-.03),y),mul(along,o));s.beam(at(-.22,.24),at(.22,.6),.03,.2,k.second);s.beam(at(.22,.6),at(-.22,.96),.03,.2,k.second)}
    for(const [o,r,tone] of [[-.82,.06,'#a8382c'],[-.68,.04,'#c9ced1'],[.78,.09,'#b9bec1']] as const)line(steel,d=>o*p.half(d),d=>tall(d)-.04-r,r*2,r*2,tone)
    for(const [i,d] of spaced(4.4,flat,L-1.4).entries())picture(d,i%2?1:-1,'mural:'+i%2,.72,1.8,ink,1.79,0,.62)
    break
@@ -185,7 +186,6 @@ function draw(pen:Pen,x:Walkout,k:Look,m:Manner){
  // Handrails down the steps, and one in the middle between them.
  for(const v of x.flights){const a=v.from-.3,b=v.from+v.n*x.going+.3;for(const side of [-1,0,1]){const o=(d:number)=>side*(p.half(d)-.1);line(steel,o,()=>.95,.05,.05,m==='Heritage'||m==='Panelled'?'#b08d57':steelTone,Math.max(.1,a),b);if(!side)for(let i=0;i<=v.n;i+=4){const d=v.from+x.going*i;steel.beam(p.at(d,0,0),p.at(d,0,.95),.045,.045,steelTone)}}}
  overhead(pen,p,Math.min(L*.4,x.foot+1.2),'title',.5)
- for(const v of doors)sideDoor(pen,p,v.d,v.side,v.id,'#39424a')
 }
 /** The guarded door in the concourse wall, with the rooms' own wall made good round it. */
 function door(pen:Pen,p:Passage,k:Look,top:number){
@@ -200,19 +200,17 @@ function door(pen:Pen,p:Passage,k:Look,top:number){
  if(tall>.24){const high=Math.min(tall,(2*w)/sign);s.prism(face(0,h+.24+high/2,.1),mul(across,high*sign+.12),V(0,high+.08,0),mul(out,.16),ink);plaque(pen,'team:way',face(0,h+.24+high/2,.19),look,high)}
  else plaque(pen,'team:way',face(0,h+.1,.26),look,.17)
  glow.prism(face(0,h-.02,.1),mul(across,2*w-.2),V(0,.025,0),mul(out,.05),warm);lights.add(face(0,h-.2,1),4.4,.6,warm)
- // Doors stand folded back inside, and a rope across the way keeps the public out.
- for(const side of both){const at=p.at(.75,side*(w-.06),1.08);s.prism(at,mul(p.forward,1.2),V(0,2.1,0),mul(across,.05),'#39424a');glow.prism(diff(at,mul(across,side*.03)),mul(p.forward,.2),V(0,.7,0),mul(across,.01),'#ffe7bd')}
+ // A rope either side of the doors keeps the public out.
  if(!pen.q)return
  const posts=[-w+.1,-.62,.62,w-.1].map(x=>face(x,0,.75))
  for(const c of posts){steel.rod(c,add(c,V(0,.96,0)),.026,'#b08d57',6);steel.rod(c,add(c,V(0,.03,0)),.15,'#b08d57',8)}
  for(const [a,b] of [[0,1],[2,3]])for(let i=0;i<6;i++){const sag=(t:number)=>add(mix(posts[a],posts[b],t),V(0,.88-.5*t*(1-t),0));s.beam(sag(i/6),sag((i+1)/6),.045,.045,k.accent)}
 }
-/** Where no concourse meets it, the passage ends at the doors of the dressing room. */
-function shut(pen:Pen,p:Passage,k:Look){
- const {s,steel,glow,lights}=pen,w=p.half(0),h=p.height(0),across=p.across(0),a=square(across,p.forward),face=(x:number,y:number,o=0)=>add(p.at(0,x,y),mul(a,o))
+/** Where no rooms stand behind it, the passage ends in a wall with the venue's name on it. */
+function stop(pen:Pen,p:Passage,k:Look){
+ const {s,lights}=pen,w=p.half(0),h=p.height(0),across=p.across(0),a=square(across,p.forward),face=(x:number,y:number,o=0)=>add(p.at(0,x,y),mul(a,o))
  s.quad(face(-w,0),face(w,0),face(w,h),face(-w,h),k.accent)
- for(const side of both){s.prism(face(side*.5,1.05,.05),mul(across,.97),V(0,2.1,0),mul(a,.06),'#2b3136');glow.prism(face(side*.5,1.5,.085),mul(across,.22),V(0,.7,0),mul(a,.01),'#ffe7bd');steel.prism(face(side*.09,1.02,.12),mul(across,.03),V(0,.5,0),mul(a,.04),steelTone)}
- plaque(pen,'team:home',face(0,2.15+Math.min(.3,h-2.2)/2,.04),mul(a,-1),Math.min(.3,h-2.25))
+ plaque(pen,'title',face(0,1.6,.02),mul(a,-1),Math.min(.5,(2*w-.4)/(pen.atlas?.aspect.title??8)))
  lights.add(face(0,2.1,1),4.4,.7,warm)
 }
 /**
@@ -250,13 +248,15 @@ function open(pen:Pen,on:Surface,plan:Plan,d:Deck,x:Walkout,k:Look,m:Manner,kind
  }else for(const side of both)on.prism(at((deep+reach)/2,side*(w+.1),.5),mul(out,Math.max(.1,reach-deep)),V(0,1,0),mul(across,.2),k.accent)
 }
 export function walkout(ctx:Context,d:Deck){
- const {p,l,q}=ctx,w=l.walks[d.key],k=lookOf(p,l),x=walkoutOf(l.plan,d,w)
+ const {p,l,q}=ctx,w=l.walks[d.key],k=lookOf(p,l),x=walkoutOf(p,l,d)
  if(!x||!w)return[]
  const make=()=>{const s=new Sweep(l.plan,d.part);s.grain=q?1.1:Infinity;return s}
- const s=make(),skins=new Cladding(make),print=make(),glow=new Surface(),steel=new Surface(),outer=new Surface(),bare=new Surface(),lights=new Lights('#6a6a6c'),m=mannerOf(k)
+ const s=make(),skins=new Cladding(make),print=make(),glow=new Sweep(l.plan,d.part),steel=new Sweep(l.plan,d.part),glass=new Sweep(l.plan,d.part),outer=new Surface(),bare=new Surface(),lights=new Lights('#6a6a6c'),m=mannerOf(k)
  const pen:Pen={s,skins,glow,steel,print,lights,atlas:ctx.signs,q},t=x.passage
  draw(pen,x,k,m)
- if(x.closed)shut(pen,t,k);else door(pen,t,k,w.soffit.inner)
+ if(x.teams)teamLevel({s,glass,glow,steel,print,lights,skins,atlas:ctx.signs},x.teams,k,{concrete:p.structure.concrete,steel:p.structure.steel,brand:p.equipment.brand,look:k},q)
+ else if(x.closed)stop(pen,t,k)
+ else door(pen,t,k,w.soffit.inner)
  open({...pen,print:bare},outer,l.plan,d,x,k,m,p.sport.kind)
  // From outside, a concrete box round the passage and its steps.
  const c=shade(p.structure.concrete,.72),ds=t.cuts

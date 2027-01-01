@@ -12,8 +12,8 @@ import {Sweep} from '../geometry/surface'
 export type Stop={x:number;y:number;z:number;nx:number;nz:number}
 /** One car and the floors it opens on, lowest first. */
 export type Lift={key:string;stops:Stop[]}
-/** How far in front of a lift door its passenger stands, and how near to that someone has to be to call it. */
-export const door={stand:.9,reach:1.5}
+/** How far in front of a lift door its passenger stands, how near to that someone has to be to call it, and how deep the car behind it is. */
+export const door={stand:.9,reach:1.5,deep:2.3}
 
 export function lifts(l:Layout){
  const storeys:{part:string;key:string;low:Stop;high:Stop}[]=[]
@@ -41,14 +41,22 @@ export function lifts(l:Layout){
  }
  return cars as Lift[]
 }
-/** The car someone at this place is standing at, and which of its stops. */
+/** How far in from a stop a place is, and how far to the side of it. */
+const from=(s:Stop,x:number,z:number)=>({into:(x-s.x)*s.nx+(z-s.z)*s.nz,aside:(x-s.x)*s.nz-(z-s.z)*s.nx})
+/** The car someone at this place is standing at or in, and which of its stops. */
 export function liftAt(cars:Lift[],x:number,feet:number,z:number){
  let best:{lift:Lift;stop:number}|undefined,least=door.reach
  for(const lift of cars)for(const [stop,s] of lift.stops.entries()){
-  const d=Math.hypot(s.x-x,s.z-z)
+  const {into,aside}=from(s,x,z),d=Math.hypot(Math.min(0,into)+Math.max(0,into-door.stand-door.deep),aside)
   if(d<least&&Math.abs(s.y-feet)<.6){least=d;best={lift,stop}}
  }
  return best
+}
+
+/** Where someone at one stop of a car is at another: in the same place if they are in the car, and in front of its doors if they are not. */
+export function ridden(a:Stop,b:Stop,x:number,z:number){
+ const {into,aside}=from(a,x,z)
+ return into>door.stand+.1&&Math.abs(aside)<1?{x:b.x+b.nx*into+b.nz*aside,z:b.z+b.nz*into-b.nx*aside,inside:true}:{x:b.x,z:b.z,inside:false}
 }
 
 /** A moving stair: the line of its steps on plan from the foot to the head, and the way they run. */

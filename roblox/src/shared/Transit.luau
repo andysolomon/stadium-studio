@@ -18,10 +18,15 @@ export type Belt = { ax: number, az: number, bx: number, bz: number, low: number
 --- Metres a second.
 Transit.speed = transit.beltSpeed :: number
 --- How far in front of a door its passenger stands, and how near to that someone has to be to call the car.
-Transit.door = transit.door :: { stand: number, reach: number }
+Transit.door = transit.door :: { stand: number, reach: number, deep: number }
 
 function Transit.lifts(l: any): { Lift }
 	return transit.lifts(nil, l)
+end
+
+--- Where somebody at one stop of a lift is at another: in the same place in its car, or in front of its doors.
+function Transit.ridden(from: Stop, to: Stop, x: number, z: number): { x: number, z: number, inside: boolean }
+	return transit.ridden(nil, from, to, x, z)
 end
 
 function Transit.belts(l: any): { Belt }

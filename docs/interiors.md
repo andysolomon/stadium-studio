@@ -217,7 +217,7 @@ All 25 pre-built stadiums solve with no warning and the same suites as before. T
 
 ### Drawing
 
-`src/geometry/interiors.ts` draws each module in its own frame, so one drawing serves a straight stand and a curved corner. Concession stands and bars have counters with a lowered length for a wheelchair user, toilets and service rooms have doors and signs, shops have glazed fronts, stairs and ramps hang below the floor they leave, and lifts and escalators stand in their shafts. On the suite level and in the cabin, lounges, commentary desks, the control room, studios and the press box's stepped desks are drawn behind the glass.
+`src/geometry/interiors.ts` draws each module in its own frame, so one drawing serves a straight stand and a curved corner. Concession stands and bars have counters with a lowered length for a wheelchair user, toilets and service rooms have signs and doors that open (see [Team level](team-level.md#doors)), shops have glazed fronts, stairs and ramps hang below the floor they leave, and lifts and escalators stand in their shafts. On the suite level and in the cabin, lounges, commentary desks, the control room, studios and the press box's stepped desks are drawn behind the glass.
 
 `src/geometry/concourse.ts` draws the walkway itself as a room. The lengths of wall between rooms are built with a dado, pour joints or murals; the floor has a border, joints, terrazzo strips or paving; the ceiling carries beams at the columns, a duct, a cable tray, a sprinkler main and lights, or a grid of tiles; and signs hang over the route every 24 m or so. Each vomitory has its section number over it and each way in has its gate's name.
 
@@ -273,7 +273,7 @@ At SoFi Stadium and Mercedes-Benz Stadium the main concourse looks into the bowl
 - Rooms stand on the outer wall only. The floor above covers the route in front of them, and that strip has the ceiling, lights and hung signs. The rest of the floor is under the tiers above, with their columns coming down through it.
 - Carts stand out on the floor. They are furniture and the programme does not count them.
 - Where a stand has suites behind its lowest tier, as the two long sides of Mercedes-Benz Stadium do here, the suites stand between the concourse and the bowl and the inner edge is their back wall.
-- The lowest tier keeps its openings below the concourse, with closed doors at the back. The visit stays on the overlook. **Tunnels and stairs** visits the connected upper levels.
+- The lowest tier keeps its openings below the concourse, with a guest services desk at the back. The visit stays on the overlook. **Tunnels and stairs** visits the connected upper levels.
 
 The seats, the rooms that fit and the warnings are the same as with a walled concourse.
 

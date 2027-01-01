@@ -84,8 +84,7 @@ export function suiteFinish(frame:Frame,p:Pens,d:number,h:number,wood:Tone,seat:
   f.box(s,mid+width*.23*side,d*.65+.168,.534,Math.min(.38,width*.35),.17,.32,accent)
   f.box(s,mid-width*.14*side,d*.65+.166,.534,Math.min(.27,width*.25),.18,.26,ivory)
  }
- // A framed print behind the sofa and the door handle on the rear panel.
- f.box(steel,-w*.27+.37,d-.211,1.09,.174,.056,.033,gold)
+ // A framed print behind the sofa.
  const size=Math.min(1.04,h-1.64)
  if(size>.4){
   f.box(s,w*.205,d-.14,1.29,size+.07,.06,size+.1,oak)

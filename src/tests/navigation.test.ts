@@ -29,7 +29,7 @@ describe('a visitor on foot in Harbor Park',()=>{
   l=solve(p);m.update(p,l,1);m.style('Realistic',[],0)
   expect(m.items.length).toBeGreaterThan(100)
   nav=new Navigation(canvas,m,()=>undefined);inner=nav as unknown as Inner
-  e={tool:'Walk',layout:l,eye,speed:4} as unknown as Editor
+  e={tool:'Walk',project:p,layout:l,eye,speed:4} as unknown as Editor
   cars=lifts(l);stairs=belts(l)
  },60000)
  it('rides a lift a floor at a time, door to door, and no further than it goes',()=>{
@@ -53,6 +53,22 @@ describe('a visitor on foot in Harbor Park',()=>{
   nav.move(0,0,1.5,e)
   expect(nav.camera.position.distanceTo(before)).toBeGreaterThan(1)
   expect(Math.abs(nav.camera.position.y-before.y)).toBeLessThan(.3)
+ })
+ it('walks into a car, rides it where it stands and walks out on the floor above',()=>{
+  const [low,next]=cars.find(c=>c.stops.length>2)!.stops
+  stand(low.x,low.y,low.z,low.nx,low.nz)
+  for(let i=0;i<20;i++)nav.move(0,0,.1,e)
+  const into=(nav.camera.position.x-low.x)*low.nx+(nav.camera.position.z-low.z)*low.nz
+  expect(into).toBeGreaterThan(1.5)
+  inner.hail(e)
+  expect(walkStore.getState().lift?.stop).toBe(0)
+  inner.ride(e,1)
+  const p=nav.camera.position
+  expect((p.x-next.x)*next.nx+(p.z-next.z)*next.nz).toBeCloseTo(into,2)
+  // It turns them to the doors, so the way out is straight on.
+  for(let i=0;i<30;i++)nav.move(0,0,.1,e)
+  expect((p.x-next.x)*next.nx+(p.z-next.z)*next.nz).toBeLessThan(0)
+  expect(Math.abs(p.y-eye-next.y)).toBeLessThan(.1)
  })
  it('shows no lift to someone away from one, or not on foot',()=>{
   const s=cars[0].stops[0]

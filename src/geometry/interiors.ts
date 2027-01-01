@@ -6,7 +6,9 @@
  */
 import {atDistance,distanceAt,lerp,type Arc,type Edge,type Sample} from '../engine/plan'
 import {bar,club,room,stand} from './food'
-import {dressing,press} from './players'
+import {cabins,pan,service} from './backrooms'
+import {staffGap,staffWay,stallsOf,washroomWays} from './openings'
+import {dressing,press,type Fitting} from './players'
 import {escalators,lift,switchback} from './stairs'
 import {bayChord,chordPoint,frontage,straight,walkFace} from '../engine/walk-section'
 import {escalatorPlan,type Bay,type Room,type Band,type Walkway} from '../engine/circulation'
@@ -21,7 +23,9 @@ import type {Detail,Inscription} from './types'
 /** Stone for walls and floors, glass for fronts, lamps for anything lit, steel for stairs and rails, and print for lettered signs where the venue's sign image is at hand. */
 export type Pens={s:Sweep;glass:Sweep;glow:Sweep;steel:Sweep;print?:Sweep;atlas?:Signs;labels?:Inscription[];words?:Record<string,string>
  /** Surfaces with a picture to them, and the lamps whose light is worked into everything drawn. */
- skins?:Cladding;lights?:Lights;visit?:boolean}
+ skins?:Cladding;lights?:Lights;visit?:boolean
+ /** Where the columns of the stand come down, for the rooms that have to be set out round them. */
+ posts?:readonly {x:number;z:number}[]}
 export type Tones={concrete:Tone;steel:Tone;brand:Tone;look?:Look}
 /** Which way lettering runs along a front for someone facing it. */
 const reading=1
@@ -73,7 +77,14 @@ export class Frame{
  /** The same from `u0` to `u1`, in short pieces where the wall behind it curves. */
  run(on:Sweep,u0:number,u1:number,v:number,y:number,dv:number,dy:number,tone:Tone){
   const n=this.divisions(u1-u0)
-  for(let i=0;i<n;i++)this.box(on,u0+(u1-u0)*(i+.5)/n,v,y,(u1-u0)/n+(n>1?.02:0),dv,dy,tone)
+  for(let i=0;i<n;i++){
+   // Round a corner a room's front is longer or shorter on the ground than along its frame. A piece is as long as its own chord, so it ends where it should and never stands in a doorway.
+   let long=(u1-u0)/n
+   // A floor or a ceiling is as long as its longer edge, so no gap opens between one piece and the next.
+   const chord=Math.max(...(dv>1?[v-dv/2,v+dv/2]:[v]).map(out=>{const a=this.point(u0+(u1-u0)*i/n,out,y),b=this.point(u0+(u1-u0)*(i+1)/n,out,y);return Math.hypot(b.x-a.x,b.z-a.z)}))
+   if(Math.abs(chord-long)>.001)long=chord
+   this.box(on,u0+(u1-u0)*(i+.5)/n,v,y,long+(n>1?.02:0),dv,dy,tone)
+  }
  }
  /** Use the same stations and height for an opaque run and its light
   * barrier. A continuous centre line keeps adjoining chords closed. */
@@ -189,12 +200,12 @@ function fascia(f:Frame,pen:Pens,h:number,tone:Tone,light:Tone,sign?:string,from
  for(const u of f.along(Math.max(1,Math.round(w/3.4)))){f.lamp(pen,u,.9,y-.25,4.2,.6,'#ffe6bd');f.lamp(pen,u,-.9,y+.3,3.2,.34,'#ffe6bd')}
 }
 /** A serving counter with a lowered length at one end for a wheelchair user, and a staff door at the other. */
-function counter(f:Frame,{s}:Pens,front:Tone,top:Tone,height=1.02,door=.9){
- const w=f.width,a=-w/2+.2,low=Math.min(lowCounter.ada.length,w/4),b=w/2-.2-(door?door+.2:0)
+function counter(f:Frame,{s}:Pens,h:number,front:Tone,top:Tone,height=1.02,door=staffGap(f)){
+ const w=f.width,a=-w/2+.2,low=Math.min(lowCounter.ada.length,w/4),b=w/2-.2-(door>0?door+.1:0)
  f.run(s,a+low,b,.45,0,.7,height-.05,front);f.run(s,a+low,b,.45,height-.05,.82,.05,top)
  f.run(s,a+low,b,.085,.1,.03,.12,shade(front,.6))
  f.box(s,a+low/2,.45,0,low,.7,lowCounter.uk.height-.05,front);f.box(s,a+low/2,.45,lowCounter.uk.height-.05,low,.82,.05,top)
- if(door)f.box(s,w/2-.2-door/2,.1,0,door,.08,2.1,dark)
+ if(door>0)staffWay(f,s,b,h)
  return[a+low,b] as const
 }
 type Wash={wall:Skin;tone:Tone;inside:Skin;tile:Tone;floor:Tone;stall:Tone;top:Tone;trim:Tone}
@@ -212,7 +223,7 @@ function washroom(k:Look|undefined,band:Tone):Wash{
 function toilets(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
  const {s,glow,steel}=pen,w=f.width,d=bay.depth,women=bay.kind==='womenWC',k=t.look,band=k?.accent??(women?'#8f4a6c':'#3d6488'),id=women?'women':'men',o=washroom(k,band),plain=o.wall==='paint'
  // A way in and a way out where the room is long enough, each hidden from the concourse by a screen.
- const doors=w>7.5?[-w/2+1.5,w/2-1.5]:[0],open=1.3
+ const {at:doors,wide:open}=washroomWays(w),row=stallsOf(f,bay,pen.posts)
  shell(f,pen,d,h,o.tile,o.floor)
  let x=-w/2
  for(const u of [...doors,Infinity]){
@@ -223,7 +234,7 @@ function toilets(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
   if(u===Infinity)break
   // The doorway is lined in the tile of the room behind it, so it shows from along the concourse.
   f.partition(pen,u-open/2,u+open/2,.1,2.15,.2,h-2.15,o.tone);for(const side of [-1,1])f.box(s,u+side*(open/2+.04),-.02,0,.1,.06,2.2,o.trim);f.box(s,u,-.02,2.15,open+.18,.06,.06,o.trim)
-  const deep=Math.min(2.2,h);f.partition(pen,u-open/2-.5,u+open/2+.5,1.35,0,.12,deep,o.tile);if(pen.skins)f.clad(pen,o.inside,u-open/2-.5,u+open/2+.5,1.28,0,deep,o.tile);f.box(glow,u,1.2,2.28,open+.4,.06,.04,'#fff4dc');f.lamp(pen,u,.7,2,2.4,.6,'#fff4dc')
+  if(!row.shallow){const deep=Math.min(2.2,h);f.partition(pen,u-open/2-.5,u+open/2+.5,1.35,0,.12,deep,o.tile);if(pen.skins)f.clad(pen,o.inside,u-open/2-.5,u+open/2+.5,1.28,0,deep,o.tile);}f.box(glow,u,1.2,2.28,open+.4,.06,.04,'#fff4dc');f.lamp(pen,u,.7,2,2.4,.6,'#fff4dc')
   // Lettered over the doorway, with the figure at eye height beside it.
   if(!f.sign(pen,id,u,-.012,2.28,Math.min(.34,h-2.36),open+1.2)){f.box(s,u,-.32,2.2,.07,.62,.5,band);f.box(glow,u,-.32,2.3,.09,.3,.3,'#ffffff')}
   f.sign(pen,'mark:'+id,u+(u<0?1:-1)*(open/2+.48),-.035,1.38,.46)
@@ -233,29 +244,17 @@ function toilets(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
  if(w>11&&pen.atlas&&doors.length>1){const n=Math.floor((w-6)/5);for(let i=0;i<n;i++){const u=-w/2+3+(w-6)*(i+.5)/n;f.sign(pen,(k?.graphics==='Art'?'art:':'poster:')+(i+(women?0:2))%4,u,-.03,1.28,Math.min(1.3,h-1.55));f.box(s,u,-.25,.42,1.7,.4,.06,k?.walls==='Metal'?'#22262a':timber);for(const side of [-.7,.7])f.box(steel,u+side,-.25,0,.05,.36,.42,o.trim)}}
  if(q>1){
   // Cubicles down the back with their doors, and basins under lit mirrors down the middle and one side.
-  const back=d-1.55,n=Math.max(1,Math.round((w-.6)/.95))
-  f.run(s,-w/2+.3,w/2-.3,back,.12,.05,1.95,o.stall);f.run(steel,-w/2+.3,w/2-.3,back,2.07,.06,.05,o.trim)
-  for(const u of f.along(n,.3)){f.box(s,u-.46,back-.03,.12,.03,.03,1.95,shade(o.stall,.75));f.box(steel,u+.3,back-.05,.95,.04,.03,.12,'#c9ced1')}
+  // Each has its walls, its pan and a doorway, set out square to its own front; the doors are hung apart.
+  const back=row.v,gap=row.wide/2,deep=d-.2-back
+  for(const u of row.at){
+   const g=f.rigid(u,back),post=row.each/2-gap
+   for(const side of [-1,1]){g.box(s,u+side*(gap+post/2),back,.12,post,.05,1.95,o.stall);g.box(s,u+side*(row.each/2-.015),back+deep/2,.12,.03,deep,1.95,o.stall)}
+   g.box(steel,u,back,2.07,row.each,.06,.05,o.trim);pan(g,pen,u,d-.22)
+  }
   f.box(s,w/2-.5,d*.5,.78,.55,Math.max(.6,d-3.2),.1,o.top);f.box(glow,w/2-.23,d*.5,1.2,.03,Math.max(.6,d-3.2),.7,'#eaf3f5')
-  if(d>4.4)for(const u of f.along(Math.max(1,Math.round((w-3)/3.2)),1.6)){f.box(s,u,d*.44,.76,1.9,.5,.1,o.top);f.box(s,u,d*.44,0,1.5,.1,.76,o.tile);f.box(glow,u,d*.44,1.15,1.7,.03,.8,'#eaf3f5');for(const x of [-.5,.5]){f.box(s,u+x,d*.44-.1,.83,.4,.3,.05,'#ffffff');f.box(steel,u+x,d*.44-.02,.86,.03,.03,.18,o.trim)}}
+  const island=Math.min(d*.44,back-1.25);if(island>1.68)for(const u of f.along(Math.max(1,Math.round((w-3)/3.2)),1.6)){f.box(s,u,island,.76,1.9,.5,.1,o.top);f.box(s,u,island,0,1.5,.1,.76,o.tile);f.box(glow,u,island,1.15,1.7,.03,.8,'#eaf3f5');for(const x of [-.5,.5]){f.box(s,u+x,island-.1,.83,.4,.3,.05,'#ffffff');f.box(steel,u+x,island-.02,.86,.03,.03,.18,o.trim)}}
  }
  for(const u of f.along(Math.max(1,Math.round(w/4))))f.lamp(pen,u,d*.5,h-.4,4.5,.5,'#f4f7f4')
-}
-/** Single rooms that open straight off the concourse: accessible toilets, Changing Places and first aid. */
-function cabins(f:Frame,pen:Pens,bay:Bay,h:number){
- const {s,glow}=pen,w=f.width,aid=bay.kind==='firstAid',n=aid?1:Math.max(1,Math.round(bay.units)),wide=aid?1.6:bay.kind==='changingPlaces'?1.2:1
- const wall=aid?'#e9ece8':tile,sign=aid?'#1f8552':'#2456a0',id=aid?'aid':'accessible'
- shell(f,pen,bay.depth,h,wall)
- f.partition(pen,-w/2,w/2,.1,0,.2,h,wall);f.run(s,-w/2,w/2,-.015,0,.03,1.15,shade(sign,1.05));f.run(s,-w/2,w/2,-.02,1.15,.04,.07,shade(sign,.7))
- const lettered=f.sign(pen,id,0,-.012,2.22,Math.min(.34,h-2.3),w-.4)
- if(!lettered)f.run(s,-w/2,w/2,-.02,2.2,.05,.3,sign)
- for(const u of f.along(n)){
-  f.box(s,u,-.03,0,wide,.06,2.1,aid?'#f4f6f3':'#44556b');f.box(s,u+wide/2-.12,-.07,.95,.04,.05,.22,'#c9ced1')
-  if(aid)f.box(glow,u-wide/4,-.065,1.2,.34,.02,.6,'#dfeee6')
-  if(f.sign(pen,'mark:'+(aid?'aid':'accessible'),u+wide/2+.36,-.035,1.38,.44))continue
-  if(aid){f.box(glow,u+wide/2+.6,-.04,1.5,.6,.05,.2,sign);f.box(glow,u+wide/2+.6,-.04,1.3,.2,.05,.6,sign)}
-  else f.box(glow,u+wide/2+.35,-.04,1.45,bay.kind==='changingPlaces'?.6:.32,.05,.32,sign)
- }
 }
 /** A glazed front with mullions and a doorway in the middle. */
 function shopfront(f:Frame,pen:Pens,h:number,frame:Tone,door=2.4,sign?:string){
@@ -296,10 +295,10 @@ const fitouts:Record<Look['lounge'],{wall:Skin;tone:Tone;floor:Skin;under:Tone;w
 function shop(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
  const {s,glow,steel}=pen,w=f.width,d=bay.depth,kiosk=bay.kind==='merch',k=t.look,brand=k?.accent??t.brand,second=k?.second??'#f4f1ea',sign=k&&(bay.place!==undefined?'place:'+bay.place:'shop'),o=fitouts[k?.lounge??'Modern']
  if(bay.place!==undefined&&k?.places[bay.place]?.kind==='museum')return museum(f,pen,bay,h,q,t)
- if(bay.place!==undefined&&k?.places[bay.place]?.kind==='dressing')return dressing(f,pen,bay,h,q,t)
- if(bay.place!==undefined&&k?.places[bay.place]?.kind==='press')return press(f,pen,bay,h,q,t)
+ if(bay.place!==undefined&&k?.places[bay.place]?.kind==='dressing')return dressing(f,pen,openOnto(bay),h,q,t)
+ if(bay.place!==undefined&&k?.places[bay.place]?.kind==='press')return press(f,pen,openOnto(bay),h,q,t)
  room(f,pen,d,h,o.wall,o.tone,o.under,o.floor,o.lid)
- if(kiosk){fascia(f,pen,h,brand,'#ffffff',sign);counter(f,pen,shade(brand,.8),o.wood)}
+ if(kiosk){fascia(f,pen,h,brand,'#ffffff',sign);counter(f,pen,h,shade(brand,.8),o.wood)}
  else if(!shopfront(f,pen,h,shade(brand,.75),2.4,sign))f.run(glow,-w*.25,w*.25,-.03,Math.min(2.6,h-.4)+.08,.05,.2,'#ffffff')
  // Shirts hang face out along the back wall in two rows, home and away by turns, with caps and scarves on a shelf over them.
  const back=kiosk?Math.min(d-.3,2.8):d-.3,n=Math.max(2,Math.floor((w-1)/(q>1?.62:1.24))),each=(w-1)/n
@@ -325,16 +324,8 @@ function shop(f:Frame,pen:Pens,bay:Bay,h:number,q:Detail,t:Tones){
  for(const side of [-1,1]){f.box(steel,side*(w/2-.55),d*.5,1.6,.04,Math.max(1,d-2.4),.04,'#c9ced1');const m=Math.max(3,Math.round((d-2.6)/(q>1?.16:.32)));for(let i=0;i<m;i++)f.box(s,side*(w/2-.55),1.3+(d-2.6)*(i+.5)/m,.85,.5,q>1?.07:.16,.72,(i+(side>0?0:2))%5<3?brand:i%2?second:'#2b3034')}
  f.box(s,2.4,1.5,0,2,.6,1,o.wood);f.box(s,2.4,1.5,1,2.1,.7,.04,shade(brand,.8));for(const x of [1.9,2.9])f.box(glow,x,1.5,1.04,.3,.06,.24,cool)
 }
-/** Rooms the public does not enter: a blank wall, a service door and a louvre where the room needs air. */
-function service(f:Frame,pen:Pens,bay:Bay,h:number){
- const {s,steel}=pen,w=f.width,kitchen=bay.kind==='kitchen',door=kitchen?1.8:2.4,top=Math.min(2.4,h-.3)
- shell(f,pen,bay.depth,h,'#a9aca8')
- f.partition(pen,-w/2,w/2,.1,0,.2,h,'#a9aca8');f.run(s,-w/2,w/2,-.015,0,.03,1.15,'#8f9391')
- f.box(steel,0,-.03,0,door,.06,top,'#6f777c')
- for(let y=.3;y<Math.min(2.3,h-.4);y+=.3)f.box(steel,0,-.07,y,door-.1,.03,.04,'#8d9499')
- f.sign(pen,'staff',door/2+.9,-.035,1.5,.2,w/2-door/2-.3)
- if(kitchen)for(const side of [-1,1])if(w>door+4)f.run(steel,side>0?door/2+.6:-w/2+.6,side>0?w/2-.6:-door/2-.6,-.03,h-.9,.06,.5,'#565d62')
-}
+/** A room of the teams' that stands on a concourse: its doors are in the middle of its front. */
+export const openOnto=(bay:Bay):Fitting=>({depth:bay.depth,sign:'place:'+bay.place,at:0,wide:2.2,posts:[],post:0})
 // A room, its shaft opening, the structure check and a visit share this frame.
 export function walkFrame(s:Sweep,w:Walkway,band:Band,from=0,to=1,width=frontage(w,from,to),route=false){
  const curved=s.plan.ellipse||s.plan.parts.some(h=>h.key===s.part&&h.corner&&h.type==='Rounded')
@@ -364,10 +355,10 @@ export function drawBay(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,code:EgressCod
   case'stand':return stand(f,pen,bay,h,q,t,i)
   case'bar':return bar(f,pen,bay,h,q,t,i)
   case'womenWC':case'menWC':return toilets(f,pen,bay,h,q,t)
-  case'accessibleWC':case'changingPlaces':case'firstAid':return cabins(f,pen,bay,h)
+  case'accessibleWC':case'changingPlaces':case'firstAid':return cabins(f,pen,bay,h,q,tile)
   case'shop':case'merch':return shop(f,pen,bay,h,q,t)
   case'lounge':shopfront(f,pen,h,'#17130f',2,t.look&&(bay.place!==undefined?'place:'+bay.place:'club'));return club(f,pen,bay,h,q,t,i)
-  case'kitchen':case'cellar':case'pantry':return service(f,pen,bay,h)
+  case'kitchen':case'cellar':case'pantry':return service(f,pen,bay,h,q)
   case'lift':return lift(f,pen,bay,h,q,t)
   case'stair':return switchback(f,pen,bay,q,t,code,false,top)
   case'ramp':{

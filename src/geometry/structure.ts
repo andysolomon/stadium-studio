@@ -1,22 +1,23 @@
 import {balconyChair,balconyGuard,balconyRows} from '../engine/balcony'
-import {walkClearance,walkHeight,walkSection,walkStation} from '../engine/walk-section'
-import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Plan,type Sample} from '../engine/plan'
+import {walkClearance,walkHeight} from '../engine/walk-section'
+import {arc,edgeLerp,flat,level,rowLimit,sample,shifted,wallTop,type Edge,type Sample} from '../engine/plan'
 import type {Deck,Layout,Zone} from '../engine/layout'
-import {builtRoof,hasRoof,intervals,topEdge} from '../engine/layout'
+import {builtRoof,hasRoof,intervals} from '../engine/layout'
 import {Frame,drawRoom,walkFrame} from './interiors'
-import {isCorner,type Project} from '../model/project'
+import {isCorner} from '../model/project'
 import {blend,radial,shade,Sweep,up,mix,type Tone,type V} from './surface'
 import {Parts,tierLift,type Context} from './types'
 import {lookOf} from './naming'
 import {occupiedTop} from './facade'
 import {furnishing} from './food'
 import {suiteFinish} from './hospitality'
-import {flareOf} from './tunnels'
+import {bearing,columnAt,frames,headOf,locate,shaftsOf,wallLine,slabOver} from './frames'
 import {endWalls,rearWalls} from './ends'
+import {teamRoom} from '../engine/circulation'
 import {girth,suiteSection,suiteSlab,suiteSupport,type SuiteSection} from '../engine/suite-section'
 import {cornerFlight,landingRuns} from '../engine/corner-flight'
 
-export const columnBase=.08
+export {columnAt,columnBase,frames} from './frames'
 export {girth} from '../engine/suite-section'
 // The solid audit can check a single proposed floor against the same frame builder.
 type StudySupport={section:SuiteSection;limit:Edge;includes:(tier:number,u:number)=>boolean}
@@ -30,7 +31,7 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  const last=z.decks.at(-1)!
  const walk=l.walks[last.key]
  const pavilion=walk?.hosts&&!walk.accessible&&!p.stands[z.side].facade
- const outer=shifted(z.back,Math.max(.3,p.facade.offset-.94)+(walk?.setback??0))
+ const outer=wallLine(l,p,z)
  const route=section&&l.walks[z.decks[section.level].key]
  const limit=route?.suited?route.inner:outer
  // Under a drawn roof the wall alone says how tall the columns are.
@@ -38,15 +39,7 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  const height=l.plan.venue?.drawn&&!canopy?200:hasRoof(p,z.side)?l.roofY-p.roof.trussDepth:Math.max(z.height+.1,.6)
  const plumb=p.facade.taper<0?occupiedTop(l,z):0,lean=(y:number)=>Math.min(0,p.facade.taper*Math.max(0,y-plumb)*.64)
  // Nothing ties back to the wall through a shaft, and no brace crosses one.
- const shafts=z.decks.flatMap(d=>{
- const w=l.walks[d.key]
- if(!w)return []
- const wells=w.bays.filter(b=>b.band==='outer'&&!b.spiral&&(b.kind==='stair'||b.kind==='ramp'||b.kind==='escalator'||b.kind==='lift'))
-  .map(b=>({from:walkStation(w,b.from,-.5),to:walkStation(w,b.to,.5),low:w.floor-b.rise-.3,high:w.floor+b.head}))
- for(const r of w.links??[])wells.push({from:walkStation(w,r.from,-.5),to:walkStation(w,r.to,.5),low:Math.min(w.floor,r.y)-.3,high:Math.max(w.floor,r.y)+walkClearance})
- return wells
- })
- const shaftAt=(u:number,y:number)=>shafts.some(x=>u>x.from&&u<x.to&&y>x.low&&y<x.high)
+ const shaftAt=shaftsOf(l,z)
  if(k.columns){
  for(const [i,t] of walk.columns.entries()){
  const at=cols.at(t,outer),base={...at,y:-.12},tall=pavilion?walk.floor+walk.soffit.outer:canopy?height:Math.min(height,wallTop(l.plan,part,t)-.3),top={...radial(base,0,lean(l.plan.venue?.drawn?tall:height)),y:tall}
@@ -56,7 +49,7 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  if(tall>plumb+.05)cols.beam(knee,top,width,width,main)
  if(!q)continue
  cols.bay(base,width*1.76,.48,width*1.8,main,0,0,.24)
- if(!pavilion&&k.bracing&&i+1<walk.columns.length&&(i%3===1||steel)&&height>6&&!l.plan.survey&&!shafts.some(x=>x.from<walk.columns[i+1]&&x.to>t)){
+ if(!pavilion&&k.bracing&&i+1<walk.columns.length&&(i%3===1||steel)&&height>6&&!l.plan.survey&&!shaftAt.between(t,walk.columns[i+1])){
  const end=cols.at(walk.columns[i+1],level(outer,.2))
  const bottom=height*.48
  const c=radial(end,0,lean(height),height)
@@ -68,6 +61,7 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  if(hasRoof(p,z.side)&&!l.plan.survey)cols.trim(level(shifted(outer,lean(height)),height),width*1.55,width,main)
  // A frame that stands in a room under the seats has no struts, which would cross the room at head height.
  const rooms=z.decks.flatMap(d=>l.walks[d.key]?.bays.filter(b=>b.band==='inner').map(b=>[b.from-.5/l.walks[d.key].length,b.to+.5/l.walks[d.key].length])??[])
+ const low=z.decks.some(d=>l.walks[d.key]?.below)?teamRoom.most+.15:0
  for(const d of z.decks){
  const beams=new Sweep(l.plan,part),t=d.config
  const {a,b,at}=frames(l,p,d)
@@ -76,37 +70,15 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  const hangs=(p:V,from:number,q:V,to:number,half:number)=>Array.from({length:9},(_,i)=>i/8).some(f=>clears.some(c=>p.y+(q.y-p.y)*f-half<c(from+(to-from)*f)))
  for(const u of at){
  if(d.cut&&rowLimit(l.plan,part,u)<d.front.d0+1.5)continue
- const front=beams.at(u,a),back=d.cut?up(topEdge(l.plan,d,u),-t.thickness-.24):beams.at(u,b),end=beams.at(u,rear)
+ const end=beams.at(u,rear)
+ const {front,back,last,slab,mid}=headOf(l,d,a,b,u,width)
  const abut=beams.at(u,level(outer,Math.max(.2,back.y-.28)))
- // A tier the outline cuts short ends its raker at the rim, short of the back row: its depth there is found from its height.
- const full=beams.at(u,b),last=d.cut?a.d0+(b.d0-a.d0)*Math.min(1,Math.max(0,(back.y-front.y)/Math.max(.1,full.y-front.y))):b.d0
- // A post and the beam along the tier meet the raker where it is, which is lower than a straight line on a tier that sags.
- const slab=slabOver(l.plan,d,u,front,back,a.d0,last),chord=mix(front,back,columnAt(d)),sag=Math.max(0,chord.y+width*.77-slab(a.d0+(last-a.d0)*columnAt(d))),mid=up(chord,sag>.2?-sag:0)
  raker(beams,front,back,a.d0,last,width,clear,main,1.54,slab)
  if(!d.cut)raker(beams,back,end,b.d0,rear.d0,width,clear,main,1.49)
  if(k.columns){
  const legs=d.level?cols:beams
- let start={...mid,y:columnBase}
- // A clipped upper raker can end directly above a lower public aisle.
- // Carry it back to the perimeter above head height. Keep the lower
- // post outside the occupied floor and away from entrance doors.
- let transfer:V|undefined
  const insideSuite=section&&(!z.suiteFit||u>=z.suiteFit.from&&u<=z.suiteFit.to)
- if(l.plan.venue?.drawn&&d.level&&!insideSuite){
-  const lower=l.walks[z.decks[d.level-1].key]
-  if(lower?.hosts){
-   const {inner,width:span}=walkSection(l.plan,d.part,lower,u)
-   const off=(mid.x-inner.x)*inner.nx+(mid.z-inner.z)*inner.nz
-   if(off>-width&&off<span+width){
-    const y=lower.floor+lower.soffit.outer+width
-    if(y<mid.y-width&&!shaftAt(u,y)){
-     const foot=sample(l.plan,d.part,u,shifted(z.back,p.facade.offset),false)
-     start={...foot,y:columnBase}
-     transfer={...mid,y}
-    }
-   }
-  }
- }
+ const {start,transfer}=bearing(l,p,z,d,u,mid,width,!!insideSuite,shaftAt)
  // Carry each raker post down through the paving to the plinth.
  // Keep the bearing below the public floor and off the seating rake.
  legs.beam({...start,y:-.12},start,width*1.34,width*1.34,main)
@@ -124,15 +96,15 @@ export function frame(ctx:Context,z:Zone,study?:StudySupport){
  prior=point
  }
  legs.beam(prior,mid,width,width,main)
- // Both braces still meet the raker. Keep their lower node on the upper post.
+ // Both braces still meet the raker. Keep their lower node on the upper post, and both of them over the teams' rooms.
  const node=mix(prior,mid,.68),foot=mix(front,back,.27),depth=(f:number)=>a.d0+(b.d0-a.d0)*f
- if(q&&k.bracing&&mid.y>4&&!rooms.some(([x,y])=>u>x&&u<y)&&!hangs(node,depth(columnAt(d)),foot,depth(.27),width*.4)&&!hangs(node,depth(columnAt(d)),back,b.d0,width*.4)){
+ if(q&&k.bracing&&mid.y>4&&Math.min(node.y,foot.y)-width*.4>low&&!rooms.some(([x,y])=>u>x&&u<y)&&!hangs(node,depth(columnAt(d)),foot,depth(.27),width*.4)&&!hangs(node,depth(columnAt(d)),back,b.d0,width*.4)){
  legs.beam(node,foot,width*.66,width*.76,secondary)
  legs.beam(node,back,width*.66,width*.76,secondary)
  }
  }
  // The beam back to the outer wall is left out where it would cross a concourse below its ceiling: the concourse's own roof ties the two there.
- if(q&&!pavilion&&!d.cut&&!l.plan.survey&&!hangs(end,rear.d0,abut,outer.d0,width/2)&&!shaftAt(u,abut.y))cols.beam(end,abut,width,width,main)
+ if(q&&!pavilion&&!d.cut&&!l.plan.survey&&!hangs(end,rear.d0,abut,outer.d0,width/2)&&!shaftAt.at(u,abut.y))cols.beam(end,abut,width,width,main)
  }
  // The beam along under the tier stops at each side of the tunnels that come out in front of it.
  // Over a concourse it rises into the slab, or is left out if even that would leave it hanging below the ceiling.
@@ -196,77 +168,6 @@ function raker(s:Sweep,front:V,back:V,from:number,to:number,width:number,clear:(
   start=i
  }
 }
-/**
- * How high the top of a raker may stand under a tier, at a depth between those of its two ends: just into the slab of the steps
- * over it. The rows are taken where they are built, which a measured bowl does not space evenly from front to back.
- */
-function slabOver(plan:Plan,d:Deck,u:number,front:V,back:V,from:number,to:number){
- const dx=back.x-front.x,dz=back.z-front.z,run=Math.max(.01,dx*dx+dz*dz),into=d.config.thickness-.07
- const rows=d.rows.map(r=>{const p=sample(plan,d.part,u,r.mid,false);return[((p.x-front.x)*dx+(p.z-front.z)*dz)/run,p.y] as const})
- return(at:number)=>{
-  const f=(at-from)/Math.max(.01,to-from),i=rows.findIndex(r=>r[0]>=f),a=rows[Math.max(0,i<0?rows.length-1:i-1)],b=rows[i<0?rows.length-1:i]
-  return a[1]+(b[1]-a[1])*Math.min(1,Math.max(0,(f-a[0])/Math.max(1e-4,b[0]-a[0])))-into
- }
-}
-/**
- * The frames that carry a tier: the two lines each raker runs between, and where along the tier the frames stand, as
- * fractions. A frame that would come down in a tunnel or the teams' way out, of this tier or of one under it, stands beside it instead.
- * So does one whose raker would cross a room at head height: it stands in line with the room's walls, or a third of the way along a long room.
- */
-export function frames(l:Layout,p:Project,d:Deck){
- const t=d.config,a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24),long=arc(l.plan,d.part,b).length,n=Math.max(1,Math.round(long/p.structure.bay))
- const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];if(!w)return[];return[...w.portals.map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const),...w.players?[[w.players[0]-.95/w.length,w.players[1]+.95/w.length] as const]:[]]})
- // A lift needs an uninterrupted approach through every storey of
- // the stand. Leave its narrow doorway free when lining rakers up
- // with the room walls above a possible suite corridor.
- for(const bay of l.walks[d.key]?.bays??[])if(bay.kind==='lift'&&bay.band==='outer'&&d.level){
-  const half=(girth(p)*Math.SQRT1_2+.12)/long
-  taken.push([bay.from-half,bay.to+half])
- }
- taken.sort((x,y)=>x[0]-y[0])
- const runs:[number,number][]=[]
- for(const [from,to] of taken){const last=runs.at(-1);if(last&&from<last[1]+.6/long)last[1]=Math.max(last[1],to);else runs.push([from,to])}
- // The underside of a raker at a depth, and the rooms of this tier's concourse that reach up past it.
- const w=l.walks[d.key],deep=girth(p)*.77*Math.hypot(b.d0-a.d0,b.y0-a.y0)/Math.max(.1,b.d0-a.d0),rear=d.cut?b.d0:b.d0+t.rear
- const under=(at:number)=>at<a.d0||at>rear?Infinity:a.y0+(b.y0-a.y0)*Math.min(1,(at-a.d0)/Math.max(.1,b.d0-a.d0))-deep
- // Rooms stand square to their wall, and rakers run out from the middle of the ground. A raker is low at the far end of a room, so it is that end it lines up with.
- const sweep=new Sweep(l.plan,d.part)
- const crossed=!w?.hosts||!w.accessible?[]:w.bays.flatMap(r=>{
-  const inner=r.band==='inner',edge=inner?w.inner:w.outer,room=walkFrame(sweep,w,r.band,r.from,r.to,r.width)
-  const [from,to]=[-1,1].map(side=>locate(sweep,edge,room.point(side*r.width/2,inner?r.depth:0,0),side<0?r.from:r.to))
-  return Math.min(under(from.d),under(to.d))<w.floor+r.head-.05?[{...r,from:from.t,to:to.t}]:[]
- }).map(r=>({from:r.from,to:r.to,parts:r.width>p.structure.bay*1.6?Math.max(3,2*Math.round((r.width/p.structure.bay-1)/2)+1):1}))
- // Two places within a micrometre of the target are equally near: the first stays. Otherwise the last bit of a
- // mirrored `sin` or `cos`, which differs between JavaScript engines, would choose between them.
- const at:number[]=[],free=(v:number)=>!at.some(a=>Math.abs(a-v)*long<1.2),open=(v:number)=>v>.002&&v<.998&&!runs.some(([from,to])=>v>from+1e-6&&v<to-1e-6)
- const within=(v:number)=>crossed.find(r=>v>r.from+.1/long&&v<r.to-.1/long),spots=(r:(typeof crossed)[number])=>Array.from({length:r.parts+1},(_,j)=>r.from+(r.to-r.from)*j/r.parts).filter(open),nearest=(list:number[],x:number)=>list.reduce<number|undefined>((s,v)=>s===undefined||(Math.abs(v-x)-Math.abs(s-x))*long<-1e-6?v:s,undefined)
- for(let i=0;i<=n;i++){
- const u=(.06+(n-.12)*i/n)/n,run=runs.find(([from,to])=>u>from&&u<to),end=run&&(((u-run[0])-(run[1]-u))*long<-1e-6?run[0]:run[1]),x=end===undefined?u:end<.002||end>.998?(end<.5?run![1]:run![0]):end
- if(x<=0||x>=1)continue
- const room=within(x),y=room?nearest(spots(room).filter(free),x):x
- if(y!==undefined&&free(y))at.push(y)
- }
- at.sort((x,y)=>x-y)
- // Where that leaves two frames far apart, another stands between them, clear of the rooms if it can.
- if(crossed.length)for(let i=1;i<at.length;i++){
- const from=at[i-1],to=at[i],edge=2.5/long
- if((to-from)*long<p.structure.bay*1.7)continue
- const all=Array.from({length:40},(_,j)=>from+(to-from)*(j+.5)/40).filter(open),fits=(v:number)=>v>from+edge&&v<to-edge,middle=(from+to)/2
- // A span of more than two bays and a bit is worse than a beam in a room.
- const y=nearest([...all.filter(v=>!within(v)),...crossed.flatMap(spots)].filter(fits),middle)??((to-from)*long>p.structure.bay*2.2?nearest(all.filter(fits),middle):undefined)
- if(y!==undefined){at.splice(i,0,y);i--}
- }
- return{a,b,at}
-}
-/** Where a point on plan lies: how far along a stand, looking near `t`, and at what depth. */
-function locate(s:Sweep,edge:Edge,p:{x:number;z:number},t:number){
- const off=(t:number)=>{const a=s.at(t,edge),b=s.at(t,shifted(edge,1)),x=b.x-a.x,z=b.z-a.z;return{side:x*(p.z-a.z)-z*(p.x-a.x),d:edge.d0+((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z||1)}}
- let a=Math.max(0,t-.06),b=Math.min(1,t+.06)
- if(off(a).side*off(b).side<0)for(let i=0;i<24;i++){const m=(a+b)/2;if(off(a).side*off(m).side>0)a=m;else b=m}else a=b=t
- return{t:(a+b)/2,d:off((a+b)/2).d}
-}
-/** How far along its raker a tier's column meets it. */
-export const columnAt=(d:Deck)=>d.level?.52:.68
 export function suites(ctx:Context,z:Zone,upholstered=false){
  const {l,p,q}=ctx,part=z.part,a={...p.suites,depth:z.suiteFit?.depth??p.suites.depth}
  const section=suiteSection(p,z)

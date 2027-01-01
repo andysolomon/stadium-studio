@@ -7,6 +7,7 @@ return function(root, server, client, world, selection)
 	local section = require(root.studio.engine["walk-section"])
 	local Venue = require(root.shared.Venue)
 	local Designs = require(root.shared.Designs)
+	local Doors = require(root.shared.Doors)
 	local Solid = require(root.shared.Solid)
 	local Transit = require(root.shared.Transit)
 	local K = require(root.shared.Scale).metre
@@ -88,7 +89,10 @@ return function(root, server, client, world, selection)
 	end
 	arrival("Entrance", access.entryPoint(nil, layout, true))
 	arrival("Concourse", access.entryPoint(nil, layout, false))
-	arrival("Tunnel", walkout.playersPoint(nil, layout))
+	arrival("Tunnel", walkout.playersPoint(nil, design, layout))
+	for _, room in Doors.rooms(design, layout) do
+		arrival(room.name, room)
+	end
 	for _, lift in Transit.lifts(layout) do
 		for _, stop in lift.stops do
 			test(lift.key, xyz(stop))

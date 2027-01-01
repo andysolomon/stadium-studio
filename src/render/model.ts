@@ -20,6 +20,8 @@ import {lookOf,sectionNumber} from '../geometry/naming'
 import {farOff} from '../geometry/surface'
 import {tunnels} from '../geometry/tunnels'
 import {walkout} from '../geometry/walkout'
+import {doorsOf,type Door} from '../geometry/doors'
+import {carModel,fittingsModel,Hung,leafModel} from './doors'
 import {skinMap,type Skin} from '../geometry/skins'
 import {signAtlas,signKey,type Signs} from '../geometry/signage'
 import {platform,equipment} from '../geometry/equipment'
@@ -31,7 +33,7 @@ import type {Venue} from '../survey/rings'
 import type {Answer,Ask} from '../workers/rooms'
 
 export type ModelMesh=Mesh<BufferGeometry,Paint>|InstancedMesh<BufferGeometry,Paint>
-export type Item={mesh:ModelMesh;tag:Tag;shared?:boolean;broad?:number;table?:SeatTable;style?:Project['seating']['style'];paintKey?:string;colors?:Float32Array;attribute?:InstancedBufferAttribute}
+export type Item={hung?:Hung;mesh:ModelMesh;tag:Tag;shared?:boolean;broad?:number;table?:SeatTable;style?:Project['seating']['style'];paintKey?:string;colors?:Float32Array;attribute?:InstancedBufferAttribute}
 type Slot={id:string;items:Item[]}
 type Walk={d:Deck;c:Context;id:string;/** Places along its middle, about 10 m apart, as x, y, z. */line:number[]}
 /** Somewhere away from the page to draw concourses in: a worker in a browser. */
@@ -332,6 +334,7 @@ export class StadiumModel{
  const standFlags=Object.values(p.stands).map(s=>[s.name,s.roof,s.facade,s.facadeStyle])
  const fixtures=[a.depth,a.height,a.taper,a.style,a.wave,a.frequency]
  this.parts('equipment',[stadium,entrances,e,standFlags,fixtures,p.structure.steel,p.roof.kind,p.roof.thickness,l.roofY,q,asset],()=>equipment(c))
+ const doors=q?doorsOf(p,l,q):[]
  for(const z of l.zones){
  const part=z.part,key=part+' '
  if(!z.enabled)continue
@@ -370,7 +373,9 @@ export class StadiumModel{
  const join=flight&&[flight.end,flight.inner,flight.last,flight.rows.map(r=>[r.front.d0,r.front.y0,r.back.d0,r.landing])]
  this.parts(d.key+' bowl',[shape,beside,join,section?.level===d.level&&section.protectedRear,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open,d.cut&&l.walks[d.key]?.soffit,d.players],()=>bowl(c,d,flight))
  {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.floor,w.portals,w.gallery,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))
- if(w?.players)this.parts(d.key+' players',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.floor,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))}
+ if(w?.players)this.parts(d.key+' players',[shape,q,p.structure,p.seed,w.below&&[w.outer,w.lobby,w.bands,w.bays.filter(b=>b.band==='inner'&&b.first),decks],lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.floor,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))
+ const hung=doors.filter(x=>x.deck===d.key)
+ if(hung.length)this.slot(d.key+' doors',signature(hung),()=>this.hang(hung,{name:'Door leaves',layer:'stands',target:d.key,finish:'interior',part,level:d.level,lift:tierLift(d.level)}))}
  const walk=l.walks[d.key],n=Math.max(1,Math.ceil(walk.length/10))
  const block=walk.gallery||walk.open?[d.config.sections,sectionNumber(l,d,0,look.numbering==='Plain')]:undefined
  // A camera by the seats can be several structural bays from the main aisle.
@@ -420,6 +425,30 @@ export class StadiumModel{
  if(item.attribute&&mesh instanceof InstancedMesh)mesh.instanceColor=mono||ceramic?null:item.attribute
  const extra=!table&&tag.level!==undefined&&tag.layer!=='roof'?.195:0
  mesh.position.y=explosion*((tag.lift||0)+extra)
+ }
+ private hang(doors:Door[],tag:Tag){
+  const stalls=doors.filter(d=>d.stall),lifts=doors.filter(d=>d.slide),hung=new Hung(doors.filter(d=>!d.stall&&!d.slide)),out:Item[]=[]
+  if(hung.leaves.length)out.push({...this.instances(tag,leafModel(),hung.matrices,hung.colors),shared:false,hung},{...this.instances({...tag,name:'Door fittings'},fittingsModel(),hung.matrices,hung.plain),shared:false,hung})
+  if(stalls.length){const hung=new Hung(stalls);out.push({...this.instances({...tag,name:'Cubicle doors'},leafModel(),hung.matrices,hung.colors),shared:false,hung})}
+  if(lifts.length){
+   const hung=new Hung(lifts),white=new Float32Array(lifts.length*3).fill(1),car=(name:string,lit:boolean)=>{
+    // Someone in a car has its doors behind them, and the car is nowhere until they open.
+    const item={...this.instances({...tag,name,...lit?{finish:'lamp' as const}:{}},carModel(lit),hung.cars!,white),shared:false,hung};item.mesh.frustumCulled=false;out.push(item)
+   }
+   out.push({...this.instances({...tag,name:'Lift doors'},leafModel(),hung.matrices,hung.colors),shared:false,hung});car('Lift cars',false);car('Lift car lights',true)
+  }
+  return out
+ }
+ /** Swing the doors for a camera at this place, as if a visitor stood under it. Says whether any is still moving. */
+ swing({x,y,z}:Vector3,seconds:number){
+  const turned=new Map<Hung,boolean>()
+  for(const {hung,mesh} of this.items){
+   if(!hung)continue
+   let moved=turned.get(hung)
+   if(moved===undefined)turned.set(hung,moved=hung.step(x,y-1.66,z,seconds))
+   if(moved)(mesh as InstancedMesh).instanceMatrix.needsUpdate=true
+  }
+  return [...turned.values()].some(Boolean)
  }
  lod(camera:Camera,moving:boolean,auto:boolean){
  // A long lens brings what is far away closer. A drawing to scale has no distance, and shows everything.

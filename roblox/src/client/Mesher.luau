@@ -83,6 +83,8 @@ local function shown(paint: any, glowing: boolean): Color3
 	return Color3.new(r * k, g * k, b * k)
 end
 
+Mesher.shown = shown
+
 --- The meshes of one part of the drawing, not yet in the world. Yields while Roblox makes them.
 --- `picture` is an image to show on it, where its panels say which piece of the image each takes.
 function Mesher.build(part: any, p: any, picture: Content?): { MeshPart }

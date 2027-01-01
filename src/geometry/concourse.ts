@@ -20,6 +20,7 @@ import {gatesBefore,lookOf,sectionNumber} from './naming'
 import {ceiling} from './ceiling'
 import {Frame,bayFrame,baySite,drawBay,walkFrame,type Pens,type Tones} from './interiors'
 import {Cladding,floorSkin,wallSkin} from './skins'
+import {posts,wallColumns} from './frames'
 import {flareOf} from './tunnels'
 import {wayMargin} from './walkout'
 import {gateSigns} from './signage'
@@ -75,9 +76,8 @@ function wall(f:Frame,pen:Pens,h:number,k:Look,q:Detail,n:number,bendy:boolean,f
   if(w>=5&&drop>=.9)for(const [i,u] of f.along(Math.min(6,Math.floor(w/4.5)),1.2).entries())if(f.sign(pen,'poster:'+(n+i)%4,u,-.03,roomHeight+.35,drop,1.6))f.box(steel,u,-.03,h-.42,1.7,.04,.04,steelDark)
  }
  if(q<2)return
- // A hose reel by the end, a service door on a long wall, and somewhere to sit or to leave a cup.
+ // A hose reel by the end, and somewhere to sit or to leave a cup.
  if(w>=2.4){f.box(s,-w/2+.7,-.09,.55,.62,.18,.82,'#b3372b');f.box(s,-w/2+.7,-.185,.9,.2,.01,.2,'#e9e5db')}
- if(w>=11){f.box(steel,w/2-1.4,-.03,0,1,.06,2.1,'#6f777c');f.sign(pen,'staff',w/2-1.4,-.062,1.45,.16,.8)}
  if(!furnish||w<6)return
  const u=w>=11?w/2-4.2:w/2-1.8
  f.box(s,u,-.3,.4,1.8,.42,.07,timber);for(const x of [-.75,.75])f.box(steel,u+x,-.3,0,.06,.36,.4,steelDark)
@@ -262,7 +262,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
  }
  if(w.hosts&&q){
   const info=l.plan.parts.find(a=>a.key===part)!,bendy=!!(l.plan.ellipse||l.plan.venue||info.corner&&info.type==='Rounded')
-  const pens:Pens={s,glass,glow,steel:metal,print,atlas:ctx.signs,skins,lights,labels,words:ctx.words},tones:Tones={concrete,steel,brand:p.equipment.brand,look:k},code=l.interiors?.brief.codes.egress??'Green Guide'
+  const pens:Pens={s,glass,glow,steel:metal,print,atlas:ctx.signs,skins,lights,labels,words:ctx.words,posts:fine>1?[...posts(l,p,zone),...wallColumns(l,p,zone)]:undefined},tones:Tones={concrete,steel,brand:p.equipment.brand,look:k},code=l.interiors?.brief.codes.egress??'Green Guide'
   // A covered concourse is a room: walls between the rooms, a ceiling over the route. An open one is rooms standing on a deck.
   const over=zone.decks[zone.decks.indexOf(d)+1],above=over&&l.walks[over.key]
   const covered=w.accessible,roofed=covered&&!(k.ceiling==='Open'&&!over),finished=k.ceiling==='Finished',soffit=finished?'#e6e3db':k.soffit
@@ -431,7 +431,9 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    }
   }else if(covered&&aisle>2.4){
    // Open to the sky: lights on posts along the inner wall, reaching over the route.
-   for(const u of lane.along(Math.max(1,Math.round(len/12)),3)){lane.box(metal,u,.3,0,.12,.12,4.3,steelDark);lane.box(metal,u,.9,4.3,.1,1.3,.08,steelDark);lane.box(glow,u,1.4,4.22,.5,.3,.07,'#fff1d2')}
+   // One that would stand before a room or a way through moves to the nearer end of it.
+   const taken=[...w.bays.filter(b=>b.band==='inner').map(b=>[b.from,b.to]),...[...w.portals,...w.players?[w.players]:[]].map(([a,b])=>[walkStation(w,a,-.3),walkStation(w,b,.3)])]
+   for(const at of lane.along(Math.max(1,Math.round(len/12)),3)){const t=atDistance(w.path,len/2+at),b=taken.find(([a,b])=>t>a&&t<b),u=b?distanceAt(w.path,t-b[0]<b[1]-t?b[0]:b[1])-len/2:at;lane.box(metal,u,.3,0,.12,.12,4.3,steelDark);lane.box(metal,u,.9,4.3,.1,1.3,.08,steelDark);lane.box(glow,u,1.4,4.22,.5,.3,.07,'#fff1d2')}
   }
  }
  if(baked)for(const x of [s,lit,print,...skins.all.map(x=>x[1])])for(let i=0;i<x.size;i+=4096){x.bake(lights,i,i+4096);yield}
