@@ -28,9 +28,10 @@ m.site(kind,()=>data?mappedSite(c,site,data,stats):generatedSite(c,site,stats))
 }
 m.style(mode,[],lift)
 const elapsed=performance.now()-start
-const pose=presetPose(view,p,l,innerWidth/innerHeight,!!kind,lift)
+// A view can also be a place to stand and what to look at from there.
+const pose=typeof view==='string'?presetPose(view,p,l,innerWidth/innerHeight,!!kind,lift):{fov:60,...view(p,l)}
 const camera=new PerspectiveCamera(pose.fov,innerWidth/innerHeight,2,6000)
-camera.position.copy(pose.position);camera.lookAt(pose.target)
+camera.position.copy(pose.position);camera.lookAt(pose.target.x,pose.target.y,pose.target.z)
 lights.update(p,l,dark,false,q,!!kind,lift*3)
 if(q)lights.environment();r.shadowMap.needsUpdate=true
 r.render(s,camera)

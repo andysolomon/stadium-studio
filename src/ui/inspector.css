@@ -61,6 +61,13 @@ button[aria-pressed=true] .step-design,.material-samples button[aria-pressed=tru
 .section-toggles [aria-pressed=true]{color:var(--accent);background:var(--selected);border-color:var(--accent)}
 .material-samples{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
 .material-samples svg{padding:4px}
+.board-group{display:grid;gap:2px;margin-top:6px}.board-group .material-samples{color:var(--secondary)}
+.board-kind{color:var(--quiet);font-size:.88rem}
+.board-map{display:grid;grid-template-columns:1fr 1.7fr 1fr;grid-template-rows:repeat(3,minmax(var(--hit),auto));gap:5px;margin:5px 0}
+.board-map button{border:1px solid var(--line);background:var(--field);color:var(--secondary);font-size:.86rem;line-height:1.15;padding:4px 5px;min-width:0;overflow-wrap:anywhere}
+.board-map button[aria-pressed=true]{border-color:var(--accent);background:var(--selected);color:var(--accent);font-weight:600}
+.board-map button:disabled{opacity:1}
+.board-field{display:grid;place-items:center;border:1px dashed var(--stroke);border-radius:var(--round);color:var(--quiet);font-size:.82rem}
 .scene-choices,.city-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .scene-choices button,.city-list button{justify-content:flex-start;padding:6px 9px;background:var(--field);border:1px solid var(--line);font-size:.92rem;min-height:max(36px,var(--hit));text-align:left;color:var(--secondary)}
 .scene-choices button[aria-pressed=true],.city-list button[aria-pressed=true]{border-color:var(--accent);background:var(--selected);color:var(--accent)}
@@ -76,7 +83,7 @@ button[aria-pressed=true] .step-design,.material-samples button[aria-pressed=tru
 [data-targets=true] .inspector-body .button{min-height:44px}
 @media(hover:hover){
  .inspector-footer:hover,.line-action:hover,.link-choice:hover,.scene-choices button:hover,.city-list button:hover{background:var(--hover)}
- .section-preview:hover,.plan-link:hover,.profiles button:hover svg,.material-samples button:hover svg{border-color:var(--accent)}
+ .section-preview:hover,.plan-link:hover,.profiles button:hover svg,.material-samples button:hover svg,.board-map button:hover{border-color:var(--accent)}
 }
 @media(max-height:730px){.inspector-footer{padding-block:9px}.inspector-head{padding-block:6px 10px}.inspector-group{padding-block:11px}}
 

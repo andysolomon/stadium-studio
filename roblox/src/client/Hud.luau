@@ -230,6 +230,18 @@ local function fill()
 		colors("Second seat colour", { "seating", "pattern", "secondary" }, p.seating.pattern.secondary)
 		colors("Club colour", { "equipment", "brand" }, p.equipment.brand)
 		cycler("Scoreboard", { "equipment", "board" }, p.equipment.board)
+		if p.equipment.board ~= "None" then
+			local size: number = p.equipment.boardSize or 1
+			local limits = Designs.settable["equipment.boardSize"]
+			local function resize(by: number)
+				ask({ kind = "set", path = { "equipment", "boardSize" }, value = math.clamp(math.round((size + by) * 4) / 4, limits[1], limits[2]) })
+			end
+			stepper("Scoreboard size", math.round(size * 100) .. "%", function()
+				resize(-0.25)
+			end, function()
+				resize(0.25)
+			end)
+		end
 		toggle("Crowd", { "crowd", "enabled" }, p.crowd.enabled)
 		if p.crowd.enabled then
 			stepper("Attendance", math.round(p.crowd.attendance * 100) .. "%", function()

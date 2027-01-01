@@ -5,7 +5,7 @@ import {act,actions,type Action} from '../app/actions'
 import {launch} from '../app/runtime'
 import {edit,goView,problem,select,set,type ArtworkScope,type Editor} from '../app/store'
 import {balconyReport} from '../engine/balcony'
-import {builtRoof,enclosed} from '../engine/layout'
+import {builtRoof} from '../engine/layout'
 import {lookOf} from '../geometry/naming'
 import {briefFor} from '../interiors/brief'
 import {facings,finishes,type Finishing} from '../interiors/look'
@@ -14,6 +14,7 @@ import {routesFor} from '../interiors/routes'
 import {accessCodes,egressCodes,saleCodes,sanitaryCodes} from '../interiors/standards'
 import {facadeStyles,frameTypes,isSide,lights,patternTypes,roofTypes,seatStyles,sides,type Pattern,type Project,type Target} from '../model/project'
 import {pickArtwork} from '../storage/images'
+import {BoardEditor} from './Boards'
 import {Button,ColorField,Numeric,PanelGroup,Select,TextField,Toggle} from './controls'
 import {Icon} from './icons'
 
@@ -194,12 +195,11 @@ export const SuitesEditor=(h:H,e:Editor)=>{
  ]:[],
  ]
 }
-export const EquipmentEditor=(h:H,{project:p}:Editor)=>{
- const a=p.equipment,{toggle,choice,change,color}=fields(h,'equipment',a)
+export const EquipmentEditor=(h:H,e:Editor)=>{
+ const a=e.project.equipment,{toggle,change,color}=fields(h,'equipment',a)
  return[
+ BoardEditor(h,e),
  PanelGroup(h,{title:'Display'},[
- choice('board','Scoreboard',['None','End board','Corner','Center hung','Cylinder','Halo','Traditional','Freestanding']),
- ['Cylinder','Halo','Center hung'].includes(a.board)&&!enclosed(p)&&h.p.class('warning help').children('This panel needs an overhead roof. ',Button(h,'','Edit roof').on('click',act.select('roof'))),
  toggle('ribbon','Ribbon boards'),toggle('signs','Signs & advertising'),
  ArtField(h,{title:'screen artwork',image:a.screen,label:'Screen artwork',group:'equipment',field:'screen'})]),
  PanelGroup(h,{title:'Brand'},[

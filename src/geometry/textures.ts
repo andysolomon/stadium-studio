@@ -147,26 +147,20 @@ export function fieldTexture(ctx:Context,fieldL:number,fieldW:number){
  if(track)c.restore()
  })
 }
-export function signTexture(ctx:Context,kind:'screen'|'advert'|'building'|'flag',label?:string){
+export function signTexture(ctx:Context,kind:'advert'|'building'|'flag',label?:string){
  const {p}=ctx,e=p.equipment
- const screen=kind==='screen',flag=kind==='flag'
- const aspect=screen?1.9:flag?1.6:kind==='building'?9:11.5
+ const flag=kind==='flag'
+ const aspect=flag?1.6:kind==='building'?9:11.5
  const width=ctx.q?1024:512
  return paintCanvas(width,Math.round(width/aspect),c=>{
  const w=c.canvas.width,h=c.canvas.height
- const image=ctx.image(screen?e.screen:kind==='advert'?e.sponsor:e.logo)
+ const image=ctx.image(kind==='advert'?e.sponsor:e.logo)
  const logo=ctx.image(e.logo)
  const name=(label??e.name).toUpperCase()
  c.fillStyle=e.brand;c.fillRect(0,0,w,h)
- if(image&&(screen||kind==='advert'||flag)){c.drawImage(image,0,0,w,h);return}
+ if(image&&(kind==='advert'||flag)){c.drawImage(image,0,0,w,h);return}
  c.fillStyle='#fffdf3';c.textAlign='center';c.textBaseline='middle'
- if(screen){
- c.fillStyle='#0000003d';c.fillRect(0,0,w,h*.22)
- c.fillStyle='#fffdf6';c.font='600 '+h*.097+'px Inter, sans-serif';c.fillText(name,w*.5,h*.12,w*.85)
- c.font='650 '+h*.42+'px Inter, sans-serif';c.fillText('0   –   0',w*.5,h*.52,w*.86)
- c.font='600 '+h*.076+'px Inter, sans-serif'
- c.fillText('HOME',w*.215,h*.83);c.fillText('00:00',w*.5,h*.83);c.fillText('AWAY',w*.78,h*.83)
- }else if(flag){
+ if(flag){
  c.font='900 '+h*.66+'px Inter, sans-serif';c.fillText(name[0]||'',w*.5,h*.56)
  }else{
  if(logo)c.drawImage(logo,h*.46,h*.12,h*.76,h*.76)
@@ -174,6 +168,78 @@ export function signTexture(ctx:Context,kind:'screen'|'advert'|'building'|'flag'
  if('letterSpacing'in c)c.letterSpacing=h*.063+'px'
  c.fillText(name,w*.5+(logo?h*.38:0),h*.535,w-(logo?2.4:1.15)*h)
  }
+ })
+}
+/** The picture on a scoreboard's screen, laid out for its proportions. A classic board has lamps in windows in place of a screen. */
+export function boardTexture(ctx:Context,aspect:number,classic=false){
+ const e=ctx.p.equipment,name=e.name.toUpperCase()
+ // Every shape gets about as many dots as the usual one.
+ const width=Math.min(2048,Math.round((ctx.q?1024:512)*Math.sqrt(aspect/1.9)))
+ return paintCanvas(width,Math.round(width/aspect),c=>{
+ const w=c.canvas.width,h=c.canvas.height,font=(size:number,weight=600)=>{c.font=weight+' '+size+'px Inter, sans-serif'}
+ c.textAlign='center';c.textBaseline='middle'
+ if(classic){
+ c.fillStyle=tone(e.brand,.42);c.fillRect(0,0,w,h)
+ const box=(words:string,x:number,y:number,wide:number,tall:number)=>{
+ c.fillStyle='#0b0d0c';c.fillRect(x-wide/2,y-tall/2,wide,tall)
+ c.strokeStyle='#e9e3d2';c.lineWidth=h*.008;c.strokeRect(x-wide/2,y-tall/2,wide,tall)
+ c.fillStyle='#ffc247';c.font='700 '+tall*.86+'px "IBM Plex Mono", monospace';c.fillText(words,x,y+tall*.05,wide*.92)
+ }
+ const title=(words:string,x:number,y:number,size:number)=>{c.fillStyle='#f6f1e2';font(size,700);c.fillText(words,x,y,w*.3)}
+ title('HOME',w*.17,h*.13,h*.11);title('GUEST',w*.83,h*.13,h*.11);title('TIME',w*.5,h*.13,h*.09)
+ box('00',w*.17,h*.43,w*.23,h*.42);box('00',w*.83,h*.43,w*.23,h*.42);box('00:00',w*.5,h*.38,w*.32,h*.32)
+ for(const [i,k] of ['SHOTS','PERIOD','SHOTS'].entries()){const x=w*(.17+.33*i);title(k,x-w*.055,h*.84,h*.065);box(i===1?'1':'00',x+w*.06,h*.83,w*(i===1?.05:.08),h*.17)}
+ return
+ }
+ c.fillStyle=e.brand;c.fillRect(0,0,w,h)
+ const image=ctx.image(e.screen)
+ if(image){
+ if(aspect>1.3&&aspect<2.5){c.drawImage(image,0,0,w,h);return}
+ // Whole and in its own proportions, as often as it fits beside itself.
+ const {width:iw,height:ih}=image as HTMLImageElement,k=Math.min(w/(iw||1),h/(ih||1)),n=Math.max(1,Math.floor(w/(iw*k)+.01))
+ for(let i=0;i<n;i++)c.drawImage(image,w*(i+.5)/n-iw*k/2,(h-ih*k)/2,iw*k,ih*k)
+ return
+ }
+ const ink='#fffdf6'
+ if(aspect>=2.5){
+ // The score in the middle, and the club to each side of it.
+ if(aspect<4.5){
+ c.fillStyle='#0000003d';c.fillRect(0,0,w,h*.2)
+ c.fillStyle=ink;font(h*.12);c.fillText(name,w/2,h*.11,w*.8)
+ font(h*.58,650);c.fillText('0 – 0',w/2,h*.53,w*.5)
+ font(h*.13);c.fillText('00:00',w/2,h*.89)
+ font(h*.19);c.fillText('HOME',w*.15,h*.55,w*.2);c.fillText('AWAY',w*.85,h*.55,w*.2)
+ return
+ }
+ const half=h*1.55,logo=ctx.image(e.logo),room=w/2-half
+ c.fillStyle='#0000003d';c.fillRect(w/2-half,0,half*2,h)
+ c.fillStyle=ink
+ font(h*.56,650);c.fillText('0 – 0',w/2,h*.45,half*.95)
+ font(h*.15);c.fillText('00:00',w/2,h*.85)
+ font(h*.2);c.fillText('HOME',w/2-half*.74,h*.46,half*.45);c.fillText('AWAY',w/2+half*.74,h*.46,half*.45)
+ // A long screen says the name more than once rather than larger.
+ const n=Math.max(1,Math.round(room/(h*5)))
+ for(const side of [0,1])for(let i=0;i<n;i++){
+ const x=side*(w/2+half)+room*(i+.5)/n
+ if(logo&&room/n>h*1.6){c.drawImage(logo,x-h*.35,h*.15,h*.7,h*.7);continue}
+ font(h*.34,700);c.fillText(name,x,h*.52,room/n*.84)
+ }
+ return
+ }
+ if(aspect<=1.3){
+ const u=Math.min(h,w*2)
+ c.fillStyle='#0000003d';c.fillRect(0,0,w,h*.14)
+ c.fillStyle=ink
+ font(u*.06);c.fillText(name,w/2,h*.075,w*.88)
+ for(const [i,who] of ['HOME','AWAY'].entries()){font(u*.055);c.fillText(who,w/2,h*(.21+i*.34));font(u*.25,650);c.fillText('0',w/2,h*(.36+i*.34))}
+ font(u*.08);c.fillText('00:00',w/2,h*.92)
+ return
+ }
+ c.fillStyle='#0000003d';c.fillRect(0,0,w,h*.22)
+ c.fillStyle=ink;font(h*.097);c.fillText(name,w*.5,h*.12,w*.85)
+ font(h*.42,650);c.fillText('0   –   0',w*.5,h*.52,w*.86)
+ font(h*.076)
+ c.fillText('HOME',w*.215,h*.83);c.fillText('00:00',w*.5,h*.83);c.fillText('AWAY',w*.78,h*.83)
  })
 }
 export function stageScreenTexture(ctx:Context){
