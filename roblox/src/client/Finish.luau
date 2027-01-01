@@ -7,7 +7,7 @@ export type Look = { material: Enum.Material, transparency: number, reflectance:
 
 local materials: { [string]: Enum.Material } = {
 	stone = Enum.Material.Concrete,
-	interior = Enum.Material.SmoothPlastic,
+	interior = Enum.Material.Plaster,
 	metal = Enum.Material.Metal,
 	glass = Enum.Material.Glass,
 	facade = Enum.Material.SmoothPlastic,
@@ -24,18 +24,22 @@ local materials: { [string]: Enum.Material } = {
 	context = Enum.Material.Concrete,
 	crowd = Enum.Material.SmoothPlastic,
 }
---- The patterned surfaces of the interiors, by the name the app gives each.
+--- The patterned surfaces of the interiors, by the name the app gives each. See skinKinds in src/geometry/skins.ts.
 local skins: { [string]: Enum.Material } = {
 	brick = Enum.Material.Brick,
-	tile = Enum.Material.Marble,
+	block = Enum.Material.Brick,
+	tile = Enum.Material.CeramicTiles,
+	checker = Enum.Material.CeramicTiles,
 	timber = Enum.Material.WoodPlanks,
-	wood = Enum.Material.Wood,
-	concrete = Enum.Material.Concrete,
-	carpet = Enum.Material.Fabric,
-	terrazzo = Enum.Material.Granite,
-	stone = Enum.Material.Slate,
+	boards = Enum.Material.WoodPlanks,
 	metal = Enum.Material.DiamondPlate,
-	plaster = Enum.Material.Plaster,
+	concrete = Enum.Material.Concrete,
+	slab = Enum.Material.Concrete,
+	polished = Enum.Material.Concrete,
+	terrazzo = Enum.Material.Granite,
+	paving = Enum.Material.Pavement,
+	paint = Enum.Material.Plaster,
+	acoustic = Enum.Material.Plaster,
 }
 
 --- How a part of the drawing is shown. `p` is the design it belongs to.
@@ -61,6 +65,10 @@ function Finish.of(part: any, p: any): Look
 	elseif finish == "facade" then
 		if p.facade.metalness > 0.5 then
 			material = Enum.Material.Metal
+		elseif string.find(string.lower(part.name or ""), "concrete", 1, true) then
+			material = Enum.Material.Concrete
+		elseif string.find(string.lower(part.name or ""), "brick", 1, true) then
+			material = Enum.Material.Brick
 		end
 		reflectance = math.clamp(p.facade.metalness * (1 - p.facade.roughness) * 0.4, 0, 0.3)
 	elseif finish == "field" and p.sport.kind == "Ice hockey" then

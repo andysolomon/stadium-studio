@@ -16,6 +16,7 @@ import {tunnels} from '../../src/geometry/tunnels'
 import {walkout} from '../../src/geometry/walkout'
 import type {Context,Detail,Part} from '../../src/geometry/types'
 import {makePreset} from '../../src/model/presets'
+import type {Project} from '../../src/model/project'
 
 // The drawing asks a browser for a canvas to paint its pictures on. What is on them makes no difference here.
 const nothing:any=new Proxy(()=>nothing,{get:(_,k)=>k==='canvas'?{width:1,height:1}:k==='width'?1:nothing,set:()=>true})
@@ -43,15 +44,17 @@ export function furnished(venue:number){
  const c:Context={p,l,q:1,close:true,image:()=>undefined,signs:signLayout(lookOf(p,l),p.equipment.name||p.name),skins:kind=>({skin:kind}) as never}
  return l.decks.flatMap(d=>l.walks[d.key]?concourse(c,d).map(x=>({...summary(x,d.key),closeRoom:x.closeRoom})):[])
 }
-export function drawing(venue:number,detail:Detail){
- const p=makePreset(venue),l=solve(p),list:ReturnType<typeof summary>[]=[]
+export const drawing=(venue:number,detail:Detail)=>drawn(makePreset(venue),detail).map(x=>summary(x.part,x.job))
+/** Every part of a venue as the app draws it, with the piece of the venue it came from. */
+export function drawn(p:Project,detail:Detail){
+ const l=solve(p),list:{job:string;part:Part}[]=[]
  const c:Context={p,l,q:detail,image:()=>undefined,signs:signLayout(lookOf(p,l),p.equipment.name||p.name),skins:kind=>({skin:kind}) as never}
- const add=(job:string,parts:Part[])=>list.push(...parts.map(x=>summary(x,job)))
+ const add=(job:string,parts:Part[])=>list.push(...parts.map(part=>({job,part})))
  add('platform',platform(c));add('field',field(c))
  if(l.event.active)add('event',eventGeometry(c))
- const drawn=l.plan.venue?.drawn
- if(p.roof.kind==='Freeform'&&drawn?.roof)add('sculpt',sculptedRoof(c))
- if(l.plan.survey&&!drawn)add('landmark',landmark(c))
+ const survey=l.plan.venue?.drawn
+ if(p.roof.kind==='Freeform'&&survey?.roof)add('sculpt',sculptedRoof(c))
+ if(l.plan.survey&&!survey)add('landmark',landmark(c))
  add('equipment',equipment(c))
  add('undercroft',undercroft(c))
  for(const z of l.zones){

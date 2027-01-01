@@ -7,6 +7,9 @@ import {concourse} from '../geometry/concourse'
 import {lookOf} from '../geometry/naming'
 import {passages,tunnels} from '../geometry/tunnels'
 import {frame} from '../geometry/structure'
+import {bowl,openEnd} from '../geometry/bowl'
+import {suiteSection} from '../engine/suite-section'
+import {sample} from '../engine/plan'
 import type {Context,Part} from '../geometry/types'
 
 const at=(id:number)=>{const p=makePreset(id),l=solve(p);return{p,l,ctx:{p,l,q:1,image:()=>undefined} as unknown as Context}}
@@ -49,12 +52,44 @@ describe('closing the building off from its frame',()=>{
    expect(hit(parts,v(-.2),v(.2)),String(t)).toBe(shut)
   }
  })
- it('leaves out the wall behind the seats where suites close that gap',()=>{
+ it('keeps the wall behind the seats clear of the suites, and closes the slot over their roof',()=>{
   const wall=(suites:boolean)=>{
    const p=makePreset(0);p.suites.enabled=suites
-   const l=solve(p),z=l.zones.find(z=>z.part==='west')!
-   return frame({p,l,q:1,image:()=>undefined} as unknown as Context,z).find(x=>x.name==='Walls behind the seats')?.geometry.index?.count??0
+   const l=solve(p),z=l.zones.find(z=>z.part==='west')!,part=frame({p,l,q:1,image:()=>undefined} as unknown as Context,z).find(x=>x.name==='Walls behind the seats')!
+   part.geometry.computeBoundingBox()
+   return{low:part.geometry.boundingBox!.min.y,roof:suiteSection(p,z)}
   }
-  expect(wall(false)).toBeGreaterThan(wall(true))
+  const plain=wall(false),suited=wall(true)
+  expect(plain.roof).toBeUndefined()
+  expect(suited.low).toBeGreaterThan(plain.low+1)
+  expect(suited.low).toBeGreaterThan(suited.roof!.floor.y0+suited.roof!.height-.01)
+ })
+ it('finishes an open end in concrete that stands clear of everything cut off behind it',()=>{
+  for(const id of [2,4,7]){
+   const {l,ctx}=at(id),z=l.zones.find(z=>z.enabled&&z.decks.length&&openEnd(l,z.decks[0],1).length>z.decks[0].rows.length*.9)!,parts=frame(ctx,z),wall=parts.filter(x=>x.name==='Stand end walls')
+   const d=z.decks[0],row=d.rows[d.rows.length>>1],e=sample(l.plan,z.part,1,row.front),o=sample(l.plan,z.part,.99,row.front),n=Math.hypot(e.x-o.x,e.z-o.z),v=(out:number,y:number)=>new Vector3(e.x+(e.x-o.x)/n*out,y,e.z+(e.z-o.z)/n*out)
+   expect(hit(wall,v(1,row.front.y1*.5),v(.15,row.front.y1*.5)),`${id} face`).toBe(true)
+   // The cut ends of the rooms and the frame stay behind it.
+   const others=[...parts.filter(x=>x.name!=='Stand end walls'),...concourse(ctx,d)]
+   for(const y of [1.5,3])expect(hit(others,v(2,y),v(.27,y)),`${id} at ${y} m`).toBe(false)
+  }
+ })
+})
+describe('rails at the open ends',()=>{
+ it.each([2,3,4,7,20])('stand on every row and landing of preset %i that ends over a drop, and nowhere else',id=>{
+  const {l,ctx}=at(id);let open=0
+  for(const d of l.decks)for(const end of [0,1] as const){
+   const floors=openEnd(l,d,end),i=l.zones.findIndex(z=>z.part===d.part),n=l.zones[(i+(end?1:7))%8]
+   if(!floors.length)continue
+   open++
+   if(!n.enabled||!n.decks.length)expect(floors.length,d.key).toBeGreaterThan(d.rows.length*.8)
+   const rails=bowl(ctx,d).filter(x=>x.name==='Rails and portals')
+   for(const f of [floors[0],floors[floors.length>>1],floors.at(-1)!]){
+    const at=(t:number)=>{const a=sample(l.plan,d.part,t,f.from),b=sample(l.plan,d.part,t,f.to);return new Vector3((a.x+b.x)/2,a.y,(a.z+b.z)/2)},a=at(end?1-.6/f.length:.6/f.length),b=at(end)
+    // Something between the knee and the chest of whoever walks along the row and off its end.
+    expect([.4,.5,.6,.7,.8,.9,1,1.1,1.2,1.3,1.4].some(h=>[0,.02,.04].some(k=>hit(rails,a.clone().setY(a.y+h+k),b.clone().setY(b.y+h+k)))),d.key+' end '+end).toBe(true)
+   }
+  }
+  expect(open).toBeGreaterThan(0)
  })
 })

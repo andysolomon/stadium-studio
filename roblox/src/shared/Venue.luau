@@ -368,8 +368,9 @@ end
 
 --- Keep walkable assemblies at playing detail. Even a small change of
 --- facade subdivision can move a panel across a gate. Close-up jobs also
---- carry the actual posts, stadium turnstiles, stair guards and landings.
-local occupied = { facade = true, frame = true, walkout = true, landmark = true, tunnels = true, concourse = true, undercroft = true }
+--- carry the actual posts, stadium turnstiles, stair guards and landings,
+--- the rails of the seats, and the press cabin, which has no outline at all.
+local occupied = { facade = true, frame = true, walkout = true, landmark = true, tunnels = true, concourse = true, undercroft = true, suites = true, gantry = true, bowl = true }
 function Venue.ground(p: any, l: any): { Job }
 	local near: { [string]: Job } = {}
 	for _, job in Venue.jobs(p, l, 1) do

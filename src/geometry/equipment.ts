@@ -1,5 +1,7 @@
 import {spiralPoint,spirals,type Spiral} from '../engine/spirals'
-import {distinctStations,walkFace} from '../engine/walk-section'
+import {distinctStations,gaps,walkFace,walkStation} from '../engine/walk-section'
+import {gateLink} from '../engine/access'
+import {gateWidth} from '../engine/circulation'
 import {hasRoof,type Zone} from '../engine/layout'
 import {arc,flat,gradeOf,level,point,sample,shifted,type Plan,type Sample} from '../engine/plan'
 import {isCorner,segments,type Segment} from '../model/project'
@@ -15,6 +17,13 @@ import {behind,doorway,scoreboards} from './boards'
 function facadeBase(plan:Plan,part:Segment,t:number):Sample{
  const h=plan.parts[segments.indexOf(part)],{wall}=plan.survey!
  return {...point(plan,part,t,h.corner?wall[h.j]+(wall[(h.j+1)%4]-wall[h.j])*t:wall[h.j]),y:0}
+}
+/** The edge of the paving: a kerb where there is a step down to the ground, and a parapet where the street stands high
+ * over it, as it does all round a bowl that is sunk into its site. */
+function brink(s:Surface,a:ReturnType<typeof V>,b:ReturnType<typeof V>,top:string){
+ if(a.y<1){s.beam(up(a,-.1),up(b,-.1),.3,.3,'#ceccc2');return}
+ s.beam(up(a,.42),up(b,.42),.3,1.34,shade(top,.94))
+ s.beam(up(a,1.12),up(b,1.12),.42,.08,'#ceccc2')
 }
 /** The street wraps around the ramp towers. A sunken ramp needs an
  * open well joined to the building all the way down to its first bridge. */
@@ -83,7 +92,7 @@ function rampApron(ctx:Context,s:Surface,towers:Spiral[],top:string){
  for(const [i,a] of rim.entries()){
   const b=rim[(i+1)%rim.length]
   s.quad(a,{...a,y:-.67},{...b,y:-.67},b,shade(top,.74))
-  s.beam(up(a,-.1),up(b,-.1),.3,.3,'#ceccc2')
+  brink(s,a,b,top)
  }
 }
 export function platform(ctx:Context,table=false){
@@ -103,6 +112,7 @@ export function platform(ctx:Context,table=false){
  if(ground){
  const inner=l.zones.flatMap(z=>Array.from({length:32},(_,j)=>{const p=radial({...facadeBase(l.plan,z.part,j/32),y:g},0,.2);return[p.x,p.z]})).flat()
  s.polygon([ground.flat(),inner],g,top,-.67,shade(top,.74))
+ for(const [i,[x,z]] of ground.entries()){const [u,w]=ground[(i+1)%ground.length];if(g>1)brink(s,V(x,g,z),V(u,g,w),top)}
  }
  for(const z of l.zones){
  const at=(t:number,out:number)=>radial({...facadeBase(l.plan,z.part,t),y:g},0,out)
@@ -118,6 +128,17 @@ export function platform(ctx:Context,table=false){
  return gap.length?at(t,inset-Math.min(3,...gap)):wall
  }
  const inside=(t:number)=>lobby?{...walkFace(l.plan,z.part,lobby,'inner',t,Math.max(0,lobby.apron)),y:g}:cover(t)
+ // Where rooms below street level run along the wall, the street ends over them. It has a parapet there, open at each way in.
+ const ways=z.decks.flatMap(d=>{const w=l.walks[d.key];return(w?.gates??[]).map(t=>{const half=(gateLink(w,t)?.landing??gateWidth)/2+.1;return[walkStation(w,t,-half),walkStation(w,t,half)] as [number,number]})})
+ const deep=!lobby&&z.decks.some(d=>{const w=l.walks[d.key];return w?.hosts&&w.accessible&&w.floor<g-1})
+ if(deep)for(const [a,b] of gaps(ways,1,0)){
+ const n=Math.max(1,Math.ceil((b-a)*32))
+ for(let j=0;j<n;j++){
+ const [u,v]=[j,j+1].map(k=>{const t=a+(b-a)*k/n;return radial({...facadeBase(l.plan,z.part,t),...inside(t)},0,.12)})
+ s.beam(up(u,.55),up(v,.55),.18,1.1,shade(top,.92))
+ s.beam(up(u,1.13),up(v,1.13),.26,.07,'#ceccc2')
+ }
+ }
  for(let j=0;j<32;j++){
  const a=j/32,b=(j+1)/32,i0=inside(a),i1=inside(b),o0=at(a,apron),o1=at(b,apron)
  // The street faces up, as every floor does: the game makes solid ground only of what does.
@@ -126,7 +147,7 @@ export function platform(ctx:Context,table=false){
  s.quad(i1,{...i1,y:-.2},{...i0,y:-.2},i0,shade(top,.6))
  s.tri(V(0,-.119,0),{...i1,y:-.119},{...i0,y:-.119},top)
  if(ground)continue
- s.beam(up(o0,-.1),up(o1,-.1),.3,.3,'#ceccc2')
+ brink(s,o0,o1,top)
  for(const k of [.34,.67])s.beam(mix(i0,o0,k),mix(i1,o1,k),.05,.02,'#918d80')
  if(j%2===0)s.beam(i0,o0,.05,.02,'#918d80')
  }

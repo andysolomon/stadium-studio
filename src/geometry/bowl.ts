@@ -9,8 +9,15 @@ import {blend,mix,radial,shade,Sweep,up,type Tone} from './surface'
 
 function guard(s:Sweep,edge:Edge,color:Tone,step:number,from=0,to=1,height=.94){
  const count=Math.max(1,Math.ceil(arc(s.plan,s.part,edge).length*(to-from)/step))
+ // A measured outline can run askew to the line its depths are set out on, and a swept bar is then squeezed flat. Its rails
+ // are straight bars from post to post.
+ if(s.plan.survey)for(let i=0;i<count;i++){
+ const a=s.at(from+(to-from)*i/count,edge),b=s.at(from+(to-from)*(i+1)/count,edge)
+ s.beam(up(a,height),up(b,height),.066,.06,color);s.beam(up(a,height*.53),up(b,height*.53),.042,.04,color)
+ }else{
  s.trim(shifted(edge,0,height),.066,.06,color,from,to)
  s.trim(shifted(edge,0,height*.53),.042,.04,color,from,to)
+ }
  for(let i=0;i<=count;i++){
  const a=s.at(from+(to-from)*i/count,edge)
  s.beam(a,up(a,height),.064,.064,color)
@@ -49,7 +56,9 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alo
  }
  for(const [j,k] of [from,to].entries()){
  const a=s.at(k,cheek),b=s.at(k,exit),c=s.at(k,ceiling),m=s.at(k,level(ceiling,a.y))
- s.quad(a,m,c,up(a,lip),concrete)
+ // In lengths of a few rows, so that the wall the game makes of each keeps to the rake.
+ const pieces=q?Math.max(1,Math.ceil((row.index-begin.index)/3)):1
+ for(let i=0;i<pieces;i++){const u=i/pieces,v=(i+1)/pieces;s.quad(mix(a,m,u),mix(a,m,v),mix(up(a,lip),c,v),mix(up(a,lip),c,u),concrete)}
  if(shut)s.quad(m,b,up(b,c.y-b.y),c,wall)
  if(q){
  const x=j?.075:-.075
@@ -58,7 +67,7 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alo
  // leaving the ends of the seats visible through the rails.
  const z=radial(a,x),end=radial(c,x,0,row.back.y0-c.y)
  const n=Math.max(1,Math.ceil((row.index-begin.index)/2))
- for(const h of [.46,.92])trim.beam(up(z,lip+h),up(end,h),.04,.04,steel)
+ for(const h of [.46,.92])trim.beam(up(z,lip+h),up(end,h),.05,.04,steel)
  for(let i=0;i<=n;i++){
   const p=mix(up(z,lip),end,i/n)
   trim.beam(up(p,-.36),up(p,.92),.04,.04,steel)
@@ -71,10 +80,67 @@ function portals(s:Sweep,trim:Sweep,d:Deck,concrete:Tone,steel:Tone,q:number,alo
  trim.beam(radial(a,x,0,lip+.03),radial(c,x,0,.7),.05,.05,steel)
  }
  }
+ // Somebody in the row above the opening has the same drop before them as those beside it.
+ if(q){
+  // It stands on the edge of that row, or across the walkway there.
+  const over=d.rows[stop+1]?.front??row.back,head=shifted(level(row.back,over.y0),.08)
+  for(const h of [.94,.5])trim.trim(shifted(head,0,h),.06,.05,steel,from,to)
+  for(const k of [from,to]){const a=s.at(k,head);trim.beam(up(a,-.4),up(a,.94),.05,.05,steel)}
+ }
  if(shut)s.band(shifted(level(exit,ceiling.y0),0,.03),ceiling,shade(concrete,.42),from,to)
  s.band(ceiling,shifted(row.back,.04,.18),wall,from,to)
  }
 }
+/** How far the floor beside a row may drop before the end of the row needs a rail. */
+const ledge=.9
+/**
+ * Every floor of the tier that ends in the air at one side of it, front to back: each row, then the landing behind the
+ * last. A stand alongside closes the end only where it is as deep and about as high, which a lower or shorter one is not.
+ */
+export function openEnd(l:Context['l'],d:Deck,end:0|1){
+ const at=l.zones.findIndex(z=>z.part===d.part),z=l.zones[(at+(end?1:-1)+l.zones.length)%l.zones.length]
+ const near=z.enabled?z.decks:[],o=1-end
+ const beside=(depth:number,y:number)=>near.some(n=>{
+  const on=(from:number,to:number,h:number)=>from<=depth&&to>=depth&&h>y-ledge&&h<y+2.2
+  if(n.cut&&depth>rowLimit(l.plan,n.part,o))return false
+  const last=lerp(n.back.d0,n.back.d1,o)
+  return n.rows.some(r=>on(lerp(r.front.d0,r.front.d1,o)-r.landing,lerp(r.back.d0,r.back.d1,o),lerp(r.front.y0,r.front.y1,o)))||on(last,last+n.config.rear,lerp(n.back.y0,n.back.y1,o))
+ })
+ const shut=(r:Row)=>r.holes.some(h=>(h.kind==='cut'||h.kind==='portal'||h.kind==='players')&&(end?atDistance(r.path,h.end)>=1-1e-6:atDistance(r.path,h.start)<=1e-6))
+ const open=(from:number,to:number,y:number)=>[.1,.5,.9].some(f=>!beside(lerp(from,to,f),y))
+ const floors:{from:Edge;to:Edge;length:number}[]=[]
+ for(const r of d.rows){
+  const from=shifted(r.front,-r.landing),a=lerp(from.d0,from.d1,end),b=lerp(r.back.d0,r.back.d1,end),y=lerp(r.front.y0,r.front.y1,end)
+  if(!shut(r)&&y>ledge*.6&&open(a,b,y))floors.push({from,to:r.back,length:r.path.length})
+ }
+ const rear=d.config.rear,b=lerp(d.back.d0,d.back.d1,end),y=lerp(d.back.y0,d.back.y1,end)
+ // Beside a stand cut down to a lower rim, a parapet closes the landing instead.
+ if(!d.cut&&rear>.05&&!near[d.level]?.cut&&open(b,b+rear,y))floors.push({from:d.back,to:shifted(d.back,rear),length:d.rows.at(-1)!.path.length})
+ return floors
+}
+/** A rail up the open end of a tier. It follows the rake, tall enough to hold somebody a row further up. */
+function endRail(s:Sweep,l:Context['l'],d:Deck,end:0|1,color:Tone,q:number){
+ const floors=openEnd(l,d,end),high=1.25,group=q===2?2:q?3:6
+ const spot=(e:Edge,length:number)=>s.at(end?1-.07/length:.07/length,e)
+ const rails=q?[high,high*.68,high*.36]:[high]
+ const post=(p:ReturnType<typeof spot>)=>s.beam(p,up(p,high),.064,.064,color)
+ const run=(a:ReturnType<typeof spot>,b:ReturnType<typeof spot>)=>{
+  for(const [i,h] of rails.entries())s.beam(up(a,h),up(b,h),i?.042:.066,i?.04:.06,color)
+ }
+ for(let i=0;i<floors.length;){
+  // Floors that follow on from each other share a length of rail, except the level one behind the last row.
+  let j=i+1
+  const flat=(k:number)=>floors[k].from===d.back
+  while(j<floors.length&&j-i<group&&!flat(i)&&!flat(j)&&joined(floors[j-1].to,floors[j].from,end))j++
+  const a=spot(floors[i].from,floors[i].length),next=floors[j],follows=!!next&&joined(floors[j-1].to,next.from,end)
+  const b=follows?spot(next.from,next.length):spot(floors[j-1].to,floors[j-1].length)
+  post(a)
+  run(a,b)
+  if(!follows)post(b)
+  i=j
+ }
+}
+const joined=(a:Edge,b:Edge,end:0|1)=>Math.abs(lerp(a.d0,a.d1,end)-lerp(b.d0,b.d1,end))<.02
 function aisle(s:Sweep,trim:Sweep,d:Deck,r:Row,concrete:Tone,steel:Tone,q:number,flight?:CornerFlight){
  const t=d.config,n=t.sections,cell=r.path.length/n,width=Math.min(t.aisle,cell*.64)
  const next=d.rows[r.index+1]
@@ -204,13 +270,18 @@ export function bowl(ctx:Context,d:Deck,flight=cornerFlight(ctx.l,d)){
  }
  }
  if(t.rail&&q){
- for(const [u,v] of open)guard(trim,shifted(d.front,-.12),steel,q===2?1.5:2.4,u,v)
+ for(const [u,v] of open)guard(trim,shifted(d.front,-.12),steel,q===2?1.5:2.4,u,v,d.level?1.15:.94)
+ // At the foot of each aisle of an upper tier it is taller still: people come down the steps straight at it.
+ if(d.level>0){const r=d.rows[0],n=t.sections,cell=r.path.length/n,half=Math.min(t.aisle,cell*.64)/2+.25
+  for(let i=0;i<=n;i++){const a=Math.max(0,atDistance(r.path,i*cell-half)),b=Math.min(1,atDistance(r.path,i*cell+half));if(b-a>1e-6&&open.some(([u,v])=>a>=u-1e-6&&b<=v+1e-6))guard(trim,shifted(d.front,-.12),steel,2.4,a,b,1.45)}
+ }
  }
  // Behind the last row there can be a long drop. That rail is there from any distance, and tall enough not to be hopped over.
  const protectedRear=p.suites.location===d.level&&suiteSection(p,zoneFor(l,part))?.protectedRear
  // Nor is there a drop where the next tier stands straight behind the landing.
  const closed=zoneFor(l,part).decks[d.level+1]?.sill!==undefined
  if(t.rail&&!d.cut&&!protectedRear&&!closed)for(const {edge,from,to} of landingRuns(d,flight))guard(trim,shifted(edge,t.rear),steel,2.7,from,to,1.12)
+ if(t.rail)for(const end of [0,1] as const)endRail(trim,l,d,end,steel,q)
  // Beside a stand cut down to a lower rim, the landing behind the last row ends in the air.
  if(!d.cut&&t.rear>.05)for(const end of [0,1]){
   const at=l.zones.findIndex(z=>z.part===part),z=l.zones[(at+(end?1:-1)+l.zones.length)%l.zones.length]

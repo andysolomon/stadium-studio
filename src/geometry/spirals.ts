@@ -18,10 +18,10 @@ function tower(ctx:Context,r:Spiral){
   s.quad(up(d,-depth),up(c,-depth),up(b,-depth),up(a,-depth),under)
  }
  function guard(a:V,b:V,aa:V,bb:V){
-  s.quad(up(a,-depth),up(b,-depth),up(b,1.1),up(a,1.1),parapet)
+  s.quad(up(a,-depth),up(b,-depth),up(b,1.25),up(a,1.25),parapet)
   if(!q)return
-  s.quad(aa,up(aa,1.1),up(bb,1.1),bb,edge)
-  s.quad(up(a,1.1),up(b,1.1),up(bb,1.1),up(aa,1.1),cap)
+  s.quad(aa,up(aa,1.25),up(bb,1.25),bb,edge)
+  s.quad(up(a,1.25),up(b,1.25),up(bb,1.25),up(aa,1.25),cap)
   const x=up(mix(a,aa,1.55),.92),y=up(mix(b,bb,1.55),.92)
   steel.beam(x,y,.055,.055,rail)
   if(q===2)steel.beam(up(aa,.83),x,.042,.04,rail)

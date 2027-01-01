@@ -29,10 +29,10 @@ local skipFinish = { lamp = true, graphic = true, plants = true, crowd = true, w
 
 --- Whether a part of the drawing is something a player could walk into.
 function Solid.takes(part: any): boolean
-	-- Some surveyed canopies include the podium, its street glazing and
-	-- bearing blades in the roof job. Keep those solid down to grade.
+	-- A roof stops whoever jumps at it and holds whoever lands on it. Of what carries it only the surveyed framing is
+	-- solid: some surveyed canopies include the podium, its street glazing and bearing blades, which go down to grade.
 	if part.layer == "roof" then
-		return part.name == "Surveyed roof" or part.name == "Surveyed roof glazing" or part.name == "Surveyed roof framing"
+		return part.finish ~= "metal" or part.name == "Surveyed roof framing"
 	end
 	return not skipLayer[part.layer] and not skipFinish[part.finish] and part.name ~= "Playing equipment"
 end
@@ -69,6 +69,7 @@ function Solid.plates(parts: { any }): Plates
 		-- The sides of a tunnel are drawn in slices less than half a metre long where its ceiling comes down to the seats.
 		-- Left out as trim, they were walls that anyone could walk through into the frame of the building.
 		local support = part.layer == "structure" or part.layer == "facade" or part.layer == "roof" or string.find(part.name, "unnel structure", 1, true) ~= nil
+		local rails = string.find(part.name, "Rails and portals", 1, true) ~= nil
 		for k = 0, part.geometry.panels - 1 do
 			local at = k * 80
 			local nx, ny, nz = read(data, at + 48), read(data, at + 52), read(data, at + 56)
@@ -77,14 +78,17 @@ function Solid.plates(parts: { any }): Plates
 			local cx, cy, cz = read(data, at + 24), read(data, at + 28), read(data, at + 32)
 			if read(data, at + 76) == 3 then
 				-- A level triangle of some size: the ground inside a bowl, a floor with a corner cut off.
+				-- A roof of petals is made of them too, at whatever slope each one has.
 				local ux, uz, vx, vz = bx - ax, bz - az, cx - ax, cz - az
-				if abs(ny) > 0.99 and abs(ux * vz - uz * vx) >= 1 then
+				if abs(ny) > (if part.layer == "roof" then 0.35 else 0.99) and abs(ux * vz - uz * vx) >= 1 then
 					corners(data, at, at + 12, at + 24, if ny > 0 then depth else Solid.ceiling, if ny > 0 then 0 else Solid.ceiling)
 				end
 				continue
 			end
 			local dx, dy, dz = read(data, at + 36), read(data, at + 40), read(data, at + 44)
-			local floor, lid = ny > 0.6, ny < -0.6
+			-- The side of a dome or the petal of a roof is steeper than any floor, and holds all the same.
+			local level = if part.layer == "roof" then 0.35 else 0.6
+			local floor, lid = ny > level, ny < -level
 			if not floor and not lid and abs(ny) >= 0.35 then
 				continue
 			end
@@ -123,7 +127,8 @@ function Solid.plates(parts: { any }): Plates
 				-- The underside of a beam, a lamp or a sign.
 				continue
 			end
-			if (floor or lid) and spare > 0.25 and spare > long * wide * 0.07 then
+			-- On a wide panel a small part of it is still a ledge of nothing that somebody can stand on.
+			if (floor or lid) and spare > 0.25 and (spare > long * wide * 0.07 or spare > max(long, wide) * 0.15) then
 				local deep, lift = if lid then Solid.ceiling else depth, if lid then Solid.ceiling else 0
 				corners(data, at, at + 12, at + 24, deep, lift)
 				corners(data, at, at + 24, at + 36, deep, lift)
@@ -132,7 +137,8 @@ function Solid.plates(parts: { any }): Plates
 			if floor then
 				-- A narrow strip is kept when it is long: floors are drawn in strips, and a gap between two is a hole. So
 				-- is the top of a handrail, which under it becomes the bar that keeps people on a stair.
-				if min(long, wide) < 0.01 or long * wide < 0.15 and (max(long, wide) < 1 or min(long, wide) < 0.04) then
+				-- Round a curved stand the rail at the edge of the seats comes in pieces shorter than a metre.
+				if min(long, wide) < 0.01 or long * wide < 0.15 and (max(long, wide) < (if rails then 0.3 else 1) or min(long, wide) < 0.04) then
 					continue
 				end
 				thick = depth
@@ -165,8 +171,9 @@ function Solid.plates(parts: { any }): Plates
 				-- end to end and is still only a hand's width tall, so it is measured straight up through its middle.
 				local tall = min(long / max(abs(uy), 1e-6), wide / max(abs(wy), 1e-6))
 				-- A narrow structural post can still stop a player. Keep it
-				-- without turning every fitting or strip of trim into a wall.
-				local width = if support and tall >= 1.3 then 0.18 else 0.5
+				-- without turning every fitting or strip of trim into a wall. On a concourse the pier beside a lift door can
+				-- be as narrow, and whoever got past it would be in the shaft.
+				local width = if support and tall >= 1.3 then 0.18 elseif part.layer == "concourse" and tall >= 1.9 then 0.3 else 0.5
 				if tall < 0.9 or max(long, wide) < 0.6 or min(long, wide) < width then
 					continue
 				end
@@ -190,8 +197,9 @@ function Solid.plates(parts: { any }): Plates
 					local fx, fy, fz = read(data, other + 24) - ax, read(data, other + 28) - ay, read(data, other + 32) - az
 					local fu, fw = fx * ux + fy * uy + fz * uz, fx * wx + fy * wy + fz * wz
 					local within = u > u0 - 0.1 and u < u1 + 0.1 and w > w0 - 0.1 and w < w1 + 0.1 and fu > u0 - 0.1 and fu < u1 + 0.1 and fw > w0 - 0.1 and fw < w1 + 0.1
-					local size = (fu - u) * (fu - u) + (fw - w) * (fw - w)
-					if gap > 0 and gap < Solid.wall and within and size > 0.64 * (long * long + wide * wide) then
+					-- And as large each way: the jamb beside a lift door is as tall as the door, and far too thin to stand in for it.
+					local same = abs(fu - u) > 0.8 * long and abs(fw - w) > 0.8 * wide
+					if gap > 0 and gap < Solid.wall and within and same then
 						if j < k then
 							shared = true
 						else

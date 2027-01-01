@@ -19,6 +19,7 @@ import {drawing,furnished} from './drawing'
 import {ground} from './ground'
 import {roam} from '../../scripts/roam-audit'
 import {exposure} from '../../scripts/exposure-audit'
+import {audit as solidity} from '../../scripts/solid-audit'
 import {seatPaint,seatTable} from '../../src/engine/artwork'
 import {entryPoint} from '../../src/engine/access'
 import {playersPoint} from '../../src/geometry/walkout'
@@ -84,10 +85,20 @@ sections.walks={title:'On foot in the game',ids:full?[...venues,templates.length
  const r=roam(id,1.68,8/60,ground(project??id),undefined,{project})
  say(!r.failed.length&&!r.pokes,`${r.name}: ${r.passed} of ${r.trips} walks`,r.failed.slice(0,4).map(t=>`${t.key} ${t.way}: ${t.note}`).join('\n     ')+(r.pokes?`\n     ${r.pokes} places where something was left between knee and eye`:''))
 }}
+// What is drawn as a floor or a roof holds people up, and nothing holds them where nothing is drawn. A surveyed canopy is
+// left some overhang, high over anywhere there is a way to.
+sections.solid={title:'Solid where it is drawn, and only there',ids:full?venues:[0,1,4,20],run(id){
+ const {name,floating,hollow}=solidity(id),most=(list:{area:number}[])=>Math.max(0,...list.map(x=>x.area)),show=(x:{what:string;area:number;at:unknown})=>`${x.what} ${x.area} m² at ${x.at}`
+ const surveyed=id>=18
+ say(most(floating)<=(surveyed?120:35)&&most(hollow)<=(surveyed?400:4),`${name}: ${most(floating)} m² to stand on that is not drawn, ${most(hollow)} m² drawn that holds nobody`,[...floating,...hollow].slice(0,3).map(show).join('\n     '))
+}}
 // Nobody gets in under the seats, among the frames, by any way there is on foot.
 sections.exposure={title:'Closed off from the frame of the building',ids:full?venues:[0,3,11,19,24],run(id){
  const r=exposure(id)
  say(r.bare<=5,`${r.name}: ${r.reached} places reached, ${r.bare} among the frames`,r.ways.slice(0,4).join('\n     '))
+ // Stand ends, concourses, landings, lift shafts and the street over a sunken bowl all have a rail, a wall or a door.
+ const falls=r.falls.filter(f=>f.drop>4.6)
+ say(!falls.length,`${r.name}: nothing to walk off that is higher than ${Math.max(0,...r.falls.map(f=>f.drop))} m`,falls.slice(0,4).map(f=>`${f.drop} m at ${f.from}`).join('\n     '))
 }}
 // The clubs and shops as they are when somebody is near, the signs in them, and where "Go to" puts people down.
 sections.rooms={title:'Furnished clubs and shops, app against game',ids:venues,async run(id){
@@ -136,7 +147,7 @@ console.log('Compiling the engine to Luau')
 execFileSync('bun',[join(here,'../compile/build.ts')],{stdio:'inherit'})
 const jobs=Object.entries(sections).flatMap(([key,s])=>s.ids.map(id=>({key,id,out:'',ok:false,done:false})))
 // The longest first, so that nothing long is left to run by itself at the end.
-const order=['game.luau','walks','exposure','drawings1','rooms'],rank=(key:string)=>(order.indexOf(key)+order.length+1)%(order.length+1)
+const order=['game.luau','walks','exposure','solid','drawings1','rooms'],rank=(key:string)=>(order.indexOf(key)+order.length+1)%(order.length+1)
 const queue=[...jobs].sort((a,b)=>rank(a.key)-rank(b.key))
 const run=(j:typeof jobs[number])=>new Promise<void>(done=>{
  execFile(process.execPath,[import.meta.filename,...(full?['--full']:[]),'--job',j.key,String(j.id)],{encoding:'utf8',maxBuffer:2**30},(error,out,err)=>{

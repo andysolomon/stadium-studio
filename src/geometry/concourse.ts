@@ -216,7 +216,7 @@ export const accentLight=[1.21,1.09,.96] as const
  * can stop below it, and a sweep would hold the parapet down to the top of that wall. */
 function parapet(s:Sweep,w:Walkway,tone:Tone,from=0,to=1){
  const n=Math.max(1,Math.ceil((to-from)*w.length/2)),at=(i:number,h:number)=>{const p=walkFace(s.plan,s.part,w,'outer',from+(to-from)*i/n,w.bands.outer);return{...p,y:p.y+h}}
- for(let i=0;i<n;i++)s.quad(at(i,0),at(i+1,0),at(i+1,1.12),at(i,1.12),tone)
+ for(let i=0;i<n;i++)s.quad(at(i,0),at(i+1,0),at(i+1,1.25),at(i,1.25),tone)
 }
 /** Where the rooms of the next stand are deeper or shallower, the walls between the route and the rooms do not meet at
  * the joint. Close the step between them, or the route is open there to the frame under the seats. */
@@ -256,7 +256,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    // As tall as a guard has to be, and closed to the top: there is nothing but the drop behind it. It is open to the
    // stairs, lifts and bridges that stand outside the edge.
    for(const [a,b] of gaps(w.bays.filter(b=>b.band==='outer'&&vertical(b)).map(b=>[b.from,b.to]),w.length,0)){
-    s.trim(shifted(w.outer,0,1.12),.08,.07,steel,a,b)
+    s.trim(shifted(w.outer,0,1.25),.08,.07,steel,a,b)
     parapet(s,w,shade(concrete,.91),a,b)
    }
   }
@@ -339,6 +339,12 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
     }
    }
    else if(deep)for(const [a,b] of gaps([...links,...bridges],len,0))parapet(s,w,shade(concrete,.91),a,b)
+   // Where a wall is too low for some of the rooms, what is left between the others is the edge of the floor. People can
+   // get to it behind the walls beside them too, so its guard runs on past every room. So does one where a stair lands.
+   if(deep&&!low(.5)&&w.bays.some(b=>b.band==='outer'&&!vertical(b)&&low(b.at)))for(const [a,b] of gaps([...w.bays.filter(b=>b.band==='outer'&&vertical(b)).map(b=>[b.from,b.to] as [number,number]),...w.links??[],...bridges,...w.gates.map(g=>pad(g,g,gateWidth/2))].map(r=>Array.isArray(r)?r:[r.from,r.to] as [number,number]),len,0))parapet(s,w,shade(concrete,.91),a,b)
+   else if(deep)for(const r of w.thresholds??[])parapet(s,w,shade(concrete,.91),r.from,r.to)
+   // With no wall outside it, the glass round an escalator stops short of the corners of its landings.
+   if(deep&&p.facade.style==='Open concrete'&&w.floor>1)for(const b of w.bays)if(b.band==='outer'&&b.kind==='escalator')parapet(s,w,shade(concrete,.91),b.from,b.to)
    const entries=w.gallery?.entries??w.portals.map(([a,b])=>pad(a,b,flareOf(k)))
    const mouths=[...entries,...teamWays(w).map(([a,b])=>pad(a,b,wayMargin))],prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
    if(w.open){

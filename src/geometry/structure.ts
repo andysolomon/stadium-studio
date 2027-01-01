@@ -204,8 +204,12 @@ function suiteFloor(ctx:Context,z:Zone,section:SuiteSection,{lo,hi,count,index}:
  glass.band(nose,shifted(nose,0,top-cap),'#849799',lo,hi)
  s.trim(shifted(nose,0,top-cap/2),cap,cap,trim,lo,hi)
  }
+ const path=arc(l.plan,part,floor),length=path.length
  // Close the pinch point at both the suite and the balcony edge.
- for(const u of [lo,hi])if(u>0&&u<1){
+ // So too at the end of a stand that has no suites beside it, which would show the rooms in section.
+ const alone=(end:0|1)=>{const i=l.zones.indexOf(z),n=l.zones[(i+(end?1:-1)+l.zones.length)%l.zones.length];return!suiteSection(p,n)||!n.decks.length||!n.enabled}
+ for(const [side,at] of [lo,hi].entries())if(at>0&&at<1||alone(side as 0|1)){
+  const u=at===0?.08/length:at===1?1-.08/length:at
   const front=s.at(u,floor),rear=s.at(u,end),nose=s.at(u,shifted(floor,-a.balcony))
   s.beam(up(front,height/2),up(rear,height/2),.15,height,concrete)
   if(a.balcony>.05){
@@ -213,7 +217,6 @@ function suiteFloor(ctx:Context,z:Zone,section:SuiteSection,{lo,hi,count,index}:
    s.beam(up(front,balconyGuard.top),up(nose,balconyGuard.top),.09,.08,trim)
   }
  }
- const path=arc(l.plan,part,floor),length=path.length
  const n=stacked?count:isCorner(part)?Math.max(1,Math.round(length/6)):z.suites
  const span=Math.min(1,n*a.width/length),margin=(1-span)*.5
  const h=height*a.glass
