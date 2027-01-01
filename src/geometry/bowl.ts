@@ -150,8 +150,9 @@ function aisle(s:Sweep,trim:Sweep,d:Deck,r:Row,concrete:Tone,steel:Tone,q:number
  const pale=shade(concrete,.8)
  for(let i=0;i<=n;i++){
  if(takes(flight,r)&&i===flight!.end*n)continue
+ const opens=(row:Row)=>{const at=row.path.length/n*i;return row.holes.some(h=>(h.kind==='cut'||h.kind==='portal'||h.kind==='players')&&h.start<at+width/2&&h.end>at-width/2)}
  // No step across an opening: a rim cut, a portal or the way the teams come out.
- if(r.holes.some(h=>(h.kind==='cut'||h.kind==='portal'||h.kind==='players')&&h.start<i*cell+width/2&&h.end>i*cell-width/2))continue
+ if(opens(r))continue
  const a=atDistance(r.path,i*cell-width/2),b=atDistance(r.path,i*cell+width/2)
  s.band(shifted(r.front,0,.014),shifted(r.back,0,.014),pale,a,b)
  if(!next||!mid||!back)continue
@@ -161,8 +162,11 @@ function aisle(s:Sweep,trim:Sweep,d:Deck,r:Row,concrete:Tone,steel:Tone,q:number
  if(!t.rail||i===0||i===n||r.index%5===4||width<1.15)continue
  const center=atDistance(r.path,i*cell)
  const p=s.at(center,r.front),end=s.at(center,next.front)
+ // The handrail stops before a tunnel or a cut that opens further up the same aisle.
+ let m=r.index
+ while(m<Math.min(t.rows-1,r.index+(4-r.index%5))&&!opens(d.rows[m+1]))m++
+ if(r.index%5===0&&m===r.index)continue
  if(r.index%5===0)trim.beam(p,up(p,.88),.045,.045,steel)
- const m=Math.min(t.rows-1,r.index+(4-r.index%5))
  if(r.index%5===0&&m>r.index){
  const e=s.at(center,d.rows[m].front)
  trim.beam(up(p,.88),up(e,.88),.05,.05,steel)

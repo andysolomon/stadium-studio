@@ -366,8 +366,10 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
      }
     }
    }else{
+    // Where the wall bends, a gap that is short along the walkway can be wide enough on the ground to fall through.
+    const across=(a:number,b:number)=>{const q=walkFace(l.plan,part,w,'inner',a),r=walkFace(l.plan,part,w,'inner',b);return Math.hypot(r.x-q.x,r.z-q.z)}
     // Where the seats of a tier are left out for a terrace, the concourse is open to it.
-    if(d.count||l.plan.venue?.corner===undefined)for(const [a,b] of gaps([...taken('inner'),...landing('inner'),...mouths],len))wall(front('inner',a,b),pens,hIn,k,fine,n++,bendy,furnish)
+    if(d.count||l.plan.venue?.corner===undefined)for(const [a,b] of gaps([...taken('inner'),...landing('inner'),...mouths],len,.05))if((b-a)*len>=.6||across(a,b)>=.6)wall(front('inner',a,b),pens,hIn,k,fine,n++,bendy,furnish)
     returnWall(ctx,d,w,pens,k)
     if(w.gallery){
      gallery(pens,w,k)
