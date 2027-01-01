@@ -12,7 +12,7 @@ import {facings,finishes,type Finishing} from '../interiors/look'
 import {archetypes,modules,usualCodes,type Interiors,type Kind} from '../interiors/modules'
 import {routesFor} from '../interiors/routes'
 import {accessCodes,egressCodes,saleCodes,sanitaryCodes} from '../interiors/standards'
-import {facadeStyles,frameTypes,isSide,lights,patternTypes,roofTypes,seatStyles,sides,type Pattern,type Project,type Target} from '../model/project'
+import {facadeStyles,frameTypes,isSide,lights,patternTypes,roofTypes,seatStyles,sides,tunnelPlaces,type Pattern,type Project,type Target} from '../model/project'
 import {pickArtwork} from '../storage/images'
 import {BoardEditor} from './Boards'
 import {Button,ColorField,Numeric,PanelGroup,Select,TextField,Toggle} from './controls'
@@ -130,6 +130,7 @@ export const StructureEditor=(h:H,e:Editor)=>{
 /** Units a module is counted in, where the catalogue's own wording does not read well after a number. */
 const counted:Partial<Record<Kind,string>>={bar:'m of counter',shop:'m²',kitchen:'m²',cellar:'m²',ramp:'lanes',menWC:'urinals and closets',womenWC:'closets',stair:'channels of 1.8 m'}
 const finishNames:[Finishing,string][]=[['tunnels','Tunnels'],['stairs','Stairs and lifts'],['walls','Walls'],['flooring','Floor'],['ceiling','Ceiling'],['lamps','Lights'],['ribs','Frames'],['lounge','Clubs and bars'],['graphics','Wall graphics']]
+const wayNames:[Finishing,string][]=[['entrance','Field entrance'],['cloth','Cloth'],['passage','Passage']]
 export const ConcourseEditor=(h:H,e:Editor)=>{
  const {project:p,layout:l}=e,{choice,length,toggle}=fields(h,'concourse',p.concourse),look=lookOf(p,l)
  // A project saved before interiors had a brief shows the one read from its building, and keeps it once edited.
@@ -140,6 +141,11 @@ export const ConcourseEditor=(h:H,e:Editor)=>{
  const gates=walks.reduce((n,w)=>n+w.gates.length,0),halls=walks.reduce((n,w)=>n+(w.lobby===undefined?0:w.gates.length),0)
  const links=walks.flatMap(w=>w.links??[]),split=links.filter(r=>r.end!==undefined).length
  const closed=walks.reduce((n,w)=>n+(w.closedEnds?.length??0),0)/2
+ const finish=(key:Finishing,label:string)=>Select(h,{label,value:look[key] as string,items:finishes[key] as readonly string[],to:v=>systems.finish(key,label,v)})
+ const out=l.decks.find(d=>d.players),place=p.concourse.tunnel,tunnelHelp=!out?'These stands have too few rows for the teams to walk out under.':
+  place==='End'&&(out.part==='north'||out.part==='south')?'No end stand has room for the tunnel, so it stays at a side.':
+  place==='Two tunnels'&&!out.players!.away?'This stand has room for one tunnel only.':
+  look.passage==='Club'&&!l.walks[out.key]?.below?'A tunnel club needs team rooms at field level. This passage shows pictures in its place.':undefined
  const camera=plan?.camera,american=b.codes.egress==='IBC 2021'
  return[
  PanelGroup(h,{title:'Circulation'},[length('width','Public width',3,30),length('height','Floor height',2.4,12),choice('circulation','Connections',['Stairs','Escalators','Ramps','Lifts']),
@@ -155,9 +161,15 @@ export const ConcourseEditor=(h:H,e:Editor)=>{
  !!closed&&h.p.class('help warning').children(`${closed} ${closed===1?'change of level needs':'changes of level need'} more room for stairs. A guard closes each end.`),
  !!gates&&Button(h,'button wide','View entrance hall').on('click',act.camera('Entrance hall')),
  walks.some(w=>!!w.players)&&Button(h,'button wide','View players’ tunnel').on('click',act.camera('Players’ tunnel'))]),
+ PanelGroup(h,{title:'Team areas'},[
+ Toggle(h,{label:'Players’ tunnel',checked:p.concourse.players!==false,to:players=>act.change('Players’ tunnel','concourse',{players})}),
+ ...p.concourse.players===false?[]:[
+ Select(h,{label:'Position',value:p.concourse.tunnel??'Centre',items:tunnelPlaces,to:tunnel=>act.change('Tunnel position','concourse',{tunnel})}),
+ ...wayNames.filter(([key])=>key!=='cloth'||look.entrance==='Cloth cover').map(([key,label])=>finish(key,label)),
+ tunnelHelp&&h.p.class('help').children(tunnelHelp)]]),
  // Every finish of the concourses and what opens off them. Each follows the building's architecture until it is chosen here.
  PanelGroup(h,{title:'Finishes'},[
- ...finishNames.map(([key,label])=>Select(h,{label,value:look[key] as string,items:finishes[key] as readonly string[],to:v=>systems.finish(key,label,v)})),
+ ...finishNames.map(([key,label])=>finish(key,label)),
  h.p.class('help').children('See these finishes on the concourse tours in Explore.')]),
  PanelGroup(h,{title:'Interior brief'},[
  Select(h,{label:'Tradition',value:b.archetype,items:archetypes,to:v=>systems.brief('Tradition',{archetype:v,codes:usualCodes[v]})}),
@@ -168,7 +180,6 @@ export const ConcourseEditor=(h:H,e:Editor)=>{
  !american&&Numeric(h,{label:'UEFA category',min:1,max:4,buttons:true,value:b.uefa,to:uefa=>systems.brief('UEFA category',{uefa})}),
  Numeric(h,{label:'Premium seats',min:0,max:.4,step:.01,unit:'%',slider:true,value:b.premium,to:premium=>systems.brief('Premium seats',{premium})}),
  toggle('furniture','Furniture'),toggle('signs','Wayfinding'),
- Toggle(h,{label:'Players’ tunnel',checked:p.concourse.players!==false,to:players=>act.change('Players’ tunnel','concourse',{players})}),
  h.p.class('help').children(routes?'The venue’s public routes and the calculated exit requirements are shown separately.':'Rooms and connections are sized from these rules and from comparable venues, then fitted to each concourse.')]),
  plan&&PanelGroup(h,{title:'What fits'},[
  h.p.class('help').children(`${placed} rooms and shafts stand on the concourses. ${met} of ${met+short.length} parts of the brief fit in full${short.length?'; these fall short:':'.'}`),

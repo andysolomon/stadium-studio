@@ -1,5 +1,5 @@
-import { type Board,type Segment,type Project,type Stand,type Tier,type Sport,type Pattern,type EventConfig,type BowlFloor,readProject,sports,sides,corners,labels,newId,randomAt,facadeStyles,neighborhoods,clamp,isFieldSport,isHung } from './project'
-import {houses} from '../interiors/houses'
+import { type Board,type Segment,type Project,type Stand,type Tier,type Sport,type Pattern,type EventConfig,type BowlFloor,readProject,sports,sides,corners,labels,newId,randomAt,facadeStyles,neighborhoods,tunnelPlaces,clamp,isFieldSport,isHung } from './project'
+import {houses,tunnelSites} from '../interiors/houses'
 import {finishes,type LookBrief} from '../interiors/look'
 import {bowlFloor,floorForSport} from '../engine/plan'
 import type {SurveyId} from '../survey/rings'
@@ -330,6 +330,7 @@ export function makePreset(i=0):Project{
  Object.assign(p.equipment,{board,...size&&{boardSize:size},...places&&{boardPlaces:places}})
  }
  if(houses[i])p.concourse.look={...houses[i]}
+ if(tunnelSites[i])p.concourse.tunnel=tunnelSites[i]
  recipe.customize?.(p)
  // A built venue carries its own brief. The others read theirs from the building, so it follows every later change.
  if(recipe.famous)p.interiors=builtBrief(p,recipe.name)
@@ -355,7 +356,10 @@ export function vary(p:Project,scope:Variation,seed:number){
  const index=['north','east','south','west','Sides','Ends','All'].indexOf(key)
  t.rows=choices[Math.floor(randomAt(p.seed,220+index*4+j)*choices.length)]
  })
- }}
+ }
+ // A new place for the teams' way out takes seats from one stand and gives them back to another, so nothing may be locked.
+ if(!sides.some(s=>p.stands[s].locked||p.stands[s].tiers.some(t=>t.locked)))p.concourse.tunnel=choose(tunnelPlaces)
+ }
  if(applies('Seating')){
  Object.assign(p.seating.pattern,{primary:palette[0],secondary:palette[1],kind:choose(['Weighted','Bands','Scatter','Gradient','Blocks','Rows'])})
  p.equipment.brand=palette[0]

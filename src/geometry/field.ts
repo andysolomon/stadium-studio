@@ -1,5 +1,6 @@
-import {playersWay} from '../engine/layout'
-import {flat,sample} from '../engine/plan'
+import {teamWays} from '../engine/circulation'
+import {playersWay,type Layout} from '../engine/layout'
+import {flat,sample,type Sample} from '../engine/plan'
 import {maxXAtZ,maxZAtX} from '../engine/event'
 import {segments} from '../model/project'
 import {Surface,Sweep,V,add,diff,length as far,mix,up,shade} from './surface'
@@ -7,6 +8,22 @@ import {Parts,type Context} from './types'
 import {fieldTexture,signTexture} from './textures'
 
 const white='#fffef6',both=[-1,1]
+/** Where the teams come out onto the field, and the way back in from each. */
+const waysIn=(l:Layout):Sample[]=>l.decks.filter(d=>d.players&&l.walks[d.key]).flatMap(d=>teamWays(l.walks[d.key]).map(([a,b])=>sample(l.plan,d.part,(a+b)/2,d.front)))
+/** How far to one side of a way out a point is. */
+const asideOf=(v:V,out:Sample)=>(v.x-out.x)*-out.nz+(v.z-out.z)*out.nx
+/** What is left of a board from `a` to `b`, as fractions of it, once the teams have a gap to go through at each of their ways, `half` to each side. */
+function leaving(a:V,b:V,outs:Sample[],half:number):[number,number][]{
+ let left:[number,number][]=[[0,1]]
+ for(const out of outs){
+  const from=asideOf(a,out),to=asideOf(b,out)
+  if(a.x*out.nx+a.z*out.nz<=0||Math.abs((a.x-b.x)*out.nx+(a.z-b.z)*out.nz)>=far(diff(a,b))*.7||Math.abs(to-from)<.01)continue
+  const [lo,hi]=[-half,half].map(v=>Math.max(0,Math.min(1,(v-from)/(to-from)))).sort((x,y)=>x-y)
+  if(hi-lo<.001)continue
+  left=left.flatMap(([f,t]):[number,number][]=>lo>=t||hi<=f?[[f,t]]:[[f,Math.max(f,lo)],[Math.min(t,hi),t]])
+ }
+ return left
+}
 function soccer(s:Surface,ctx:Context,z:number,t:number){
  const track=ctx.p.sport.kind==='Athletics',scale=track?.89:1
  const cord='#e0e6de'
@@ -58,17 +75,19 @@ function arena(s:Surface,ctx:Context,z:number,t:number,y0=0,cz=0){
  path.push(at((j===0||j===3?t-rad:rad-t)+Math.cos(a)*rad,0,(j<2?z-rad:rad-z)+Math.sin(a)*rad))
  }
  // The boards open where the teams come out.
- const way=ctx.l.decks.find(d=>d.players&&ctx.l.walks[d.key]?.players),mid=way&&ctx.l.walks[way.key].players!,out=way&&sample(ctx.l.plan,way.part,(mid![0]+mid![1])/2,flat(0,0))
+ const outs=waysIn(ctx.l)
  path.forEach((a,i)=>{
  const b=path[(i+1)%path.length]
  const run=(a:V,b:V)=>{s.beam(up(a,.54),up(b,.54),.09,1.08,white);s.beam(up(a,1.1),up(b,1.1),.093,.055,'#ae2e2b')}
- const aside=(v:V)=>(v.x-out!.x)*-out!.nz+(v.z-out!.z)*out!.nx,from=out?aside(a):0,to=out?aside(b):0,f=from/(from-to),gate=1.15/far(diff(b,a))
- if(out&&from*to<0&&f>gate&&f<1-gate&&a.x*out.nx+a.z*out.nz>0){
+ for(const [f,t] of leaving(a,b,outs,1.15))if(t-f>1e-4)run(mix(a,b,f),mix(a,b,t))
+ for(const out of outs){
+ if(a.x*out.nx+a.z*out.nz<=0)continue
  // Two leaves stand open toward the seats, and a step of dark matting leads up to the ice.
- const l=mix(a,b,f-gate),r=mix(a,b,f+gate),o=V(out.nx*1.1,0,out.nz*1.1)
- run(a,l);run(r,b);run(l,add(l,o));run(r,add(r,o));s.quad(up(l,.012),up(r,.012),up(add(r,o),.012),up(add(l,o),.012),'#2b2f33')
- for(const k of [l,r])s.beam(k,up(k,2.4),.06,.06,'#648096')
- }else run(a,b)
+ const from=asideOf(a,out),to=asideOf(b,out),o=V(out.nx*1.1,0,out.nz*1.1)
+ for(const v of [-1.15,1.15])if((from-v)*(to-v)<0){const l=mix(a,b,(v-from)/(to-from));run(l,add(l,o));s.beam(l,up(l,2.4),.06,.06,'#648096')}
+ const lo=Math.max(-1.15,Math.min(from,to)),hi=Math.min(1.15,Math.max(from,to))
+ if(hi-lo>.01){const l=mix(a,b,(lo-from)/(to-from)),r=mix(a,b,(hi-from)/(to-from));s.quad(up(l,.012),up(r,.012),up(add(r,o),.012),up(add(l,o),.012),'#2b2f33')}
+ }
  s.beam(a,up(a,2.4),.047,.045,'#648096')
  })
  for(const side of both){
@@ -157,12 +176,8 @@ export function field(ctx:Context){
    const offX=Math.min(track?4.4:Math.min(f.runoff-.5,5.35),Math.max(.4,l.plan.b-baseX-.8))
    const offZ=Math.min(track?4.4:Math.min(f.runoff-.5,5.35),Math.max(.4,l.plan.a-baseZ-.8))
    // The boards leave the teams a way through from where they come out.
-   const exit=l.decks.find(d=>d.players&&l.walks[d.key]?.players),span=exit&&l.walks[exit.key].players!,out=exit&&sample(l.plan,exit.part,(span![0]+span![1])/2,exit.front),half=playersWay.width/2+.7
-   const board=(a:V,b:V,show:(a:V,b:V,f:number,t:number)=>void)=>{
-    const along=(v:V)=>out?(v.x-out.x)*-out.nz+(v.z-out.z)*out.nx:0,from=along(a),to=along(b),near=out&&a.x*out.nx+a.z*out.nz>0&&Math.abs((a.x-b.x)*out.nx+(a.z-b.z)*out.nz)<far(diff(a,b))*.7
-    const cuts=near&&Math.abs(to-from)>.01?[-half,half].map(v=>Math.max(0,Math.min(1,(v-from)/(to-from)))).sort((x,y)=>x-y):[0,0]
-    for(const [f,t] of cuts[1]-cuts[0]<.001?[[0,1]]:[[0,cuts[0]],[cuts[1],1]])if((t-f)*far(diff(a,b))>.4)show(mix(a,b,f),mix(a,b,t),f,t)
-   }
+   const outs=waysIn(l)
+   const board=(a:V,b:V,show:(a:V,b:V,f:number,t:number)=>void)=>{for(const [f,t] of leaving(a,b,outs,playersWay.width/2+.7))if((t-f)*far(diff(a,b))>.4)show(mix(a,b,f),mix(a,b,t),f,t)}
    // What is left of a board that was cut shows its whole picture if it is nearly whole, and otherwise only its colour.
    const face=(a:V,b:V,h:number,part:number)=>part>.6?signs.quad(a,b,up(b,h),up(a,h),white):signs.quad(a,b,up(b,h),up(a,h),white,.004,.03,.005,.04)
    for(const side of both){

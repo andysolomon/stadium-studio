@@ -2,6 +2,7 @@
  * Where the frames of a stand stand: the lines their rakers run between, the place each raker post meets the ground, and
  * the shafts nothing may cross. The structure is drawn from these, and the rooms under the seats are set out round them.
  */
+import {teamWays} from '../engine/circulation'
 import type {Deck,Layout,Zone} from '../engine/layout'
 import {topEdge} from '../engine/layout'
 import {arc,sample,shifted,type Edge,type Plan} from '../engine/plan'
@@ -76,7 +77,7 @@ export function slabOver(plan:Plan,d:Deck,u:number,front:V,back:V,from:number,to
  */
 export function frames(l:Layout,p:Project,d:Deck){
  const t=d.config,a=shifted(d.front,0,-t.thickness-.46),b=shifted(d.back,0,-t.thickness-.24),long=arc(l.plan,d.part,b).length,n=Math.max(1,Math.round(long/p.structure.bay))
- const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];if(!w)return[];return[...w.portals.map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const),...w.players?[[w.players[0]-.95/w.length,w.players[1]+.95/w.length] as const]:[]]})
+ const clear=flareOf(lookOf(p,l))+.75,taken=l.decks.filter(e=>e.part===d.part&&e.level<=d.level).flatMap(e=>{const w=l.walks[e.key];if(!w)return[];return[...w.portals.map(([from,to])=>[from-clear/w.length,to+clear/w.length] as const),...teamWays(w).map(([from,to])=>[from-.95/w.length,to+.95/w.length] as const)]})
  // A lift needs an uninterrupted approach through every storey of
  // the stand. Leave its narrow doorway free when lining rakers up
  // with the room walls above a possible suite corridor.

@@ -81,10 +81,10 @@ describe('the teams\u2019 level',()=>{
   const clear=(u:number,w:number)=>!t.posts.some(([a,b])=>Math.hypot(a-u,b-w)<t.post*1.5+.1)
   for(const r of t.rooms){
    const front=r.band==='field'?r.v1:r.v0,way=r.band==='field'?-1:1
-   if(clear(r.door.u,front+way*1.2))look(r.door.u,front+way*1.2,r.kind,r,(u,w)=>Math.abs(w-front)<.01&&Math.abs(u-r.door.u)<r.door.wide/2+.15)
+   if(clear(r.door.u,front+way*1.2))look(r.door.u,front+way*1.2,r.kind,r,(u,w)=>Math.abs(w-front)<.01&&Math.abs(u-r.door.u)<r.door.wide/2+.15||r.kind==='club'&&Math.abs(u-(r.u0>0?r.u0:r.u1))<.01&&w>r.v0+.3&&w<r.v1-.4)
   }
   const c=t.corridor
-  for(let u=c.u0+1;u<c.u1-1;u+=2.5)if(clear(u,(c.v0+c.v1)/2))look(u,(c.v0+c.v1)/2,'corridor',c,(x,w)=>Math.abs(w-c.v0)<.01&&Math.abs(x)<1.9||t.rooms.some(r=>Math.abs(w-(r.band==='field'?r.v1:r.v0))<.01&&Math.abs(x-r.door.u)<r.door.wide/2+.15))
+  for(let u=c.u0+1;u<c.u1-1;u+=2.5)if(clear(u,(c.v0+c.v1)/2))look(u,(c.v0+c.v1)/2,'corridor',c,(x,w)=>Math.abs(w-c.v0)<.01&&t.mouths.some(m=>Math.abs(x-m.u)<1.9)||t.rooms.some(r=>Math.abs(w-(r.band==='field'?r.v1:r.v0))<.01&&Math.abs(x-r.door.u)<r.door.wide/2+.15))
  })
  it.each(low)('$name: the corridor leaves room to walk past every post',({p,l})=>{
   const t=teamsOf(p,l)!,c=t.corridor

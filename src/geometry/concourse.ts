@@ -7,7 +7,7 @@
  * fronts on the pitch side of the route and `deep` the depth of the band of rooms against the outer wall.
  */
 import type {Deck} from '../engine/layout'
-import {type Band,type Bay,type Walkway,gateWidth,roomHeight,well} from '../engine/circulation'
+import {type Band,type Bay,type Walkway,gateWidth,roomHeight,teamWays,well} from '../engine/circulation'
 import {gaps,galleryEntry,walkFace,walkStation,walkHeight,walkClearance} from '../engine/walk-section'
 import {access} from './access'
 import {gateLink,stepLimit} from '../engine/access'
@@ -339,7 +339,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    }
    else if(deep)for(const [a,b] of gaps([...links,...bridges],len,0))parapet(s,w,shade(concrete,.91),a,b)
    const entries=w.gallery?.entries??w.portals.map(([a,b])=>pad(a,b,flareOf(k)))
-   const mouths=[...entries,...w.players?[pad(...w.players,wayMargin)]:[]],prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
+   const mouths=[...entries,...teamWays(w).map(([a,b])=>pad(a,b,wayMargin))],prefix=k.prefixes[d.level]?'prefix:'+d.level:undefined
    if(w.open){
     // Open to the bowl: a rail to lean on behind the back row, and each block of seats named over the head of its aisle.
     const sections=d.config.sections
@@ -406,7 +406,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
    tall=Math.min(tall,board/6.7);board=tall*6.7
    const signs=p.concourse.signs&&span>3.2&&tall>=.26
    // Posts keep off the doorways, the ways in, the fronts of the rooms and the foot of what comes down from the level above.
-   const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(above?.bays??[]).filter(b=>b.band===band&&vertical(b)).map(b=>[b.from,b.to]),...(band==='inner'?[...w.portals,...w.players?[w.players]:[]].map(([a,b])=>[walkStation(w,a,-1),walkStation(w,b,1)]):w.gates.map(g=>[walkStation(w,g,-gateWidth/2),walkStation(w,g,gateWidth/2)]))]
+   const spots=(band:Band)=>[...w.bays.filter(b=>b.band===band).map(b=>[b.from,b.to]),...(above?.bays??[]).filter(b=>b.band===band&&vertical(b)).map(b=>[b.from,b.to]),...(band==='inner'?[...w.portals,...teamWays(w)].map(([a,b])=>[walkStation(w,a,-1),walkStation(w,b,1)]):w.gates.map(g=>[walkStation(w,g,-gateWidth/2),walkStation(w,g,gateWidth/2)]))]
    const inner=spots('inner'),outer=[...spots('outer'),...[...w.links??[],...w.thresholds??[]].map(r=>[r.from,r.to])],post=(u:number,side:-1|1)=>{const t=atDistance(w.path,len/2+u),pads=.3/len,far=w.open?side<0:side>0;if(w.open&&!far)return false;return!(far?outer:inner).some(([a,b])=>t>a-pads&&t<b+pads)}
    ceiling(pens,lit,{route,length:len,span,height,columns:w.columns.map(t=>distanceAt(w.path,t)/len),post,signs,tall,
     strip:(v0,y0,v1,y1,tone)=>walkStrip(lit,w,v0,y0,v1,y1,tone,w.open)},k,fine)
@@ -432,7 +432,7 @@ export function* drawing(ctx:Context,d:Deck,far=false,focus?:number):Generator<v
   }else if(covered&&aisle>2.4){
    // Open to the sky: lights on posts along the inner wall, reaching over the route.
    // One that would stand before a room or a way through moves to the nearer end of it.
-   const taken=[...w.bays.filter(b=>b.band==='inner').map(b=>[b.from,b.to]),...[...w.portals,...w.players?[w.players]:[]].map(([a,b])=>[walkStation(w,a,-.3),walkStation(w,b,.3)])]
+   const taken=[...w.bays.filter(b=>b.band==='inner').map(b=>[b.from,b.to]),...[...w.portals,...teamWays(w)].map(([a,b])=>[walkStation(w,a,-.3),walkStation(w,b,.3)])]
    for(const at of lane.along(Math.max(1,Math.round(len/12)),3)){const t=atDistance(w.path,len/2+at),b=taken.find(([a,b])=>t>a&&t<b),u=b?distanceAt(w.path,t-b[0]<b[1]-t?b[0]:b[1])-len/2:at;lane.box(metal,u,.3,0,.12,.12,4.3,steelDark);lane.box(metal,u,.9,4.3,.1,1.3,.08,steelDark);lane.box(glow,u,1.4,4.22,.5,.3,.07,'#fff1d2')}
   }
  }
