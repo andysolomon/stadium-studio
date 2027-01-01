@@ -93,7 +93,7 @@ The access audit covers the 25 presets, the imported Riverside example and the f
 
 ## On foot
 
-The Walk tool, and looking around during a tour, move a visitor as a body and not as a point. They stand on the floor under their hips, climb a step of up to 0.62 m, will not step off a drop of more than 0.81 m, stop at anything between knee and head height across their shoulders, slide along a wall they meet at an angle, and stoop under anything lower than their eyes down to 1.3 m. An escalator carries whoever stands on it at 0.5 m/s, the first machine of a bank up and the next down. A lift is ridden from door to door with Page Up and Page Down, or the lift buttons shown at its door.
+The Walk tool, and looking around during a tour, move a visitor as a body and not as a point. They stand on the floor under their hips, climb a step of up to 0.62 m, will not step off a drop of more than 0.81 m, stop at anything between knee and head height across their shoulders, slide along a wall they meet at an angle, and stoop under anything lower than their eyes down to 1.3 m. An escalator carries whoever stands on it at 0.5 m/s, the first machine of a bank up and the next down. Lift doors slide open for whoever comes near, and the car behind them can be walked into. It is ridden with Page Up and Page Down, or the buttons shown at its door and in the car. Someone in the car stays in it, and someone in front of it is set down in front of the same door on the other floor.
 
 ## Closed off from the frame
 

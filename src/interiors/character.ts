@@ -7,7 +7,8 @@
  * for what it sells, not for the business that runs it. Colours the research marks as estimates are estimates here.
  * And where no source says which side of the building a room is on, that is said beside it.
  *
- * `lamps`, `ribs`, `tunnels`, `stairs` and `lounge` are not in the research either. They are chosen here to go with what is.
+ * `lamps`, `ribs`, `tunnels`, `stairs`, `lounge`, `entrance` and `passage` are not in the research either. They are chosen
+ * here to go with what is. That Tottenham's teams walk past a club behind glass is well known, and has no source here yet.
  */
 import type {Project} from '../model/project'
 import type {SurveyId} from '../survey/rings'
@@ -20,7 +21,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // The 1972 concrete frame left bare, the club's red and gold, an upper concourse open to the weather, and a collection
  // of regional art on the walls. The 200 level is a ring of clubs named for the club's history.
  arrowhead:{
-  lamps:'Linear',ribs:'Portals',tunnels:'Precast',stairs:'Concrete',lounge:'Classic',flooring:'Concrete',
+  lamps:'Linear',ribs:'Portals',tunnels:'Precast',stairs:'Concrete',lounge:'Classic',entrance:'Inflatable arch',passage:'Concrete',flooring:'Concrete',
   accent:'#e31837',second:'#ffb81c',walls:'Concrete',wall:'#a8a7a2',soffit:'#9a9994',graphics:'Art',ceiling:'Open',
   stands:['BBQ ALLEY','BAR-B-Q','GRAB & GO','CANTINA','HOT DOGS','BURGERS','NACHOS','PIZZA'],bars:['BAR','FAN ZONE','CRAFT BEER'],shop:'PRO SHOP',club:'CLUB LEVEL',
   places:[
@@ -36,7 +37,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // Open-air concourses whose walls carry nineteen street-art murals, some two storeys tall. Gates named by compass
  // point, clubs along both sidelines, and at every corner a terrace below, a club between and a party terrace above.
  hardrock:{
-  lamps:'Zigzag',ribs:'None',tunnels:'Mural',stairs:'Curved',lounge:'Coastal',ceiling:'Exposed',walls:'Painted',flooring:'Polished',
+  lamps:'Zigzag',ribs:'None',tunnels:'Mural',stairs:'Curved',lounge:'Coastal',entrance:'Padded chute',passage:'Painted',ceiling:'Exposed',walls:'Painted',flooring:'Polished',
   accent:'#008e97',second:'#fc4c02',graphics:'Street art',soffit:'#a5a6a2',gates:'Compass',
   stands:['CUBAN','CREOLE','BBQ','SEAFOOD','DONUTS','BURGERS','CHICKEN','PASTRIES'],bars:['TAPROOM','CRAFT BEER','BAR'],shop:'TEAM STORE',club:'CLUB LEVEL',
   places:[
@@ -49,7 +50,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // Raw and reclaimed: polished concrete with the old ground's aggregate in it, bare concrete walls, oak bar tops, and
  // white lettering on navy. Pubs named for local buildings, and one bar the length of the goal line.
  tottenham:{
-  lamps:'Pendants',ribs:'None',tunnels:'Precast',stairs:'Concrete',lounge:'Loft',ceiling:'Exposed',
+  lamps:'Pendants',ribs:'None',tunnels:'Precast',stairs:'Concrete',lounge:'Loft',entrance:'Glass sides',passage:'Club',ceiling:'Exposed',
   accent:'#132257',sign:'#132257',second:'#f4f1e8',premium:'#b48a52',walls:'Concrete',wall:'#b3b1ab',floor:'#a9a9a4',flooring:'Polished',soffit:'#8d8e8b',counter:'#b08a5b',gates:'Numbers',
   stands:['TOUCHLINE GRILL','CHICKEN HOUSE','BAGEL BAR','PIZZA','STREET FOOD','PIES'],bars:['TAP INN'],shop:'SPURS SHOP',club:'LOUNGE',
   places:[
@@ -66,7 +67,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // No enclosing walls: every concourse is open to the air under the canopy. A building kept neutral for the two teams
  // that share it, with stands named after Los Angeles streets that cook over fire in view.
  sofi:{
-  lamps:'Rings',ribs:'None',tunnels:'Timber',stairs:'Glass',lounge:'Coastal',flooring:'Concrete',
+  lamps:'Rings',ribs:'None',tunnels:'Timber',stairs:'Glass',lounge:'Coastal',entrance:'Flush arch',passage:'Panelled',flooring:'Concrete',
   overlook:true,
   accent:'#2b3238',second:'#c9cccf',walls:'Open',wall:'#b5b3ad',ceiling:'Open',soffit:'#b0b1ae',kitchens:true,gates:'Numbers',gateWord:'ENTRY',
   stands:['FAIRFAX','OLVERA STREET','SAN VICENTE','SAWTELLE'],bars:['WHISKEY BAR','CHAMPAGNE BAR','TEQUILA BAR','WINE BAR'],shop:'EQUIPMENT ROOM',club:'CLUB',
@@ -80,7 +81,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // One open-air ring at ground level outside the 1922 concrete bowl. Lettered gates, numbered tunnels to the seats,
  // and the green and rose red of its sign.
  rosebowl:{
-  lamps:'Bulkheads',ribs:'None',tunnels:'Arched',stairs:'Concrete',lounge:'Classic',
+  lamps:'Bulkheads',ribs:'None',tunnels:'Arched',stairs:'Concrete',lounge:'Classic',entrance:'Field gate',passage:'Heritage',
   accent:'#00703c',second:'#c8102e',walls:'Concrete',wall:'#c9c3b6',floor:'#bdb6a8',flooring:'Paving',ceiling:'Open',soffit:'#b3ad9f',
   section:'TUNNEL',numbering:'Plain',gates:'Letters',shop:'SOUVENIRS',club:'LOUNGE',
   places:[
@@ -91,7 +92,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // The club's red on black, a collection of art on the walls, numbered gates, and prices kept low. Its upper south
  // concourse is marked out as a football field a hundred yards long, with a bar in each red zone.
  mercedes:{
-  lamps:'Linear',ribs:'Struts',tunnels:'Hoops',stairs:'Core',lounge:'Modern',ceiling:'Exposed',walls:'Painted',flooring:'Polished',
+  lamps:'Linear',ribs:'Struts',tunnels:'Hoops',stairs:'Core',lounge:'Modern',entrance:'Inflatable arch',passage:'Screens',ceiling:'Exposed',walls:'Painted',flooring:'Polished',
   overlook:true,
   accent:'#a71930',second:'#a5acaf',sign:'#101214',graphics:'Art',soffit:'#5d6164',gates:'Numbers',
   stands:['PIT BBQ','PIZZA','CHICKEN','BURGERS','ICE CREAM','DOUGHNUTS','POPCORN','HOT DOGS'],bars:['BAR','CRAFT BEER'],shop:'TEAM STORE',club:'CLUB',
@@ -107,7 +108,7 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
  // Terrazzo underfoot and a finished ceiling. Aisles are lettered M on the main concourse and U on the upper one. The
  // gold is the tenant's, not the building's.
  crypto:{
-  lamps:'Linear',ribs:'None',tunnels:'Tiled',stairs:'Core',lounge:'Modern',walls:'Painted',
+  lamps:'Linear',ribs:'None',tunnels:'Tiled',stairs:'Core',lounge:'Modern',entrance:'Arena curtain',passage:'Lit',walls:'Painted',
   second:'#fdb927',floor:'#d6d1c7',flooring:'Terrazzo',ceiling:'Finished',section:'AISLE',numbering:'Plain',prefixes:['','M','U'],
   stands:['FRIED CHICKEN','HOT DOGS','PIZZA','DELI','GRILL','MARKET','TACOS','PRETZELS'],bars:['BREW HOUSE','SPORTS BAR','BAR'],shop:'TEAM LA STORE',club:'PREMIER',
   places:[{name:'TEAM LA STORE',kind:'shop',stand:'nw',level:1,units:160},{name:'Brew House',kind:'bar',stand:'north',level:1,units:24,at:.08},{name:'City View Terrace',kind:'bar',stand:'west',level:2,units:24}],
@@ -116,10 +117,12 @@ export const character:Partial<Record<SurveyId,LookBrief>>={
 /**
  * The rooms the team uses, which every venue of any size has somewhere on its ground floor. No source here says where they
  * are or how large, so both are assumed: either end of the longest stand that has a concourse, in 100 and 80 square metres.
+ * They go with the tunnel to a stand behind the goal where the design asks for that and has such a stand.
  */
 function teamRooms(p:Project):Place[]{
  if(p.concourse.undercroft)return[]
- const stand=(['south','north','west','east'] as const).find(s=>p.stands[s].enabled&&p.stands[s].tiers.length>0)
+ const order=p.concourse.tunnel==='End'?['west','east','south','north'] as const:['south','north','west','east'] as const
+ const stand=order.find(s=>p.stands[s].enabled&&p.stands[s].tiers.length>0)
  return stand?[{name:'Home Dressing Room',kind:'dressing',stand,level:0,units:100,at:.1},{name:'Press Conference',kind:'press',stand,level:0,units:80,at:.9}]:[]
 }
 /**

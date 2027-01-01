@@ -19,6 +19,7 @@ local seats = require("../studio/geometry/seats")
 local signage = require("../studio/geometry/signage")
 local structure = require("../studio/geometry/structure")
 local surface = require("../studio/geometry/surface")
+local teamDraw = require("../studio/geometry/team-draw")
 local three = require("../studio/three")
 local tunnels = require("../studio/geometry/tunnels")
 local undercroft = require("../studio/geometry/undercroft")
@@ -345,7 +346,14 @@ function Venue.jobs(p: any, l: any, detail: Detail, furnished: boolean?): { Job 
 					return tunnels.tunnels(nil, ctx, d)
 				end)
 				if walk.players then
-					add("walkout", d.key .. " players", path, function()
+					-- The teams' rooms spread well to either side of the tunnel, a floor below this concourse.
+					local way = table.clone(path)
+					if walk.below then
+						for _, room in teamDraw.teamVisits(nil, p, l) do
+							table.insert(way, room.at)
+						end
+					end
+					add("walkout", d.key .. " players", way, function()
 						return walkout.walkout(nil, ctx, d)
 					end)
 				end

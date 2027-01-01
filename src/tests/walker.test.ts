@@ -3,8 +3,11 @@ import {Vector3} from 'three'
 import {Surface,V} from '../geometry/surface'
 import {solve} from '../engine/layout'
 import {makePreset} from '../model/presets'
+import {concourse} from '../geometry/concourse'
+import {doorsOf} from '../geometry/doors'
+import {carSolids} from '../render/doors'
 import {Surroundings,walk,Walker,type Solid} from '../render/walker'
-import {belts,carried,door,liftAt,lifts} from '../render/transit'
+import {belts,carried,door,liftAt,lifts,ridden} from '../render/transit'
 
 const eye=1.68,origin={x:0,y:0,z:0}
 /** A floor 40 m square at `y`, and whatever a test stands on it. */
@@ -104,7 +107,27 @@ describe('lifts and moving stairs',()=>{
     if(i){expect(s.y).toBeGreaterThan(car.stops[i-1].y+2);expect(Math.hypot(s.x-car.stops[0].x,s.z-car.stops[0].z)).toBeLessThan(1.3)}
     expect(liftAt(cars,s.x,s.y,s.z)).toEqual({lift:car,stop:i})
     expect(liftAt(cars,s.x-s.nx*(door.reach+.5),s.y,s.z-s.nz*(door.reach+.5))?.lift).not.toBe(car)
+    // In the car too, and it takes them up or down where they stand in it.
+    const x=s.x+s.nx*2.2+s.nz*.4,z=s.z+s.nz*2.2-s.nx*.4
+    expect(liftAt(cars,x,s.y,z)).toEqual({lift:car,stop:i})
+    for(const to of car.stops){const at=ridden(s,to,x,z);expect(at.inside).toBe(true);expect(Math.hypot(at.x-to.x,at.z-to.z)).toBeCloseTo(Math.hypot(2.2,.4))}
+    expect(ridden(s,car.stops[0],s.x,s.z)).toEqual({x:car.stops[0].x,z:car.stops[0].z,inside:false})
    }
+  }
+ })
+ it.each([0,21,23])('lets a visitor walk into every lift of preset %i, turn round and walk out',id=>{
+  const p=makePreset(id),l=solve(p),doors=doorsOf(p,l),car=carSolids(doors)!,walker=new Walker()
+  const shafts=l.decks.flatMap(d=>l.walks[d.key]?concourse({p,l,q:1,image:()=>undefined},d):[]).filter(x=>x.finish!=='lamp'&&x.finish!=='graphic').map(x=>x.geometry)
+  const solid=[...shafts,car].map(geometry=>({geometry,position:{x:0,y:0,z:0}}))
+  for(const s of lifts(l).flatMap(c=>c.stops)){
+   const at=new Vector3(s.x,s.y+1.66,s.z)
+   for(let i=0;i<22;i++)walker.move(solid,at,{x:s.nx*.1,z:s.nz*.1},1.66)
+   expect(Math.hypot(at.x-s.x,at.z-s.z)).toBeGreaterThan(2);expect(Math.abs(at.y-1.66-s.y)).toBeLessThan(.06)
+   // There is a wall at the back of it.
+   for(let i=0;i<20;i++)walker.move(solid,at,{x:s.nx*.1,z:s.nz*.1},1.66)
+   expect(Math.hypot(at.x-s.x,at.z-s.z)).toBeLessThan(3.3)
+   for(let i=0;i<30;i++)walker.move(solid,at,{x:-s.nx*.1,z:-s.nz*.1},1.66)
+   expect((at.x-s.x)*s.nx+(at.z-s.z)*s.nz).toBeLessThan(.5)
   }
  })
  it('carries whoever stands on an escalator the way it runs, and no one beside it',()=>{

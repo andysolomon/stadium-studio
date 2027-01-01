@@ -14,6 +14,9 @@ export type Segment=typeof segments[number]
 export const labels:Record<string,string>={
  root:'Stadium',pitch:'Playing surface',stands:'Stands',corners:'Corners',north:'North stand',east:'East stand',south:'South stand',west:'West stand',ne:'North-east',se:'South-east',sw:'South-west',nw:'North-west',seats:'Seating',suites:'Hospitality',concourse:'Concourses',structure:'Structure',roof:'Roof',facade:'Facade',equipment:'Equipment',crowd:'Crowd',site:'Environment',lighting:'Lighting',signage:'Branding'
 }
+/** Centre: the middle of a side stand. Corner: near one end of it. End: behind a goal, a basket or an end zone. Two tunnels: one for each team, either side of the middle. */
+export const tunnelPlaces=['Centre','Corner','End','Two tunnels'] as const
+export type TunnelPlace=typeof tunnelPlaces[number]
 export const layers=['pitch','stands','corners','seats','suites','concourse','structure','roof','facade','equipment','crowd','site','lighting'] as const
 export type Layer=typeof layers[number]
 export type Target=Layer|Segment|'root'|`${Segment}:${number}`
@@ -142,6 +145,8 @@ export const scheme=Schema.Struct({
  players:Schema.optional(flag),
  /** The floor at the level of the field is a back of house of its own, under the lowest tier, in place of a concourse. src/engine/undercroft.ts lays it out. */
  undercroft:Schema.optional(flag),
+ /** Where that way comes out. Left out, in the middle of a side. */
+ tunnel:Schema.optional(oneOf(tunnelPlaces)),
  /** Finishes and names chosen for this design. They come before the ones its architecture suggests. */
  look:Schema.optional(lookSchema)}),
  suites:Schema.Struct({enabled:flag,count:integer(0,100),width:n(3,26),depth:n(3,16),height:n(3,8),glass:n(.1,1),balcony:n(0,4),seats:integer(0,24),detail:flag,location:integer(0,3),

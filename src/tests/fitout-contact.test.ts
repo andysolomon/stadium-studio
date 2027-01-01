@@ -86,8 +86,10 @@ describe('hosted furniture',()=>{
   }
  })
  it('keeps the team table, board and couch on the runner and press seats on bases in Standard',()=>{
-  const {rooms}=auditFitout(0,1)
-  expect(rooms.find(r=>r.kind==='dressing')).toMatchObject({dressing:5,missingMat:0})
+  const {rooms}=auditFitout(0,1),teams=rooms.filter(r=>r.kind==='dressing')
+  // The home side's room and the visitors', on the teams' own level.
+  expect(teams).toHaveLength(2)
+  for(const r of teams){expect(r.dressing).toBeGreaterThan(0);expect(r.missingMat).toBe(0)}
   const press=rooms.find(r=>r.kind==='press')!
   expect(press.seats).toBeGreaterThan(0)
   expect(press).toMatchObject({feet:press.seats,outside:0,floating:0})

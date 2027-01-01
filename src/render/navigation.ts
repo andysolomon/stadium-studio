@@ -13,8 +13,10 @@ import type {StadiumModel} from './model'
 import {boundsFor} from './picking'
 import {interiorNear,framed,fromSaved,presetPose,seatPose,type Pose} from './cameras'
 import {MapTouch} from './gestures'
-import {meets,Walker} from './walker'
-import {belts,beltSpeed,carried,liftAt,lifts,type Belt,type Lift} from './transit'
+import {meets,Walker,type Solid} from './walker'
+import {carSolids} from './doors'
+import {doorsOf} from '../geometry/doors'
+import {belts,beltSpeed,carried,liftAt,lifts,ridden,type Belt,type Lift} from './transit'
 import type {Layout} from '../engine/layout'
 
 const up=new Vector3(0,1,0)
@@ -35,7 +37,7 @@ export class Navigation{
  private inside=false
  private walker=new Walker()
  /** The lifts and moving stairs of the design last walked in. */
- private transit?:{layout:Layout;lifts:Lift[];belts:Belt[]}
+ private transit?:{layout:Layout;lifts:Lift[];belts:Belt[];cars:Solid[]}
  private changed=false
  private shot=0;private shotAt?:number;private reduce=false
  private tween?:{origin:Pose;goal:Pose;start:number;duration:number}
@@ -160,38 +162,41 @@ export class Navigation{
  c.position.add(move);this.controls.target.add(move)
  this.wake()
  }
- private walk(v:Vector3,eye:number){
- const moved=this.walker.move(this.model.items.filter(meets).map(i=>i.mesh),this.camera.position,v,eye)
+ private walk(v:Vector3,e:Editor){
+ const moved=this.walker.move([...this.model.items.filter(meets).map(i=>i.mesh),...this.ways(e).cars],this.camera.position,v,e.eye)
  this.controls.target.add(new Vector3(moved.x,moved.y,moved.z))
  }
- private ways(layout:Layout){
- if(this.transit?.layout!==layout)this.transit={layout,lifts:lifts(layout),belts:belts(layout)}
+ private ways({layout,project}:Editor){
+ if(this.transit?.layout!==layout){
+ const cars=carSolids(doorsOf(project,layout))
+ this.transit={layout,lifts:lifts(layout),belts:belts(layout),cars:cars?[{geometry:cars,position:{x:0,y:0,z:0}}]:[]}
+ }
  return this.transit
  }
  /** The height of a visitor's feet, who may be stooping under something. */
  private feet(eye:number){return this.camera.position.y-eye+this.walker.stoop}
  private onFoot(e:Editor){return this.inside&&this.camera===this.perspective&&(e.visit?e.visit.mode==='walking':e.tool==='Walk'||e.tour?.phase==='looking')}
- /** Take the lift a visitor is standing at up or down a floor. They step out facing the way its doors open. */
+ /** Take the lift a visitor is standing at up or down a floor. They face the way its doors open, in the car or out in front of it, wherever they were. */
  private ride(e:Editor,by:number){
  if(!this.onFoot(e))return
- const p=this.camera.position,here=liftAt(this.ways(e.layout).lifts,p.x,this.feet(e.eye),p.z),to=here?.lift.stops[here.stop+Math.sign(by)]
+ const p=this.camera.position,here=liftAt(this.ways(e).lifts,p.x,this.feet(e.eye),p.z),to=here?.lift.stops[here.stop+Math.sign(by)]
  if(!here||!to)return
- const position=new Vector3(to.x,to.y+e.eye,to.z)
+ const at=ridden(here.lift.stops[here.stop],to,p.x,p.z),position=new Vector3(at.x,to.y+e.eye,at.z)
  this.cancel()
- this.apply({position,target:new Vector3(to.x-to.nx*25,position.y,to.z-to.nz*25),fov:this.perspective.fov,orthographic:false,zoom:1})
+ this.apply({position,target:new Vector3(at.x-to.nx*25,position.y,at.z-to.nz*25),fov:this.perspective.fov,orthographic:false,zoom:1})
  this.fit=false
  notify('Lift to floor '+(here.stop+Math.sign(by)+1)+' of '+here.lift.stops.length+'.')
  }
  /** Tell the page which lift a visitor has walked up to, if any. */
  private hail(e:Editor){
- const p=this.camera.position,at=this.onFoot(e)?liftAt(this.ways(e.layout).lifts,p.x,this.feet(e.eye),p.z):undefined,shown=walkStore.getState().lift
+ const p=this.camera.position,at=this.onFoot(e)?liftAt(this.ways(e).lifts,p.x,this.feet(e.eye),p.z):undefined,shown=walkStore.getState().lift
  if(shown?.stop!==at?.stop||shown?.stops!==at?.lift.stops.length)walkStore.setState({lift:at&&{stop:at.stop,stops:at.lift.stops.length}})
  }
  /** Moving stairs carry whoever stands on them. True while someone is being carried. */
  private carry(e:Editor,delta:number){
- const p=this.camera.position,way=this.onFoot(e)&&carried(this.ways(e.layout).belts,p.x,this.feet(e.eye),p.z)
+ const p=this.camera.position,way=this.onFoot(e)&&carried(this.ways(e).belts,p.x,this.feet(e.eye),p.z)
  if(!way)return false
- this.walk(new Vector3(way.x,0,way.z).multiplyScalar(beltSpeed*delta),e.eye)
+ this.walk(new Vector3(way.x,0,way.z).multiplyScalar(beltSpeed*delta),e)
  return true
  }
  move(x:number,y:number,z:number,e:Editor){
@@ -202,7 +207,7 @@ export class Navigation{
  const walking=this.onFoot(e)
  if(walking){forward.y=0;forward.normalize()}
  const delta=right.multiplyScalar(x).addScaledVector(forward,z).addScaledVector(up,y)
- if(walking)this.walk(delta,e.eye)
+ if(walking)this.walk(delta,e)
  else if(!e.visit&&e.tool==='Fly'){cam.position.add(delta);this.controls.target.add(delta)}
  this.wake()
  }

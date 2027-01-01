@@ -217,7 +217,7 @@ All 25 pre-built stadiums solve with no warning and the same suites as before. T
 
 ### Drawing
 
-`src/geometry/interiors.ts` draws each module in its own frame, so one drawing serves a straight stand and a curved corner. Concession stands and bars have counters with a lowered length for a wheelchair user, toilets and service rooms have doors and signs, shops have glazed fronts, stairs and ramps hang below the floor they leave, and lifts and escalators stand in their shafts. On the suite level and in the cabin, lounges, commentary desks, the control room, studios and the press box's stepped desks are drawn behind the glass.
+`src/geometry/interiors.ts` draws each module in its own frame, so one drawing serves a straight stand and a curved corner. Concession stands and bars have counters with a lowered length for a wheelchair user, toilets and service rooms have signs and doors that open (see [Team level](team-level.md#doors)), shops have glazed fronts, stairs and ramps hang below the floor they leave, and lifts and escalators stand in their shafts. On the suite level and in the cabin, lounges, commentary desks, the control room, studios and the press box's stepped desks are drawn behind the glass.
 
 `src/geometry/concourse.ts` draws the walkway itself as a room. The lengths of wall between rooms are built with a dado, pour joints or murals; the floor has a border, joints, terrazzo strips or paving; the ceiling carries beams at the columns, a duct, a cable tray, a sprinkler main and lights, or a grid of tiles; and signs hang over the route every 24 m or so. Each vomitory has its section number over it and each way in has its gate's name.
 
@@ -273,7 +273,7 @@ At SoFi Stadium and Mercedes-Benz Stadium the main concourse looks into the bowl
 - Rooms stand on the outer wall only. The floor above covers the route in front of them, and that strip has the ceiling, lights and hung signs. The rest of the floor is under the tiers above, with their columns coming down through it.
 - Carts stand out on the floor. They are furniture and the programme does not count them.
 - Where a stand has suites behind its lowest tier, as the two long sides of Mercedes-Benz Stadium do here, the suites stand between the concourse and the bowl and the inner edge is their back wall.
-- The lowest tier keeps its openings below the concourse, with closed doors at the back. The visit stays on the overlook. **Tunnels and stairs** visits the connected upper levels.
+- The lowest tier keeps its openings below the concourse, with a guest services desk at the back. The visit stays on the overlook. **Tunnels and stairs** visits the connected upper levels.
 
 The seats, the rooms that fit and the warnings are the same as with a walled concourse.
 
@@ -340,7 +340,7 @@ An opening runs down as many rows as it takes to leave 1.9 m under the rows behi
 
 ### The players' tunnel
 
-`src/geometry/walkout.ts` draws the way from the dressing room's concourse down to the field. It leaves through the concourse wall of the stand with the dressing room, goes down flights of steps, and comes out under the lowest tier through an opening of its own, 3.4 m wide, cut down through the rows until 2.35 m is left under them. `teamsOut` in `src/engine/layout.ts` places it in a block with no public tunnel, or beside one when every block has one. Its lining, lights, pictures and signs go with the venue's tunnels, in four manners: lit, panelled, heritage and painted. All of these sizes, the 0.17 m risers and 0.3 m treads and the 1.5 m landings are working figures; no source gives them for any venue.
+`src/geometry/walkout.ts` draws the teams' way to the field. Most venues have the teams' rooms at field level, and the way runs flat from there: `docs/team-level.md` covers that, and the choice of position, field entrance and passage. At a ground too low for it, the way leaves through the concourse wall of the stand with the dressing room, goes down flights of steps, and comes out under the lowest tier through an opening of its own, 3.4 m wide, cut down through the rows until 2.35 m is left under them. `teamsOut` in `src/engine/layout.ts` places it in a block with no public tunnel, or beside one when every block has one. The passage has eight finishes, and `src/geometry/mouths.ts` draws the eight field entrances. All of these sizes, the 0.17 m risers and 0.3 m treads and the 1.5 m landings are working figures; no source gives them for any venue.
 
 21 of the 25 pre-built stadiums have one. Cedar Green's lowest tier is too shallow to stand in. Ridge High's and Willow Track's open pavilions have none. Every block of the Rose Bowl already has a public tunnel and none is wide enough to go beside. The rows over the opening cost 36 to 83 seats a venue, and a project saved before the tunnel opens with that many fewer. **Concourses, Players' tunnel** turns it off and gives them back. No wheelchair space is lost.
 

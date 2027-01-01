@@ -32,6 +32,22 @@ export const tunnelings=['Precast','Arched','Canted','Hoops','Timber','Tiled','S
 export const stairings=['Concrete','Core','Steel','Glass','Curved','Brick'] as const
 /** How clubs, lounges and suites are furnished. Classic: panelling and leather. Modern: pale and plain. Loft: brick, steel and factory lamps. Coastal: white boards, rattan and blue. */
 export const clubbings=['Classic','Modern','Loft','Coastal'] as const
+/**
+ * What the teams come out through between the front rows. Flush arch: a surround in the stone, brick or steel of the
+ * building. Cloth cover and clear cover: hoops on wheels with cloth or clear sheet between them. Glass sides: a flat roof
+ * with glazing down both sides. Padded chute: pads out to the edge of the field. Inflatable arch: fat tubes of air. Field
+ * gate: low gates onto a wide mat. Arena curtain: a curtain drawn to both sides.
+ */
+export const mouthings=['Flush arch','Cloth cover','Clear cover','Glass sides','Padded chute','Inflatable arch','Field gate','Arena curtain'] as const
+/** The cloth of a cloth cover. Plain: one colour. Banded: the venue's two colours by turns. Stripe: one line along each shoulder. */
+export const clothings=['Plain','Banded','Stripe'] as const
+/**
+ * How the teams' passage to the field is finished. Lit: frames of light that close up. Panelled: timber, with old shirts in
+ * frames. Heritage: glazed or brick walls and old pictures. Painted: the team's colours and arrows. Concrete: bare, with
+ * one line of light. Mosaic: bands of small tiles. Screens: moving pictures along both walls. Club: a wall of glass with a
+ * club behind it, where the teams have a level of their own.
+ */
+export const passings=['Lit','Panelled','Heritage','Painted','Concrete','Mosaic','Screens','Club'] as const
 /** What hangs on a blank wall. Brand: the venue's name and promotions. Street art: murals the height of the wall. Art: framed works. */
 export const graphics=['Brand','Street art','Art'] as const
 /** How the ways in are named on their signs. Plain names none of them. */
@@ -42,7 +58,7 @@ export const placeKinds=['bar','club','shop','food','museum','dressing','press']
 /** Pub: brick and oak, as a London pub. Taproom: steel tanks and neon. Kegs: a wall of kegs behind the bar. Yard lines: the floor in front marked out as a pitch. */
 export const placeStyles=['Pub','Taproom','Kegs','Yard lines','Market','Carvery'] as const
 /** The parts of a look that are finishes, and not names or places. */
-export const finishes={ceiling:ceilings,walls:wallings,flooring:floorings,graphics,lamps:lampings,ribs:ribbings,tunnels:tunnelings,stairs:stairings,lounge:clubbings} as const
+export const finishes={ceiling:ceilings,walls:wallings,flooring:floorings,graphics,lamps:lampings,ribs:ribbings,tunnels:tunnelings,stairs:stairings,lounge:clubbings,entrance:mouthings,cloth:clothings,passage:passings} as const
 export type Finishing=keyof typeof finishes
 /** Stands and corners, as the project names them. Kept here so the project's own schema can hold a look. */
 const parts=['north','ne','east','se','south','sw','west','nw'] as const
@@ -59,6 +75,7 @@ export const lookSchema=Schema.Struct({
  premium:color,
  ceiling:oneOf(ceilings),walls:oneOf(wallings),flooring:oneOf(floorings),graphics:oneOf(graphics),
  lamps:oneOf(lampings),ribs:oneOf(ribbings),tunnels:oneOf(tunnelings),stairs:oneOf(stairings),lounge:oneOf(clubbings),
+ entrance:oneOf(mouthings),cloth:oneOf(clothings),passage:oneOf(passings),
  gates:oneOf(gateNames),gateWord:name,section:name,numbering:oneOf(numberings),
  /** A letter before the number on each level's signs, from the ground up. */
  prefixes:list(text(2),4),
@@ -76,12 +93,14 @@ export type LookBrief=Plain<typeof lookSchema>
 /** Words on the signs that differ between an American venue and one anywhere else. */
 export type Words={toilets:string;women:string;men:string;lifts:string;section:string;firstAid:string;exit:string;guest:string;stairs:string;accessible:string;staff:string;gate:string;day:string;menu:[string,string][];currency:string
  /** What is written over the doors on the players' side. */
- teams:{way:string;home:string;away:string;officials:string}}
+ teams:Record<TeamSign,string>}
+export const teamSigns=['way','field','home','away','officials','treatment','medical','press','media','kit','interviews','club'] as const
+export type TeamSign=typeof teamSigns[number]
 export type Look=Required<Omit<LookBrief,'places'|'section'|'gateWord'|'menu'|'height'>>&{places:Place[];words:Words;height?:number}
 
-const american:Words={toilets:'RESTROOMS',women:'WOMEN',men:'MEN',lifts:'ELEVATORS',section:'SECTION',firstAid:'FIRST AID',exit:'EXIT',guest:'GUEST SERVICES',stairs:'STAIRS',accessible:'ACCESSIBLE',staff:'STAFF ONLY',gate:'GATE',day:'GAME DAY',currency:'$',teams:{way:'TEAMS ONLY',home:'HOME TEAM',away:'VISITING TEAM',officials:'OFFICIALS'},
+const american:Words={toilets:'RESTROOMS',women:'WOMEN',men:'MEN',lifts:'ELEVATORS',section:'SECTION',firstAid:'FIRST AID',exit:'EXIT',guest:'GUEST SERVICES',stairs:'STAIRS',accessible:'ACCESSIBLE',staff:'STAFF ONLY',gate:'GATE',day:'GAME DAY',currency:'$',teams:{way:'TEAMS ONLY',field:'TO THE FIELD',home:'HOME TEAM',away:'VISITING TEAM',officials:'OFFICIALS',treatment:'ATHLETIC TRAINING',medical:'TEAM PHYSICIAN',press:'PRESS CONFERENCE',media:'MEDIA WORKROOM',kit:'EQUIPMENT ROOM',interviews:'INTERVIEWS',club:'TUNNEL CLUB'},
  menu:[['HOT DOG','7'],['CHEESEBURGER','12'],['CHICKEN TENDERS','13'],['NACHOS','9'],['FRIES','6'],['PRETZEL','7'],['POPCORN','6'],['SODA','6'],['WATER','5'],['DRAFT BEER','13']]}
-const european:Words={toilets:'TOILETS',women:'WOMEN',men:'MEN',lifts:'LIFTS',section:'BLOCK',firstAid:'FIRST AID',exit:'EXIT',guest:'INFORMATION',stairs:'STAIRS',accessible:'ACCESSIBLE',staff:'STAFF ONLY',gate:'ENTRANCE',day:'MATCH DAY',currency:'£',teams:{way:'PLAYERS ONLY',home:'HOME TEAM',away:'AWAY TEAM',officials:'MATCH OFFICIALS'},
+const european:Words={toilets:'TOILETS',women:'WOMEN',men:'MEN',lifts:'LIFTS',section:'BLOCK',firstAid:'FIRST AID',exit:'EXIT',guest:'INFORMATION',stairs:'STAIRS',accessible:'ACCESSIBLE',staff:'STAFF ONLY',gate:'ENTRANCE',day:'MATCH DAY',currency:'£',teams:{way:'PLAYERS ONLY',field:'TO THE PITCH',home:'HOME TEAM',away:'AWAY TEAM',officials:'MATCH OFFICIALS',treatment:'TREATMENT ROOM',medical:'TEAM DOCTOR',press:'PRESS CONFERENCE',media:'MEDIA WORKROOM',kit:'KIT ROOM',interviews:'MIXED ZONE',club:'TUNNEL CLUB'},
  menu:[['STEAK PIE','5'],['FISH & CHIPS','11'],['BURGER','9'],['CHIPS','4'],['SAUSAGE ROLL','5'],['HOT DOG','7'],['COFFEE','3'],['TEA','3'],['SOFT DRINK','3'],['PINT','6']]}
 const names={
  american:{stands:['GRILL','PIZZA','TACOS','BBQ','CHICKEN','HOT DOGS','NACHOS','BURGERS'],bars:['CRAFT BEER','BAR','COCKTAILS','DRAFT HOUSE'],shop:'TEAM STORE',club:'CLUB'},
@@ -100,7 +119,7 @@ export function lookFor(american_:boolean,brand:string,given:LookBrief={}):Look{
  const {section,gateWord,menu,places,...rest}=given
  return{
   floor:'#b4b2ab',inlay:'#6f7275',wall:facing??(bare?'#b9b7b0':'#dcd9d1'),dado:mixed(accent,'#2a2d30',.35),soffit:'#8f918e',accent,second:mixed(accent,'#f3efe6',.82),sign:'#1c2226',counter:'#b9a48a',premium:'#f4f1e8',
-  ceiling:'Exposed',walls:'Painted',flooring:'Concrete',graphics:'Brand',lamps:'Linear',ribs:'None',tunnels:'Precast',stairs:'Concrete',lounge:'Modern',gates:'Plain',numbering:'Hundreds',prefixes:[],kitchens:false,overlook:false,...n,...rest,
+  ceiling:'Exposed',walls:'Painted',flooring:'Concrete',graphics:'Brand',lamps:'Linear',ribs:'None',tunnels:'Precast',stairs:'Concrete',lounge:'Modern',entrance:'Flush arch',cloth:'Plain',passage:'Painted',gates:'Plain',numbering:'Hundreds',prefixes:[],kitchens:false,overlook:false,...n,...rest,
   places:places??[],words:{...w,section:section??w.section,gate:gateWord??w.gate,menu:menu??w.menu},
  }
 }

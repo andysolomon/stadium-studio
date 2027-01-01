@@ -6,7 +6,7 @@ import {solve} from '../engine/layout'
 import {finishes} from '../interiors/look'
 import {houses} from '../interiors/houses'
 import {cuisineOf} from '../geometry/food'
-import {Frame,drawBay,type Pens} from '../geometry/interiors'
+import {bayFrame,drawBay,type Pens} from '../geometry/interiors'
 import {lookOf} from '../geometry/naming'
 import {signLayout} from '../geometry/signage'
 import {bowl} from '../geometry/bowl'
@@ -62,17 +62,17 @@ describe('the passages to the seats',()=>{
  },20000)
 })
 describe('the teams\u2019 way out',()=>{
- const way=(l:typeof built[number]['l'])=>l.decks.flatMap(d=>{const x=walkoutOf(l.plan,d,l.walks[d.key]);return x?[{d,x}]:[]})
+ const way=(p:typeof built[number]['p'],l:typeof built[number]['l'])=>l.decks.flatMap(d=>{const x=walkoutOf(p,l,d);return x?[{d,x}]:[]})
  it('gives a tunnel to every venue with the depth and a concourse for one',()=>{
-  const without=built.filter(b=>!way(b.l).length).map(b=>b.name)
+  const without=built.filter(b=>!way(b.p,b.l).length).map(b=>b.name)
   // The Rose Bowl has 28 tunnels, seven to a side, which leaves a section of its long side free for the teams. In
   // Crypto.com Arena they come in at the corners, from a back of house on the level of the floor.
   expect(without).toEqual(['Cedar Green','Ridge High','Willow Track','Crypto.com Arena'])
-  for(const b of built)expect(way(b.l).length,b.name).toBeLessThanOrEqual(1)
+  for(const b of built)expect(way(b.p,b.l).length,b.name).toBeLessThanOrEqual(1)
  })
  it.each(built)('$name: nothing lies across the teams\u2019 way',({p,l})=>{
   const ctx={p,l,q:1 as const,image:()=>undefined},mat=new MeshBasicMaterial({side:DoubleSide}),v=(a:{x:number;y:number;z:number})=>new Vector3(a.x,a.y,a.z)
-  for(const {d,x} of way(l)){
+  for(const {d,x} of way(p,l)){
    const z=l.zones.find(z=>z.decks.includes(d))!,solid=[...bowl(ctx,d),...frame(ctx,z)].map(x=>{const m=new Mesh(x.geometry,mat);m.name=x.name;return m}),t=x.passage
    // In short steps that follow the floor down the stairs and out under the seats.
    const n=Math.ceil(t.length+.3),at=(i:number)=>.6+(t.length-.3)*i/n
@@ -90,15 +90,15 @@ describe('the teams\u2019 way out',()=>{
  })
  it.each(built)('$name: the tunnel is drawn, and drawn soundly',({p,l})=>{
   const c={p,l,q:1 as const,image:()=>undefined}
-  for(const {d} of way(l)){
+  for(const {d} of way(p,l)){
    const parts=walkout(c,d)
    expect(parts.length,d.key).toBeGreaterThan(0)
    for(const x of parts)expect(Number.isFinite(x.geometry.boundingSphere!.radius),x.name).toBe(true)
   }
  })
- it.each(built.filter(b=>way(b.l).length))('$name: turning the tunnel off gives its seats back and keeps every wheelchair space',({p,l})=>{
+ it.each(built.filter(b=>way(b.p,b.l).length))('$name: turning the tunnel off gives its seats back and keeps every wheelchair space',({p,l})=>{
   const off=solve({...p,concourse:{...p.concourse,players:false}}),spaces=(x:typeof l)=>x.decks.reduce((n,d)=>n+d.rows.reduce((m,r)=>m+r.holes.filter(h=>h.kind==='accessible').length,0),0)
-  expect(way(off)).toHaveLength(0)
+  expect(way(p,off)).toHaveLength(0)
   expect(off.total-l.total).toBeGreaterThan(20)
   expect(off.total-l.total).toBeLessThan(120)
   expect(spaces(l)).toBe(spaces(off))
@@ -121,8 +121,7 @@ describe('the rooms',()=>{
    for(const [i,b] of w.bays.entries()){
     if(b.kind==='stair'||b.kind==='escalator'||b.kind==='lift'||b.kind==='ramp')continue
     const pen=()=>new Sweep(l.plan,d.part),pens:Pens={s:pen(),glass:pen(),glow:pen(),steel:pen()}
-    // Drawn on a straight wall.
-    const f=new Frame(pens.s,{d0:0,d1:0,y0:0,y1:0},.5,.5,b.width,1,0,false),at=f.point(0,0,0)
+    const f=bayFrame(pens.s,w,b),at=f.point(0,0,0)
     drawBay(f,pens,b,2,{brand:'#335577',steel:'#888888',concrete:'#bbbbbb',look},'Green Guide',i)
     for(const on of [pens.s,pens.glow,pens.steel,pens.glass]){
      if(!on.size)continue

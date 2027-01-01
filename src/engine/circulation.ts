@@ -35,8 +35,12 @@ export type Bay={kind:Kind;band:Band;at:number;from:number;to:number;width:numbe
 type SeatingGallery={edge:Edge;head:number;depth:number;width:number;runs:Free;doors:Free;entries:Free}
 export type Walkway={path:Arc;stations:number[];inner:Edge;outer:Edge;floor:number;previous:number;length:number;columns:number[];portals:[number,number][]
  gallery?:SeatingGallery
- /** The way down to the field from here for the teams. */
+ /** Where the teams' way to the field runs under this stand, as fractions along it. */
  players?:[number,number]
+ /** The same for the away team, where it has a way out of its own. */
+ away?:[number,number]
+ /** The teams' rooms and their way out are on the level of the field under this floor, and nothing on it leads to them. */
+ below?:boolean
  bays:Bay[];omitted:number;accessible:boolean
  /** Clear height where the route still runs under a low rear landing. */
  lowLanding?:number
@@ -213,7 +217,7 @@ function seatingGallery(plan:Plan,d:Deck,w:Walkway):SeatingGallery|undefined{
  // line up with the actual opening through the rake, a different arc.
  const doors=gates(last),entries=w.portals.map(([a,b])=>galleryEntry(w,a,b)),free:Free=[[0,w.length]]
  const exclude=(a:number,b:number,pad:number)=>take(free,distanceAt(w.path,a)-pad,distanceAt(w.path,b)+pad)
- if(w.players)exclude(...w.players,.6)
+ if(!w.below)for(const [a,b] of teamWays(w))exclude(a,b,.6)
  let depth=Math.max(0,w.apron)
  for(const b of w.bays)if(b.band==='inner'){
   if(b.depth+.2+aisle>span)exclude(b.from,b.to,.15)
@@ -236,13 +240,28 @@ function seatingGallery(plan:Plan,d:Deck,w:Walkway):SeatingGallery|undefined{
  }
  return{edge,head,depth,width:span-depth,doors,entries:merged,runs:runs.filter(r=>doors.some((_,i)=>serves(r,i)))}
 }
-/** Where the teams' way to the field leaves a walkway. */
-function teams(deck:Deck):[number,number]|undefined{
- const row=deck.players&&deck.rows[deck.players.stop],h=row?.holes.find(h=>h.kind==='players')
+/** Where the teams' way to the field leaves a walkway, in the block of seats it comes out through. */
+function teams(deck:Deck,section=deck.players?.section):[number,number]|undefined{
+ const row=deck.players&&deck.rows[deck.players.stop],h=row?.holes.find(h=>h.kind==='players'&&h.section===section)
  return row&&h&&[atDistance(row.path,h.start),atDistance(row.path,h.end)]
 }
+/** The least height of a room for the teams, and the slab and seat passages that hang under the floor above it. */
+export const teamRoom={height:2.5,most:3.3,over:.45}
+/**
+ * Whether the storey under a concourse holds the teams' rooms on the level of the field: a full height under the floor and
+ * the seats, and the depth and length for a passage with rooms on both sides of it.
+ */
+function roomBelow(d:Deck,floor:number,outer:number,lobby:number,length:number){
+ if(floor<teamRoom.height+teamRoom.over)return false
+ const need=teamRoom.height+d.config.thickness+1.1,row=d.rows.find(r=>r.front.y0>=need)
+ return outer-lobby-(row?.front.d0??d.back.d0)>=11&&length>=20
+}
+/** Every way the teams have through the wall at the seats' side. */
+export const teamWays=(w:Pick<Walkway,'players'|'away'>):[number,number][]=>[...w.players?[w.players]:[],...w.away?[w.away]:[]]
 type Want={kind:Kind;units:number;n:number;done:number;placed:number;extra:number}
 type Lane={info:Walkway;deck:Deck;path:Arc;free:Record<Band,Free>;depth:Record<Band,number>;head:(band:Band,depth:number)=>number;wants:Want[];rise:number
+ /** How much of a width along the walkway a room between two distances has on the ground, where it is narrowest. */
+ ground:(band:Band,a:number,b:number,depth:number)=>number
  /** The storey under the lowest concourse of a sunken bowl, down to the field. Only a lift goes there. */
  pit?:boolean}
 /** The level of the walkway behind a tier: that of its tunnels, or a little under its front row where it has none. */
@@ -251,7 +270,7 @@ const tunnelLevel=(d:Deck)=>d.sill??d.rows.find(r=>r.holes.some(h=>h.kind==='por
 export const roomHeight=3.4
 /** The walkway behind a deck, its openings and columns, and the two bands rooms can stand in. `next` is the tier above. */
 function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKind,entry:boolean,next?:Deck,outerCore=0,ring?:number):Lane{
- const gatesAt=gates(d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))),players=teams(d),look=characterOf(p)
+ const gatesAt=gates(d.rows.find(r=>r.holes.some(h=>h.kind==='portal'))),players=teams(d),away=d.players?.away&&teams(d,d.players.away.section),look=characterOf(p)
  // Suites behind this tier stand between its back row and the concourse.
  const suited=p.suites.enabled&&hostsSuites(p,z.part)&&p.suites.location===d.level&&!!next
  const behind=Math.max(d.config.rear,suited?suiteOffset(d)+p.suites.depth+.3:0)
@@ -364,14 +383,16 @@ function walkway(p:Project,plan:Plan,z:Zone,d:Deck,previous:number,kind:LevelKin
   const p=sample(plan,z.part,t-.002,inner),q=sample(plan,z.part,t+.002,inner),n=sample(plan,z.part,t,inner),d=Math.hypot(q.x-p.x,q.z-p.z)
   return d<1e-6?0:inside*Math.min(.5,Math.abs((q.x-p.x)*n.nx+(q.z-p.z)*n.nz)/d)
  }
- for(const [a,b] of players?[...gatesAt,players]:gatesAt){const more=1.5+lean((a+b)/2);take(free.inner,distanceAt(path,a)-more,distanceAt(path,b)+more)}
+ const below=players&&roomBelow(d,floor,outer.d0,outside+6.6,len)||undefined
+ for(const [a,b] of !below?[...gatesAt,...teamWays({players,away})]:gatesAt){const more=1.5+lean((a+b)/2);take(free.inner,distanceAt(path,a)-more,distanceAt(path,b)+more)}
  // People come in through the outer wall of the lowest level, so no room stands across a way in.
  const rise=floor-gradeOf(plan)
  const ways=entry&&hosts&&(Math.abs(rise)<=stepLimit||rise>=minimumStorey)?gatePositions(z):[]
  for(const g of ways)take(free.outer,distanceAt(path,g)-gateWidth/2,distanceAt(path,g)+gateWidth/2)
- return{deck:d,path,free,depth:{inner:inside,outer:outside},head,wants:[],rise:0,
-  info:{path,stations,inner,outer,floor,previous,length:len,columns,portals:gatesAt,players,bays:[],omitted:0,accessible,open,suited:open&&suited,kind,hosts,aisle:width-outside-apron,apron,under,width,
-   bands:{inner:inside,outer:outside},soffit:{inner:innerHeight,outer:ceiling},gates:ways,setback:setback||undefined}}
+ const made:Walkway={path,stations,inner,outer,floor,previous,length:len,columns,portals:gatesAt,players,away,below,bays:[],omitted:0,accessible,open,suited:open&&suited,kind,hosts,aisle:width-outside-apron,apron,under,width,
+   bands:{inner:inside,outer:outside},soffit:{inner:innerHeight,outer:ceiling},gates:ways,setback:setback||undefined}
+ return{deck:d,path,free,depth:{inner:inside,outer:outside},head,wants:[],rise:0,info:made,
+  ground:(band,a,b,depth)=>Math.min(...[0,depth].map(v=>{const p=walkFace(plan,z.part,made,band,atDistance(path,a),v),q=walkFace(plan,z.part,made,band,atDistance(path,b),v);return Math.hypot(q.x-p.x,q.z-p.z)/(b-a)}))}
 }
 /** Stand a module on a walkway where it fits, at full size if anywhere will take it and cut down to the widest gap if not. */
 function place(lane:Lane,kind:Kind,units:number,target:number,bands:Band[],rise=0,size?:{frontage:number;depth:number}){
@@ -387,8 +408,13 @@ function place(lane:Lane,kind:Kind,units:number,target:number,bands:Band[],rise=
    if(u<min||u>=units)continue
    f=fitted(kind,u,deep)
   }
-  const x=slot(free,f.frontage+gap,target)
+  let x=slot(free,f.frontage+gap,target)
   if(x===undefined)continue
+  // A room this small loses its turning space where the wall behind the walkway bends, so it takes a longer front there.
+  if(kind==='accessibleWC'){
+   const held=lane.ground(band,x-f.frontage/2,x+f.frontage/2,f.depth),longer=f.frontage/held,y=held<.9?slot(free,longer+gap,x):undefined
+   if(y!==undefined){x=y;f={...f,frontage:longer}}
+  }
   take(free,x-f.frontage/2-gap/2,x+f.frontage/2+gap/2)
   w.bays.push({kind,band,at:atDistance(lane.path,x),from:atDistance(lane.path,x-f.frontage/2),to:atDistance(lane.path,x+f.frontage/2),width:f.frontage,depth:f.depth,head:lane.head(band,f.depth),units:u,rise})
   return u
@@ -733,7 +759,7 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
   const seen=new Map<Kind,number>(),size=(k:Kind)=>list.filter(c=>c.kind===k).length
   const order=routes?[...list].sort((a,b)=>b.width-a.width):list.map(c=>{const k=seen.get(c.kind)??0;seen.set(c.kind,k+1);return{c,key:(k+.5)/size(c.kind)}}).sort((x,y)=>x.key-y.key).map(x=>x.c).sort((a,b)=>Number(b.kind==='escalator')-Number(a.kind==='escalator'))
   const band=cores[i].band,len=first.info.length,shafts:Free=[[.4+Math.max(cores[i].start,wedge(s,0,band)),len-.4-Math.max(cores[i].end,wedge(s,1,band))]]
-  if(band==='inner')for(const l of s.lanes)for(const [a,b] of l.info.players?[...l.info.portals,l.info.players]:l.info.portals)take(shafts,distanceAt(l.path,a)-1.5,distanceAt(l.path,b)+1.5)
+  if(band==='inner')for(const l of s.lanes)for(const [a,b] of l.info.below?l.info.portals:[...l.info.portals,...teamWays(l.info)])take(shafts,distanceAt(l.path,a)-1.5,distanceAt(l.path,b)+1.5)
   // A shaft comes down to the lowest level, where it keeps clear of the ways in if it can.
   const lowest=s.lanes[0].info,clear:Free=shafts.map(([a,b])=>[a,b])
   if(band==='outer')for(const g of lowest.gates)take(clear,distanceAt(lowest.path,g)-gateWidth/2,distanceAt(lowest.path,g)+gateWidth/2)
@@ -892,6 +918,8 @@ export function planWalks(p:Project,plan:Plan,zones:Zone[],issues:Set<string>,to
  let shops=0
  for(const [i,pl] of (characterOf(p)?.places??[]).entries()){
   const given=hosts.find(h=>h.deck.part===pl.stand&&h.deck.level===pl.level),kind=placeModule[pl.kind],team=pl.kind==='dressing'||pl.kind==='press'
+  // Where the teams have their own level under the stand, their rooms are there and not among the public's.
+  if(team&&hosts.some(h=>h.info.below))continue
   // The team's rooms may be on any stand, so where the first has no room for one the next longest takes it. Neither works as a corridor.
   for(const h of team?[...given?[given]:[],...hosts.filter(h=>h!==given&&h.deck.level===pl.level).sort(longer)]:given?[given]:[]){
   // A wall broken up by vomitories or ways in holds less than the real room. It still gets its place, down to a quarter of the catalogue's smallest.

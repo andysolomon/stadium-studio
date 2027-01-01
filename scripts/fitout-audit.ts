@@ -1,6 +1,6 @@
 // bun scripts/fitout-audit.ts > .source/fitout.json
 import {Ray,Triangle,Vector3,type BufferGeometry} from 'three'
-import {solve} from '../src/engine/layout'
+import {solve,type Deck} from '../src/engine/layout'
 import {sample,shifted,subdivisions} from '../src/engine/plan'
 import {upperSuites,suiteSection} from '../src/engine/suite-section'
 import {drawBay,walkFrame} from '../src/geometry/interiors'
@@ -8,8 +8,11 @@ import {lookOf} from '../src/geometry/naming'
 import {Cladding} from '../src/geometry/skins'
 import {suites} from '../src/geometry/structure'
 import {Sweep,length,type Tone,type V} from '../src/geometry/surface'
+import {teamRoom} from '../src/geometry/team-draw'
+import {teamPoint,teamsOf} from '../src/geometry/team-level'
 import {makePreset,templates} from '../src/model/presets'
 
+type Room={key:string;kind:string;seats:number;floating:number;rugs:number;raisedRugs:number;feet:number;outside:number;dressing:number;missingMat:number}
 const close=(a:number,b:number)=>Math.abs(a-b)<1e-4
 const down=new Ray(new Vector3(),new Vector3(0,-1,0)),hit=new Vector3()
 function planes(g:BufferGeometry,y:number){
@@ -68,25 +71,21 @@ export function auditFitout(id:number,q:1|2,p=makePreset(id)){
   }
   }
  }
- const rooms=[]
- for(const d of l.decks){
-  const w=l.walks[d.key]
-  if(!w?.hosts)continue
-  for(const [i,b] of w.bays.entries()){
-   const place=b.place===undefined?undefined:look.places[b.place]
-   const kind=b.kind==='lounge'?'club':place?.style==='Carvery'?'buffet':place?.kind
-   if(!kind||!['press','dressing','club','buffet'].includes(kind))continue
+ const rooms:Room[]=[]
+ const tones={look,brand:p.equipment.brand,steel:p.structure.steel,concrete:p.structure.concrete}
+ type Recorded={s:Sweep;glow:Sweep;glass:Sweep;steel:Sweep;skins:Cladding}
+ const measure=(key:string,kind:string,part:Deck['part'],ground:number,draw:(pens:Recorded)=>void)=>{
    const boxes:{c:V;x:V;z:V;w:number;d:number;h:number;bottom:number;top:number}[]=[]
    class RecordSweep extends Sweep{
     override prism(c:V,x:V,y:V,z:V,tone:Tone){
-     if(y.y>0&&Math.abs(x.y)+Math.abs(z.y)<1e-8)boxes.push({c,x,z,w:length(x),d:length(z),h:y.y,bottom:c.y-y.y/2-w.floor,top:c.y+y.y/2-w.floor})
+     if(y.y>0&&Math.abs(x.y)+Math.abs(z.y)<1e-8)boxes.push({c,x,z,w:length(x),d:length(z),h:y.y,bottom:c.y-y.y/2-ground,top:c.y+y.y/2-ground})
      super.prism(c,x,y,z,tone)
     }
    }
-   const make=()=>new RecordSweep(l.plan,d.part)
+   const make=()=>new RecordSweep(l.plan,part)
    const pens={s:make(),glow:make(),glass:make(),steel:make(),skins:new Cladding(make)}
-   drawBay(walkFrame(pens.s,w,b.band,b.from,b.to,b.width),pens,b,q,{look,brand:p.equipment.brand,steel:p.structure.steel,concrete:p.structure.concrete},l.interiors!.brief.codes.egress,i+d.level*3)
-   const floor=[...pens.skins.floors.values()].flatMap(s=>planes(s.finish(),w.floor+.014))
+   draw(pens)
+   const floor=[...pens.skins.floors.values()].flatMap(s=>planes(s.finish(),ground+.014))
    const size=(a:typeof boxes[number],x:number,z:number,h:number)=>close(a.w,x)&&close(a.d,z)&&close(a.h,h)
    const seats=boxes.filter(a=>size(a,.46,.46,.06)||size(a,.44,.44,.26)||size(a,2,.8,.3)||size(a,.72,.7,.28))
    const rugs=boxes.filter(a=>size(a,2.9,2.3,.012))
@@ -94,12 +93,28 @@ export function auditFitout(id:number,q:1|2,p=makePreset(id)){
    const floating=seats.filter(s=>!supports.some(a=>close(a.top,s.bottom)&&Math.hypot(a.c.x-s.c.x,a.c.z-s.c.z)<.21)).length
    const feet=supports.filter(a=>close(a.bottom,.014))
    const dressing=kind==='dressing'?boxes.filter(a=>close(a.top,.82)&&close(a.w,1.6)||close(a.top,.62)&&close(a.w,.06)||close(a.top,.85)&&close(a.w,.05)):[]
-   const runner=kind==='dressing'?planes(pens.s.finish(),w.floor+.026):[]
+   const runner=kind==='dressing'?planes(pens.s.finish(),ground+.026):[]
    const missingMat=dressing.filter(a=>!close(a.bottom,.026)||!above(runner,a.c)).length
    const outside=feet.filter(a=>[-1,1].some(x=>[-1,1].some(z=>!above(floor,new Vector3().copy(a.c).addScaledVector(a.x,x/2).addScaledVector(a.z,z/2))))).length
-   rooms.push({key:d.key,kind,seats:seats.length,floating,rugs:rugs.length,raisedRugs:rugs.filter(a=>!close(a.bottom,.014)).length,feet:feet.length,outside,dressing:dressing.length,missingMat})
+   rooms.push({key,kind,seats:seats.length,floating,rugs:rugs.length,raisedRugs:rugs.filter(a=>!close(a.bottom,.014)).length,feet:feet.length,outside,dressing:dressing.length,missingMat})
+ }
+ for(const d of l.decks){
+  const w=l.walks[d.key]
+  if(!w?.hosts)continue
+  for(const [i,b] of w.bays.entries()){
+   const place=b.place===undefined?undefined:look.places[b.place]
+   const kind=b.kind==='lounge'?'club':place?.style==='Carvery'?'buffet':place?.kind
+   if(!kind||!['press','dressing','club','buffet'].includes(kind))continue
+   measure(d.key,kind,d.part,w.floor,pens=>drawBay(walkFrame(pens.s,w,b.band,b.from,b.to,b.width),pens,b,q,tones,l.interiors!.brief.codes.egress,i+d.level*3))
   }
  }
+ // The rooms on the teams' own level, by the names of the rooms they took the place of.
+ const t=teamsOf(p,l)
+ if(t)for(const r of t.rooms){
+  const kind=r.kind==='home'||r.kind==='away'?'dressing':r.kind
+  measure(t.deck,kind,t.part,teamPoint(t,0,0).y,pens=>teamRoom(pens,t,r,look,tones,q))
+ }
+
  return {id,name:p.name,q,suite,rooms}
 }
 if(process.argv[1]?.endsWith('fitout-audit.ts'))console.log(JSON.stringify([1,2].flatMap(q=>templates.map((_,i)=>auditFitout(i,q as 1|2))),null,2))

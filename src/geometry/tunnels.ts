@@ -233,7 +233,7 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
   for(const d of spaced(1.45))steel.beam(rail(d,0,.87),rail(d,.095,.94),.027,.035,'#888f96')
  }
  else if(q>1&&['Arched','Tiled','Steel'].includes(style))for(const side of both){line(steel,d=>side*(p.half(d)-.09),()=>.98,.045,.045,'#9aa1a5');for(const d of spaced(1.8))steel.beam(p.at(d,side*p.half(d),.93),p.at(d,side*(p.half(d)-.09),.97),.025,.025,'#9aa1a5')}
- // A long passage carries pictures, a service door, and its number again for people on their way back in.
+ // A long passage carries pictures, and its number again for people on their way back in.
  const wall=(d:number,side:number,off=.03)=>({at:(y:number)=>p.at(d,side*(p.half(d)-off),y),look:mul(p.across(d),side)})
  if(named&&!['Mural','Canted','Arched'].includes(style)&&L>7&&p.height(1.9)>2.3){
   const side=n%2?1:-1,w=wall(2.1,side,.05);numberBoard(pen,w.at(1.72),w.look,style==='Hoops'?.62:.44,k,named.number,named.prefix,false)
@@ -245,11 +245,7 @@ export function drawPassage(pen:PassagePens,p:Passage,k:Look,n:number,named?:{nu
   const a=pen.atlas?.aspect[id]??.7
   s.prism(add(w.at(1.18+tall/2),mul(w.look,.012)),mul(along,tall*a+.08),V(0,tall+.08,0),mul(w.look,.03),ink);plaque(pen,id,diff(w.at(1.18+tall/2),mul(w.look,.008)),w.look,tall)
  }
- if(L>11){
-  const d=L*.46,side=n%2?-1:1,w=wall(d,side,.02)
-  steel.prism(w.at(1.05),mul(along,1),V(0,2.1,0),mul(w.look,.05),style==='Hoops'?'#34393d':'#6f777c');steel.prism(diff(w.at(1),mul(w.look,.05)),mul(along,.05),V(0,.24,0),mul(w.look,.05),'#c9ced1')
-  plaque(pen,'staff',diff(w.at(2.02-.28),mul(w.look,.03)),w.look,.14)
- }
+
 }
 /**
  * The doorway in a concourse wall: the wall round the opening up to `top`, the frame that marks it out from the rooms
@@ -315,14 +311,19 @@ function doorway(pen:PassagePens,p:Passage,k:Look,top:number,reach:number,wallTo
  }
  steel.prism(face(0,.012,0),mul(p.across(0),2*w),V(0,.012,0),mul(along,.24),'#b9bec1')
 }
-/** What a passage ends in where no concourse meets it: a wall with a pair of doors to the rooms behind, and a lamp over them. */
+/** What a passage ends in where no concourse meets it: a place to ask for help or a doctor, with its desk before a lit wall. */
 function endWall(pen:PassagePens,p:Passage,k:Look){
- const {s,steel,glow,lights}=pen,w=p.half(0),h=p.height(0),pts=profile(k.tunnels,w,h),a=p.forward,face=(x:number,y:number,o=0)=>add(p.at(0,x,y),mul(a,o))
+ const {s,steel,glow,lights}=pen,w=p.half(0),h=p.height(0),pts=profile(k.tunnels,w,h),a=p.forward,across=p.across(0),face=(x:number,y:number,o=0)=>add(p.at(0,x,y),mul(a,o))
  for(let j=0;j<pts.length-1;j++)s.tri(face(...pts[j]),face(...pts[j+1]),face(0,.01),k.tunnels==='Hoops'?'#23272b':k.accent)
- const wide=Math.min(1,w-.2)
- for(const side of [-1,1]){steel.prism(face(side*wide/2,1.05,.05),mul(p.across(0),wide-.03),V(0,2.1,0),mul(a,.06),'#39424a');glow.prism(face(side*wide/2,1.5,.085),mul(p.across(0),.22),V(0,.7,0),mul(a,.01),'#ffe7bd');steel.prism(face(side*.09,1.02,.12),mul(p.across(0),.03),V(0,.5,0),mul(a,.04),'#c9ced1')}
- if(h>2.5)plaque(pen,'guest',face(0,2.1+Math.min(.22,(h-2.1)/2),.07),mul(a,-1),Math.min(.24,h-2.2))
- lights.add(face(0,2.2,.9),4.4,.7,lamp)
+ // A desk from wall to wall but for the gap its steward goes through, and lit panels behind it.
+ const long=2*w-1.1,mid=-w+.1+long/2
+ if(long>.9){
+  s.prism(face(mid,.5,1.25),mul(across,long),V(0,1,0),mul(a,.5),'#e9e6df');s.prism(face(mid,1.02,1.25),mul(across,long+.06),V(0,.05,0),mul(a,.62),'#2a2f33');s.prism(face(mid,.55,1.51),mul(across,long-.2),V(0,.5,0),mul(a,.02),k.accent)
+  s.prism(face(mid-long*.25,1.18,1.2),mul(across,.5),V(0,.3,0),mul(a,.04),'#15181b');steel.prism(face(mid+long*.25,1.12,1.3),mul(across,.34),V(0,.14,0),mul(a,.24),'#1f8552')
+ }
+ glow.prism(face(0,1.45,.03),mul(across,1.5),V(0,.9,0),mul(a,.03),'#eef4f1');for(const [x,y] of [[.16,.5],[.5,.16]])glow.prism(face(0,1.45,.05),mul(across,x),V(0,y,0),mul(a,.03),'#1f8552')
+ if(h>2.3)plaque(pen,'guest',face(0,2.02+Math.min(.18,(h-2.02)/2),.07),mul(a,-1),Math.min(.24,h-2.12))
+ lights.add(face(0,2.2,1.6),4.4,.8,lamp)
 }
 /** The clear height under a tier at a depth, over its tunnels' floor. */
 export function headroom(d:Deck,floor:number,opening?:Row){
@@ -447,7 +448,7 @@ export function tunnels(ctx:Context,d:Deck){
   else doorway(pen,t,k,w.gallery?.head??w.soffit.inner,t.half(0)+.14,k.wall,number,prefix,n)
   // From outside it is a concrete box that spans whatever is under it.
   const cuts=t.cuts,c=shade(concrete,.72)
-  // A passage that ends in a wall is closed by its box too, or people could walk out through the doors drawn on it.
+  // A passage that ends in a wall is closed by its box too, or people could walk out through the wall.
   if(x.closed){const r=t.half(0)+.16,h=t.height(0)+.14;outer.quad(t.at(0,-r,-.24),t.at(0,r,-.24),t.at(0,r,h),t.at(0,-r,h),c)}
   for(let j=0;j<cuts.length-1;j++){
    const a=cuts[j],b=cuts[j+1],r=(v:number)=>t.half(v)+.16,h=(v:number)=>t.height(v)+.14

@@ -174,7 +174,7 @@ function stair(pen:Pens,w:Walkway,r:Link,k:Look,q:Detail,signs:boolean,name?:str
 }
 
 /** How far a lobby reaches in from the foot of the shafts to its retaining wall. */
-const lobbySpan=(w:Walkway)=>Math.max(3,Math.min(w.mitre?3:6,w.aisle))
+export const lobbySpan=(w:Walkway)=>Math.max(3,Math.min(w.mitre?3:6,w.aisle))
 /** The undercroft is a public cross aisle with a retaining wall on the
  * bowl side and an unobstructed frontage to every ground-level core. */
 function lobby(pen:Pens,w:Walkway,k:Look,q:Detail,signs:boolean){

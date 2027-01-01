@@ -98,10 +98,11 @@ function js.truthySelf(_: any, x: any): boolean
 	return js.truthy(x)
 end
 
---- A plain function in the shape the compiled code calls: with a first argument that means nothing.
-function js.callback(fn: (x: number) -> number)
-	return function(_: any, x: number): number
-		return fn(x)
+--- A plain function in the shape the compiled code calls: with a first argument that means nothing. The larger or the
+--- lesser of two takes both.
+function js.callback(fn: (...number) -> number)
+	return function(_: any, x: number, y: number?): number
+		return if y == nil then fn(x) else fn(x, y)
 	end
 end
 

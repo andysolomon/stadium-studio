@@ -4,7 +4,7 @@ import {besideTower,spirals} from './spirals'
 import {walkFace} from './walk-section'
 import {gateLink} from './access'
 import {planEvent,type EventPlan} from './event'
-import {type Project,type Segment,type Side,type Target,type Tier,type Corner,clamp,segments,sides,isCorner,isFieldSport,isHung,isSide,labels,tierKey} from '../model/project'
+import {type Project,type Segment,type Side,type Target,type Tier,type Corner,type TunnelPlace,clamp,segments,sides,isCorner,isFieldSport,isHung,isSide,labels,tierKey} from '../model/project'
 import {characterOf} from '../interiors/character'
 import {around} from '../survey/rings'
 import {headroom,rayPoint} from './form'
@@ -16,7 +16,9 @@ export type Deck={key:Target;part:Segment;side:Side;level:number;config:Tier;row
  /** The floor its tunnels come out on, where that is the landing of the tier in front rather than one of its own rows. */
  sill?:number
  /** Where the teams come out: how far along the front row, and the last row cut away over them. */
- players?:{at:number;section:number;stop:number;width?:number}}
+ players?:{at:number;section:number;stop:number;width?:number
+ /** The away team's own way out, where the two have one each. */
+ away?:{at:number;section:number}}}
 export type Zone={part:Segment;side:Side;decks:Deck[];front:Edge;back:Edge;height:number;capacity:number;enabled:boolean;suites:number;length:number;extra?:string;suiteFit?:SuiteFit;
  /** The floors of suites over the first. */
  storeys?:SuiteFloor[]}
@@ -88,22 +90,28 @@ export function portalSoffit(d:Deck,last:Row){
 }
 /** The way the teams come out, in metres: how wide it is, and how high it is under the first row that crosses it. */
 export const playersWay={width:3.4,height:2.35}
+/** In metres: how far from the end of a stand a corner way out is looked for, the shortest stand that takes one behind a goal, and how far apart two are: as wanted, at least and at most. */
+const wayOut={corner:6,end:12,apart:18,least:9,most:34}
 /** The stand the teams come out of: the one their dressing room is on. */
 function teamStand(p:Project):Side|undefined{
  const room=p.concourse.players===false?undefined:characterOf(p).places?.find(x=>x.kind==='dressing')
  return room&&sides.find(s=>s===room.stand)
 }
 /**
- * Where the teams come out of a tier, as near its middle as they can: in a block with no tunnel of its own, or to one
- * side of that tunnel where every block has one. A tier too shallow to walk under has no such place.
+ * Where the teams come out of a tier, as near the place asked for as they can: in a block with no tunnel of its own, or to
+ * one side of that tunnel where every block has one. A tier too shallow to walk under has no such place, and one with no
+ * room for a second way out keeps to one.
  */
-function teamsOut(rows:Profile['rows'],config:Tier,length:number,aisle:number,portal:(k:number)=>boolean,lowest:number):Deck['players']{
+function teamsOut(rows:Profile['rows'],config:Tier,length:number,aisle:number,portal:(k:number)=>boolean,lowest:number,place:TunnelPlace='Centre'):Deck['players']{
  const stop=rows.findIndex(r=>r.y-config.thickness-.03>=playersWay.height),n=config.sections,cell=length/n,half=playersWay.width/2
- if(stop<0||stop>rows.length-5)return
+ if(stop<0||stop>rows.length-5||place==='End'&&length<wayOut.end)return
  const room=cell/4-half,beside=room-aisle/2>=.3&&cell/4-half-config.portalWidth/2>=1.2&&stop<lowest
  const places=Array.from({length:n},(_,k)=>k).filter(k=>!config.disabledSections.includes(k)).flatMap(k=>portal(k)?beside?[-.25,.25].map(o=>({section:k,at:(k+.5+o)/n,cost:1})):[]:cell-aisle>=playersWay.width+.6?[{section:k,at:(k+.5)/n,cost:0}]:[])
- const best=places.sort((a,b)=>a.cost-b.cost||Math.abs(a.at-.5)-Math.abs(b.at-.5)||b.at-a.at)[0]
- return best&&{at:best.at,section:best.section,stop}
+ const nearest=(to:number,of:typeof places)=>[...of].sort((a,b)=>a.cost-b.cost||Math.abs(a.at-to)-Math.abs(b.at-to)||b.at-a.at)[0]
+ const best=nearest(place==='Corner'?Math.min(.5,wayOut.corner/length):place==='Two tunnels'?.5-Math.min(.25,wayOut.apart/2/length):.5,places)
+ if(!best)return
+ const gap=(a:typeof best)=>Math.abs(a.at-best.at)*length,away=place==='Two tunnels'?nearest(1-best.at,places.filter(a=>a.section!==best.section&&gap(a)>=wayOut.least&&gap(a)<=wayOut.most)):undefined
+ return{at:best.at,section:best.section,stop,...away&&{away:{at:away.at,section:away.section}}}
 }
 function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undefined,level:number,p:Project,issues:Set<string>):Deck{
  const part=zone.key,spec=a.config,corner=isCorner(part)
@@ -154,7 +162,7 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  if(gone.length)cut=true
  if(j===0&&aisle<config.aisle-.001)issues.add(labels[part]+' has narrow sections. Reduce section count or widen the stand.')
  if(j===0)aisleWidth=aisle
- if(j===0&&!corner&&level===0&&teamStand(p)===part&&!gone.length)players=teamsOut(a.rows,config,path.length,aisle,k=>!between&&config.rows>=6&&sectionHasPortal(k),lowest)
+ if(j===0&&!corner&&level===0&&teamStand(p)===part&&!gone.length)players=teamsOut(a.rows,config,path.length,aisle,k=>!between&&config.rows>=6&&sectionHasPortal(k),lowest,p.concourse.tunnel)
  const mouth=corner&&level===0&&p.concourse.undercroft?p.corners[part as Corner].mouth:undefined
  if(j===0&&mouth){
  const stop=a.rows.findIndex(r=>r.y-config.thickness-.03>=playersWay.height)
@@ -177,8 +185,8 @@ function makeDeck(plan:Plan,zone:Plan['parts'][number],a:Profile,b:Profile|undef
  }
  if(config.disabledSections.includes(k)){
  holes.push({start:lo,end:hi,section:k,kind:'closed'})
- }else if(players?.section===k&&j<=players.stop){
- const m=players.at*path.length,w=(players.width??playersWay.width)/2
+ }else if(players&&(players.section===k||players.away?.section===k)&&j<=players.stop){
+ const m=(players.section===k?players.at:players.away!.at)*path.length,w=(players.width??playersWay.width)/2
  // The spaces kept in the front row stand on both sides of the opening, as many as there were.
  let spaces=j?0:config.accessible
  for(const [from,to] of [[lo,m-w],[m+w,hi]]){
@@ -307,6 +315,8 @@ export function solve(p:Project,details=true):Layout{
  tiers=Math.max(tiers,dz.length)
  }
  if(stacked&&p.suites.enabled)suites=shareSuites(p,plan,zones)
+ // Behind the goal there may be too few rows to walk out under. The teams then come out at a side.
+ if(p.concourse.tunnel==='End'&&p.concourse.players!==false&&!decks.some(d=>d.players))return solve({...p,concourse:{...p.concourse,tunnel:undefined}},details)
  if(!total)warnings.add('No usable seating in this layout.')
  if(p.layout.radius>plan.radius&&!plan.ellipse&&['Rounded rectangle','Custom','Octagonal'].includes(p.layout.shape))warnings.add('Corner radius limited to retain field clearance.')
  if(measured?.drawn&&isFieldSport(p.sport.kind)&&Array.from(measured.front).some((d,i)=>{

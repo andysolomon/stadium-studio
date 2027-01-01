@@ -21,6 +21,8 @@ import {farOff} from '../geometry/surface'
 import {tunnels} from '../geometry/tunnels'
 import {walkout} from '../geometry/walkout'
 import {undercroft} from '../geometry/undercroft'
+import {doorsOf,type Door} from '../geometry/doors'
+import {carModel,fittingsModel,Hung,leafModel} from './doors'
 import {skinMap,type Skin} from '../geometry/skins'
 import {signAtlas,signKey,type Signs} from '../geometry/signage'
 import {platform,equipment} from '../geometry/equipment'
@@ -32,7 +34,7 @@ import type {Venue} from '../survey/rings'
 import type {Answer,Ask} from '../workers/rooms'
 
 export type ModelMesh=Mesh<BufferGeometry,Paint>|InstancedMesh<BufferGeometry,Paint>
-export type Item={mesh:ModelMesh;tag:Tag;shared?:boolean;broad?:number;table?:SeatTable;style?:Project['seating']['style'];paintKey?:string;colors?:Float32Array;attribute?:InstancedBufferAttribute}
+export type Item={hung?:Hung;mesh:ModelMesh;tag:Tag;shared?:boolean;broad?:number;table?:SeatTable;style?:Project['seating']['style'];paintKey?:string;colors?:Float32Array;attribute?:InstancedBufferAttribute}
 type Slot={id:string;items:Item[]}
 type Walk={d:Deck;c:Context;id:string;/** Places along its middle, about 10 m apart, as x, y, z. */line:number[]}
 /** Somewhere away from the page to draw concourses in: a worker in a browser. */
@@ -305,7 +307,7 @@ export class StadiumModel{
   return doors?.length?[[d.key,w.floor,w.outer,doors]]:[]
  })
  this.parts('foundation',[stadium,q,table,ramps,entrances,table&&l.zones.map(z=>z.decks[0]?.back),plan.survey&&l.decks.map(d=>{const w=l.walks[d.key];return w&&[w.floor,w.outer,w.bands,w.lobby,w.hosts,w.accessible]})],()=>platform(c,table))
- this.parts('pitch',[q,plan,p.sport,l.event,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset,l.decks.filter(d=>d.players).map(d=>[d.key,l.walks[d.key]?.players,d.front])],()=>field(c))
+ this.parts('pitch',[q,plan,p.sport,l.event,e.brand,e.name,e.signs,e.benches,e.sponsor,e.logo,p.seed,asset,l.decks.filter(d=>d.players).map(d=>[d.key,l.walks[d.key]?.players,d.players,d.front])],()=>field(c))
  if(l.event.active){
   this.parts('event',[q,l.event,e.brand,e.name,e.screen,p.roof.kind,l.roofY,asset],()=>eventGeometry(c))
   if(l.event.floorSeats>0){
@@ -334,6 +336,7 @@ export class StadiumModel{
  const fixtures=[a.depth,a.height,a.taper,a.style,a.wave,a.frequency]
  this.parts('equipment',[stadium,entrances,e,p.sport.court,p.layout.survey,p.layout.survey==='crypto'&&[l.decks.map(geometryKey),l.zones.map(z=>z.suiteFit),p.suites,p.seating.pattern.primary],standFlags,fixtures,p.structure.steel,p.roof.kind,p.roof.thickness,l.roofY,q,asset],()=>equipment(c))
  if(p.concourse.undercroft)this.parts('undercroft',[plan,l.decks.filter(d=>d.level===0).map(geometryKey),Object.values(l.walks).map(w=>w.floor),p.sport.kind,q],()=>undercroft(c))
+ const doors=q?doorsOf(p,l,q):[]
  for(const z of l.zones){
  const part=z.part,key=part+' '
  if(!z.enabled)continue
@@ -358,7 +361,7 @@ export class StadiumModel{
   return[n.enabled,n.extra,n.decks.map(d=>{const w=l.walks[d.key];return[geometryKey(d),d.cut,w&&[w.floor,w.lobby,w.inner,w.outer,w.apron,w.bands,w.aisle,w.mitre,w.soffit,w.open,w.accessible,w.hosts]]})]
  })
  const landings=flights.map(f=>f&&[f.end,f.inner,f.last,f.rows.at(-1)!.back.y0])
- this.parts(key+'support',[zone,beside,decks,landings,section,z.suiteFit,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.columns,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.kind,b.depth,b.head,b.rise,b.spiral]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].setback,l.walks[d.key].links,l.walks[d.key].gallery]])],()=>frame(c,z))
+ this.parts(key+'support',[zone,beside,decks,landings,section,z.suiteFit,p.structure,roofY,a.taper,a.offset,stand.roof,p.roof.kind,p.roof.trussDepth,look.tunnels,z.decks.map(d=>[l.walks[d.key]?.portals,l.walks[d.key]?.players,l.walks[d.key]?.away,l.walks[d.key]?.columns,l.walks[d.key]?.bays.map(b=>[b.from,b.to,b.band,b.kind,b.depth,b.head,b.rise,b.spiral]),l.walks[d.key]&&[l.walks[d.key].apron,l.walks[d.key].soffit,l.walks[d.key].bands,l.walks[d.key].width,l.walks[d.key].floor,l.walks[d.key].hosts,l.walks[d.key].accessible,l.walks[d.key].open,l.walks[d.key].suited,l.walks[d.key].inner,l.walks[d.key].outer,l.walks[d.key].lowLanding,l.walks[d.key].setback,l.walks[d.key].links,l.walks[d.key].gallery]])],()=>frame(c,z))
  const focus=suite?.part===part
  this.parts(key+'suite',[zone,p.suites,stand.suites,z.suiteFit,z.storeys,p.equipment.ribbon,p.structure.concrete,p.structure.steel,z.suites,e.brand,look.lounge,look.accent,decks,l.interiors?.rooms[part],focus&&lettering],()=>suites(focus?{...c,q:2}:c,z,focus))
  this.parts(key+'gantry',[zone,p.structure.concrete,p.structure.steel,e.brand,decks,l.interiors?.gantry?.part===part&&[l.interiors.gantry,l.walks[z.decks.at(-1)!.key]?.floor]],()=>gantry(c,z))
@@ -372,7 +375,9 @@ export class StadiumModel{
  const join=flight&&[flight.end,flight.inner,flight.last,flight.rows.map(r=>[r.front.d0,r.front.y0,r.back.d0,r.landing])]
  this.parts(d.key+' bowl',[shape,beside,join,section?.level===d.level&&section.protectedRear,q,p.structure.steel,p.structure.concrete,e.ribbon,e.brand,p.sport.court?.apron,l.walks[d.key]?.inner.d0,l.walks[d.key]?.apron,l.walks[d.key]?.open,d.cut&&l.walks[d.key]?.soffit,d.players],()=>bowl(c,d,flight))
  {const w=l.walks[d.key];if(w)this.parts(d.key+' tunnels',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.floor,w.portals,w.gallery,w.soffit,l.zones.map(v=>v.decks[d.level]?.config.sections)],()=>tunnels(c,d))
- if(w?.players)this.parts(d.key+' players',[shape,q,p.structure.concrete,lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.floor,w.players,w.soffit,p.sport.kind],()=>walkout(c,d))}
+ if(w?.players)this.parts(d.key+' players',[shape,q,p.structure,p.seed,w.below&&[w.outer,w.lobby,w.bands,w.bays.filter(b=>b.band==='inner'&&b.first),decks],lettering,w.inner,w.apron,w.open,w.hosts,w.accessible,w.floor,w.players,w.away,w.soffit,p.sport.kind],()=>walkout(c,d))
+ const hung=doors.filter(x=>x.deck===d.key)
+ if(hung.length)this.slot(d.key+' doors',signature(hung),()=>this.hang(hung,{name:'Door leaves',layer:'stands',target:d.key,finish:'interior',part,level:d.level,lift:tierLift(d.level)}))}
  // The tier over an arena's back of house has no concourse of its own.
  const walk=l.walks[d.key]
  if(walk){
@@ -426,6 +431,30 @@ export class StadiumModel{
  if(item.attribute&&mesh instanceof InstancedMesh)mesh.instanceColor=mono||ceramic?null:item.attribute
  const extra=!table&&tag.level!==undefined&&tag.layer!=='roof'?.195:0
  mesh.position.y=explosion*((tag.lift||0)+extra)
+ }
+ private hang(doors:Door[],tag:Tag){
+  const stalls=doors.filter(d=>d.stall),lifts=doors.filter(d=>d.slide),hung=new Hung(doors.filter(d=>!d.stall&&!d.slide)),out:Item[]=[]
+  if(hung.leaves.length)out.push({...this.instances(tag,leafModel(),hung.matrices,hung.colors),shared:false,hung},{...this.instances({...tag,name:'Door fittings'},fittingsModel(),hung.matrices,hung.plain),shared:false,hung})
+  if(stalls.length){const hung=new Hung(stalls);out.push({...this.instances({...tag,name:'Cubicle doors'},leafModel(),hung.matrices,hung.colors),shared:false,hung})}
+  if(lifts.length){
+   const hung=new Hung(lifts),white=new Float32Array(lifts.length*3).fill(1),car=(name:string,lit:boolean)=>{
+    // Someone in a car has its doors behind them, and the car is nowhere until they open.
+    const item={...this.instances({...tag,name,...lit?{finish:'lamp' as const}:{}},carModel(lit),hung.cars!,white),shared:false,hung};item.mesh.frustumCulled=false;out.push(item)
+   }
+   out.push({...this.instances({...tag,name:'Lift doors'},leafModel(),hung.matrices,hung.colors),shared:false,hung});car('Lift cars',false);car('Lift car lights',true)
+  }
+  return out
+ }
+ /** Swing the doors for a camera at this place, as if a visitor stood under it. Says whether any is still moving. */
+ swing({x,y,z}:Vector3,seconds:number){
+  const turned=new Map<Hung,boolean>()
+  for(const {hung,mesh} of this.items){
+   if(!hung)continue
+   let moved=turned.get(hung)
+   if(moved===undefined)turned.set(hung,moved=hung.step(x,y-1.66,z,seconds))
+   if(moved)(mesh as InstancedMesh).instanceMatrix.needsUpdate=true
+  }
+  return [...turned.values()].some(Boolean)
  }
  lod(camera:Camera,moving:boolean,auto:boolean){
  // A long lens brings what is far away closer. A drawing to scale has no distance, and shows everything.
