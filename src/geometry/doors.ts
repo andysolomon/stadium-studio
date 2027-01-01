@@ -94,7 +94,8 @@ export function doorsOf(p:Project,l:Layout,q:Detail=1):Door[]{
    }
    const list=openings(f,b,b.head,k,q,columns)
    if(list.length){
-    for(const o of list)out.push({...inWall(o.stall?f.rigid(o.at,o.v):f,o.at,o.wide,o.v,o.rise),high:o.high,leaves:o.stall?1:leavesFor(o.wide),tone:o.tone,room:b.kind,deck:d.key,...o.stall?{stall:true}:{}})
+    // A leaf or a pair goes by the width on the ground, which round a bend is less than along the front.
+    for(const o of list){const way=inWall(o.stall?f.rigid(o.at,o.v):f,o.at,o.wide,o.v,o.rise);out.push({...way,high:o.high,leaves:o.stall?1:leavesFor(Math.min(way.wide,o.wide)),tone:o.tone,room:b.kind,deck:d.key,...o.stall?{stall:true}:{}})}
    }
    const kind=b.place===undefined?undefined:k.places[b.place]?.kind
    if(kind!=='dressing'&&kind!=='press')continue
