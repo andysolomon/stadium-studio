@@ -8,6 +8,8 @@ import {solve} from '../src/engine/layout.ts'
 import * as tours from '../src/render/tour.ts'
 import {planTours} from '../src/render/tours.ts'
 import {teamPoint,teamsOf} from '../src/geometry/team-level.ts'
+import {waysOut} from '../src/geometry/walkout.ts'
+import {lookOf} from '../src/geometry/naming.ts'
 import {doorsOf} from '../src/geometry/doors.ts'
 import {sample} from '../src/engine/plan.ts'
 import {presetPose,route} from '../src/render/cameras.ts'
@@ -88,6 +90,17 @@ window.team=({only,w=640,h=400,cols=3,swung=false})=>{
   if(swung)add(x.kind,[x.door.u,front-k*1.6,1.66],[x.door.u,far,1.2])
   else{const side=x.door.u>=m?1:-1;add(x.kind,[side>0?x.u1-.7:x.u0+.7,front+k*.7,1.75],[side>0?x.u0+(x.u1-x.u0)*.25:x.u1-(x.u1-x.u0)*.25,far-k*1,.9],84)}}
  return draw(shots.map(x=>({...x,swung})),w,h,cols)
+}
+/** The teams' way out: its mouth from the field, from one side and from the seats, and the passage from its start. `look` and `tunnel` try another finish or place. */
+window.mouths=({only=['front','side','inside'],look,tunnel,every=false,w=560,h=380,cols=3})=>{
+ if(look||tunnel){const p=makePreset(templates.findIndex(t=>t.name===now.p.name));Object.assign(p.concourse.look??={},look);if(tunnel)p.concourse.tunnel=tunnel;window.load(0,now.q,p)}
+ const {p,l}=now,d=l.decks.find(d=>d.players),ways=d?waysOut(p,l,d):[],shots=[]
+ for(const {passage:t} of every?ways:ways.slice(0,1)){
+  const P=(f,x,y)=>{const a=t.at(0,0,0),c=t.at(1,0,0),n={x:c.x-a.x,z:c.z-a.z},b=t.at(t.length,0,0);return new Vector3(b.x+n.x*f-n.z*x,b.y+y,b.z+n.z*f+n.x*x)}
+  const k=lookOf(p,l),name=p.name+' · '+(p.concourse.tunnel??'Centre')+' · '+k.entrance+' · '+k.passage,all={front:[P(10,1.2,1.75),P(0,0,1.7),60],side:[P(8.5,-7,3),P(1.5,0,1.1),62],seats:[P(20,9,9),P(0,0,1),60],wide:[P(34,0,14),P(-4,0,3),70],inside:[t.at(.6,-.3,1.66),t.at(t.length,0,1.35),78],back:[t.at(t.length-.8,.4,1.66),t.at(0,0,1.35),78]}
+  for(const x of only){const v=all[x];shots.push({position:new Vector3(v[0].x,v[0].y,v[0].z),target:new Vector3(v[1].x,v[1].y,v[1].z),fov:v[2],label:name})}
+ }
+ return draw(shots,w,h,cols)
 }
 window.free=({shots,w=640,h=400,cols=2})=>draw(shots.map(x=>({...x,position:new Vector3(...x.position),target:new Vector3(...x.target)})),w,h,cols)
 window.state=()=>now

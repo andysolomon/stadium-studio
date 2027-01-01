@@ -1,7 +1,7 @@
 /** Draws the teams' level: its corridor, the walls that close it, and each room as it is furnished. */
 import type {Look} from '../interiors/look'
 import type {Pens,Tones} from './interiors'
-import {dressing,interviews,kit,media,medical,officials,press,lidDepth,surround,treatment} from './players'
+import {club,dressing,interviews,kit,media,medical,officials,press,lidDepth,surround,treatment} from './players'
 import {lookOf} from './naming'
 import {blend,shade,type Tone,type V} from './surface'
 import {teamFitting,teamFrame,teamPoint,teamsOf,turnOf,type TeamLevel,type TeamRoom,type TeamRoomKind} from './team-level'
@@ -15,7 +15,7 @@ export function teamSign(k:Look,kind:TeamRoomKind){
  const named=kind==='home'?'dressing':kind==='press'?'press':undefined,i=named?k.places.findIndex(x=>x.kind===named):-1
  return i<0?'team:'+kind:'place:'+i
 }
-const rooms={home:dressing,away:dressing,press,treatment,officials,medical,media,kit,interviews}
+const rooms={home:dressing,away:dressing,press,treatment,officials,medical,media,kit,interviews,club}
 /** A room someone can be sent to: what it is called, the middle of its doorway, a step and a half in and the way to look from there, and the floor it takes up. */
 export type TeamVisit={kind:TeamRoomKind;name:string;door:V;at:V;look:V;corners:V[];high:number}
 export function teamVisits(p:Project,l:Layout):TeamVisit[]{
@@ -30,7 +30,7 @@ export function teamVisits(p:Project,l:Layout):TeamVisit[]{
 }
 /** One room as it is furnished, behind its wall on the corridor. */
 export function teamRoom(pen:Pens,t:TeamLevel,r:TeamRoom,k:Look,tones:Tones,q:Detail){
- const {f,turn}=teamFrame(pen.s,t,r.band,r.u0,r.u1),x={...teamFitting(t,r,turn,teamSign(k,r.kind)),face:blend(k.wall,'#e9e7e0',.55)}
+ const {f,turn}=teamFrame(pen.s,t,r.band,r.u0,r.u1),x={...teamFitting(t,r,turn,teamSign(k,r.kind)),...r.kind==='club'?{glass:r.u0>0===turn>0?-1 as const:1 as const}:{},face:blend(k.wall,'#e9e7e0',.55)}
  // The visitors' room is kept plain: the same stalls, in no one's colours.
  rooms[r.kind](f,pen,x,t.height,q,r.kind==='away'?{...tones,brand:'#5b646b',look:{...k,accent:'#5b646b',second:'#dfe2e2'}}:tones)
 }
@@ -46,16 +46,16 @@ export function teamLevel(pen:Pens,t:TeamLevel,k:Look,tones:Tones,q:Detail){
  for(const side of [-1,1]){const u=side*long/2;pen.lights?.partition(f.point(u,-deep,0),f.point(u,0,0),h)}
  // Where no room stands behind it the wall goes on. The tunnel's mouth is left open.
  for(const band of ['field','street'] as const){
-  const taken=[...t.rooms.filter(r=>r.band===band).map(r=>[r.u0,r.u1]),...band==='field'?[[-half,half]]:[]].sort((a,b)=>a[0]-b[0])
+  const taken=[...t.rooms.filter(r=>r.band===band).map(r=>[r.u0,r.u1]),...band==='field'?t.mouths.map(m=>[m.u-half,m.u+half]):[]].sort((a,b)=>a[0]-b[0])
   let from=c.u0
   for(const [a,b] of [...taken,[c.u1,c.u1]]){
    if(a-from>.02){const g=teamFrame(s,t,band,from,a),w=a-from;g.f.partition(pen,-w/2,w/2,.12,0,.24,h,wall);if(w>.5){g.f.run(s,-w/2,w/2,-.008,.16,.016,.94,k.accent);g.f.run(s,-w/2,w/2,-.012,1.1,.024,.05,ink);g.f.run(s,-w/2,w/2,-.01,0,.02,.16,ink)}}
    from=Math.max(from,b)
   }
  }
- {
+ for(const m of t.mouths){
   // The way to the field: a deep frame in the venue's colour, and the word over it.
-  const {f:g}=teamFrame(s,t,'field',-half,half),top=Math.min(2.55,h-.5),w=g.width
+  const {f:g}=teamFrame(s,t,'field',m.u-half,m.u+half),top=Math.min(2.55,h-.5),w=g.width
   g.partition(pen,-w/2,w/2,.12,top,.24,h-top,k.accent);surround(g,pen,0,w-.2,top,k.accent)
   const tall=Math.min(.4,h-lidDepth-top-.06)
   if(tall>.16)g.sign(pen,'team:field',0,-.07,top+.05,tall,w)
@@ -69,7 +69,8 @@ export function teamLevel(pen:Pens,t:TeamLevel,k:Look,tones:Tones,q:Detail){
  }
  for(const u of f.along(Math.max(2,Math.round(long/3.6)))){f.lamp(pen,u,-deep/2,h-.4,5,.62,'#f4f5ff');f.box(glow,u,-deep/2,h-.18,2,.16,.02,'#fbfbff')}
  // A line on the floor leads from every door to the tunnel, with the home side's in the venue's colour.
- for(const side of [-1,1])f.run(s,side<0?-long/2+.4:half,side<0?-half:long/2-.4,-deep/2,.016,.14,.006,k.accent)
+ const middle=(c.u0+c.u1)/2,stops=t.mouths.map(m=>m.u).sort((a,b)=>a-b)
+ for(const [a,b] of stops.map((u,i)=>[i?stops[i-1]+half:c.u0+.4,u-half]).concat([[stops[stops.length-1]+half,c.u1-.4]]))if(b-a>.2)f.run(s,Math.min(turn*(a-middle),turn*(b-middle)),Math.max(turn*(a-middle),turn*(b-middle)),-deep/2,.016,.14,.006,k.accent)
  if(!q)return
  for(const side of [-1,1]){const u=side*(long/2-.03);if(pen.atlas)plaqueEnd(pen,t,side*turn,h)
   f.box(s,u,-deep/2,.12,.03,deep-.5,.06,ink)}

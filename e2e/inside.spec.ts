@@ -100,3 +100,17 @@ test('the concourse panel counts the ways in, and opens a view of the entrance h
  await expect(button(page,'Undo')).toBeDisabled()
  expect(errors).toEqual([])
 })
+
+test('the teams’ way out takes another place, entrance and passage, and undo brings back the last one',async({page})=>{
+ const errors=await startTourTest(page)
+ await page.keyboard.press('/');await page.keyboard.type('Concourses')
+ await button(page,'Concourses').click()
+ const choice=(label:string)=>page.getByRole('combobox',{name:label,exact:true})
+ await choice('Position').selectOption('Two tunnels')
+ await choice('Field entrance').selectOption('Cloth cover');await expect(choice('Cloth')).toHaveValue('Plain')
+ await choice('Cloth').selectOption('Banded');await choice('Passage').selectOption('Mosaic')
+ await choice('Field entrance').selectOption('Field gate');await expect(choice('Cloth')).toHaveCount(0)
+ await expect(choice('Position')).toHaveValue('Two tunnels');await expect(choice('Passage')).toHaveValue('Mosaic')
+ await button(page,'Undo').click();await expect(choice('Field entrance')).toHaveValue('Cloth cover');await expect(choice('Cloth')).toHaveValue('Banded')
+ expect(errors).toEqual([])
+})

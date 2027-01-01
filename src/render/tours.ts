@@ -13,7 +13,8 @@ import {Frame,bayFrame} from '../geometry/interiors'
 import {lookOf} from '../geometry/naming'
 import {Sweep} from '../geometry/surface'
 import {teamPoint,teamsOf,turnOf,type TeamLevel,type TeamRoom} from '../geometry/team-level'
-import {mannerOf,walkoutOf,type Manner} from '../geometry/walkout'
+import {walkoutOf} from '../geometry/walkout'
+import type {Look} from '../interiors/look'
 import {clamp,isCorner,type Project} from '../model/project'
 import {tunnelView,vec} from './cameras'
 import {deckName,planTour,type Fact,type Shot,type Stop} from './tour'
@@ -203,7 +204,7 @@ function hospitality(p:Project,l:Layout,all:Found[],visit:Stop[]):Stop[]{
  if(shop)stops.push(stop(p,shop,'shop',proper(k.shop),'Shirts on the walls, and stock folded on tables.',[['Floor',Math.round(shop.bay.width*shop.bay.depth)+' m²']],into(l,shop,-1)))
  return stops
 }
-const finished:Record<Manner,string>={Lit:'Rings of light that close up toward the field.',Panelled:'Timber walls, and shirts from the venue’s past in frames.',Heritage:'Glazed walls and old pictures, as it might have been built.',Painted:'The team’s colours, and arrows all the way out.'}
+const finished:Record<Look['passage'],string>={Concrete:'Bare concrete, the marks of its boards, and one line of light.',Mosaic:'A ribbon of small tiles in the venue’s colours, all the way out.',Screens:'Moving pictures on both sides, and no daylight until the end.',Club:'Guests behind glass on one side, and the field ahead.',Lit:'Rings of light that close up toward the field.',Panelled:'Timber walls, and shirts from the venue’s past in frames.',Heritage:'Glazed walls and old pictures, as it might have been built.',Painted:'The team’s colours, and arrows all the way out.'}
 /** From the corridor of the teams' rooms, or down the steps from a guarded door, along the passage and out between the front rows. */
 function walk(p:Project,l:Layout):Stop|undefined{
  const d=l.decks.find(d=>l.walks[d.key]?.players),x=d&&walkoutOf(p,l,d)
@@ -211,7 +212,7 @@ function walk(p:Project,l:Layout):Stop|undefined{
  const t=x.passage,L=t.length,at=(f:number,x=0)=>vec(t.at(f,x,1.66)),k=lookOf(p,l),beyond=L+d.rows[x.stop].back.d0-d.front.d0
  // At the field the walk stops at the last hoop, with the stand opposite in view.
  const out=vec(t.at(Math.min(beyond+.6,beyond+d.front.d0),0,1.66)),ahead=vec(t.at(L+26,0,2.6)),line=[at(x.teams?-1.5:x.closed?1.2:.9,x.foot?.75:0),...x.foot?[at(x.foot*.55,.75),at(x.foot+1,.6)]:[],at(x.foot+(L-x.foot)*.5),at(L-1),out]
- return{id:'walkout',descent:x.flights.length?{origin:at(0),axis:vec(t.forward),flights:x.flights,going:x.going,rise:x.rise}:undefined,title:'Players’ tunnel',place:deckName(p,d),line:finished[mannerOf(k)],facts:[['Length',beyond],...(x.drop>.1?[['Down to the field',x.drop] as Fact]:[])],target:d.key,edit:'Edit tier',
+ return{id:'walkout',descent:x.flights.length?{origin:at(0),axis:vec(t.forward),flights:x.flights,going:x.going,rise:x.rise}:undefined,title:'Players’ tunnel',place:deckName(p,d),line:finished[k.passage],facts:[['Length',beyond],...(x.drop>.1?[['Down to the field',x.drop] as Fact]:[])],target:d.key,edit:'Edit tier',
   shots:line.map((position,i)=>({position,target:i===line.length-1?ahead:i>=line.length-3?vec(t.at(L+10,0,1.5)):vec(t.at(Math.max(x.foot,0)+(L-x.foot)*.55,0,1.3))})),fov:74,hold:.5,light:'Daylight'}
 }
 /** In at the doors of a room on the teams' level, and along it. */

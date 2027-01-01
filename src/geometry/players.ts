@@ -12,8 +12,12 @@ import type {Detail} from './types'
 /** What a room is fitted to: its depth, its sign, where along its front the doorway is, and the posts that stand in it, all in its own frame. */
 export type Fitting={depth:number;sign:string;at:number;wide:number;posts:readonly (readonly [number,number])[];post:number
  /** The colour of the corridor it fronts, which then has only a dado of the room's own. */
- face?:Tone}
+ face?:Tone
+ /** The side on which a club looks through glass into the teams' tunnel. */
+ glass?:-1|1}
 const ink='#15181b',steelTone='#c9ced1'
+/** The glass between a club and the teams' tunnel, from its sill to the beam over it. */
+export const tunnelView={sill:.42,head:2.12}
 /** How tall the doorway of a room this high is. */
 export const doorTop=(h:number)=>Math.min(2.4,h-.42)
 /** The ceiling of the corridor hangs this far under the full height. A sign keeps below it. */
@@ -207,4 +211,32 @@ export function interviews(f:Frame,pen:Pens,x:Fitting,h:number,q:Detail,t:Tones)
  const floor=roomFloor(pen),v=d*.5
  for(const u of [-w/2+.9,-.75,.75,w/2-.9]){f.box(steel,u,v,floor,.05,.05,1-floor,'#b08d57');f.box(steel,u,v,floor,.3,.3,.03,'#b08d57')}
  for(const side of [-1,1])f.box(s,side*(w/4+.1),v,.9,w/2-1.6,.05,.06,brand)
+}
+/** Guests behind glass: tables to stand at along the window onto the tunnel, armchairs behind them, and a bar at the back. */
+export function club(f:Frame,pen:Pens,x:Fitting,h:number,q:Detail,t:Tones){
+ const {s,steel,glow}=pen,w=f.width,d=x.depth,k=t.look,o=furnishing(k,t),brand=k?.accent??t.brand,fits=spaceIn(f,x),see=x.glass??0,wall=o.tone
+ f.run(s,-w/2,w/2,d/2,-.28,d,.29,o.floorTone);if(pen.skins)f.lay(pen,o.floor,-w/2,w/2,.02,d-.1,.014,o.floorTone)
+ f.partition(pen,-w/2,w/2,d-.1,0,.2,h,wall);f.clad(pen,o.wall,-w/2+.2,w/2-.2,d-.235,0,h-.15,wall)
+ f.run(s,-w/2,w/2,d/2+.02,h-.15,d-.04,.15,o.lid)
+ for(const side of [-1,1]){
+  const u=side*(w/2-.1),from=.45,to=d-.35,line=(v0:number,v1:number,y0:number,y1:number)=>{if(v1-v0<.01)return;const a=f.point(u,v0,(y0+y1)/2),b=f.point(u,v1,(y0+y1)/2);s.beam(a,b,.2,y1-y0,wall)}
+  if(side!==see){line(.04,d,0,h);pen.lights?.partition(f.point(u,.04,0),f.point(u,d,0),h);continue}
+  line(.04,from,0,h);line(to,d,0,h);line(from,to,0,tunnelView.sill);line(from,to,tunnelView.head,h)
+ }
+ entrance(f,pen,h,brand,x);lamps(f,pen,x,h,.5)
+ if(!q)return
+ const floor=roomFloor(pen),out=see||1
+ // Along the glass: a shelf for a drink and stools, or the same against the wall where there is no tunnel beside it.
+ for(let v=2.3;v<d-1;v+=1.15){const u=out*(w/2-.55);if(!fits(u,v,.5,.9))continue;f.box(steel,u,v,floor,.07,.07,1.03-floor,o.metal);f.box(s,u,v,1.03,.5,.95,.045,o.top);const c=u-out*.55;if(fits(c,v,.4,.4)){f.box(steel,c,v,floor,.05,.05,.7-floor,ink);f.box(s,c,v,.7,.36,.36,.08,o.seat)}}
+ // The bar stands against the back wall on the far side from the glass.
+ const long=Math.min(4.2,w*.5),bar=-out*(w/2-.35-long/2),shelf=d-.4,served=!x.posts.some(([a,b])=>Math.abs(a-bar)<long/2+x.post&&b>d-2.2)
+ if(served){
+  f.box(s,bar,shelf,0,long,.3,2.1,o.wood);for(const y of [1.15,1.6]){f.box(glow,bar,shelf-.17,y+.3,long-.3,.02,.03,'#ffd9a0');for(let u=bar-long/2+.25;u<bar+long/2-.2;u+=.24)f.box(s,u,shelf-.2,y,.08,.08,.24,(u*100|0)%2?'#4f7a54':'#a8682d')}
+  f.box(s,bar,d-1.55,floor,long,.55,1.04-floor,o.wood);f.box(s,bar,d-1.58,1.04,long+.1,.7,.05,o.top);f.sign(pen,'club',bar,shelf-.17,2.14,Math.min(.3,h-2.4),long)
+ }
+ for(let v=2.6;v<d-.7;v+=2)for(let u=-out*(w/2-1.5);Math.abs(u)<w/2&&u*out<w/2-2.3;u+=out*2.6){
+  if(!fits(u,v,1.9,.8)||served&&v>d-2.8&&Math.abs(u-bar)<long/2+1)continue
+  f.box(s,u,v,.42,.5,.5,.04,o.top);f.box(steel,u,v,floor,.08,.08,.42-floor,o.metal)
+  for(const a of [-.72,.72]){f.box(s,u+a,v,floor,.66,.68,.42-floor,o.seat);f.box(s,u+a+Math.sign(a)*.28,v,.42,.12,.68,.36,o.seat)}
+ }
 }

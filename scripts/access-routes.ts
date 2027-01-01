@@ -8,7 +8,7 @@ import {gradeOf} from '../src/engine/plan'
 import {walkFace,walkStation} from '../src/engine/walk-section'
 import {bridgeEnd,spiralFloor,spiralPoint,spirals} from '../src/engine/spirals'
 import {teamPoint,teamsOf} from '../src/geometry/team-level'
-import {playersPoint,walkoutOf} from '../src/geometry/walkout'
+import {playersPoint,waysOut} from '../src/geometry/walkout'
 import {mix,radial,type V} from '../src/geometry/surface'
 import {facadeSample} from '../src/geometry/facade'
 
@@ -93,15 +93,14 @@ export function accessRoutes(p:Project,l:Layout){
      add(key,'joint',[radial(turn,0,-back),radial(turn,0,r.depth/2),...flight(high,l.walks[high.key],r)])
     }else add(key,'joint',[a,c])
    }
-   const team=walkoutOf(p,l,d)
-   if(team){
+   for(const [way,team] of waysOut(p,l,d).entries()){
     // Go through the gap between the ropes, then keep to one side
     // of the centre rail all the way down to the field opening.
     const x=team.passage
     const points=[x.at(team.teams?-1.4:team.closed?.6:-1.3,0,0),x.at(.3,0,0),x.at(1.55,.72,0),x.at(x.length-.3,.72,0),x.at(x.length+1,.72,0)]
     add(d.key,'players',points)
     // From the tunnel's mouth along the corridor and through every door, keeping to whichever side the posts leave open.
-    const t=team.teams&&teamsOf(p,l)
+    const t=!way&&team.teams&&teamsOf(p,l)
     if(t)for(const r of t.rooms){
      const c=t.corridor,front=r.band==='field'?r.v1:r.v0,way=r.band==='field'?-1:1,from=Math.min(0,r.door.u)-.6,to=Math.max(0,r.door.u)+.6
      const posts=t.posts.filter(([u])=>u>from-t.post&&u<to+t.post),room=(v:number)=>Math.min(v-c.v0,c.v1-v,...posts.map(([,b])=>Math.abs(b-v)-t.post))

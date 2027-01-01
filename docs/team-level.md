@@ -1,6 +1,6 @@
 # Team level and tunnels
 
-The first step is built: 18 of the 25 venues have the teams, the officials and the press on the level of the field. The other steps are a plan. It moves the teams, the officials and the press to the level of the field, and gives each venue its own kind of tunnel. Lengths are in metres unless marked.
+The first two steps are built: 18 of the 25 venues have the teams, the officials and the press on the level of the field, and every venue with a tunnel has one of its own kind. The other steps are a plan. It moves the teams, the officials and the press to the level of the field, and gives each venue its own kind of tunnel. Lengths are in metres unless marked.
 
 ## What was wrong
 
@@ -76,53 +76,65 @@ A small venue combines changing, staff and treatment in one 60 m² room, as UEFA
 
 ## Variety
 
-Three choices, each with an Automatic setting and each open to edit.
+Built. The choices are under **Concourses, Team areas** in the editor.
 
-| Choice | Options |
-|---|---|
-| Position | Centre, corner, behind the goal or end zone, two tunnels (home and away) |
-| Field entrance | Flush arch, cloth cover, clear cover, glass sides, padded chute, inflatable arch, field gate, arena curtain |
-| Passage finish | The four of today, plus raw concrete, mosaic, screens, and glass onto a tunnel club |
+| Choice | Options | Kept in |
+|---|---|---|
+| Position | Centre, Corner, End, Two tunnels | `concourse.tunnel` |
+| Field entrance | Flush arch, cloth cover, clear cover, glass sides, padded chute, inflatable arch, field gate, arena curtain | `concourse.look.entrance` |
+| Cloth | Plain (the default), banded, or one stripe along each shoulder. Only for a cloth cover | `concourse.look.cloth` |
+| Passage | Lit, Panelled, Heritage, Painted, Concrete, Mosaic, Screens, Club | `concourse.look.passage` |
 
-- The cloth cover can be plain, banded or have a single stripe. Plain is the default.
-- "Corner" means the last block of a side stand, or the gap where a venue has an open corner. Corner decks stay uncut.
-- A new or varied design chooses from its seed, sport, size and facade, so the same file always gives the same tunnel.
+- **Corner** is the last block of a side stand that has no tunnel for the public. Corner decks stay uncut.
+- **End** is the stand behind a goal, a basket or an end zone. Where those have too few rows to walk out under, or are shorter than 12 m, the tunnel stays at a side and the editor says so.
+- **Two tunnels** are 9 to 34 m apart and open off the same corridor. The away team's room is on the side of the second one. A stand too short for two keeps one, and the editor says so.
+- **Club** puts a real room against the tunnel, with glass between them and a door on the corridor. It needs the teams' level. Without that the passage has pictures where the glass would be.
+- **Flush arch** is built of what the concourse walls are: brick, tile, timber, concrete, or stone for painted walls. Metal walls give a plate girder on posts.
+- **A file with no choice in it** takes its entrance, cloth and passage from its seed, sport, size and facade. Its tunnel stays in the middle of a side, so its seats do not change.
+- **A new or varied design** also chooses a position, unless a stand or tier is locked, because a new position moves seats.
 
-### First assignment for the designed venues
+### The designed venues
 
-| Venue | Position | Field entrance | Passage finish |
+| Venue | Position | Field entrance | Passage |
 |---|---|---|---|
 | Harbor Park | Centre | Clear cover | Lit |
-| Cedar Green | Field house | Field gate | none |
-| Alton Field | Corner | Flush brick arch | Heritage |
-| Westbridge | End zone | Inflatable arch | Painted |
-| Crown Lane | Centre | Plain cloth cover | Heritage, glazed tile |
-| Port Union | Corner | Flush steel arch | Painted, street art |
-| Monument Field | Two tunnels | Flush stone arch | Panelled |
-| Liberty Bowl | End zone, at the open end | Field gate with a wide ramp | Raw concrete |
-| Capital Ground | Centre | Glass sides | Tunnel club |
-| The Lantern | Centre | Flush lit arch | Screens |
-| Summit Park | Corner | Field gate | Painted mural |
-| The Foundry | Corner | Arena curtain | Painted, steel |
+| Alton Field | Corner | Flush arch, brick | Heritage |
+| Westbridge | End | Inflatable arch | Painted |
+| Crown Lane | Centre | Cloth cover, plain | Heritage |
+| Port Union | Corner | Flush arch, steel | Painted |
+| Monument Field | Two tunnels | Flush arch, stone | Panelled |
+| Liberty Bowl | End | Field gate | Concrete |
+| Capital Ground | Centre | Glass sides | Club |
+| The Lantern | Centre | Flush arch, lit | Screens |
+| Summit Park | Corner | Field gate | Painted |
+| The Foundry | End | Arena curtain | Painted |
 | Glacier Arena | Two tunnels | Arena curtain | Lit |
-| Courtside | Behind the baseline | Flush timber arch | Panelled |
-| Exchange Hall | Behind the stage | Arena curtain | Raw concrete |
-| Atelier | Centre | Flush concrete arch | Mosaic |
-| Ridge High | Field house | Inflatable arch | none |
-| Willow Track | Field house | Field gate | none |
+| Courtside | Centre | Flush arch, timber | Panelled |
+| Exchange Hall | End | Arena curtain | Concrete |
+| Atelier | Centre | Flush arch, concrete | Mosaic |
 
-The seven real venues need research before they are assigned. The research files have nothing on the team tunnel at Arrowhead. Tottenham has a tunnel club behind glass.
+Cedar Green, Ridge High and Willow Track have no tunnel until they get a field house (step 3).
+
+Four places differ from the first plan:
+
+- **Liberty Bowl** has no seats at its open end, so the teams come out at the closed one.
+- **Exchange Hall** has no stand behind its stage, so the way out faces the stage.
+- **Courtside** has too few rows behind the baselines, so it stays at a side.
+- **The Foundry** has side stands too short for a corner place, so it comes out at an end.
+
+The seven real venues have an entrance and a passage that go with the rest of their finishes. Those are our choice and not sourced, and the research for them is still to do (step 4). Their tunnels stay in the middle of a side.
 
 ## Code
 
 | Part | Change |
 |---|---|
 | `src/engine/team-level.ts` (new) | Decides the type, fits the rooms, returns the tunnel line, rooms, corridor and doors |
-| `src/engine/layout.ts` | `teamStand` and `teamsOut` take position and width; allow two openings |
+| `src/engine/layout.ts` | `teamStand` and `teamsOut` take the position; `Deck.players.away` is the second opening |
 | `src/engine/circulation.ts` | Drop the team's door from walkways; stop placing dressing and press rooms on level 0 |
 | `src/geometry/team-level.ts` (new) | Draws the corridor, walls and rooms, reusing `dressing` and `press` from `players.ts` |
-| `src/geometry/walkout.ts` | Flat passage; remove the public door and steps; move field entrances to `src/geometry/mouths.ts` (new) |
-| `src/model/project.ts` | Optional `concourse.teams`: position, entrance, cloth, finish. Left out means Automatic, so old files still load. `concourse.players: false` still turns it off |
+| `src/geometry/walkout.ts` | The passage and its finishes. `waysOut` gives one way, or one for each team |
+| `src/geometry/mouths.ts` (new) | The eight field entrances |
+| `src/model/project.ts` | Optional `concourse.tunnel`. Left out means the middle of a side, so old files keep their seats. `concourse.players: false` still turns the way out off |
 | `src/ui/Systems.ts` | A "Team areas" group |
 | `src/render/tours.ts`, `cameras.ts` | Locker room, tunnel and press stops at field level |
 | `roblox/` | Compile the new modules; add Locker room and Press room to "Go to". Visitors can also walk in from the field |
@@ -130,9 +142,9 @@ The seven real venues need research before they are assigned. The research files
 ## Order of work
 
 1. **Move the teams down.** Built. Team level and flat tunnel for the 18 venues that fit now (`src/geometry/team-level.ts`, `src/geometry/team-draw.ts`).
-2. **Variety.** Positions, field entrances, finishes, editor controls and the assignment above.
+2. **Variety.** Built. Positions, field entrances, passages, the tunnel club, editor controls and the venues above.
 3. **The other seven.** Raise four concourses; add field houses to three grounds.
-4. **Arrival.** Team bus door, loading dock and tunnel clubs, and the researched real venues.
+4. **Arrival.** Team bus door, loading dock, and the researched real venues.
 
 ## Doors
 

@@ -15,7 +15,7 @@ import {doorTop} from './players'
 import {blend,shade,Sweep,type Tone} from './surface'
 import {teamFrame,teamFitting,teamsOf} from './team-level'
 import type {Detail} from './types'
-import {walkoutOf} from './walkout'
+import {waysOut} from './walkout'
 
 export type Door={
  /** The middle of the opening on the floor, and the way through it: into the room it belongs to. */
@@ -102,9 +102,8 @@ export function doorsOf(p:Project,l:Layout,q:Detail=1):Door[]{
    hang(d.key,kind,f,x.at,x.wide,doorTop(b.head),k.accent)
   }
   if(w.players&&!w.below){
-   // The guarded door from the concourse, where the teams come down from it.
-   const way=walkoutOf(p,l,d)?.passage
-   if(way){
+   // The guarded doors from the concourse, where the teams come down from it.
+   for(const {passage:way} of waysOut(p,l,d)){
     const at=way.at(0,0,.01),to=way.at(1,0,.01),far=Math.hypot(to.x-at.x,to.z-at.z),wide=2*way.half(0)-.2
     out.push({x:at.x,y:at.y,z:at.z,nx:(to.x-at.x)/far,nz:(to.z-at.z)/far,wide,high:Math.min(2.5,way.height(0)-.06,w.soffit.inner-.06),leaves:leavesFor(wide),tone:shade(k.accent,.7),room:'players',deck:d.key})
    }
