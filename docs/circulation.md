@@ -97,9 +97,21 @@ The Walk tool, and looking around during a tour, move a visitor as a body and no
 
 ## Closed off from the frame
 
-Nobody should see or enter the space under the seats. Where a stand ends with nothing beside it, or beside a lower one, a wall closes it up to the underside of the seats (`src/geometry/ends.ts`). A wall also closes the gap behind the last row of a tier with another above it, and the open back of a small stand. The shafts of stairs, ramps and escalators are closed between one concourse's ceiling and the next floor. Where the rooms of two stands differ in depth, a return wall joins them. The lowest lift stop in a sunken bowl has a small landing of its own. Parapets and rear rails with a drop behind them are at least 1.1 m tall.
+Nobody should see or enter the space under the seats. Where a stand ends with nothing beside it, or beside a lower one, a wall closes it up to the underside of the seats (`src/geometry/ends.ts`). An end that faces open air is finished as poured concrete: shutter joints every 3.6 m, pour lines every 2.7 m, tie holes close up, a base course and a coping that follows the rake. A wall also closes the gap behind the last row of a tier with another above it, the slot over a suite roof, the end of a run of suites, and the open back of a small stand. The shafts of stairs, ramps and escalators are closed between one concourse's ceiling and the next floor. Where the rooms of two stands differ in depth, a return wall joins them. The lowest lift stop in a sunken bowl has a small landing of its own.
 
-`bun scripts/exposure-audit.ts` walks the Roblox game's solid ground everywhere a visitor can get to and reports each way in. `--jump` adds jumps and falls.
+## Rails at every drop
+
+| Where | Guard |
+| --- | --- |
+| Outer edge of a concourse, a spiral ramp, the open end of a stand | 1.25 m |
+| Stairs and landings beside a void | 1.13 m |
+| Front of an upper tier | 1.15 m, and 1.45 m at the foot of each aisle |
+| Over a tunnel mouth or an entrance to the seats | 0.94 m across the back, with corner posts |
+| Plinth and street edges more than 1 m above the ground beside them | 1.12 m parapet; a kerb where the drop is less |
+
+On a surveyed outline the rails are beams from post to post, because a swept rail is squeezed flat where the outline's directions lean.
+
+`bun scripts/exposure-audit.ts` walks the Roblox game's solid ground everywhere a visitor can get to. It reports each way into the frame and each edge someone can walk off. `--jump` adds jumps and falls. `bun scripts/solid-audit.ts` compares the drawing with the solid blocks: anything drawn that can be walked through, and anything solid with nothing drawn there. Both run for all 25 presets in `bun run roblox:test --full`.
 
 ## Known limits
 

@@ -155,17 +155,17 @@ local function drawn(list: { { { number } } }): { any }
 		local at = (i - 1) * 80
 		for corner = 1, 4 do
 			for axis = 1, 3 do
-				buffer.writef32(data, at + (corner - 1) * 12 + (axis - 1) * 4, corners[corner][axis])
+				buffer.writef32(data, at + (corner - 1) * 12 + (axis - 1) * 4, corners[math.min(corner, #corners)][axis])
 			end
 		end
-		local a, b, d = corners[1], corners[2], corners[4]
+		local a, b, d = corners[1], corners[2], corners[#corners]
 		local ux, uy, uz, vx, vy, vz = b[1] - a[1], b[2] - a[2], b[3] - a[3], d[1] - a[1], d[2] - a[2], d[3] - a[3]
 		local nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
 		local size = math.sqrt(nx * nx + ny * ny + nz * nz)
 		buffer.writef32(data, at + 48, nx / size)
 		buffer.writef32(data, at + 52, ny / size)
 		buffer.writef32(data, at + 56, nz / size)
-		buffer.writef32(data, at + 76, 4)
+		buffer.writef32(data, at + 76, #corners)
 	end
 	return { { name = "Test", layer = "concourse", finish = "stone", geometry = { data = data, panels = #list } } }
 end
@@ -229,6 +229,17 @@ check("a long strip the width of a handrail is kept, and so is a sliver of floor
 local function ceiling(long: number, wide: number): { { number } }
 	return { { 0, 3, 0 }, { wide, 3, 0 }, { wide, 3, long }, { 0, 3, long } }
 end
+-- A lift door, 0.59 m wide and 5 cm thick, and the jamb beside it: two thin faces each, front and back.
+local function leaf(from: number, to: number, front: number, back: number)
+	return { { from, 0, front }, { to, 0, front }, { to, 2.2, front }, { from, 2.2, front } }, { { to, 0, back }, { from, 0, back }, { from, 2.2, back }, { to, 2.2, back } }
+end
+local jambFront, jambBack = leaf(0.6, 0.69, 0.06, -0.08)
+local doorFront, doorBack = leaf(0, 0.59, 0.02, -0.02)
+check("a lift door stays shut beside its jamb", Solid.plates(drawn({ jambFront, jambBack, doorFront, doorBack })).count == 1)
+local petal = { { 0, 3, 0 }, { 0, 3, 4 }, { 3, 4.5, 4 } }
+local roofing, awning = drawn({ petal }), drawn({ petal })
+roofing[1].layer = "roof"
+check("a sloping three-sided panel holds people where it is part of a roof", Solid.plates(roofing).triangleCount == 1 and Solid.plates(awning).triangleCount == 0)
 local lid = Solid.plates(drawn({ ceiling(4, 3) }))
 check(
 	"a ceiling stops a head where it is drawn, with its plate above it",
@@ -243,7 +254,11 @@ check("a slab is one plate, not one for its floor and one for its underside", sl
 local slice = { { { 0, 0, 0 }, { 0, 0, 0.43 }, { 0, 3, 0.43 }, { 0, 3, 0 } } }
 local side = drawn(slice)
 side[1].name, side[1].layer = "Tunnel structure", "stands"
-check("a narrow slice of a tunnel's side is a wall, and one of trim is not", Solid.plates(side).count == 1 and Solid.plates(drawn(slice)).count == 0)
+local bare = drawn(slice)
+bare[1].layer = "stands"
+check("a narrow slice of a tunnel's side is a wall, and one of trim is not", Solid.plates(side).count == 1 and Solid.plates(bare).count == 0)
+local low = { { { 0, 0, 0 }, { 0, 0, 0.43 }, { 0, 1.5, 0.43 }, { 0, 1.5, 0 } } }
+check("a narrow pier on a concourse is a wall where it is as tall as a person", Solid.plates(drawn(slice)).count == 1 and Solid.plates(drawn(low)).count == 0)
 
 -- Arrival. People come in on the street, which is the top of the plinth and can be well above a field sunk into the ground.
 local plan = require("../src/studio/engine/plan")

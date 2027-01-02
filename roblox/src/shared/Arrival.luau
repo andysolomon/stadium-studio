@@ -21,6 +21,7 @@ export type Place = {
 local function plinth(design: any, layout: any): ({ { number } }, number)
 	local tops: { { number } } = {}
 	local reach = layout.radius
+	local street = plan.gradeOf(nil, layout.plan)
 	for _, job in Venue.jobs(design, layout, 0) do
 		if job.name ~= "platform" then
 			continue
@@ -39,7 +40,8 @@ local function plinth(design: any, layout: any): ({ { number } }, number)
 					table.insert(top, x)
 					table.insert(top, z)
 				end
-				if high - low < 0.05 then
+				-- The coping of the parapet round a raised street is level too, and nobody arrives on top of it.
+				if high - low < 0.05 and high < street + 0.3 then
 					table.insert(top, high)
 					table.insert(tops, top)
 				end
@@ -91,6 +93,11 @@ function Arrival.place(design: any, layout: any): Place
 	for d = near + 26, near + 6, -2 do
 		at = plan.sample(nil, layout.plan, "south", 0.5, plan.flat(nil, d, 0))
 		ground = under(tops, at.x, at.z)
+		if ground and street >= 0.5 then
+			-- Clear of the parapet at the edge of the street.
+			local beyond = plan.sample(nil, layout.plan, "south", 0.5, plan.flat(nil, d + 1.5, 0))
+			ground = under(tops, beyond.x, beyond.z) and ground
+		end
 		if ground or street < 0.5 then
 			break
 		end

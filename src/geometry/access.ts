@@ -9,7 +9,9 @@ import type {Look} from '../interiors/look'
 import {gatesBefore} from './naming'
 import {gateSigns} from './signage'
 import {facadeSample} from './facade'
-import {walkFrame,type Pens} from './interiors'
+import {walkFrame,type Frame,type Pens} from './interiors'
+import {ceiling,vaultDip} from './ceiling'
+import {furnishing} from './food'
 import {floorSkin,wallSkin} from './skins'
 import {blend,radial,shade,up,type Tone,type V} from './surface'
 import type {Context,Detail} from './types'
@@ -173,8 +175,46 @@ function stair(pen:Pens,w:Walkway,r:Link,k:Look,q:Detail,signs:boolean,name?:str
  glow.beam(at(L-r.landing+.14,.02,lintel-.17),at(L-.14,.02,lintel-.17),.05,.03,light)
 }
 
-/** How far a lobby reaches in from the foot of the shafts to its retaining wall. */
-export const lobbySpan=(w:Walkway)=>Math.max(3,Math.min(w.mitre?3:6,w.aisle))
+/** How far a lobby reaches in from the foot of the shafts to its retaining wall. To the micrometre, as in a concourse: its ceiling depends on whether this is over 3 m. */
+export const lobbySpan=(w:Walkway)=>Math.round(Math.max(3,Math.min(w.mitre?3:6,w.aisle))*1e6)/1e6
+/** The joinery of a hall: the wood the venue's clubs are fitted with, lifted so that a dark one does not close in a narrow room. */
+const joinery=(k:Look)=>blend(furnishing(k,{concrete:k.wall,steel,brand:k.accent}).wood,'#b98d5f',.35)
+/** The least share of a mural that still holds the venue's name, which is lettered from its left edge. */
+const named=.68
+/**
+ * What hangs on a wall of the hall, in a frame `wide` long about `u`. `v` is the face of the wall, and people stand at
+ * smaller `v`. A long wall carries one graphic as tall as it can be with the name whole. A short one, or a venue that
+ * hangs art, carries framed works.
+ */
+function display(f:Frame,pen:Pens,u:number,v:number,y:number,wide:number,most:number,k:Look,n:number){
+ const {s}=pen,art=k.graphics==='Art',out=v-.15
+ if(art||wide<3.6){
+  const tall=Math.min(most,1.7),id=art?'art:':'poster:',each=tall*(art?.82:.67)
+  if(tall<.8||wide<each+.2)return
+  const count=Math.min(4,Math.max(1,Math.floor((wide+.5)/(each+.5)))),bottom=Math.max(y+.75,y+1.62-tall/2)
+  for(let i=0;i<count;i++){
+   const x=u+(i-(count-1)/2)*(each+.5)
+   f.box(s,x,v-.06,bottom-.05,each+.1,.12,tall+.1,k.sign)
+   f.sign(pen,id+(n+i)%4,x,out,bottom,tall)
+  }
+  return
+ }
+ const tall=Math.min(most,wide/4/named),long=Math.min(wide,tall*4),share=long/(tall*4),bottom=y+.72
+ f.run(s,u-long/2-.07,u+long/2+.07,v-.05,bottom-.07,.1,tall+.14,k.sign)
+ f.panel(pen,'mural:'+n%3,u-long/2,u+long/2,out,bottom,tall,k.graphics==='Street art'?(n*.37)%1*(1-share):0,share)
+}
+/** A bench under a graphic, with a planted box at each end of it where there is the length. */
+function rest(f:Frame,pen:Pens,u:number,v:number,y:number,wide:number,wood:Tone,k:Look){
+ const {s}=pen,green:Tone[]=['#4f6f3f','#6b8f55','#3d5a36','#587a48'],boxed=wide>=4.6,long=Math.min(3.4,wide-(boxed?1.9:.6))
+ if(long<1.2)return
+ f.run(s,u-long/2+.12,u+long/2-.12,v-.3,y,.3,.37,k.inlay)
+ f.run(s,u-long/2,u+long/2,v-.3,y+.37,.44,.07,wood)
+ if(boxed)for(const side of [-1,1]){
+  const x=u+side*(long/2+.5)
+  f.box(s,x,v-.3,y,.62,.44,.5,k.sign)
+  for(let i=0;i<4;i++)f.box(s,x+(i-1.5)*.14,v-.3+(i%2?.07:-.07),y+.5,.17,.24,.2+.07*((i*3+1)%4),green[i])
+ }
+}
 /** The undercroft is a public cross aisle with a retaining wall on the
  * bowl side and an unobstructed frontage to every ground-level core. */
 function lobby(pen:Pens,w:Walkway,k:Look,q:Detail,signs:boolean){
@@ -190,12 +230,17 @@ function lobby(pen:Pens,w:Walkway,k:Look,q:Detail,signs:boolean){
   const edge=(v:number,side:number)=>all.point(side<0?-all.width/2+left*(w.bands.outer-v):all.width/2-right*(w.bands.outer-v),v,y)
   s.quad(edge(end,-1),edge(end,1),edge(0,1),edge(0,-1),k.floor)
  }else all.lay(pen,floorSkin[k.flooring],-half,half,end,0,y,k.floor)
+ // A straight machine on a wall that bends stands back from it. The floor runs on under the machine, just below
+ // its landings, or the foundation shows in the wedge between the two.
+ if(q)for(const b of w.bays)if(b.ground&&b.band==='outer'&&!b.spiral){
+  const foot=walkFrame(s,w,'outer',b.from,b.to)
+  foot.lay(pen,floorSkin[k.flooring],-foot.width/2,foot.width/2,-.2,w.bands.outer-.1,y-.006,k.floor)
+ }
  if(f.width<.15)return
  f.partition(pen,-half,half,end-.1,y,.2,h,wall)
  if(q){
   f.clad(pen,wallSkin[k.walls],-half,half,end+.015,y,-walkSlab,wall)
-  f.run(s,-half,half,end+.035,y,.07,.22,k.inlay)
-  f.run(s,-half,half,end+.04,y+1.04,.08,.125,k.accent)
+  f.run(s,-half,half,end+.055,y,.11,.22,k.inlay)
   f.lay(pen,'slab',-half,half,end,end+.31,y+.009,k.inlay)
   f.lay(pen,'slab',-half,half,-.34,-.25,y+.009,k.accent)
  }
@@ -214,10 +259,8 @@ function lobby(pen:Pens,w:Walkway,k:Look,q:Detail,signs:boolean){
   if(!q)continue
   bay.run(s,-edge,edge,-.025,y,.06,.24,k.inlay)
   if(edge>1.5){
-   bay.clad(pen,'concrete',-edge,edge,-.012,y+.24,y+h,wall)
-   const width=Math.min(6,bay.width-.6),height=width/4
-   bay.box(s,0,-.06,y+1.44-height/2-.075,width+.15,.1,height+.15,k.sign)
-   bay.sign(pen,'mural:'+Math.floor(a*11)%3,0,-.118,y+1.44-height/2,height,width)
+   bay.clad(pen,wallSkin[k.walls],-edge,edge,-.012,y+.24,y+h,wall)
+   display(bay,pen,0,-.012,y,Math.min(9,bay.width-.7),Math.min(2.4,h-1),k,Math.floor(a*11))
   }
  }
  // Line the piers up with the gate jambs. Divide the remaining spans
@@ -231,26 +274,56 @@ function lobby(pen:Pens,w:Walkway,k:Look,q:Detail,signs:boolean){
   const a=breaks[i-1],b=breaks[i],n=Math.max(1,Math.ceil((b-a)/8.4))
   for(let j=1;j<=n;j++)if(b>a+.4)supports.push(a+(b-a)*j/n)
  }
+ // What stands on the wall stops where the ceiling meets it, which under a vault is lower than the middle.
+ const wood=joinery(k),top=y+h,head=h-vaultDip(k,h-.02-walkClearance,span)
  for(const [i,u] of supports.entries()){
   if(i&&i<supports.length-1){
    f.box(s,u,end+.035,y,.46,.28,h,lid)
-   if(beam>.04)s.beam(f.point(u,end,y+h-beam/2),f.point(u,0,y+h-beam/2),.36,beam,lid)
+   if(!q&&beam>.04)s.beam(f.point(u,end,top-beam/2),f.point(u,0,top-beam/2),.36,beam,lid)
   }
   if(!q||!i)continue
-  const a=(supports[i-1]+u)/2,width=u-supports[i-1]
-  const height=y+h-Math.max(.08,beam)-.02
-  const v=end*.5,len=Math.min(3.1,width*.62)
-  f.box(metal,a,v,height-.045,len+.15,.235,.095,steel)
-  f.box(glow,a,v,height-.07,len,.165,.028,light)
-  f.lamp(pen,a,v,height-.14,Math.max(5.5,span),.85,light)
-  if(i%2===0&&width>5.6){
-   f.box(s,a,end+.07,y,1.95,.09,2.22,steel)
-   for(const side of [-1,1]){
-    f.box(s,a+side*.46,end+.13,y+.04,.89,.045,2.1,blend(k.sign,wall,.33))
-    f.box(metal,a+side*.46,end+.16,y+.97,.74,.055,.06,'#bac2c7')
-   }
-   face.sign(pen,'staff',a,span-.18,y+1.52,.21,1.6)
+  // Three kinds of bay in turn: a graphic with a bench under it, and timber with a staff door or framed works. The
+  // bay a gate looks at is timber too, lettered with the venue's name over the way on.
+  const a=(supports[i-1]+u)/2,width=u-supports[i-1],clear=width-.5,entrance=gates.some(g=>Math.abs(g-a)<.1)
+  if(clear<.6)continue
+  if(!entrance&&i%2){
+   f.run(s,a-clear/2,a+clear/2,end+.055,y+.5,.11,.1,k.accent)
+   display(face,pen,a,span-.11,y,Math.min(7.6,clear-.3),Math.min(2.6,head-1),k,i>>1)
+   rest(face,pen,a,span-.11,y,clear,wood,k)
+   continue
   }
+  // The boards stop under a lit rail. In a tall hall the wall goes on above it.
+  const stop=y+Math.min(head-.16,3.4)
+  f.clad(pen,'timber',a-clear/2,a+clear/2,end+.07,y+.22,stop,wood)
+  f.run(s,a-clear/2,a+clear/2,end+.1,stop,.2,.08,shade(wood,.72))
+  f.run(glow,a-clear/2+.05,a+clear/2-.05,end+.16,stop-.03,.05,.03,light)
+  f.lamp(pen,a,end+.7,stop-.25,5,.5,light)
+  if(entrance){
+   const tall=Math.min(.5,stop-y-2.5)
+   if(tall>=.24){
+    f.box(s,a,end+.1,y+2.36,tall*8+.1,.12,tall+.08,k.sign)
+    if(signs)face.sign(pen,'title',a,span-.18,y+2.4,tall)
+   }
+   // A dark mat in a band of the venue's colour, across the way in.
+   f.lay(pen,'slab',a-1.95,a+1.95,-2.45,-.42,y+.01,k.accent)
+   f.lay(pen,'acoustic',a-1.83,a+1.83,-2.33,-.54,y+.014,k.dado)
+  }else if(i%4===0&&width>5.6){
+   f.box(s,a,end+.07,y,1.95,.14,2.22,steel)
+   for(const side of [-1,1]){
+    f.box(s,a+side*.46,end+.145,y+.04,.89,.045,2.1,blend(k.sign,wall,.33))
+    f.box(metal,a+side*.46,end+.175,y+.97,.74,.055,.06,'#bac2c7')
+   }
+   face.sign(pen,'staff',a,span-.195,y+1.52,.21,1.6)
+  }else display(face,pen,a,span-.07,y,Math.min(3.5,clear-.4),Math.min(1.7,head-1),k,i)
+ }
+ if(q){
+  // The ceiling and lights of the concourse upstairs, hung from the underside of its floor. The piers mark the bays here.
+  const low={...w,floor:w.lobby!},route=walkFrame(s,low,'outer',walkStation(w,0,left*reach),walkStation(w,1,-right*reach),f.width,true),height=()=>h-.02
+  ceiling(pen,s,{route,length:f.width,span,height,columns:supports.slice(1,-1).map(u=>u/f.width+.5),post:()=>false,signs:false,tall:0,
+   strip:(v0,y0,v1,y1,tone)=>{
+    const n=route.divisions(f.width)
+    for(let i=0;i<n;i++){const a=f.width*(i/n-.5),b=f.width*((i+1)/n-.5);s.quad(route.point(b,v0,y0),route.point(a,v0,y0),route.point(a,v1,y1),route.point(b,v1,y1),tone)}
+   }},{...k,ribs:'None',ceiling:k.ceiling==='Open'?'Exposed':k.ceiling},q)
  }
  if(!q||!signs)return
  const cores=w.bays.filter(b=>b.ground&&b.band==='outer')
@@ -261,7 +334,7 @@ function lobby(pen:Pens,w:Walkway,k:Look,q:Detail,signs:boolean){
   const routes=[nearest.find(b=>b.kind!=='lift'),nearest.find(b=>b.kind==='lift')].filter(b=>!!b)
   if(!routes.length)continue
   const size=.39,high=size*routes.length+.24,bottom=y+1.67-high/2
-  f.box(s,a,end+.09,bottom,3.04,.13,high,k.sign)
+  f.box(s,a,end+.1,bottom,3.04,.13,high,k.sign)
   f.box(s,a,end+.17,bottom,.075+3,.035,.064,k.accent)
   for(const [j,b] of routes.entries()){
    const mode=b.kind==='stair'?'stairs':b.kind==='lift'?'lifts':b.kind

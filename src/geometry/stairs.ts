@@ -29,12 +29,14 @@ function build(k:Look|undefined,t:Tones):Build{
  }
  return{tread:shade(white,.9),riser:shade(white,.78),under:white,edge:'#e3b53c',guard:'rails',rail:t.steel,shaft:'concrete',wall:shade(white,.95),back:'glass',closed:false,round:false,open:false}
 }
-/** A guard along a slope or a level, from one floor point to another, with its handrail. */
+/** A guard along a slope or a level, from one floor point to another, with its handrail. Its parts are set out for one
+ * a metre high and drawn a little taller: beside an open well it must not be hopped over. */
+const tall=1.1
 function guard(pen:Pens,a:V,b:V,o:Build,q:Detail,lit=true){
- const {s,glass,steel,glow}=pen,up=(v:V,y:number)=>({...v,y:v.y+y}),n=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/(q>1?1.2:1.9))),at=(i:number,m:number)=>({x:lerp(a.x,b.x,i/m),y:lerp(a.y,b.y,i/m),z:lerp(a.z,b.z,i/m)})
- if(o.guard==='solid'){s.beam(up(a,.46),up(b,.46),.1,1.02,o.under);steel.beam(up(a,1.03),up(b,1.03),.12,.05,o.rail);if(lit&&q)glow.beam(up(a,.985),up(b,.985),.125,.025,'#ffedc9');return}
+ const {s,glass,steel,glow}=pen,up=(v:V,y:number)=>({...v,y:v.y+y*tall}),n=Math.max(1,Math.round(Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)/(q>1?1.2:1.9))),at=(i:number,m:number)=>({x:lerp(a.x,b.x,i/m),y:lerp(a.y,b.y,i/m),z:lerp(a.z,b.z,i/m)})
+ if(o.guard==='solid'){s.beam(up(a,.46),up(b,.46),.1,1.02*tall,o.under);steel.beam(up(a,1.03),up(b,1.03),.12,.05,o.rail);if(lit&&q)glow.beam(up(a,.985),up(b,.985),.125,.025,'#ffedc9');return}
  if(o.guard==='glass'){
-  glass.beam(up(a,.5),up(b,.5),.025,.92,'#a9c6cd');steel.beam(up(a,1),up(b,1),.07,.05,o.rail);if(lit&&q)glow.beam(up(a,.965),up(b,.965),.03,.02,'#fff3dc')
+  glass.beam(up(a,.5),up(b,.5),.025,.92*tall,'#a9c6cd');steel.beam(up(a,1),up(b,1),.07,.05,o.rail);if(lit&&q)glow.beam(up(a,.965),up(b,.965),.03,.02,'#fff3dc')
   if(q>1)for(let i=0;i<=n;i++)steel.beam(at(i,n),up(at(i,n),.16),.05,.05,'#c9ced1')
   return
  }
@@ -335,6 +337,9 @@ export function escalators(f:Frame,pen:Pens,bay:Bay,q:Detail,t:Tones,top=true,si
  const g={...o,guard:'glass' as const,rail:'#606c73'}
  const pieces=f.divisions(end-start)
  for(let i=0;i<pieces;i++)guard(pen,f.point(lerp(start,end,i/pieces),.025,0),f.point(lerp(start,end,(i+1)/pieces),.025,0),g,q,false)
+ // A landing stops at the void beside the machines, and the one over the foot of the last flight stops at nothing but void.
+ const deep=(site?.back??bay.depth)-.06,beside=flight.escalator*n
+ for(const [x,from] of [[start,top?.025:beside],[end,beside]])if(deep-from>.35)guard(pen,f.point(x,from,0),f.point(x,deep,0),g,q,false)
  sign(f,pen,k,'escalator',end+1.17,0,2.28)
  if(bay.first)sign(f,pen,k,'escalator',-w/2+1.25,-h,2.28)
  if(!top)sign(f,pen,k,'escalator',-w/2+1.25,0,2.28)

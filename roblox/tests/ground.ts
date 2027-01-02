@@ -14,10 +14,13 @@ function projectArgs(x:unknown):string[]{
  }
  return [typeof x==='string'?'s'+x:typeof x==='number'?'n'+x:x?'t':'f']
 }
-export function ground(venue:number|Project,outline=false):Met[]{
+/** The blocks as they come: fifteen numbers a box and ten a triangle. See ground.luau. */
+export function blocks(venue:number|Project,outline=false){
  const args=typeof venue==='number'?[String(venue+1)]:['import',...projectArgs(venue)]
- const {jobs}=JSON.parse(luau('ground.luau',outline?'outline':'complete',...args)) as {jobs:{key:string;boxes:number[];triangles:number[]}[]}
- return jobs.filter(j=>j.boxes.length||j.triangles.length).map(({key,boxes:b,triangles:t})=>{
+ return (JSON.parse(luau('ground.luau',outline?'outline':'complete',...args)) as {jobs:{key:string;name:string;boxes:number[];triangles:number[]}[]}).jobs
+}
+export function ground(venue:number|Project,outline=false):Met[]{
+ return blocks(venue,outline).filter(j=>j.boxes.length||j.triangles.length).map(({key,boxes:b,triangles:t})=>{
   const p=new Float32Array(b.length/15*108+t.length/10*72)
   let n=0
   const put=(...v:number[][])=>{for(const [x,y,z] of v){p[n++]=x;p[n++]=y;p[n++]=z}}

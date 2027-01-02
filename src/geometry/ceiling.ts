@@ -20,10 +20,12 @@ export type Over={
  signs:boolean;tall:number}
 /** A bent bar through a list of places. */
 const bend=(on:Sweep,pts:V[],w:number,h:number,tone:Tone)=>{for(let i=1;i<pts.length;i++)on.beam(pts[i-1],pts[i],w,h,tone)}
+/** How far a vault comes down at its sides, where there is the height for one. `room` is what is over a person's head. */
+export const vaultDip=(k:Look,room:number,span:number)=>k.ceiling==='Vaulted'&&room>=.5&&span>3?Math.min(.75,room-.2):0
 export function ceiling(pen:Pens,lit:Sweep,o:Over,k:Look,q:Detail){
  const {route:f,length:len,span,height}=o,{steel,glow}=pen,mid=span/2,top=height(mid),room=Math.min(height(0),height(span),top)-walkClearance,at=(u:number,v:number,drop:number)=>f.point(u,v,height(v)-drop)
  const finished=k.ceiling==='Finished',tone:Tone=finished?'#e6e3db':k.soffit
- const vault=k.ceiling==='Vaulted'&&room>=.5&&span>3,dip=vault?Math.min(.75,room-.2):0,arch=(v:number)=>height(v)-dip*Math.pow(2*v/span-1,2)
+ const dip=vaultDip(k,room,span),vault=dip>0,arch=(v:number)=>height(v)-dip*Math.pow(2*v/span-1,2)
  if(vault){for(let i=0;i<8;i++){const a=span*i/8,b=span*(i+1)/8;o.strip(a,arch(a),b,arch(b),'#ece8df')}}
  else o.strip(0,height(0),span,height(span),k.ceiling==='Baffles'?shade(k.sign,.8):tone)
  if(span<=2.4)return
